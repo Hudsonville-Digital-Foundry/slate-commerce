@@ -47,17 +47,23 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                                 {order.number}
                             </Link>
                             {order.attention && <span className="ml-2 text-destructive">Needs attention</span>}
-                            {compact && order.origin && (
-                                <p className="text-xs font-normal text-muted-foreground">{originOf(order)}</p>
+                            {order.origin && (
+                                <p
+                                    className={`text-xs font-normal text-muted-foreground ${compact ? '' : 'md:hidden'}`}
+                                >
+                                    {originOf(order)}
+                                </p>
                             )}
                         </TableCell>
                         <TableCell>{formatDate(order.placed_at)}</TableCell>
                         {!compact && <TableCell>{order.email}</TableCell>}
                         {!compact && (
                             <TableCell>
-                                {originOf(order)}
-                                {order.origin_place && (
-                                    <p className="text-xs text-muted-foreground">{order.origin_place}</p>
+                                {order.origin || channelName(order.channel)}
+                                {order.origin && (
+                                    <p className="text-xs text-muted-foreground">
+                                        {[order.external_number, order.origin_place].filter(Boolean).join(', ')}
+                                    </p>
                                 )}
                             </TableCell>
                         )}

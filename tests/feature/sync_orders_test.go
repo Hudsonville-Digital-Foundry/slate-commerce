@@ -319,3 +319,25 @@ func TestSyncMakesSlateTheCenter(t *testing.T) {
 	must(t, err)
 	s.want("connections", connections, 3)
 }
+
+func TestSyncAddsNoLocationsToAStockedStore(t *testing.T) {
+	s := newSync(t)
+	s.shopify.add("Mug", "MUG", "12.00", 4)
+	owner := signIn(s.client, models.RoleOwner)
+	mug := sell(t, s.ctx, "Mug", 1200, 9)
+
+	before, err := model.Query[models.Location]().Count(s.ctx)
+	must(t, err)
+
+	owner.PostJSON("/admin/sync/connections", obj{"connector": "shopify", "settings": obj{"shop": "my-shop.myshopify.com", "client_id": "id", "client_secret": "secret"}})
+	for range 5 {
+		s.run()
+	}
+
+	after, err := model.Query[models.Location]().Count(s.ctx)
+	must(t, err)
+	s.want("locations in Slate", after, before)
+
+	onHand, _ := level(t, s.ctx, mug.ID)
+	s.want("stock in Slate", onHand, int64(9))
+}
