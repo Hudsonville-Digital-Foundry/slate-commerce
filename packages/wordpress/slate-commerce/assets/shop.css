@@ -1,0 +1,230 @@
+/* Fonts, colours and buttons come from the theme. */
+.slate-grid,
+.slate-collections {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(max(9rem, calc((100% - (var(--slate-columns, 4) - 1) * 1.5rem) / var(--slate-columns, 4))), 1fr)
+    );
+    gap: 2rem 1.5rem;
+    margin: 1.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.slate-grid > li,
+.slate-collections > li {
+    margin: 0;
+}
+
+.slate-card a {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.slate-card a:hover .slate-card__title {
+    text-decoration: underline;
+}
+
+.slate-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.slate-card__title {
+    display: block;
+    margin-top: 0.75rem;
+    font-weight: 600;
+}
+
+.slate-sold-out {
+    margin-left: 0.75em;
+    opacity: 0.75;
+}
+
+.slate-collections a {
+    display: block;
+    padding: 1.25rem;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    color: inherit;
+}
+
+.slate-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1rem;
+}
+
+.slate-controls label,
+.slate-buy label,
+.slate-cart label {
+    display: block;
+    font-size: 0.9em;
+}
+
+.slate-controls :is(input, select),
+.slate-buy :is(input, select),
+.slate-cart input {
+    display: block;
+    box-sizing: border-box;
+    width: auto;
+    max-width: 100%;
+    min-height: 2.75rem;
+    margin: 0.25rem 0 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+/* Browsers draw the list of a select themselves. */
+.slate-controls option,
+.slate-buy option {
+    background: Canvas;
+    color: CanvasText;
+}
+
+.slate-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.slate-product {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 2.5rem;
+    align-items: start;
+}
+
+.slate-product__title {
+    margin-top: 0;
+}
+
+.slate-gallery__more {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.slate-gallery__more button {
+    margin: 0;
+    padding: 0;
+    border: 2px solid transparent;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.slate-gallery__more button[aria-pressed='true'] {
+    border-color: currentColor;
+}
+
+.slate-buy {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    margin-bottom: 1.5rem;
+}
+
+.slate-buy p {
+    margin: 0;
+}
+
+.slate-buy .slate-price {
+    font-size: 1.25em;
+}
+
+.slate-price s {
+    opacity: 0.7;
+}
+
+.slate-message:empty {
+    display: none;
+}
+
+.slate-product__description iframe {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+}
+
+.slate-cart button:disabled,
+.slate-buy button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.slate-cart[aria-busy='true'] {
+    opacity: 0.6;
+}
+
+.slate-line {
+    display: grid;
+    grid-template-columns: 5rem 1fr auto;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.slate-line > :last-child {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: end;
+}
+
+.slate-line input {
+    width: 5.5rem;
+}
+
+.slate-cart .slate-remove {
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9em;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.slate-code {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.5rem;
+    margin: 1.5rem 0;
+}
+
+.slate-totals {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: end;
+    text-align: right;
+}
+
+.slate-totals p {
+    margin: 0;
+}
+
+.slate-count {
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 0 0.4em;
+    border: 1px solid currentColor;
+    border-radius: 1em;
+    font-size: 0.85em;
+    text-align: center;
+}
+
+.slate-count[hidden] {
+    display: none;
+}

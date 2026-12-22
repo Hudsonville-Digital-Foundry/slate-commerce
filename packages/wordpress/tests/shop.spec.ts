@@ -1,0 +1,223 @@
+import { execFileSync } from 'node:child_process';
+
+import { expect, type Page, test } from '@playwright/test';
+
+const slate = process.env.SLATE_URL ?? 'http://localhost:8000';
+
+const wp = (...args: string[]) =>
+    execFileSync(new URL('./wp.sh', import.meta.url).pathname, args, {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+    }).trim();
+
+const cartLine = (page: Page, title: string) => page.locator('.slate-line').filter({ hasText: title });
+
+async function openSettings(page: Page) {
+    await page.goto('/wp-login.php');
+    await page.getByLabel('Username or Email Address').fill('admin');
+    await page.getByLabel('Password', { exact: true }).fill('password');
+    await page.getByRole('button', { name: 'Log In' }).click();
+    await page.waitForURL('**/wp-admin/**');
+    await page.goto('/wp-admin/options-general.php?page=slate-commerce');
+}
+
+test('the settings connect a store and make the pages', async ({ page }) => {
+    await openSettings(page);
+
+    const address = page.getByLabel('Address of your Slate store');
+    await address.fill('http://localhost:8080');
+    await page.getByRole('button', { name: 'Connect' }).click();
+    await expect(page.getByText('No Slate store answered at http://localhost:8080')).toBeVisible();
+    await expect(address).toHaveValue('http://localhost:8080');
+
+    await address.fill(`${slate}/admin/products`);
+    await page.getByRole('button', { name: 'Connect' }).click();
+    await expect(page.getByText('Connected to Slate Demo.')).toBeVisible();
+    await expect(address).toHaveValue(slate);
+
+    await page.getByRole('link', { name: 'See your shop' }).click();
+    await expect(page).toHaveURL('/shop/');
+});
+
+test('the shop lists, searches and sorts products', async ({ page }) => {
+    await page.goto('/shop/');
+    await expect(page.locator('.slate-card')).toHaveCount(6);
+    await expect(page.locator('.slate-card', { hasText: 'Everyday tee' })).toContainText('From $28.00');
+    await expect(page.locator('.slate-card', { hasText: 'Cedar candle' })).toContainText('Sold out');
+
+    await page.getByLabel('Sort by').selectOption('Price, high to low');
+    await expect(page).toHaveURL(/slate_sort=-price/);
+    await expect(page.getByLabel('Sort by')).toHaveValue('-price');
+
+    const search = page.locator('.slate-controls').getByLabel('Search');
+    await search.fill('mug');
+    await search.press('Enter');
+    await expect(page.locator('.slate-card')).toHaveCount(1);
+    await page.getByRole('link', { name: 'Stoneware mug' }).click();
+    await expect(page).toHaveURL('/product/stoneware-mug/');
+});
+
+test('a product page is ready for search engines', async ({ page, request }) => {
+    await page.goto('/product/everyday-tee/');
+    await expect(page).toHaveTitle(/^Everyday tee/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Everyday tee');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+        'href',
+        'http://localhost:8080/product/everyday-tee/',
+    );
+    await expect(page.locator('meta[name=description]')).toHaveAttribute(
+        'content',
+        'Heavy cotton that keeps its shape.',
+    );
+
+    const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+    expect(data).toMatchObject({ '@type': 'Product', name: 'Everyday tee', brand: { name: 'Slate Goods' } });
+    expect(data.offers).toHaveLength(4);
+    expect(data.offers[3]).toMatchObject({ sku: 'TEE-XL', price: '30.00', availability: 'https://schema.org/InStock' });
+
+    const sitemap = await (await request.get('/wp-sitemap-slate-products-1.xml')).text();
+    expect(sitemap).toContain('http://localhost:8080/product/stoneware-mug/');
+    expect(await (await request.get('/wp-sitemap-slate-collections-1.xml')).text()).toContain(
+        '/product-category/kitchen/',
+    );
+    expect(await (await request.get('/wp-sitemap-posts-page-1.xml')).text()).not.toContain('slate-product');
+
+    // WooCommerce can have a category in between...
+    await page.goto('/product-category/home/kitchen/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kitchen');
+    await expect(page.locator('.slate-card')).toHaveCount(1);
+});
+
+test('unknown products are missing, and the page behind them stays hidden', async ({ page, request }) => {
+    expect((await request.get('/product/no-such-thing/')).status()).toBe(404);
+    expect((await request.get('/product-category/no-such-thing/')).status()).toBe(404);
+
+    await page.goto('/slate-product/');
+    await expect(page).toHaveURL('/shop/');
+    await expect(page.getByRole('link', { name: 'Product', exact: true })).toHaveCount(0);
+});
+
+test('a shopper fills a cart and goes to the checkout', async ({ page }) => {
+    await page.goto('/product/everyday-tee/');
+    await expect(page.locator('[data-slate-price]')).toHaveText('$28.00');
+    await page.getByLabel('Size').selectOption('Extra large');
+    await expect(page.locator('[data-slate-price]')).toHaveText('$30.00');
+    await page.getByLabel('Quantity').fill('2');
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await page.getByRole('link', { name: 'View your cart' }).click();
+
+    const line = cartLine(page, 'Everyday tee');
+    await expect(line).toContainText('Extra large');
+    await expect(line).toContainText('$60.00');
+    await line.getByRole('spinbutton').fill('3');
+    await line.getByRole('spinbutton').press('Enter');
+    await expect(line).toContainText('$90.00');
+
+    await page.getByLabel('Discount code').fill('WRONG');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await page.getByLabel('Discount code').fill('WELCOME10');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.locator('.slate-cart')).toContainText('Discount −$9.00');
+    await expect(page.locator('.slate-cart')).toContainText('Subtotal $81.00');
+
+    // The link brings back the same choice...
+    await line.getByRole('link', { name: 'Everyday tee' }).click();
+    await expect(page.getByLabel('Size')).toHaveValue('Extra large');
+    await page.goBack();
+
+    await page.getByRole('link', { name: 'Check out' }).click();
+    await expect(page).toHaveURL(new RegExp(`^${slate}/checkout/`));
+    await expect(page.getByText('Everyday tee').first()).toBeVisible();
+
+    await page.goto('/cart/');
+    await cartLine(page, 'Everyday tee').getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByText('Your cart is empty.')).toBeVisible();
+});
+
+test('a sold out product cannot be bought', async ({ page }) => {
+    await page.goto('/product/cedar-candle/');
+    await expect(page.getByRole('button', { name: 'Sold out' })).toBeDisabled();
+});
+
+test('the block editor shows the products', async ({ page }) => {
+    await openSettings(page);
+    const id = wp(
+        'post',
+        'create',
+        '--post_type=page',
+        '--post_title=Blocks',
+        '--post_status=publish',
+        '--porcelain',
+        '--post_content=<!-- wp:slate/products {"limit":2} /-->',
+    );
+    await page.goto(`/wp-admin/post.php?post=${id}&action=edit`);
+
+    const editor = page.frameLocator('iframe[name="editor-canvas"]');
+    await expect(editor.locator('.slate-card')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await editor.locator('[data-type="slate/products"]').click({ position: { x: 5, y: 5 } });
+    await page.getByRole('combobox', { name: 'Collection' }).click();
+    await page.getByRole('option', { name: 'Kitchen' }).click();
+    await expect(editor.locator('.slate-card')).toHaveCount(1);
+});
+
+test('classic themes show the same shop with shortcodes', async ({ page }) => {
+    wp('theme', 'activate', 'classic-theme');
+    wp(
+        'post',
+        'create',
+        '--post_type=page',
+        '--post_title=Gifts',
+        '--post_name=gifts',
+        '--post_status=publish',
+        '--post_content=[slate_products collection="clothing" limit="1"] [slate_product handle="stoneware-mug"]',
+    );
+
+    await page.goto('/gifts/');
+    await expect(page.locator('.slate-card')).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'Stoneware mug' })).toBeVisible();
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await expect(page.locator('.slate-cart-link')).toHaveText('Cart 1');
+
+    await page.goto('/product/market-tote/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Market tote');
+    await expect(page.locator('.slate-cart-link')).toHaveText('Cart 1');
+});
+
+test('plain addresses work too', async ({ page }) => {
+    wp('option', 'update', 'permalink_structure', '');
+    await page.goto('/');
+    const shop = wp('option', 'pluck', 'slate_commerce', 'pages', 'shop');
+    await page.goto(`/?page_id=${shop}`);
+    await page.getByLabel('Sort by').selectOption('Name');
+    await expect(page).toHaveURL(/slate_sort=title/);
+    await page.getByRole('link', { name: 'Market tote' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Market tote');
+    wp('rewrite', 'structure', '/%postname%/');
+});
+
+test('Slate is a preview while WooCommerce runs, and takes over afterwards', async ({ page, request }) => {
+    const plugins = wp('plugin', 'list', '--field=name').split('\n');
+    const woocommerce = plugins.includes('woocommerce') ? 'woocommerce' : 'woocommerce-stand-in';
+    wp('plugin', 'activate', woocommerce);
+
+    await page.goto('/shop/');
+    await page.goto('/slate-product/stoneware-mug/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stoneware mug');
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+    expect((await request.get('/product/stoneware-mug/')).status()).toBe(404);
+
+    const cart = wp('option', 'get', 'woocommerce_cart_page_id');
+    wp('plugin', 'deactivate', woocommerce);
+    await request.get('/');
+
+    await page.goto('/product/stoneware-mug/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stoneware mug');
+    await expect(page.locator('meta[name=robots]')).not.toHaveAttribute('content', /noindex/);
+
+    if (Number(cart) > 0) {
+        await page.goto(`/?page_id=${cart}`);
+        await expect(page).toHaveURL('/cart/');
+    }
+});
