@@ -1,0 +1,45 @@
+// Package problems turns what an action refuses into a message next to the
+// form field it is about.
+package problems
+
+import (
+	"cmp"
+	"errors"
+
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+)
+
+func Fail(err error) *web.Response {
+	if p, ok := errors.AsType[*catalog.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*checkout.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*orders.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*module.Problem](err); ok {
+		return web.Invalid(cmp.Or(p.Key, "enabled"), p.Message)
+	}
+
+	if p, ok := errors.AsType[*sites.Problem](err); ok {
+		return web.Invalid("site", p.Message)
+	}
+
+	if errors.Is(err, importer.ErrFile) {
+		return web.Invalid("file", err.Error())
+	}
+
+	return web.Fail(err)
+}

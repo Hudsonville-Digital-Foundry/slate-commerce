@@ -1,0 +1,362 @@
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { type FormEvent, useState } from 'react';
+
+import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
+import { MoneyField, TextAreaField, TextField } from '@/components/field';
+import { channelName } from '@/components/orders-table';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatDate, useMoney } from '@/lib/money';
+import type { Address, Order, OrderItem } from '@/types';
+
+export default function Show({ order }: { order: Order }) {
+    const { money } = useMoney();
+    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const amount = (value: number) => money(value, order.currency);
+    const collected = ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status);
+    const toSend = order.items.some((item) => left(item) > 0);
+
+    return (
+        <>
+            <PageHeader title={`Order ${order.number}`}>
+                {order.payment_status === 'pending' && order.channel === 'online' && manages && (
+                    <Confirm
+                        label="Cancel order"
+                        question="Cancel this order? The customer won't be able to pay for it anymore."
+                        method="post"
+                        href={`/admin/orders/${order.id}/cancel`}
+                    />
+                )}
+                {collected && order.channel === 'online' && order.refunded_total < order.total && manages && (
+                    <EditDialog title="Refund" trigger={<Button variant="outline">Refund</Button>}>
+                        {(close) => <RefundForm order={order} close={close} />}
+                    </EditDialog>
+                )}
+                {collected && toSend && (
+                    <EditDialog title="Send items" trigger={<Button>Send items</Button>}>
+                        {(close) => <ShipmentForm order={order} close={close} />}
+                    </EditDialog>
+                )}
+            </PageHeader>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <Status value={order.payment_status} />
+                {order.payment_status !== 'canceled' && <Status value={order.fulfillment_status} />}
+                {channelName(order.channel)}, {formatDate(order.placed_at)}
+            </p>
+            {order.attention && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-background p-4 text-sm">
+                    <p>{order.attention}</p>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                            router.put(`/admin/orders/${order.id}`, { note: order.note, clear_attention: true })
+                        }
+                    >
+                        I have dealt with this
+                    </Button>
+                </div>
+            )}
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+                <div className="grid gap-6 lg:col-span-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                <h2>Items</h2>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid gap-4 text-sm">
+                            <ul className="divide-y">
+                                {order.items.map((item) => (
+                                    <li key={item.id} className="flex justify-between gap-4 py-3 first:pt-0">
+                                        <div>
+                                            <p className="font-medium">{item.title}</p>
+                                            <p className="text-muted-foreground">
+                                                {[item.variant_title, item.sku].filter(Boolean).join(', ')}
+                                            </p>
+                                            <p className="text-muted-foreground">{progress(item)}</p>
+                                        </div>
+                                        <p className="text-right tabular-nums">
+                                            {amount(item.price)} × {item.quantity}
+                                            <br />
+                                            {amount(item.price * item.quantity)}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ul>
+                            <dl className="grid grid-cols-[1fr_auto] gap-2 border-t pt-4 tabular-nums">
+                                <Line label="Subtotal" value={amount(order.subtotal)} />
+                                {order.discount_total > 0 && (
+                                    <Line
+                                        label={`Discount ${order.discount_code}`}
+                                        value={amount(-order.discount_total)}
+                                    />
+                                )}
+                                <Line
+                                    label={order.shipping_method || 'Delivery'}
+                                    value={amount(order.shipping_total)}
+                                />
+                                <Line label="Tax" value={amount(order.tax_total)} />
+                                <Line label="Total" value={amount(order.total)} strong />
+                                {order.refunded_total > 0 && (
+                                    <Line label="Refunded" value={amount(-order.refunded_total)} />
+                                )}
+                            </dl>
+                        </CardContent>
+                    </Card>
+                    {(order.fulfillments.length > 0 || order.refunds.length > 0) && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <h2>History</h2>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <ul className="grid gap-3 text-sm">
+                                    {order.fulfillments.map((f) => (
+                                        <li key={`f${f.id}`}>
+                                            <p>Sent {f.items.map((i) => `${i.title} × ${i.quantity}`).join(', ')}</p>
+                                            <p className="text-muted-foreground">
+                                                {[formatDate(f.created_at), f.tracking_company, f.tracking_number]
+                                                    .filter(Boolean)
+                                                    .join(', ')}
+                                            </p>
+                                        </li>
+                                    ))}
+                                    {order.refunds.map((r) => (
+                                        <li key={`r${r.id}`}>
+                                            <p>
+                                                {refundText[r.status]} {amount(r.amount)}
+                                            </p>
+                                            <p className="text-muted-foreground">
+                                                {[formatDate(r.created_at), r.reason, r.error]
+                                                    .filter(Boolean)
+                                                    .join(', ')}
+                                            </p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+                <div className="grid gap-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                <h2>Customer</h2>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid gap-3 text-sm">
+                            {order.customer_id && manages ? (
+                                <Link href={`/admin/customers/${order.customer_id}`} className="break-all underline">
+                                    {order.email}
+                                </Link>
+                            ) : (
+                                <p className="break-all">{order.email || 'Sold in person'}</p>
+                            )}
+                            {order.shipping_address && <AddressLines address={order.shipping_address} />}
+                        </CardContent>
+                    </Card>
+                    <Note order={order} />
+                </div>
+            </div>
+        </>
+    );
+}
+
+const refundText: Record<string, string> = {
+    pending: 'Still sending a refund of',
+    succeeded: 'Refunded',
+    failed: 'Could not refund',
+};
+
+function left(item: OrderItem) {
+    return item.quantity - item.fulfilled_quantity - item.removed_quantity;
+}
+
+function progress(item: OrderItem) {
+    return [
+        left(item) > 0 && `${left(item)} to send`,
+        item.fulfilled_quantity > 0 && `${item.fulfilled_quantity} sent`,
+        item.removed_quantity > 0 && `${item.removed_quantity} removed`,
+        item.returned_quantity > 0 && `${item.returned_quantity} returned`,
+    ]
+        .filter(Boolean)
+        .join(', ');
+}
+
+export function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+    return (
+        <>
+            <dt className={strong ? 'font-semibold' : 'text-muted-foreground'}>{label}</dt>
+            <dd className={strong ? 'text-right font-semibold' : 'text-right'}>{value}</dd>
+        </>
+    );
+}
+
+export function AddressLines({ address }: { address: Address }) {
+    const lines = [
+        `${address.first_name} ${address.last_name}`.trim(),
+        address.company,
+        address.address1,
+        address.address2,
+        [address.city, address.region, address.postal_code].filter(Boolean).join(', '),
+        address.country,
+        address.phone,
+    ].filter(Boolean);
+
+    return <address className="whitespace-pre-line not-italic">{lines.join('\n')}</address>;
+}
+
+function Note({ order }: { order: Order }) {
+    const form = useForm({ note: order.note });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put(`/admin/orders/${order.id}`, { preserveScroll: true });
+    };
+
+    return (
+        <Card>
+            <CardContent>
+                <form onSubmit={submit} className="grid gap-3">
+                    <TextAreaField
+                        label="Note for staff"
+                        value={form.data.note}
+                        error={form.errors.note}
+                        onChange={(note) => form.setData('note', note)}
+                    />
+                    <Button variant="outline" size="sm" disabled={form.processing || !form.isDirty}>
+                        Save note
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}
+
+interface QuantitiesProps {
+    items: OrderItem[];
+    limit: (item: OrderItem) => number;
+    values: Record<string, number>;
+    onChange: (values: Record<string, number>) => void;
+}
+
+function Quantities({ items, limit, values, onChange }: QuantitiesProps) {
+    return items
+        .filter((item) => limit(item) > 0)
+        .map((item) => (
+            <TextField
+                key={item.id}
+                type="number"
+                min={0}
+                max={limit(item)}
+                label={[item.title, item.variant_title].filter(Boolean).join(', ')}
+                help={`Up to ${limit(item)}`}
+                value={String(values[item.id] ?? 0)}
+                onChange={(value) => onChange({ ...values, [item.id]: Number(value) })}
+            />
+        ));
+}
+
+function ShipmentForm({ order, close }: { order: Order; close: () => void }) {
+    const form = useForm({
+        quantities: Object.fromEntries(order.items.map((item) => [item.id, left(item)])) as Record<string, number>,
+        tracking_company: '',
+        tracking_number: '',
+        tracking_url: '',
+    });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(`/admin/orders/${order.id}/fulfillments`, { onSuccess: close, preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <Quantities
+                items={order.items}
+                limit={left}
+                values={form.data.quantities}
+                onChange={(quantities) => form.setData('quantities', quantities)}
+            />
+            <Problem message={form.errors.quantities} />
+            <TextField
+                label="Carrier"
+                value={form.data.tracking_company}
+                error={form.errors.tracking_company}
+                onChange={(value) => form.setData('tracking_company', value)}
+            />
+            <TextField
+                label="Tracking number"
+                value={form.data.tracking_number}
+                error={form.errors.tracking_number}
+                onChange={(value) => form.setData('tracking_number', value)}
+            />
+            <TextField
+                label="Tracking link"
+                type="url"
+                value={form.data.tracking_url}
+                error={form.errors.tracking_url}
+                onChange={(value) => form.setData('tracking_url', value)}
+            />
+            <Button disabled={form.processing}>Mark as sent and email the customer</Button>
+        </form>
+    );
+}
+
+function RefundForm({ order, close }: { order: Order; close: () => void }) {
+    const { money } = useMoney();
+    const [key] = useState(() => crypto.getRandomValues(new Uint32Array(4)).join('-'));
+    const form = useForm({
+        key,
+        amount: order.total - order.refunded_total,
+        reason: '',
+        restock: {} as Record<string, number>,
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(`/admin/orders/${order.id}/refunds`, { onSuccess: close, preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <MoneyField
+                label="Amount"
+                currency={order.currency}
+                value={form.data.amount}
+                error={errors.amount ?? errors.order}
+                onChange={(amount) => form.setData('amount', amount)}
+            />
+            <fieldset className="grid gap-4 rounded-md border p-4">
+                <legend className="px-1 text-sm font-medium">Put back on sale</legend>
+                <Quantities
+                    items={order.items}
+                    limit={(item) => left(item) + item.fulfilled_quantity - item.returned_quantity}
+                    values={form.data.restock}
+                    onChange={(restock) => form.setData('restock', restock)}
+                />
+                <Problem message={errors.restock} />
+            </fieldset>
+            <TextField
+                label="Reason"
+                help="Only staff see this."
+                value={form.data.reason}
+                error={form.errors.reason}
+                onChange={(reason) => form.setData('reason', reason)}
+            />
+            <Button disabled={form.processing}>Refund {money(form.data.amount, order.currency)}</Button>
+        </form>
+    );
+}
+
+function Problem({ message }: { message?: string }) {
+    return message ? (
+        <p role="alert" className="text-sm text-destructive">
+            {message}
+        </p>
+    ) : null;
+}

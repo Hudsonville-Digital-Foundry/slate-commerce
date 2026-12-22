@@ -1,0 +1,242 @@
+// Package storefront is the public API that storefronts are built on.
+package storefront
+
+import (
+	"context"
+	"net/http"
+
+	"go.laravel.com/model"
+	"go.laravel.com/pagination"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+)
+
+func ShowStore(r *web.Request) *web.Response {
+	s := store.From(r)
+
+	return web.JSON(map[string]string{"name": s.Name, "currency": s.Currency})
+}
+
+type product struct {
+	ID             int64             `json:"id"`
+	Handle         string            `json:"handle"`
+	Title          string            `json:"title"`
+	Description    string            `json:"description_html"`
+	Vendor         string            `json:"vendor"`
+	ProductType    string            `json:"product_type"`
+	Tags           []string          `json:"tags"`
+	Options        []models.Option   `json:"options"`
+	Metafields     map[string]string `json:"metafields"`
+	SEOTitle       string            `json:"seo_title"`
+	SEODescription string            `json:"seo_description"`
+	Images         []image           `json:"images"`
+	Variants       []variant         `json:"variants"`
+	Currency       string            `json:"currency"`
+	PriceMin       int64             `json:"price_min"`
+	PriceMax       int64             `json:"price_max"`
+	Available      bool              `json:"available"`
+}
+
+type image struct {
+	URL string `json:"url"`
+	Alt string `json:"alt"`
+}
+
+type variant struct {
+	ID             int64    `json:"id"`
+	Title          string   `json:"title"`
+	SKU            string   `json:"sku"`
+	Price          int64    `json:"price"`
+	CompareAtPrice *int64   `json:"compare_at_price"`
+	OptionValues   []string `json:"option_values"`
+	Available      bool     `json:"available"`
+}
+
+type page[T any] struct {
+	Data []T  `json:"data"`
+	Meta meta `json:"meta"`
+}
+
+type meta struct {
+	Page     int `json:"page"`
+	LastPage int `json:"last_page"`
+	PerPage  int `json:"per_page"`
+	Total    int `json:"total"`
+}
+
+func metaOf[T any](p *pagination.Paginator[T]) meta {
+	return meta{Page: p.CurrentPage(), LastPage: p.LastPage(), PerPage: p.PerPage(), Total: p.Total()}
+}
+
+type productQuery struct {
+	Search     string `json:"search"`
+	Collection string `json:"collection"`
+	Tag        string `json:"tag"`
+	Sort       string `json:"sort"`
+	PerPage    int    `json:"per_page"`
+}
+
+func (q *productQuery) Rules() validation.Rules {
+	return validation.For(q,
+		rule.Field(&q.Search, rule.Max(200)),
+		rule.Field(&q.Sort, rule.In("newest", "title", "price", "-price")),
+		rule.Field(&q.PerPage, rule.Between(1, 100)),
+	)
+}
+
+func IndexProducts(r *web.Request) *web.Response {
+	q := productQuery{Sort: "newest", PerPage: 24}
+	if err := r.QueryInto(&q); err != nil {
+		return web.Fail(err)
+	}
+
+	query := model.Query[models.Product]().WhereEq("status", models.ProductActive).
+		WhereContainsIf(q.Search != "", "title", q.Search)
+
+	if q.Collection != "" {
+		query = query.WhereRelationEq("collections", "handle", q.Collection)
+	}
+
+	if q.Tag != "" {
+		query = query.WhereJSONContains("tags", q.Tag)
+	}
+
+	const lowest = "(select min(v.price) from variants v where v.product_id = products.id)"
+
+	switch q.Sort {
+	case "title":
+		query = query.OrderBy("title")
+	case "price":
+		query = query.OrderByRaw(lowest)
+	case "-price":
+		query = query.OrderByRaw(lowest + " desc")
+	default:
+		query = query.OrderByDesc("created_at")
+	}
+
+	found, err := query.OrderByDesc("id").Paginate(r, r.Page(q.PerPage))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	products, err := describeProducts(r, found.Items())
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return cached(web.JSON(page[product]{products, metaOf(found)}))
+}
+
+func ShowProduct(r *web.Request) *web.Response {
+	found, err := model.Query[models.Product]().WhereEq("status", models.ProductActive).FromRouteBy(r, "product", "handle")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	products, err := describeProducts(r, []models.Product{found})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return cached(web.JSON(products[0]))
+}
+
+func describeProducts(ctx context.Context, products []models.Product) ([]product, error) {
+	if err := catalog.Load(ctx, products); err != nil {
+		return nil, err
+	}
+
+	var ids []int64
+	for _, p := range products {
+		for _, v := range p.Variants {
+			ids = append(ids, v.ID)
+		}
+	}
+
+	stock, err := inventory.Available(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	described := make([]product, len(products))
+	for i, p := range products {
+		described[i] = describeProduct(p, stock, store.From(ctx).Currency)
+	}
+
+	return described, nil
+}
+
+func describeProduct(p models.Product, stock map[int64]int64, currency string) product {
+	d := product{
+		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
+		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
+		Images: []image{}, Variants: []variant{}, Currency: currency,
+	}
+
+	for _, i := range p.Images {
+		d.Images = append(d.Images, image{i.URL, i.Alt})
+	}
+
+	for i, v := range p.Variants {
+		left, tracked := stock[v.ID]
+		available := !tracked || left > 0
+
+		d.Variants = append(d.Variants, variant{
+			ID: v.ID, Title: v.Title, SKU: v.SKU, Price: v.Price, CompareAtPrice: v.CompareAtPrice,
+			OptionValues: v.OptionValues.V, Available: available,
+		})
+
+		if i == 0 || v.Price < d.PriceMin {
+			d.PriceMin = v.Price
+		}
+		d.PriceMax = max(d.PriceMax, v.Price)
+		d.Available = d.Available || available
+	}
+
+	return d
+}
+
+type collection struct {
+	ID          int64  `json:"id"`
+	Handle      string `json:"handle"`
+	Title       string `json:"title"`
+	Description string `json:"description_html"`
+}
+
+func IndexCollections(r *web.Request) *web.Response {
+	found, err := model.Query[models.Collection]().OrderBy("title").OrderBy("id").Paginate(r, r.Page(100))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	collections := []collection{}
+	for _, c := range found.Items() {
+		collections = append(collections, collection{c.ID, c.Handle, c.Title, c.Description})
+	}
+
+	return cached(web.JSON(page[collection]{collections, metaOf(found)}))
+}
+
+func ShowCollection(r *web.Request) *web.Response {
+	c, err := model.Query[models.Collection]().FromRouteBy(r, "collection", "handle")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return cached(web.JSON(collection{c.ID, c.Handle, c.Title, c.Description}))
+}
+
+// cached lets a CDN absorb busy moments. Checkout always looks at live stock.
+func cached(res *web.Response) *web.Response {
+	if res.Status == 0 || res.Status == http.StatusOK {
+		return res.WithHeader("Cache-Control", "public, max-age=10, stale-while-revalidate=60")
+	}
+
+	return res
+}

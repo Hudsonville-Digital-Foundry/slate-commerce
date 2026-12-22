@@ -3,7 +3,7 @@ package main
 import (
 	laravel "go.laravel.com"
 
-	"app/bootstrap"
+	"github.com/hudsonville-digital-foundry/slate-commerce/bootstrap"
 )
 
 func main() {

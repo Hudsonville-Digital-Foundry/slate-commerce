@@ -1,0 +1,38 @@
+package commands
+
+import (
+	"context"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/date"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+)
+
+// Ticks run inside the web server, so an installation needs no separate
+// queue worker or cron. Each is safe to run in several servers at once.
+var Ticks = []laravel.Tick{
+	{Name: "deliver-events", Every: 2 * time.Second, When: server, Run: deliverEvents},
+	{Name: "expire-orders", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: checkout.ExpireOverdue},
+	{Name: "retry-refunds", Every: 5 * time.Minute, Jitter: 30 * time.Second, When: server, Run: orders.RetryRefunds},
+	{Name: "prune", Every: 6 * time.Hour, Jitter: time.Hour, When: server, Run: prune},
+}
+
+func server(host laravel.Host) bool { return host.IsServer() }
+
+func deliverEvents(ctx context.Context) error {
+	_, err := outbox.DeliverDue(ctx)
+
+	return err
+}
+
+func prune(ctx context.Context) error {
+	if err := outbox.Prune(ctx, date.Now(ctx).AddDate(0, 0, -30)); err != nil {
+		return err
+	}
+
+	return checkout.PruneCarts(ctx)
+}

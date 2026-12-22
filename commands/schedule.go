@@ -6,6 +6,5 @@ import (
 	"go.laravel.com/schedule"
 )
 
-func Schedule(ctx context.Context, s *schedule.Schedule) {
-	s.Command("inspire").Hourly()
-}
+// Schedule is empty because Slate's recurring work runs in Ticks.
+func Schedule(context.Context, *schedule.Schedule) {}

@@ -1,0 +1,162 @@
+package orders
+
+import (
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
+
+type filters struct {
+	Search      string `json:"search"`
+	Payment     string `json:"payment"`
+	Fulfillment string `json:"fulfillment"`
+	Channel     string `json:"channel"`
+}
+
+func Index(r *web.Request) *web.Response {
+	f, err := r.Query[filters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	type query = *model.Builder[models.Order]
+
+	found, err := model.Query[models.Order]().
+		When(f.Search != "", func(q query) query {
+			return q.WhereGroup(func(q query) query { return q.WhereContains("number", f.Search).OrWhereEq("email", f.Search) })
+		}).
+		WhereEqIf(f.Payment != "", "payment_status", f.Payment).
+		WhereEqIf(f.Fulfillment != "", "fulfillment_status", f.Fulfillment).
+		WhereEqIf(f.Channel != "", "channel", f.Channel).
+		OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(25))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Orders/Index", inertia.Props{"orders": found, "filters": f})
+}
+
+func Show(r *web.Request) *web.Response {
+	order, err := model.Query[models.Order]().With("items", "fulfillments", "refunds", "customer").FromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Orders/Show", inertia.Props{"order": order})
+}
+
+type noteForm struct {
+	Note           string `json:"note"`
+	ClearAttention bool   `json:"clear_attention"`
+}
+
+func (f *noteForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Note, rule.Max(5000)))
+}
+
+func Update(r *web.Request) *web.Response {
+	order, err := model.FromRoute[models.Order](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[noteForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	values := map[string]any{"note": f.Note}
+	if f.ClearAttention {
+		values["attention"] = ""
+	}
+
+	return respond.Saved(r, model.Update(r, &order, values), "Order saved.")
+}
+
+type shipment struct {
+	TrackingCompany string            `json:"tracking_company"`
+	TrackingNumber  string            `json:"tracking_number"`
+	TrackingURL     string            `json:"tracking_url"`
+	Quantities      orders.Quantities `json:"quantities"`
+}
+
+func (f *shipment) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.TrackingCompany, rule.Max(100)),
+		rule.Field(&f.TrackingNumber, rule.Max(100)),
+		rule.Field(&f.TrackingURL, rule.URLSchemes("http", "https")),
+	)
+}
+
+func StoreFulfillment(r *web.Request) *web.Response {
+	order, err := model.FromRoute[models.Order](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[shipment]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	_, err = orders.Fulfill(r, order.ID, orders.Shipment(f))
+
+	return respond.Saved(r, err, "Marked as sent. The customer gets an email.")
+}
+
+type refundForm struct {
+	Key     string            `json:"key"`
+	Amount  int64             `json:"amount"`
+	Reason  string            `json:"reason"`
+	Restock orders.Quantities `json:"restock"`
+}
+
+func (f *refundForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Reason, rule.Max(255)), rule.Field(&f.Key, rule.Max(100)))
+}
+
+func StoreRefund(r *web.Request) *web.Response {
+	order, err := model.FromRoute[models.Order](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[refundForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	refund, err := orders.Refund(r, order.ID, orders.RefundRequest{Key: f.Key, Amount: f.Amount, Reason: f.Reason, Restock: f.Restock})
+	if err != nil {
+		return problems.Fail(err)
+	}
+
+	if refund.Status == models.RefundPending {
+		return respond.Saved(r, nil, "The payment provider didn't answer. Slate will keep trying to send this refund.")
+	}
+
+	return respond.Saved(r, nil, "Refund sent.")
+}
+
+// Cancel stops an order that hasn't been paid.
+func Cancel(r *web.Request) *web.Response {
+	order, err := model.FromRoute[models.Order](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	order, err = checkout.CancelPending(r, order)
+	if err == nil && order.Collected() {
+		return respond.Saved(r, nil, "The customer paid just now, so the order wasn't canceled.")
+	}
+
+	return respond.Saved(r, err, "Order canceled.")
+}

@@ -1,0 +1,91 @@
+package inventory
+
+import (
+	"cmp"
+	"crypto/rand"
+
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
+
+type filters struct {
+	Search string `json:"search"`
+}
+
+func Index(r *web.Request) *web.Response {
+	f, err := r.Query[filters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	variants, err := model.Query[models.Variant]().WhereEq("track_inventory", true).
+		When(f.Search != "", func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
+			return q.WhereGroup(func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
+				return q.WhereContains("sku", f.Search).
+					OrHasWhere("product", func(p *model.Builder[models.Product]) *model.Builder[models.Product] {
+						return p.WhereContains("title", f.Search)
+					})
+			})
+		}).
+		With("product", "levels").OrderBy("product_id").OrderBy("position").Paginate(r, r.Page(50))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	locations, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Inventory/Index", inertia.Props{"variants": variants, "locations": locations, "filters": f})
+}
+
+// Show lists what happened to a variant's stock.
+func Show(r *web.Request) *web.Response {
+	variant, err := model.Query[models.Variant]().With("product", "levels.location").FromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	movements, err := model.Query[models.InventoryMovement]().WhereEq("variant_id", variant.ID).
+		With("location").OrderByDesc("id").Paginate(r, r.Page(50))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Inventory/Show", inertia.Props{"variant": variant, "movements": movements})
+}
+
+type count struct {
+	VariantID  int64  `json:"variant_id"`
+	LocationID int64  `json:"location_id"`
+	OnHand     int64  `json:"on_hand"`
+	Reason     string `json:"reason"`
+}
+
+func (c *count) Rules() validation.Rules {
+	return validation.For(c,
+		rule.Field(&c.VariantID, rule.Required, rule.Exists("variants", "id")),
+		rule.Field(&c.LocationID, rule.Required, rule.Exists("locations", "id")),
+		rule.Field(&c.OnHand, rule.Between(int64(-1_000_000), int64(1_000_000))),
+		rule.Field(&c.Reason, rule.Max(100)),
+	)
+}
+
+func Update(r *web.Request) *web.Response {
+	f, err := r.Validate[count]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	err = inventory.SetOnHand(r, f.VariantID, f.LocationID, f.OnHand, cmp.Or(f.Reason, "counted"), inventory.SourceSlate, "count:"+rand.Text())
+
+	return respond.Saved(r, err, "Stock updated.")
+}

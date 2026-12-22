@@ -5,13 +5,17 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"app/bootstrap"
+	"github.com/hudsonville-digital-foundry/slate-commerce/bootstrap"
 )
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
 		laraveltest.Env(map[string]string{
 			"APP_ENV":              "testing",
+			"APP_URL":              "http://localhost:8000",
+			"APP_NAME":             "Corner Shop",
+			"STORE_CURRENCY":       "USD",
+			"STOREFRONT_URL":       "",
 			"APP_DEBUG":            "true",
 			"BCRYPT_ROUNDS":        "4",
 			"BROADCAST_CONNECTION": "discard",

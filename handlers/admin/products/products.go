@@ -1,0 +1,147 @@
+package products
+
+import (
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/storage"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
+
+type filters struct {
+	Search string `json:"search"`
+	Status string `json:"status"`
+}
+
+func Index(r *web.Request) *web.Response {
+	f, err := r.Query[filters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	found, err := model.Query[models.Product]().
+		WhereContainsIf(f.Search != "", "title", f.Search).
+		WhereEqIf(f.Status != "", "status", f.Status).
+		OrderByDesc("id").Paginate(r, r.Page(25))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := catalog.Load(r, found.Items()); err != nil {
+		return web.Fail(err)
+	}
+
+	var ids []int64
+	for _, p := range found.Items() {
+		for _, v := range p.Variants {
+			ids = append(ids, v.ID)
+		}
+	}
+
+	available, err := inventory.Available(r, ids)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Products/Index", inertia.Props{"products": found, "available": available, "filters": f})
+}
+
+func Create(r *web.Request) *web.Response {
+	return edit(r, catalog.Product{
+		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Images: []catalog.Image{}, CollectionIDs: []int64{},
+		Variants: []catalog.Variant{{OptionValues: []string{}, TrackInventory: true, RequiresShipping: true, Taxable: true}},
+	})
+}
+
+func Edit(r *web.Request) *web.Response {
+	product, err := model.Query[models.Product]().With("images", "variants", "collections").FromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return edit(r, catalog.Describe(product))
+}
+
+func edit(r *web.Request, product catalog.Product) *web.Response {
+	collections, err := model.Query[models.Collection]().OrderBy("title").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Products/Edit", inertia.Props{"product": product, "collections": collections})
+}
+
+func Store(r *web.Request) *web.Response {
+	input, err := r.JSON[catalog.Product]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	input.ID = 0
+	product, err := catalog.Save(r, input)
+
+	return respond.Moved(r, err, "/admin/products/"+model.RouteParameter(product), "Product created.")
+}
+
+func Update(r *web.Request) *web.Response {
+	product, err := model.FromRoute[models.Product](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	input, err := r.JSON[catalog.Product]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	input.ID = product.ID
+	_, err = catalog.Save(r, input)
+
+	return respond.Saved(r, err, "Product saved.")
+}
+
+func Destroy(r *web.Request) *web.Response {
+	product, err := model.FromRoute[models.Product](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return respond.Moved(r, catalog.Delete(r, product), "/admin/products", "Product deleted.")
+}
+
+type upload struct {
+	Image *web.Upload `json:"image"`
+}
+
+func (u *upload) Rules() validation.Rules {
+	return validation.For(u, rule.Field(&u.Image, rule.Required, rule.Mimes("jpg", "png", "webp", "gif", "avif"), rule.Max(10*1024)))
+}
+
+// StoreImage keeps an image and returns its address, for the product form to
+// save with the rest.
+func StoreImage(r *web.Request) *web.Response {
+	form, err := r.Validate[upload]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	disk := storage.Use("public")
+
+	path, err := form.Image.Store(r, disk, "products")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	url, err := disk.URL(r, path)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Created(map[string]string{"url": url})
+}

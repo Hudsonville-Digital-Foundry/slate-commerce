@@ -1,0 +1,322 @@
+import { Head, useForm } from '@inertiajs/react';
+import { type FormEvent, useEffect, useState } from 'react';
+
+import { CheckoutPage, Lines, type Quote, Totals } from '@/components/checkout';
+import { SelectField, TextField } from '@/components/field';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { formatMoney } from '@/lib/money';
+import type { Address } from '@/types';
+
+interface Props {
+    cart: string;
+    quote: Quote;
+    payments: { id: string; label: string }[];
+    countries: string[];
+    store: { name: string; url: string };
+}
+
+const emptyAddress: Address = {
+    first_name: '',
+    last_name: '',
+    company: '',
+    address1: '',
+    address2: '',
+    city: '',
+    region: '',
+    postal_code: '',
+    country: '',
+    phone: '',
+};
+
+const countryNames = new Intl.DisplayNames(undefined, { type: 'region' });
+
+export default function Show({ cart, quote: initial, payments, countries, store }: Props) {
+    const [quote, setQuote] = useState(initial);
+    const [pricing, setPricing] = useState(false);
+    const [offline, setOffline] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const [code, setCode] = useState(initial.discount_code);
+    const form = useForm({
+        email: '',
+        address: { ...emptyAddress, country: countries.length === 1 ? (countries[0] ?? '') : '' },
+        shipping_rate_id: '',
+        provider: payments[0]?.id ?? '',
+        expected_total: initial.total,
+    });
+    const { data } = form;
+    const { country, region, postal_code: postalCode, city } = data.address;
+    const api = `/api/storefront/carts/${cart}`;
+    const errors = form.errors as Record<string, string | undefined>;
+
+    // The server prices everything, so the total here is the one that is charged...
+    useEffect(() => {
+        if (country.length !== 2) {
+            return;
+        }
+
+        const stop = new AbortController();
+        const timer = setTimeout(() => {
+            setPricing(true);
+            const address = { country, region, postal_code: postalCode, city };
+
+            send<Quote>('POST', `${api}/quote`, { address, shipping_rate_id: data.shipping_rate_id }, stop.signal)
+                .then((next) => {
+                    // A rate that isn't offered for this address can't stay chosen...
+                    if (data.shipping_rate_id && !next.shipping_rates.some((r) => r.id === data.shipping_rate_id)) {
+                        form.setData('shipping_rate_id', '');
+                    }
+                    setQuote(next);
+                    setPricing(false);
+                    setOffline(false);
+                })
+                .catch(() => {
+                    if (!stop.signal.aborted) {
+                        setPricing(false);
+                        setOffline(true);
+                    }
+                });
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            stop.abort();
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [api, country, region, postalCode, city, data.shipping_rate_id, attempt]);
+
+    const applyCode = async () => {
+        try {
+            setQuote(await send<Quote>('PUT', `${api}/discount`, { code }));
+            setAttempt((n) => n + 1);
+        } catch {
+            setOffline(true);
+        }
+    };
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform((now) => ({
+            ...now,
+            shipping_rate_id: quote.shipping_rate?.id ?? '',
+            expected_total: quote.total,
+        }));
+        form.post(`/checkout/${cart}`, { onError: () => setAttempt((n) => n + 1) });
+    };
+
+    const money = (amount: number) => formatMoney(amount, quote.currency);
+    const setAddress = (key: keyof Address) => (value: string) =>
+        form.setData('address', { ...data.address, [key]: value });
+    const field = (key: keyof Address, label: string, autoComplete: string, required = true) => (
+        <TextField
+            label={required ? label : `${label} (optional)`}
+            autoComplete={`shipping ${autoComplete}`}
+            required={required}
+            value={data.address[key]}
+            error={errors[`address.${key}`]}
+            onChange={setAddress(key)}
+        />
+    );
+
+    const problems = quote.problems.filter((problem) => problem.field !== 'discount_code');
+    const codeProblem = quote.problems.find((problem) => problem.field === 'discount_code');
+    const refused = Object.entries(errors).filter(([key]) => key !== 'email' && !key.startsWith('address.'));
+    const known = country.length === 2;
+
+    return (
+        <CheckoutPage store={store}>
+            <Head title="Checkout" />
+            <form
+                onSubmit={submit}
+                className="mx-auto grid max-w-5xl items-start gap-10 px-4 py-8 text-sm md:grid-cols-[1fr_360px]"
+            >
+                <div className="grid gap-8">
+                    <h1 className="text-2xl font-semibold">Checkout</h1>
+                    <TextField
+                        label="Email"
+                        help="We send your receipt here."
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={data.email}
+                        error={errors.email}
+                        onChange={(email) => form.setData('email', email)}
+                    />
+                    <fieldset className="grid gap-4 sm:grid-cols-2">
+                        <legend className="mb-4 text-base font-semibold">
+                            {quote.needs_shipping ? 'Delivery address' : 'Your address'}
+                        </legend>
+                        {field('first_name', 'First name', 'given-name')}
+                        {field('last_name', 'Last name', 'family-name')}
+                        <div className="sm:col-span-2">{field('address1', 'Address', 'address-line1')}</div>
+                        <div className="sm:col-span-2">
+                            {field('address2', 'Apartment or suite', 'address-line2', false)}
+                        </div>
+                        {field('city', 'City', 'address-level2')}
+                        {field('region', 'State or province code', 'address-level1', false)}
+                        {field('postal_code', 'Postal code', 'postal-code', false)}
+                        {countries.length > 0 ? (
+                            <SelectField
+                                label="Country"
+                                autoComplete="shipping country"
+                                value={country}
+                                error={errors['address.country']}
+                                options={[
+                                    ['', 'Choose a country'],
+                                    ...countries.map((c): [string, string] => [c, countryNames.of(c) ?? c]),
+                                ]}
+                                onChange={setAddress('country')}
+                            />
+                        ) : (
+                            <TextField
+                                label="Country code"
+                                help="Two letters, such as US."
+                                autoComplete="shipping country"
+                                required
+                                maxLength={2}
+                                value={country}
+                                error={errors['address.country']}
+                                onChange={(value) => setAddress('country')(value.toUpperCase())}
+                            />
+                        )}
+                        <div className="sm:col-span-2">{field('phone', 'Phone', 'tel', false)}</div>
+                    </fieldset>
+                    {quote.needs_shipping && (
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-3 text-base font-semibold">Delivery</legend>
+                            {quote.shipping_rates.length === 0 && (
+                                <p className="text-muted-foreground">Enter your address to see the options.</p>
+                            )}
+                            {quote.shipping_rates.map((rate) => (
+                                <Choice
+                                    key={rate.id}
+                                    name="shipping_rate"
+                                    checked={rate.id === quote.shipping_rate?.id}
+                                    onChange={() => form.setData('shipping_rate_id', rate.id)}
+                                    label={rate.name}
+                                    detail={rate.amount === 0 ? 'Free' : money(rate.amount)}
+                                />
+                            ))}
+                        </fieldset>
+                    )}
+                    <fieldset className="grid gap-2">
+                        <legend className="mb-3 text-base font-semibold">Payment</legend>
+                        {payments.length === 0 && <p>This store can't take payments yet.</p>}
+                        {payments.map((payment) => (
+                            <Choice
+                                key={payment.id}
+                                name="provider"
+                                checked={payment.id === data.provider}
+                                onChange={() => form.setData('provider', payment.id)}
+                                label={payment.label}
+                            />
+                        ))}
+                    </fieldset>
+                </div>
+                <aside className="grid gap-5 rounded-xl border bg-muted/40 p-5" aria-label="Your order">
+                    <Lines
+                        currency={quote.currency}
+                        lines={quote.lines.map((line) => ({ ...line, id: line.variant_id }))}
+                    />
+                    <div className="grid gap-1.5">
+                        <div className="flex gap-2">
+                            <Input
+                                aria-label="Discount code"
+                                placeholder="Discount code"
+                                className="bg-background"
+                                value={code}
+                                onChange={(event) => setCode(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        void applyCode();
+                                    }
+                                }}
+                            />
+                            <Button type="button" variant="outline" onClick={() => void applyCode()}>
+                                Apply
+                            </Button>
+                        </div>
+                        {codeProblem && (
+                            <p role="alert" className="text-xs text-destructive">
+                                {codeProblem.message}
+                            </p>
+                        )}
+                    </div>
+                    <Totals
+                        rows={[
+                            ['Subtotal', money(quote.subtotal)],
+                            ...(quote.discount_total > 0
+                                ? [
+                                      [`Discount ${quote.discount_code}`, money(-quote.discount_total)] as [
+                                          string,
+                                          string,
+                                      ],
+                                  ]
+                                : []),
+                            ...(quote.needs_shipping
+                                ? [['Delivery', known ? money(quote.shipping_total) : 'Next'] as [string, string]]
+                                : []),
+                            ['Tax', known ? money(quote.tax_total) : 'Next'],
+                        ]}
+                        total={money(quote.total)}
+                    />
+                    {[...problems.map((p) => p.message), ...refused.map(([, message]) => message ?? '')]
+                        .filter((message, index, all) => all.indexOf(message) === index)
+                        .map((message) => (
+                            <p key={message} role="alert" className="text-destructive">
+                                {message}
+                            </p>
+                        ))}
+                    {offline && (
+                        <p role="alert" className="text-destructive">
+                            We couldn't update the price.{' '}
+                            <button type="button" className="underline" onClick={() => setAttempt((n) => n + 1)}>
+                                Try again
+                            </button>
+                        </p>
+                    )}
+                    <Button
+                        size="lg"
+                        disabled={form.processing || pricing || offline || problems.length > 0 || payments.length === 0}
+                    >
+                        Continue to payment
+                    </Button>
+                </aside>
+            </form>
+        </CheckoutPage>
+    );
+}
+
+interface ChoiceProps {
+    name: string;
+    checked: boolean;
+    onChange: () => void;
+    label: string;
+    detail?: string;
+}
+
+function Choice({ name, checked, onChange, label, detail }: ChoiceProps) {
+    return (
+        <label className="flex cursor-pointer items-center gap-3 rounded-md border p-3 has-checked:border-foreground">
+            <input type="radio" name={name} checked={checked} onChange={onChange} className="accent-foreground" />
+            <span className="flex-1">{label}</span>
+            {detail && <span className="tabular-nums">{detail}</span>}
+        </label>
+    );
+}
+
+async function send<T>(method: string, url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+    const response = await fetch(url, {
+        method,
+        signal,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+        throw new Error(`${url} answered ${response.status}`);
+    }
+
+    return (await response.json()) as T;
+}

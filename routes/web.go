@@ -1,19 +1,124 @@
 package routes
 
 import (
-	"net/http"
+	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/welcome"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/imports"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/integrations"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
+	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/checkout/orders/{order}", checkout.ShowOrder)
+	route.Get("/checkout/{cart}", checkout.Show)
+	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
 
-	route.Fallback(func(*web.Request) *web.Response {
-		return web.Abort(http.StatusNotFound)
-	})
+	guest := route.Middleware(auth.RedirectIfAuthenticated{})
+	guest.Get("/login", sessions.Create).Name("login")
+	guest.Post("/login", sessions.Store)
+
+	staffOnly := route.Prefix("/admin").Middleware(auth.Authenticate{})
+	everyone(staffOnly)
+	managers(staffOnly.Middleware(policies.Require(policies.ManageStore())))
+	owners(staffOnly.Middleware(policies.Require(policies.ManageInstallation())))
+
+	route.Get("/", site.Show)
+	route.Fallback(site.Show)
+}
+
+func everyone(route *routing.Router) {
+	route.Get("/", dashboard.Show).Name("admin.dashboard")
+	route.Post("/logout", sessions.Destroy)
+
+	route.Get("/orders", orders.Index)
+	route.Get("/orders/{order}", orders.Show)
+	route.Put("/orders/{order}", orders.Update)
+	route.Post("/orders/{order}/fulfillments", orders.StoreFulfillment)
+
+	route.Get("/inventory", inventory.Index)
+	route.Put("/inventory", inventory.Update)
+	route.Get("/inventory/{variant}", inventory.Show)
+}
+
+func managers(route *routing.Router) {
+	route.Post("/orders/{order}/refunds", orders.StoreRefund)
+	route.Post("/orders/{order}/cancel", orders.Cancel)
+
+	route.Get("/products", products.Index)
+	route.Get("/products/create", products.Create)
+	route.Post("/products", products.Store).Limits(productLimits)
+	route.Post("/products/images", products.StoreImage)
+	route.Get("/products/{product}", products.Edit)
+	route.Put("/products/{product}", products.Update).Limits(productLimits)
+	route.Delete("/products/{product}", products.Destroy)
+
+	route.Get("/collections", collections.Index)
+	route.Post("/collections", collections.Store)
+	route.Put("/collections/{collection}", collections.Update)
+	route.Delete("/collections/{collection}", collections.Destroy)
+
+	route.Get("/customers", customers.Index)
+	route.Get("/customers/{customer}", customers.Show)
+	route.Put("/customers/{customer}", customers.Update)
+
+	route.Get("/discounts", discounts.Index)
+	route.Post("/discounts", discounts.Store)
+	route.Put("/discounts/{discount}", discounts.Update)
+	route.Delete("/discounts/{discount}", discounts.Destroy)
+
+	route.Get("/import", imports.Index)
+	route.Post("/import", imports.Store).Limits(web.Limits{Uploads: 64 << 20}).Timeout(15 * time.Minute)
+
+	route.Get("/settings", settings.Index)
+	route.Post("/settings/locations", settings.SaveLocation)
+	route.Put("/settings/locations/{location}", settings.SaveLocation)
+	route.Delete("/settings/locations/{location}", settings.DestroyLocation)
+	route.Post("/settings/shipping-rates", settings.SaveShippingRate)
+	route.Put("/settings/shipping-rates/{shippingRate}", settings.SaveShippingRate)
+	route.Delete("/settings/shipping-rates/{shippingRate}", settings.DestroyShippingRate)
+	route.Post("/settings/tax-rates", settings.SaveTaxRate)
+	route.Put("/settings/tax-rates/{taxRate}", settings.SaveTaxRate)
+	route.Delete("/settings/tax-rates/{taxRate}", settings.DestroyTaxRate)
+}
+
+func owners(route *routing.Router) {
+	route.Get("/modules", modules.Index)
+	route.Put("/modules/{module}", modules.Update)
+
+	route.Get("/staff", staff.Index)
+	route.Post("/staff", staff.Store)
+	route.Put("/staff/{user}", staff.Update)
+	route.Delete("/staff/{user}", staff.Destroy)
+
+	route.Get("/integrations", integrations.Index)
+	route.Post("/integrations/keys", integrations.StoreKey)
+	route.Delete("/integrations/keys/{key}", integrations.DestroyKey)
+	route.Post("/integrations/endpoints", integrations.StoreEndpoint)
+	route.Delete("/integrations/endpoints/{endpoint}", integrations.DestroyEndpoint)
+	route.Post("/integrations/deliveries/{delivery}/retry", integrations.Retry)
+
+	route.Get("/site", sites.Index)
+	route.Post("/site", sites.Store).Limits(web.Limits{Uploads: sites.UploadLimit}).Timeout(10 * time.Minute)
+	route.Post("/site/releases/{release}/activate", sites.Activate)
+	route.Delete("/site", sites.Deactivate)
 }

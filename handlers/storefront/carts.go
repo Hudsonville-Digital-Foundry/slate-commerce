@@ -1,0 +1,151 @@
+package storefront
+
+import (
+	"context"
+	"strings"
+
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+)
+
+type cartResource struct {
+	Token string `json:"token"`
+	checkout.Quote
+	CheckoutURL string `json:"checkout_url"`
+	// Completed is true once the cart has been ordered and paid. Start a new
+	// cart then.
+	Completed bool `json:"completed"`
+}
+
+func StoreCart(r *web.Request) *web.Response {
+	cart, err := checkout.NewCart(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	found, err := describeCart(r, cart, checkout.Destination{})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Created(found)
+}
+
+func ShowCart(r *web.Request) *web.Response {
+	return withCart(r, func(models.Cart) error { return nil })
+}
+
+type itemForm struct {
+	VariantID int64 `json:"variant_id"`
+	Quantity  int64 `json:"quantity"`
+}
+
+func (f *itemForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.VariantID, rule.Required),
+		rule.Field(&f.Quantity, rule.Between(int64(0), int64(1000))),
+	)
+}
+
+func AddItem(r *web.Request) *web.Response    { return changeItem(r, true) }
+func UpdateItem(r *web.Request) *web.Response { return changeItem(r, false) }
+
+func changeItem(r *web.Request, add bool) *web.Response {
+	form, err := r.Validate[itemForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return withCart(r, func(cart models.Cart) error {
+		return checkout.SetQuantity(r, cart, form.VariantID, form.Quantity, add)
+	})
+}
+
+type discountForm struct {
+	Code string `json:"code"`
+}
+
+func (f *discountForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Code, rule.Max(100)))
+}
+
+func UpdateDiscount(r *web.Request) *web.Response {
+	form, err := r.Validate[discountForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return withCart(r, func(cart models.Cart) error { return checkout.SetDiscount(r, cart, form.Code) })
+}
+
+// Quote prices a cart for an address without saving anything.
+func Quote(r *web.Request) *web.Response {
+	to, err := r.JSON[checkout.Destination]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	to.Address.Country = strings.ToUpper(to.Address.Country)
+	to.Address.Region = strings.ToUpper(to.Address.Region)
+
+	cart, err := findCart(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	quote, err := checkout.Price(r, cart, to)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(quote)
+}
+
+func findCart(r *web.Request) (models.Cart, error) {
+	return model.Query[models.Cart]().FromRouteBy(r, "cart", "token")
+}
+
+func withCart(r *web.Request, change func(cart models.Cart) error) *web.Response {
+	cart, err := findCart(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := change(cart); err != nil {
+		return problems.Fail(err)
+	}
+
+	if cart, err = model.Fresh(r, &cart); err != nil {
+		return web.Fail(err)
+	}
+
+	found, err := describeCart(r, cart, checkout.Destination{})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(found)
+}
+
+func describeCart(ctx context.Context, cart models.Cart, to checkout.Destination) (cartResource, error) {
+	quote, err := checkout.Price(ctx, cart, to)
+	if err != nil {
+		return cartResource{}, err
+	}
+
+	order, err := checkout.CompletedOrder(ctx, cart)
+
+	return cartResource{
+		Token:       cart.Token,
+		Quote:       quote,
+		CheckoutURL: store.From(ctx).URL + "/checkout/" + cart.Token,
+		Completed:   order != nil,
+	}, err
+}

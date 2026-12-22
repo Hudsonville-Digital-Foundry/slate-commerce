@@ -1,4 +1,4 @@
-module app
+module github.com/hudsonville-digital-foundry/slate-commerce
 
 go 1.27
 

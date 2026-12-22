@@ -9,20 +9,40 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/commands"
-	"app/database/migrations"
-	"app/database/schema"
-	"app/database/seeders"
-	"app/jobs"
-	"app/listeners"
-	"app/models"
-	"app/resources"
-	"app/routes"
-	"app/services"
+	"github.com/hudsonville-digital-foundry/slate-commerce/commands"
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/schema"
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/seeders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
+	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
+	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/services"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/webhooks"
 )
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Packages: []laravel.Package{
+			store.Package{},
+			mails.Package{},
+			webhooks.Package{},
+
+			// Modules can be switched on and configured in the admin...
+			module.Install(
+				testpayments.New(),
+				stripe.New(),
+				square.New(),
+				googlefeed.New(),
+			),
+		},
+
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -44,18 +64,24 @@ func Options() laravel.Options {
 		Schema:     schema.Dumps,
 		Seeders:    seeders.All,
 
-		Commands:  commands.All,
-		Schedule:  commands.Schedule,
-		Listeners: listeners.All,
-		Jobs:      jobs.All,
+		Commands: commands.All,
+		Schedule: commands.Schedule,
+		Ticks:    commands.Ticks,
 
 		Services: laravel.BuildServices(services.New),
 	}
 }
 
 func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-	}, nil
+	props := inertia.Props{"store": map[string]string{
+		"name": store.From(r).Name, "currency": store.From(r).Currency,
+	}}
+
+	if user := models.CurrentUser(r); user != nil {
+		props["auth"] = map[string]any{
+			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
+		}
+	}
+
+	return props, nil
 }

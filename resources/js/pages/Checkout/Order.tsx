@@ -1,0 +1,104 @@
+import { Head } from '@inertiajs/react';
+
+import { CheckoutPage, Lines, Totals } from '@/components/checkout';
+import { Button } from '@/components/ui/button';
+import { formatMoney } from '@/lib/money';
+import type { Order as FullOrder } from '@/types';
+
+interface Props {
+    order: Omit<FullOrder, 'id' | 'note' | 'attention' | 'refunds' | 'shipping_address' | 'customer_id'>;
+    cart_url: string;
+    payment_url: string;
+    store: { name: string; url: string };
+}
+
+const delivery: Record<string, string> = {
+    unfulfilled: "We're getting your order ready.",
+    partial: 'Part of your order is on its way.',
+    fulfilled: 'Your order is on its way.',
+};
+
+function headline(status: string): [title: string, text: string] {
+    switch (status) {
+        case 'pending':
+            return [
+                "We're waiting for your payment",
+                'If you have paid, this page shows it after a moment. Reload it to check.',
+            ];
+        case 'canceled':
+            return ['This order was canceled', 'You have not been charged.'];
+        case 'refunded':
+            return ['This order was refunded', 'It can take a few days before the money is back in your account.'];
+        default:
+            return ['Thank you for your order', ''];
+    }
+}
+
+export default function Order({ order, cart_url: cartURL, payment_url: paymentURL, store }: Props) {
+    const money = (amount: number) => formatMoney(amount, order.currency);
+    const [title, text] = headline(order.payment_status);
+    const collected = !['pending', 'canceled', 'refunded'].includes(order.payment_status);
+    const rows: [string, string][] = [['Subtotal', money(order.subtotal)]];
+
+    if (order.discount_total > 0) {
+        rows.push([`Discount ${order.discount_code}`, money(-order.discount_total)]);
+    }
+
+    rows.push([order.shipping_method || 'Delivery', money(order.shipping_total)], ['Tax', money(order.tax_total)]);
+
+    if (order.refunded_total > 0) {
+        rows.push(['Refunded', money(order.refunded_total)]);
+    }
+
+    return (
+        <CheckoutPage store={store}>
+            <Head title={`Order ${order.number}`} />
+            <main className="mx-auto grid max-w-xl gap-6 px-4 py-10 text-sm">
+                <div className="grid gap-2">
+                    <p className="text-muted-foreground">Order {order.number}</p>
+                    <h1 className="text-2xl font-semibold">{title}</h1>
+                    <p>
+                        {collected
+                            ? `We sent a receipt to ${order.email}. ${delivery[order.fulfillment_status] ?? ''}`
+                            : text}
+                    </p>
+                </div>
+                {order.fulfillments
+                    .filter((f) => f.tracking_number || f.tracking_url)
+                    .map((f) => (
+                        <p key={f.id}>
+                            Tracking:{' '}
+                            {f.tracking_url ? (
+                                <a href={f.tracking_url} className="underline">
+                                    {f.tracking_number || 'Follow your parcel'}
+                                </a>
+                            ) : (
+                                `${f.tracking_company} ${f.tracking_number}`
+                            )}
+                        </p>
+                    ))}
+                {(paymentURL || cartURL) && (
+                    <div className="flex gap-2">
+                        {paymentURL && (
+                            <Button asChild>
+                                <a href={paymentURL}>Pay now</a>
+                            </Button>
+                        )}
+                        {cartURL && (
+                            <Button asChild variant="outline">
+                                <a href={cartURL}>Back to checkout</a>
+                            </Button>
+                        )}
+                    </div>
+                )}
+                <Lines currency={order.currency} lines={order.items} />
+                <Totals rows={rows} total={money(order.total)} />
+                {collected && (
+                    <Button asChild variant="outline" className="w-fit">
+                        <a href={store.url}>Continue shopping</a>
+                    </Button>
+                )}
+            </main>
+        </CheckoutPage>
+    );
+}
