@@ -4,6 +4,9 @@ Slate is one program and a PostgreSQL database. It does its background work itse
 
 ## Installing a release
 
+> [!NOTE]
+> The first release is coming soon, and the command below works once it's out. Until then, [try the demo store](trying-slate.md) or run Slate [from source](#from-source).
+
 You need a server with Docker, and a domain that points at it.
 
 ```shell
@@ -76,7 +79,7 @@ In the admin:
 
 1. **Settings**: add a shipping rate and the tax rates that apply to you. Prices don't include tax.
 2. **Modules**: switch on a payment module.
-3. **Site**: deploy a [storefront](storefronts.md).
+3. **Site**: deploy a [storefront](storefronts.md), or connect [your WordPress site](wordpress.md).
 
 ## Email
 

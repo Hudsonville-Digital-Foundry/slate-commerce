@@ -6,6 +6,7 @@ A storefront is any website that uses Slate's [storefront API](api.md). It shows
 | :-- | :-- |
 | A shop to start from | The [Astro starter](../templates/astro) |
 | Your own site in Astro, Next.js, TanStack Start or anything else in JavaScript | The [SDK](../packages/storefront) |
+| A WordPress site | The [plugin](wordpress.md) |
 | Another language | The [storefront API](api.md) directly |
 
 ## Letting Slate host it
