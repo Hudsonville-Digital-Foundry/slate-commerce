@@ -19,6 +19,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 These parts were tested against simulated versions of the services they talk to, not real accounts:
 
 - **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
+- **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Square.** Start with a Square sandbox.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.

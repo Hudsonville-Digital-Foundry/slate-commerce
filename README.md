@@ -8,7 +8,7 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 ## What it does today
 
 - **Products and stock**: variants, collections, images, several locations, and stock that can't be sold twice.
-- **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes and Stripe.
+- **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes, Stripe and PayPal.
 - **Orders**: fulfillment, refunds, cancellation and emails.
 - **Selling in person**: products, stock and sales stay in step with [Square](docs/square.md).
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
@@ -57,6 +57,7 @@ Running your store:
 Payments and channels:
 
 - [Taking payments with Stripe](docs/stripe.md)
+- [Taking payments with PayPal](docs/paypal.md)
 - [Selling with Square](docs/square.md)
 - [Listing products on Google](docs/google-shopping.md)
 - [Selling on WordPress](docs/wordpress.md)
