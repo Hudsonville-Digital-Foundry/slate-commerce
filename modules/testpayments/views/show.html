@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Test payment</title>
+        <style>
+            body {
+                font:
+                    16px/1.5 system-ui,
+                    sans-serif;
+                background: #f4f4f5;
+                color: #18181b;
+                margin: 0;
+                display: grid;
+                place-items: center;
+                min-height: 100vh;
+            }
+            main {
+                background: #fff;
+                border: 1px solid #e4e4e7;
+                border-radius: 12px;
+                padding: 32px;
+                width: min(420px, calc(100vw - 32px));
+                box-sizing: border-box;
+            }
+            h1 {
+                font-size: 20px;
+                margin: 0 0 4px;
+            }
+            p {
+                color: #52525b;
+                margin: 0 0 20px;
+            }
+            dl {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 8px 16px;
+                margin: 0 0 24px;
+            }
+            dd {
+                margin: 0;
+                text-align: right;
+            }
+            .total {
+                font-weight: 600;
+                border-top: 1px solid #e4e4e7;
+                padding-top: 8px;
+            }
+            button {
+                font: inherit;
+                width: 100%;
+                padding: 10px;
+                border-radius: 8px;
+                border: 1px solid #d4d4d8;
+                background: #fff;
+                cursor: pointer;
+                margin-top: 8px;
+            }
+            button.pay {
+                background: #18181b;
+                border-color: #18181b;
+                color: #fff;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>Test payment</h1>
+            <p>Order {{.Order}} at {{.Store}}. No money is taken.</p>
+            <dl>
+                {{range .Items}}
+                <dt>{{.Name}}</dt>
+                <dd>{{.Amount}}</dd>
+                {{end}}
+                <dt class="total">Total</dt>
+                <dd class="total">{{.Amount}}</dd>
+            </dl>
+            <form method="POST">
+                {{csrfField}}
+                <button class="pay" name="pay" value="yes">Pay {{.Amount}}</button>
+                <button name="pay" value="no">Cancel</button>
+            </form>
+        </main>
+    </body>
+</html>
