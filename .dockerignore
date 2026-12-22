@@ -9,3 +9,4 @@ public/build
 public/hot
 storage
 templates
+tests/e2e
