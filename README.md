@@ -64,6 +64,7 @@ Developers:
 - [Building a storefront](docs/storefronts.md)
 - [APIs and webhooks](docs/api.md)
 - [Writing a module](docs/modules.md)
+- [Testing a deployed store](docs/e2e.md)
 
 ## Working on Slate
 
