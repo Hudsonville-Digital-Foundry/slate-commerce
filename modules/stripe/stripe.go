@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -35,10 +37,10 @@ func (Module) Info() module.Info {
 	return module.Info{
 		ID:          "stripe",
 		Name:        "Stripe",
-		Description: "Takes card payments on a page that Stripe hosts. Test mode only for now.",
+		Description: "Takes card payments on a page that Stripe hosts.",
 		Settings: []module.Setting{
-			{Key: "secret_key", Label: "Secret key", Kind: module.Secret, Required: true, Help: "A test key from your Stripe dashboard. It starts with sk_test_."},
-			{Key: "webhook_secret", Label: "Webhook signing secret", Kind: module.Secret, Help: "Add a webhook in Stripe for checkout.session events, pointing at /api/webhooks/payments/stripe, and paste its signing secret here."},
+			{Key: "secret_key", Label: "Secret key", Kind: module.Secret, Required: true, Help: "From your Stripe dashboard. A key that starts with sk_test_ takes no money. One that starts with sk_live_ does."},
+			{Key: "webhook_secret", Label: "Webhook signing secret", Kind: module.Secret, Help: "Needed with a live key. Add a webhook in Stripe for checkout.session events, pointing at /api/webhooks/payments/stripe, and paste its signing secret here."},
 		},
 	}
 }
@@ -49,21 +51,55 @@ func (Module) Register(app *module.Registrar) error {
 	return nil
 }
 
-func (Module) Check(_ context.Context, settings module.Settings) error {
-	return checkKey(settings["secret_key"])
-}
+// Check asks Stripe whether it accepts the key, so that a mistake shows up
+// here and not at a shopper's checkout.
+func (Module) Check(ctx context.Context, settings module.Settings) error {
+	key := settings["secret_key"]
+	if err := checkKey(ctx, key); err != nil {
+		return err
+	}
 
-func checkKey(key string) error {
-	if !strings.HasPrefix(key, "sk_test_") && !strings.HasPrefix(key, "rk_test_") {
-		return &module.Problem{Key: "secret_key", Message: "Use a test key. Slate isn't ready for live payments."}
+	if live(key) && settings["webhook_secret"] == "" {
+		return &module.Problem{Key: "webhook_secret", Message: "A live key needs the webhook's signing secret, so that orders are confirmed when a shopper closes the page."}
+	}
+
+	_, err := read[struct{}](client(key).Get(ctx, apiURL+"/checkout/sessions?limit=1"))
+	if errors.Is(err, payment.ErrRefused) {
+		return &module.Problem{Key: "secret_key", Message: "Stripe didn't accept this key. A restricted key needs write access to Checkout Sessions and Refunds."}
+	}
+	if err != nil {
+		return &module.Problem{Key: "secret_key", Message: "Stripe couldn't be reached to check the key. Try again in a minute."}
 	}
 
 	return nil
 }
 
+func checkKey(ctx context.Context, key string) error {
+	if !live(key) && !strings.HasPrefix(key, "sk_test_") && !strings.HasPrefix(key, "rk_test_") {
+		return &module.Problem{Key: "secret_key", Message: "Use a secret key, which starts with sk_test_ or sk_live_, or a restricted key."}
+	}
+
+	// A copy of a live store on someone's computer must not charge its customers...
+	if s := store.From(ctx); live(key) && (!s.Production || !strings.HasPrefix(s.URL, "https://")) {
+		return &module.Problem{Key: "secret_key", Message: "A live key only works in production, at an address that starts with https://."}
+	}
+
+	return nil
+}
+
+func live(key string) bool {
+	return strings.HasPrefix(key, "sk_live_") || strings.HasPrefix(key, "rk_live_")
+}
+
 type Provider struct{}
 
 func (Provider) Label() string { return "Card" }
+
+func (Provider) TakesNoMoney(ctx context.Context) (bool, error) {
+	settings, err := module.Load(ctx, "stripe")
+
+	return !live(settings["secret_key"]), err
+}
 
 func (p Provider) Start(ctx context.Context, req payment.Request) (payment.Session, error) {
 	form := url.Values{
@@ -128,6 +164,10 @@ func (p Provider) Refund(ctx context.Context, refund payment.Refund) (string, er
 	paid, err := lookup(ctx, refund.PaymentRef)
 	if err != nil {
 		return "", err
+	}
+
+	if paid.PaymentIntent == "" {
+		return "", fmt.Errorf("%w: this order was paid in Stripe's test mode, so there is no money to return", payment.ErrRefused)
 	}
 
 	client, err := connect(ctx)
@@ -225,11 +265,15 @@ func connect(ctx context.Context) (*httpclient.Client, error) {
 		return nil, err
 	}
 
-	if err := checkKey(settings["secret_key"]); err != nil {
+	if err := checkKey(ctx, settings["secret_key"]); err != nil {
 		return nil, err
 	}
 
-	return httpclient.Token(settings["secret_key"]).Header("Stripe-Version", apiVersion), nil
+	return client(settings["secret_key"]), nil
+}
+
+func client(key string) *httpclient.Client {
+	return httpclient.Token(key).Header("Stripe-Version", apiVersion)
 }
 
 func sessionURL(ref string) string {
@@ -237,6 +281,17 @@ func sessionURL(ref string) string {
 }
 
 func lookup(ctx context.Context, ref string) (session, error) {
+	settings, err := module.Load(ctx, "stripe")
+	if err != nil {
+		return session{}, err
+	}
+
+	// Stripe doesn't show test payments to a live key. An order that was still
+	// waiting for one when the store went live can never be paid...
+	if live(settings["secret_key"]) && strings.HasPrefix(ref, "cs_test_") {
+		return session{ID: ref, Status: "expired"}, nil
+	}
+
 	client, err := connect(ctx)
 	if err != nil {
 		return session{}, err

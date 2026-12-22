@@ -11,12 +11,13 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Imports of Shopify's CSV exports
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
 - Staff roles, and modules that you switch on in the admin
+- Installing, updating, backing up and restoring with one command each
 
 ## Works, but not proven yet
 
 These parts were tested against simulated versions of the services they talk to, not real accounts:
 
-- **Stripe.** It takes test keys only, on purpose. Live keys are refused.
+- **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
 - **Square.** Start with a Square sandbox.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
@@ -25,7 +26,6 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 
 ## Not there yet
 
-- Live payments
 - Prices that include tax, which stores in Europe need, and automatic tax rates or filing
 - Live delivery rates from carriers, and shipping labels
 - Gift cards, subscriptions and wholesale prices

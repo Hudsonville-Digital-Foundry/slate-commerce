@@ -116,14 +116,16 @@ func (r *Registry) Configure(ctx context.Context, id string, enabled bool, value
 			return err
 		}
 
-		install.Enabled = enabled
-		install.Settings = crypt.NewEncrypted(map[string]string(settings))
+		sealed := crypt.NewEncrypted(map[string]string(settings))
 
 		if install.ID == 0 {
+			install.Enabled, install.Settings = enabled, sealed
+
 			return model.Create(ctx, &install)
 		}
 
-		return model.Update(ctx, &install, db.Values{"enabled": install.Enabled, "settings": install.Settings})
+		// Update only writes what differs from the model, so the model keeps its old values here...
+		return model.Update(ctx, &install, db.Values{"enabled": enabled, "settings": sealed})
 	})
 }
 
