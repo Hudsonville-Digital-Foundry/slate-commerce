@@ -1,4 +1,7 @@
+import { Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
+
+import { PoweredBy } from '@/components/mark';
 
 import { formatMoney } from '@/lib/money';
 
@@ -34,13 +37,25 @@ export interface Quote {
 
 export function CheckoutPage({ store, children }: { store: { name: string; url: string }; children: ReactNode }) {
     return (
-        <div className="min-h-screen bg-background">
+        <div className="flex min-h-screen flex-col bg-background">
             <header className="border-b">
-                <a href={store.url} className="mx-auto block max-w-5xl px-4 py-5 text-lg font-semibold">
-                    {store.name}
-                </a>
+                <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
+                    <a
+                        href={store.url}
+                        className="rounded text-lg font-semibold tracking-tight outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                        {store.name}
+                    </a>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Lock className="size-3.5" aria-hidden />
+                        Secure checkout
+                    </p>
+                </div>
             </header>
-            {children}
+            <div className="flex-1">{children}</div>
+            <footer className="border-t py-5">
+                <PoweredBy />
+            </footer>
         </div>
     );
 }
@@ -59,7 +74,7 @@ export function Lines({ currency, lines }: LinesProps) {
                         <img
                             src={line.image_url}
                             alt=""
-                            className="size-14 rounded border bg-background object-cover"
+                            className="size-14 rounded-md border bg-background object-cover"
                         />
                     )}
                     <div className="flex-1">

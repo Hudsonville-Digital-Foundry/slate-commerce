@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Package, SearchX } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
 import { Select } from '@/components/field';
@@ -30,6 +31,8 @@ export default function Index({ products, available, filters }: Props) {
         return counted.length === 0 ? 'Not counted' : counted.reduce((sum, v) => sum + (available[v.id] ?? 0), 0);
     };
 
+    const filtered = Object.values(filters).some(Boolean);
+
     return (
         <>
             <PageHeader title="Products">
@@ -51,7 +54,28 @@ export default function Index({ products, available, filters }: Props) {
                 />
             </Search>
             {products.data.length === 0 ? (
-                <Empty>No products match.</Empty>
+                filtered ? (
+                    <Empty icon={SearchX} title="No products match">
+                        Try another title or status.
+                    </Empty>
+                ) : (
+                    <Empty
+                        icon={Package}
+                        title="Add your first product"
+                        action={
+                            <>
+                                <Button asChild>
+                                    <Link href="/admin/products/create">Add product</Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href="/admin/import">Import from Shopify</Link>
+                                </Button>
+                            </>
+                        }
+                    >
+                        Products are what you sell. Each one can have variants, such as sizes or colors.
+                    </Empty>
+                )
             ) : (
                 <Card>
                     <CardContent>

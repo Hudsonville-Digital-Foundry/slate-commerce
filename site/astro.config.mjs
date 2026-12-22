@@ -51,6 +51,7 @@ export default defineConfig({
                         'docs/astro-starter',
                         'docs/api',
                         'docs/modules',
+                        'docs/e2e',
                     ],
                 },
             ],

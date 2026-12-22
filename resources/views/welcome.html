@@ -3,18 +3,32 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
     <title>{{.Store}}</title>
     <style>
-        body { font: 16px/1.6 system-ui, sans-serif; color: #18181b; margin: 0; display: grid; place-items: center; min-height: 100vh; }
-        main { max-width: 480px; padding: 24px; }
-        h1 { font-size: 24px; }
+        :root { color-scheme: light dark; --bg: #f6f7f5; --surface: #fff; --ink: #1f292e; --muted: #55626a; --line: #dce1e0; --button: #34474f; --button-ink: #fff; }
+        @media (prefers-color-scheme: dark) {
+            :root { --bg: #14191c; --surface: #1b2226; --ink: #f0f3f1; --muted: #b1bcc0; --line: #2f3a3f; --button: #c8d96f; --button-ink: #1f292e; }
+        }
+        * { box-sizing: border-box; }
+        body { font: 16px/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); margin: 0; display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+        main { width: 100%; max-width: 480px; padding: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgb(31 41 46 / 6%), 0 12px 32px -14px rgb(31 41 46 / 26%); }
+        svg { width: 40px; height: 40px; display: block; }
+        h1 { font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; margin: 20px 0 8px; text-wrap: balance; }
+        p { margin: 0 0 20px; color: var(--muted); }
         a { color: inherit; }
+        .button { display: inline-block; padding: 8px 16px; border-radius: 8px; background: var(--button); color: var(--button-ink); font-weight: 500; text-decoration: none; }
+        .button:focus-visible, a:focus-visible { outline: 2px solid #8a9c2c; outline-offset: 2px; }
+        small { display: block; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
     </style>
 </head>
 <body>
 <main>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#34474f"/><path d="M13 9.5h12M7 22.5h12" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M10 16h12" stroke="#c8d96f" stroke-width="4" stroke-linecap="round"/></svg>
     <h1>{{.Store}} is running on Slate</h1>
-    <p>There is no storefront here yet. Deploy a static site from the <a href="/admin/site">admin</a>, or build one anywhere with the storefront API.</p>
+    <p>There is no storefront here yet. Sign in to add products, then deploy a site for shoppers to browse.</p>
+    <a class="button" href="/admin">Open the admin</a>
+    <small>Building your own? The <a href="https://slate.hudsonvilledigital.com/docs/storefronts/">storefront guide</a> covers the Astro starter and the JavaScript SDK.</small>
 </main>
 </body>
 </html>

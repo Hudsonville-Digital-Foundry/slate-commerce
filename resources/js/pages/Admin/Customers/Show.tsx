@@ -21,6 +21,7 @@ export default function Show({ customer, orders }: { customer: Customer; orders:
         <>
             <PageHeader
                 title={`${customer.first_name} ${customer.last_name}`.trim() || (customer.email ?? 'Customer')}
+                back={{ href: '/admin/customers', label: 'Customers' }}
             />
             <div className="grid items-start gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2">

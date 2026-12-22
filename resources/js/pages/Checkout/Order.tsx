@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { Check } from 'lucide-react';
 
 import { CheckoutPage, Lines, Totals } from '@/components/checkout';
 import { Button } from '@/components/ui/button';
@@ -55,8 +56,13 @@ export default function Order({ order, cart_url: cartURL, payment_url: paymentUR
             <Head title={`Order ${order.number}`} />
             <main className="mx-auto grid max-w-xl gap-6 px-4 py-10 text-sm">
                 <div className="grid gap-2">
+                    {collected && order.payment_status === 'paid' && (
+                        <span className="mb-1 grid size-10 place-items-center rounded-full bg-accent">
+                            <Check className="size-5 text-brand-strong" aria-hidden />
+                        </span>
+                    )}
                     <p className="text-muted-foreground">Order {order.number}</p>
-                    <h1 className="text-2xl font-semibold">{title}</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
                     <p>
                         {collected
                             ? `We sent a receipt to ${order.email}. ${delivery[order.fulfillment_status] ?? ''}`
@@ -91,8 +97,10 @@ export default function Order({ order, cart_url: cartURL, payment_url: paymentUR
                         )}
                     </div>
                 )}
-                <Lines currency={order.currency} lines={order.items} />
-                <Totals rows={rows} total={money(order.total)} />
+                <div className="grid gap-5 rounded-xl border bg-canvas p-5">
+                    <Lines currency={order.currency} lines={order.items} />
+                    <Totals rows={rows} total={money(order.total)} />
+                </div>
                 {collected && (
                     <Button asChild variant="outline" className="w-fit">
                         <a href={store.url}>Continue shopping</a>

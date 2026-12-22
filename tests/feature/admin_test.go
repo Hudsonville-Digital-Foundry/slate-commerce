@@ -173,6 +173,27 @@ func TestStaffAreCreatedFromTheCommandLine(t *testing.T) {
 	client.Post("/login", url.Values{"email": {"kit@example.com"}, "password": {"long enough now"}}).AssertInertia("Admin/Dashboard")
 }
 
+func TestHomeShowsWhatANewStoreStillNeeds(t *testing.T) {
+	client := tests.New(t)
+	manager := signIn(client.NewBrowser(), models.RoleManager)
+
+	manager.Get("/admin").
+		AssertProp("setup.products", false).
+		AssertProp("setup.delivery", false).
+		AssertProp("setup.payments", false).
+		AssertProp("setup.site", false)
+
+	manager.PostJSON("/admin/products", productForm())
+	manager.PostJSON("/admin/settings/shipping-rates", obj{"name": "Standard", "amount": 500, "countries": []string{"US"}, "active": true})
+
+	manager.Get("/admin").
+		AssertProp("setup.products", true).
+		AssertProp("setup.delivery", true).
+		AssertProp("setup.payments", false)
+
+	signIn(client.NewBrowser(), models.RoleFulfillment).Get("/admin").AssertPropMissing("setup")
+}
+
 func TestModuleSettingsCanBeChangedLater(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
