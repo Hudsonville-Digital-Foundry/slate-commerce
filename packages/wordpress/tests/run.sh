@@ -42,7 +42,14 @@ done
 # The real WooCommerce when it can be downloaded...
 ./wp.sh plugin install woocommerce || echo "Using a stand-in for WooCommerce."
 
-../node_modules/.bin/playwright test --config . --trace "${TRACE:-off}"
+if ! ../node_modules/.bin/playwright test --config . --trace "${TRACE:-off}"; then
+    echo "What WordPress looked like afterwards:" >&2
+    ./wp.sh plugin list >&2
+    ./wp.sh option get slate_commerce --format=json >&2
+    ./wp.sh rewrite list --fields=match,query | grep slate >&2 || true
+    curl -si "$WORDPRESS_URL/product/stoneware-mug/" | head -60 >&2
+    exit 1
+fi
 ./wp.sh eval-file /tests/api.php
 
 if docker exec slate-wordpress grep slate-commerce /tmp/debug.log 2>/dev/null; then
