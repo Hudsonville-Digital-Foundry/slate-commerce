@@ -1,14 +1,18 @@
 ---
 import '../styles/global.css';
 
+import Icon from '../components/Icon.astro';
 import { collections, store } from '../lib/build';
 
 interface Props {
     title?: string;
     description?: string;
+    image?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, image } = Astro.props;
+const heading = title ? `${title} | ${store.name}` : store.name;
+const here = Astro.url.pathname.replace(/\/$/, '');
 ---
 
 <!doctype html>
@@ -16,21 +20,66 @@ const { title, description } = Astro.props;
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>{title ? `${title} | ${store.name}` : store.name}</title>
+        <title>{heading}</title>
         {description && <meta name="description" content={description} />}
+        <meta property="og:title" content={title ?? store.name} />
+        <meta property="og:site_name" content={store.name} />
+        {description && <meta property="og:description" content={description} />}
+        {image && <meta property="og:image" content={image} />}
+        <meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#14191c" media="(prefers-color-scheme: dark)" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <slot name="head" />
     </head>
     <body>
         <header class="top">
             <nav class="wrap" aria-label="Main">
                 <a class="name" href="/">{store.name}</a>
-                {collections.map((collection) => <a href={`/collections/${collection.handle}`}>{collection.title}</a>)}
-                <a href="/cart">Cart <span id="cart-count"></span></a>
+                <ul class="links">
+                    {
+                        collections.map((collection) => {
+                            const href = `/collections/${collection.handle}`;
+
+                            return (
+                                <li>
+                                    <a href={href} aria-current={here === href ? 'page' : undefined}>
+                                        {collection.title}
+                                    </a>
+                                </li>
+                            );
+                        })
+                    }
+                </ul>
+                <a class="cart-link" href="/cart">
+                    <Icon name="bag" />
+                    Cart <span id="cart-count" aria-live="polite"></span>
+                </a>
             </nav>
         </header>
-        <main class="wrap">
+        <main>
             <slot />
         </main>
+        <footer class="bottom">
+            <div class="wrap">
+                <div>
+                    <strong>{store.name}</strong>
+                    <ul>
+                        <li><a href="/">Shop</a></li>
+                        {
+                            collections.map((collection) => (
+                                <li>
+                                    <a href={`/collections/${collection.handle}`}>{collection.title}</a>
+                                </li>
+                            ))
+                        }
+                        <li><a href="/cart">Cart</a></li>
+                    </ul>
+                </div>
+                <p>
+                    &copy; {`${new Date().getFullYear()} ${store.name}`}. Runs on <a href="https://slate.hudsonvilledigital.com">Slate</a>.
+                </p>
+            </div>
+        </footer>
         <script>
             import { cart } from '../lib/browser';
 
@@ -39,7 +88,8 @@ const { title, description } = Astro.props;
             cart.subscribe(() => {
                 const lines = cart.getState().cart?.lines ?? [];
                 const units = lines.reduce((sum, line) => sum + line.quantity, 0);
-                count.textContent = units > 0 ? `(${units})` : '';
+                count.textContent = units > 0 ? String(units) : '';
+                count.setAttribute('aria-label', units === 1 ? '1 item' : `${units} items`);
             });
             // The state holds the error, and the cart page shows it...
             cart.load().catch(() => undefined);

@@ -6,23 +6,51 @@ interface Props {
 }
 
 const { products } = Astro.props;
+
+const before = (product: Product) => {
+    const cheapest = product.variants.find((variant) => variant.price === product.price_min);
+
+    return cheapest?.compare_at_price && cheapest.compare_at_price > cheapest.price ? cheapest.compare_at_price : null;
+};
 ---
 
 <ul class="grid">
     {
         products.map((product) => (
             <li>
-                <a class="card" href={`/products/${product.handle}`}>
-                    {product.images[0] ? (
-                        <img class="picture" src={product.images[0].url} alt={product.images[0].alt} loading="lazy" />
-                    ) : (
-                        <div class="picture" />
-                    )}
-                    <div>{product.title}</div>
+                <a class:list={['card', !product.available && 'out']} href={`/products/${product.handle}`}>
+                    <div class="frame">
+                        {product.images[0] ? (
+                            <img
+                                class="picture"
+                                src={product.images[0].url}
+                                alt={product.images[0].alt}
+                                loading="lazy"
+                                width="600"
+                                height="600"
+                            />
+                        ) : (
+                            <div class="picture" />
+                        )}
+                        {!product.available ? (
+                            <span class="tag">Sold out</span>
+                        ) : (
+                            before(product) && <span class="tag sale">Sale</span>
+                        )}
+                    </div>
+                    <div class="title">{product.title}</div>
                     <div class="quiet">
                         {product.price_min !== product.price_max && 'From '}
                         {formatMoney(product.price_min, product.currency)}
-                        {!product.available && ', sold out'}
+                        {before(product) && (
+                            <>
+                                {' '}
+                                <s>
+                                    <span class="hidden">was </span>
+                                    {formatMoney(before(product)!, product.currency)}
+                                </s>
+                            </>
+                        )}
                     </div>
                 </a>
             </li>

@@ -1,6 +1,8 @@
 # Astro starter for Slate
 
-A static shop with products, collections, a cart and a 404 page. Checkout is Slate's.
+A static shop with a home page, collections, product pages, a cart and a 404 page. Checkout is Slate's.
+
+To make it yours, change the words on the home page in `src/config.ts` and the colors at the top of `src/styles/global.css`. They start out as Slate's own palette, so the shop matches the checkout. It follows the visitor's light or dark setting.
 
 ```shell
 npm install --prefix ../../packages/storefront   # builds the SDK, once

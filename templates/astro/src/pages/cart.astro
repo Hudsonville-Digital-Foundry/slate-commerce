@@ -1,23 +1,39 @@
 ---
+import Icon from '../components/Icon.astro';
 import Page from '../layouts/Page.astro';
 ---
 
 <Page title="Cart">
-    <h1>Your cart</h1>
-    <div id="cart"><p>Loading</p></div>
+    <div class="wrap">
+        <h1 style="margin: 2rem 0 1.5rem">Your cart</h1>
+        <div id="cart" class="cart" aria-busy="true"><p class="quiet">Loading your cart</p></div>
+    </div>
 
     <template id="line">
-        <div class="line">
-            <img alt="" />
+        <li class="line">
+            <img alt="" width="160" height="160" />
             <div>
                 <a class="title"></a>
                 <div class="variant quiet"></div>
-                <button type="button" class="plain">Remove</button>
+                <div class="controls">
+                    <div class="stepper">
+                        <button type="button" data-step="-1">&minus;</button>
+                        <input type="number" min="0" max="1000" />
+                        <button type="button" data-step="1">+</button>
+                    </div>
+                    <button type="button" class="plain remove">Remove</button>
+                </div>
             </div>
-            <div>
-                <input type="number" min="0" max="1000" />
-                <div class="amount"></div>
-            </div>
+            <div class="amount"></div>
+        </li>
+    </template>
+
+    <template id="empty">
+        <div class="blank-state">
+            <Icon name="bag" />
+            <h2>Your cart is empty.</h2>
+            <p class="quiet">When you add something, it waits for you here.</p>
+            <a class="button" href="/">Browse the shop</a>
         </div>
     </template>
 </Page>
@@ -27,16 +43,20 @@ import Page from '../layouts/Page.astro';
 
     import { cart } from '../lib/browser';
 
-    const root = document.querySelector('#cart')!;
+    const root = document.querySelector<HTMLElement>('#cart')!;
     const template = document.querySelector<HTMLTemplateElement>('#line')!;
+    const empty = document.querySelector<HTMLTemplateElement>('#empty')!;
 
-    const paragraph = (text: string, alert = false) => {
-        const p = document.createElement('p');
-        p.textContent = text;
+    const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = '') => {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
 
-        if (alert) {
-            p.setAttribute('role', 'alert');
-        }
+        return element;
+    };
+    const alert = (text: string) => {
+        const p = make('p', '', text);
+        p.setAttribute('role', 'alert');
 
         return p;
     };
@@ -54,15 +74,23 @@ import Page from '../layouts/Page.astro';
 
         root.removeAttribute('aria-busy');
         root.replaceChildren();
-
-        if (error) {
-            root.append(paragraph(error.message, true));
-        }
+        root.classList.toggle('filled', !!current && current.lines.length > 0);
 
         if (!current || current.lines.length === 0) {
-            root.append(paragraph('Your cart is empty.'));
+            if (error) {
+                root.append(alert(error.message));
+            }
+
+            root.append(empty.content.cloneNode(true));
 
             return;
+        }
+
+        const left = make('div', '');
+        const list = make('ul', 'lines');
+
+        if (error) {
+            left.append(alert(error.message));
         }
 
         for (const line of current.lines) {
@@ -70,6 +98,7 @@ import Page from '../layouts/Page.astro';
             const image = row.querySelector('img')!;
             const title = row.querySelector<HTMLAnchorElement>('.title')!;
             const quantity = row.querySelector('input')!;
+            const change = (to: number) => cart.setQuantity(line.variant_id, Math.max(0, to)).catch(ignore);
 
             if (line.image_url) {
                 image.src = line.image_url;
@@ -79,33 +108,42 @@ import Page from '../layouts/Page.astro';
 
             title.textContent = line.title;
             title.href = `/products/${line.handle}?variant=${line.variant_id}`;
-            row.querySelector('.variant')!.textContent = line.variant_title;
+            row.querySelector('.variant')!.textContent = [line.variant_title, formatMoney(line.price, current.currency)]
+                .filter((part) => part && part !== 'Default')
+                .join(', ');
             row.querySelector('.amount')!.textContent = formatMoney(line.price * line.quantity, current.currency);
             quantity.value = String(line.quantity);
             quantity.setAttribute('aria-label', `Quantity of ${line.title}`);
-            quantity.addEventListener('change', () => {
-                cart.setQuantity(line.variant_id, Number(quantity.value)).catch(ignore);
+            quantity.addEventListener('change', () => change(Number(quantity.value)));
+            row.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((step) => {
+                const by = Number(step.dataset.step);
+                step.setAttribute('aria-label', `One ${by > 0 ? 'more' : 'fewer'} of ${line.title}`);
+                step.addEventListener('click', () => change(line.quantity + by));
             });
-            row.querySelector('button')!.addEventListener('click', () => {
-                cart.remove(line.variant_id).catch(ignore);
-            });
-            root.append(row);
+            row.querySelector<HTMLButtonElement>('.remove')!.setAttribute('aria-label', `Remove ${line.title}`);
+            row.querySelector('.remove')!.addEventListener('click', () => cart.remove(line.variant_id).catch(ignore));
+            list.append(row);
         }
 
-        current.problems.forEach((problem) => root.append(paragraph(problem.message, true)));
+        left.append(list);
+        current.problems.forEach((problem) => left.append(alert(problem.message)));
 
-        const total = document.createElement('div');
-        total.className = 'total';
-        const amount = document.createElement('strong');
-        amount.textContent = `Subtotal ${formatMoney(current.subtotal, current.currency)}`;
-        const checkout = document.createElement('a');
-        checkout.className = 'button';
+        const summary = make('aside', 'summary');
+        summary.setAttribute('aria-label', 'Summary');
+        const total = make('div', 'total');
+        total.append(make('span', '', 'Subtotal'), make('strong', '', formatMoney(current.subtotal, current.currency)));
+        const checkout = make('a', 'button', 'Check out');
         checkout.href = current.checkout_url;
-        checkout.textContent = 'Check out';
-        total.append(amount, checkout);
-        root.append(total, paragraph('Delivery and tax are added at checkout.'));
+        const more = make('a', 'more quiet', 'Keep shopping');
+        more.href = '/';
+        summary.append(total, make('p', 'quiet', 'Delivery and tax are added at checkout.'), checkout, more);
+        root.append(left, summary);
     };
 
     cart.subscribe(render);
-    render();
+
+    // Until the first answer from Slate, the page says that it is loading...
+    if (cart.getState().cart) {
+        render();
+    }
 </script>

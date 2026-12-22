@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { SearchX, Users } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,7 +17,14 @@ export default function Index({ customers, filters }: Props) {
             <PageHeader title="Customers" />
             <Search path="/admin/customers" placeholder="Name or email" filters={filters} />
             {customers.data.length === 0 ? (
-                <Empty>No customers match.</Empty>
+                <Empty
+                    icon={filters.search ? SearchX : Users}
+                    title={filters.search ? 'No customers match' : 'No customers yet'}
+                >
+                    {filters.search
+                        ? 'Try another name or email.'
+                        : 'Everyone who orders is added here, and you can import customers from Shopify.'}
+                </Empty>
             ) : (
                 <Card>
                     <CardContent>

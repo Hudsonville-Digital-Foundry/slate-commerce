@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { Layers } from 'lucide-react';
 
 import { Confirm, EditDialog, Empty, PageHeader } from '@/components/admin';
 import { TextAreaField, TextField } from '@/components/field';
@@ -24,7 +25,7 @@ export default function Collections({ collections }: { collections: Collection[]
                 </EditDialog>
             </PageHeader>
             {collections.length === 0 ? (
-                <Empty>
+                <Empty icon={Layers} title="No collections yet">
                     Collections group products, such as Summer or Gifts. Add products to them on each product's page.
                 </Empty>
             ) : (

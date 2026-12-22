@@ -1,12 +1,75 @@
 ---
+import Icon from '../components/Icon.astro';
 import ProductGrid from '../components/ProductGrid.astro';
+import { shop } from '../config';
 import Page from '../layouts/Page.astro';
-import { slate } from '../lib/build';
+import { collections, slate } from '../lib/build';
 
 const products = await slate.products.all();
+const shelves = await Promise.all(
+    collections.map(async (collection) => {
+        const inside = await slate.products.all({ collection: collection.handle });
+
+        return { collection, count: inside.length, image: inside.find((product) => product.images[0])?.images[0] };
+    }),
+);
+const pictures = products.flatMap((product) => product.images.slice(0, 1)).slice(0, 3);
 ---
 
-<Page>
-    <h1>Everything we sell</h1>
-    {products.length > 0 ? <ProductGrid products={products} /> : <p>There is nothing for sale yet.</p>}
+<Page description={shop.intro} image={pictures[0]?.url}>
+    <div class="wrap">
+        <section class="hero">
+            <div>
+                <span class="eyebrow">{shop.eyebrow}</span>
+                <h1>{shop.tagline}</h1>
+                <p>{shop.intro}</p>
+                <div class="actions">
+                    <a class="button" href="#everything">Shop everything <Icon name="arrow" /></a>
+                </div>
+            </div>
+            {
+                pictures.length > 0 && (
+                    <div class="collage">
+                        {pictures.map((picture) => (
+                            <img src={picture.url} alt="" width="600" height="600" />
+                        ))}
+                    </div>
+                )
+            }
+        </section>
+        {
+            shelves.length > 0 && (
+                <section class="section" aria-labelledby="collections">
+                    <h2 id="collections">Shop by collection</h2>
+                    <ul class="tiles">
+                        {shelves.map(({ collection, count, image }) => (
+                            <li>
+                                <a class="tile" href={`/collections/${collection.handle}`}>
+                                    {image ? (
+                                        <img src={image.url} alt="" loading="lazy" width="120" height="120" />
+                                    ) : (
+                                        <span class="blank" />
+                                    )}
+                                    <span>
+                                        <strong>{collection.title}</strong>
+                                        <span class="quiet">{count === 1 ? '1 product' : `${count} products`}</span>
+                                    </span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )
+        }
+        <section class="section" aria-labelledby="everything">
+            <h2 id="everything">Everything we sell</h2>
+            {
+                products.length > 0 ? (
+                    <ProductGrid products={products} />
+                ) : (
+                    <p class="quiet">There is nothing for sale yet. Add products in Slate, then build the site again.</p>
+                )
+            }
+        </section>
+    </div>
 </Page>

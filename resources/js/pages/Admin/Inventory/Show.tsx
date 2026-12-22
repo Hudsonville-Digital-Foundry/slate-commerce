@@ -21,10 +21,10 @@ export default function Show({ variant, movements }: { variant: Variant; movemen
 
     return (
         <>
-            <PageHeader title={name} />
+            <PageHeader title={name} back={{ href: '/admin/inventory', label: 'Inventory' }} />
             <dl className="flex flex-wrap gap-4">
                 {variant.levels?.map((level) => (
-                    <div key={level.id} className="rounded-xl border bg-background p-4">
+                    <div key={level.id} className="rounded-xl border bg-card p-4 shadow-sm">
                         <dt className="text-sm text-muted-foreground">{level.location?.name}</dt>
                         <dd className="text-lg font-semibold tabular-nums">
                             {level.on_hand - level.committed} for sale

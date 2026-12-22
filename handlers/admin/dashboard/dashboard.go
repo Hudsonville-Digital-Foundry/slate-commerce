@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -49,5 +50,43 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Dashboard", inertia.Props{"summary": summary, "recent": recent})
+	props := inertia.Props{"summary": summary, "recent": recent}
+
+	if models.CurrentUser(r).Role != models.RoleFulfillment {
+		if props["setup"], err = setup(r, summary.Products > 0); err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	return inertia.Render("Admin/Dashboard", props)
+}
+
+// progress is what a new store still needs before shoppers can order.
+type progress struct {
+	Products bool `json:"products"`
+	Delivery bool `json:"delivery"`
+	Payments bool `json:"payments"`
+	Site     bool `json:"site"`
+}
+
+func setup(r *web.Request, products bool) (progress, error) {
+	delivery, err := model.Query[models.ShippingRate]().WhereEq("active", true).Exists(r)
+	if err != nil {
+		return progress{}, err
+	}
+
+	payments, err := module.From(r).Payments(r)
+	if err != nil {
+		return progress{}, err
+	}
+
+	// A storefront that is hosted somewhere else has no release here.
+	site := store.From(r).SiteURL != store.From(r).URL
+	if !site {
+		if site, err = model.Query[models.SiteRelease]().WhereEq("active", true).Exists(r); err != nil {
+			return progress{}, err
+		}
+	}
+
+	return progress{Products: products, Delivery: delivery, Payments: len(payments) > 0, Site: site}, nil
 }

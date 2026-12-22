@@ -1,10 +1,29 @@
 import { Link, usePage } from '@inertiajs/react';
+import {
+    ArrowRight,
+    Banknote,
+    Boxes,
+    Check,
+    type LucideIcon,
+    PackageCheck,
+    ShoppingBag,
+    TrendingUp,
+} from 'lucide-react';
 
-import { Empty, PageHeader } from '@/components/admin';
+import { Empty, Notice, PageHeader } from '@/components/admin';
 import { OrdersTable } from '@/components/orders-table';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import type { Order } from '@/types';
+
+interface Setup {
+    products: boolean;
+    delivery: boolean;
+    payments: boolean;
+    site: boolean;
+}
 
 interface Props {
     summary: {
@@ -17,74 +36,224 @@ interface Props {
         problems: number;
     };
     recent: Order[];
+    setup?: Setup;
+    test_payments?: string[];
 }
 
-export default function Dashboard({ summary, recent }: Props) {
+export default function Dashboard({ summary, recent, setup, test_payments: testPayments = [] }: Props) {
     const { money } = useMoney();
-    const { auth } = usePage().props;
-    const manages = auth?.role !== 'fulfillment';
+    const { auth, store } = usePage().props;
+    const owner = auth?.role === 'owner';
 
     return (
         <>
-            <PageHeader title="Home" />
-            {summary.products === 0 && manages && (
-                <Empty>
-                    There are no products yet.{' '}
-                    <Link href="/admin/products/create" className="underline">
-                        Add one
-                    </Link>{' '}
-                    or{' '}
-                    <Link href="/admin/import" className="underline">
-                        import them from Shopify
-                    </Link>
-                    .
-                </Empty>
+            <PageHeader title="Home" description={`Here's how ${store.name} is doing.`} />
+            {testPayments.length > 0 && (
+                <Notice tone="danger">
+                    {testPayments.join(' and ')} is in test mode. Shoppers can place orders without paying, so
+                    don&rsquo;t send them anything.
+                </Notice>
             )}
-            <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <Figure label="Sales, last 30 days" value={money(summary.sales)} />
-                <Figure label="Orders, last 30 days" value={summary.orders} />
-                <Figure label="Orders to send" value={summary.unfulfilled} />
-                <Figure label="Variants with 3 or fewer left" value={summary.low_stock} />
-            </dl>
             {summary.attention > 0 && (
-                <p className="rounded-md border border-destructive/40 bg-background p-4 text-sm">
+                <Notice tone="danger">
                     {summary.attention} {summary.attention === 1 ? 'order needs' : 'orders need'} someone to look at
                     them.
-                </p>
+                </Notice>
             )}
-            {summary.problems > 0 && auth?.role === 'owner' && (
-                <p className="rounded-md border border-destructive/40 bg-background p-4 text-sm">
+            {summary.problems > 0 && owner && (
+                <Notice>
                     {summary.problems}{' '}
                     {summary.problems === 1 ? 'connection problem needs' : 'connection problems need'} attention. See{' '}
-                    <Link href="/admin/modules" className="underline">
-                        modules
-                    </Link>{' '}
-                    and{' '}
-                    <Link href="/admin/integrations" className="underline">
-                        webhooks
-                    </Link>
-                    .
-                </p>
+                    <Link href="/admin/modules">modules</Link> and <Link href="/admin/integrations">webhooks</Link>.
+                </Notice>
             )}
+            {setup && <GettingStarted setup={setup} owner={owner} />}
+            <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <Figure icon={Banknote} label="Sales" hint="Last 30 days" value={money(summary.sales)} />
+                <Figure icon={TrendingUp} label="Orders" hint="Last 30 days" value={summary.orders} />
+                <Figure
+                    icon={PackageCheck}
+                    label="Orders to send"
+                    hint="Paid and waiting"
+                    value={summary.unfulfilled}
+                    href="/admin/orders?fulfillment=unfulfilled"
+                />
+                <Figure
+                    icon={Boxes}
+                    label="Low on stock"
+                    hint="Variants with 3 or fewer left"
+                    value={summary.low_stock}
+                    href="/admin/inventory"
+                />
+            </dl>
             <Card>
                 <CardHeader>
                     <CardTitle>
                         <h2>Latest orders</h2>
                     </CardTitle>
+                    {recent.length > 0 && (
+                        <CardAction>
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href="/admin/orders">
+                                    All orders <ArrowRight aria-hidden />
+                                </Link>
+                            </Button>
+                        </CardAction>
+                    )}
                 </CardHeader>
                 <CardContent>
-                    {recent.length > 0 ? <OrdersTable orders={recent} /> : <Empty>Orders will show up here.</Empty>}
+                    {recent.length > 0 ? (
+                        <OrdersTable orders={recent} />
+                    ) : (
+                        <Empty icon={ShoppingBag} title="No orders yet">
+                            When a shopper checks out, their order shows up here.
+                        </Empty>
+                    )}
                 </CardContent>
             </Card>
         </>
     );
 }
 
-function Figure({ label, value }: { label: string; value: string | number }) {
+function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
+    const steps: [done: boolean, title: string, about: string, href: string, action: string, mine: boolean][] = [
+        [
+            setup.products,
+            'Add your products',
+            'Add them one at a time, or bring them over from Shopify.',
+            '/admin/products/create',
+            'Add a product',
+            true,
+        ],
+        [
+            setup.delivery,
+            'Set delivery and tax',
+            'Shoppers choose a delivery rate at checkout. Tax rates are added on top of your prices.',
+            '/admin/settings',
+            'Open settings',
+            true,
+        ],
+        [
+            setup.payments,
+            'Take payments',
+            'Switch on a payment module so that shoppers can pay.',
+            '/admin/modules',
+            'Open modules',
+            owner,
+        ],
+        [
+            setup.site,
+            'Publish your storefront',
+            'Deploy a site for shoppers to browse, such as the Astro starter.',
+            '/admin/site',
+            'Open site',
+            owner,
+        ],
+    ];
+    const done = steps.filter(([finished]) => finished).length;
+
+    if (done === steps.length) {
+        return null;
+    }
+
+    const next = steps.findIndex(([finished]) => !finished);
+
     return (
-        <div className="rounded-xl border bg-background p-4">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Get ready to sell</h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">
+                    {done} of {steps.length} steps done
+                </p>
+                <div
+                    role="progressbar"
+                    aria-label="Setup progress"
+                    aria-valuemin={0}
+                    aria-valuemax={steps.length}
+                    aria-valuenow={done}
+                    className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+                >
+                    <div
+                        className="h-full rounded-full bg-brand-strong transition-[width]"
+                        style={{ width: `${(done / steps.length) * 100}%` }}
+                    />
+                </div>
+            </CardHeader>
+            <CardContent>
+                <ol className="grid gap-1">
+                    {steps.map(([finished, title, about, href, action, mine], index) => (
+                        <li
+                            key={title}
+                            className={cn(
+                                'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2.5',
+                                index === next && 'bg-accent/60',
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'grid size-6 shrink-0 place-items-center rounded-full border text-xs font-medium',
+                                    finished
+                                        ? 'border-transparent bg-brand-strong text-background'
+                                        : 'border-input text-muted-foreground',
+                                )}
+                            >
+                                {finished ? <Check className="size-3.5" aria-hidden /> : index + 1}
+                            </span>
+                            <div className="min-w-0 flex-1 basis-56 text-sm">
+                                <p className={cn('font-medium', finished && 'text-muted-foreground')}>
+                                    {title}
+                                    {finished && <span className="sr-only">, done</span>}
+                                </p>
+                                {!finished && <p className="text-muted-foreground">{about}</p>}
+                            </div>
+                            {!finished &&
+                                (mine ? (
+                                    <Button asChild size="sm" variant={index === next ? 'default' : 'outline'}>
+                                        <Link href={href}>{action}</Link>
+                                    </Button>
+                                ) : (
+                                    <span className="text-sm text-muted-foreground">An owner does this</span>
+                                ))}
+                        </li>
+                    ))}
+                </ol>
+            </CardContent>
+        </Card>
+    );
+}
+
+interface FigureProps {
+    icon: LucideIcon;
+    label: string;
+    hint: string;
+    value: string | number;
+    href?: string;
+}
+
+function Figure({ icon: Icon, label, hint, value, href }: FigureProps) {
+    return (
+        <div
+            className={cn(
+                'relative rounded-xl border bg-card p-4 shadow-sm',
+                href && 'transition-colors focus-within:border-ring hover:border-input',
+            )}
+        >
+            <dt className="flex items-start justify-between gap-2 text-sm text-muted-foreground">
+                {href ? (
+                    <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl">
+                        {label}
+                    </Link>
+                ) : (
+                    label
+                )}
+                <Icon className="size-4 shrink-0" aria-hidden />
+            </dt>
+            <dd className="mt-2">
+                <span className="block text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+                <span className="block text-xs text-muted-foreground">{hint}</span>
+            </dd>
         </div>
     );
 }

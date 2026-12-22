@@ -26,28 +26,81 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
+    --color-canvas: var(--canvas);
+    --color-brand: var(--brand);
+    --color-brand-strong: var(--brand-strong);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-danger-soft: var(--danger-soft);
+    --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 6%), 0 8px 24px -16px rgb(var(--shadow-color) / 22%);
 }
 
+/* Slate's palette: cool slate neutrals with one lichen accent. The Astro
+   starter in templates/astro uses the same values, so the shop, the checkout
+   and the admin read as one product. */
 :root {
+    color-scheme: light dark;
     --radius: 0.625rem;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.5 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.55 0.22 27);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.88 0 0);
-    --ring: oklch(0.708 0 0);
+    --canvas: #f6f7f5;
+    --background: #ffffff;
+    --foreground: #1f292e;
+    --card: #ffffff;
+    --card-foreground: #1f292e;
+    --popover: #ffffff;
+    --popover-foreground: #1f292e;
+    --primary: #34474f;
+    --primary-foreground: #ffffff;
+    --secondary: #eef1ef;
+    --secondary-foreground: #1f292e;
+    --muted: #eef1ef;
+    --muted-foreground: #55626a;
+    --accent: #e9eddc;
+    --accent-foreground: #1f292e;
+    --destructive: #b3261e;
+    --border: #dce1e0;
+    --input: #c5cdcc;
+    --ring: #8a9c2c;
+    --brand: #c8d96f;
+    --brand-strong: #566a12;
+    --success: #3f5210;
+    --success-soft: #e9eddc;
+    --warning: #7a4f00;
+    --warning-soft: #fbefcf;
+    --danger-soft: #fbe9e7;
+    --shadow-color: 31 41 46;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --canvas: #14191c;
+        --background: #1b2226;
+        --foreground: #f0f3f1;
+        --card: #1b2226;
+        --card-foreground: #f0f3f1;
+        --popover: #20282d;
+        --popover-foreground: #f0f3f1;
+        --primary: #c8d96f;
+        --primary-foreground: #1f292e;
+        --secondary: #262f34;
+        --secondary-foreground: #f0f3f1;
+        --muted: #262f34;
+        --muted-foreground: #b1bcc0;
+        --accent: #2a3421;
+        --accent-foreground: #f0f3f1;
+        --destructive: #ef7a6f;
+        --border: #2f3a3f;
+        --input: #46545a;
+        --ring: #c8d96f;
+        --brand-strong: #c8d96f;
+        --success: #c8d96f;
+        --success-soft: #2a3421;
+        --warning: #f1c765;
+        --warning-soft: #3a2f14;
+        --danger-soft: #3d201d;
+        --shadow-color: 0 0 0;
+    }
 }
 
 @layer base {
@@ -56,6 +109,17 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-canvas text-foreground antialiased;
+    }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+    }
+
+    ::selection {
+        background: var(--brand);
+        color: #1f292e;
     }
 }

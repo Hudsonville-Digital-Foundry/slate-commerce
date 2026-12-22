@@ -213,7 +213,10 @@ export default function Show({ cart, quote: initial, payments, countries, store 
                         ))}
                     </fieldset>
                 </div>
-                <aside className="grid gap-5 rounded-xl border bg-muted/40 p-5" aria-label="Your order">
+                <aside
+                    className="grid gap-5 rounded-xl border bg-canvas p-5 lg:sticky lg:top-6"
+                    aria-label="Your order"
+                >
                     <Lines
                         currency={quote.currency}
                         lines={quote.lines.map((line) => ({ ...line, id: line.variant_id }))}
@@ -298,8 +301,14 @@ interface ChoiceProps {
 
 function Choice({ name, checked, onChange, label, detail }: ChoiceProps) {
     return (
-        <label className="flex cursor-pointer items-center gap-3 rounded-md border p-3 has-checked:border-foreground">
-            <input type="radio" name={name} checked={checked} onChange={onChange} className="accent-foreground" />
+        <label className="flex cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors hover:bg-muted/50 has-checked:border-brand-strong has-checked:bg-accent/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+            <input
+                type="radio"
+                name={name}
+                checked={checked}
+                onChange={onChange}
+                className="accent-brand-strong outline-none"
+            />
             <span className="flex-1">{label}</span>
             {detail && <span className="tabular-nums">{detail}</span>}
         </label>

@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { Boxes, SearchX } from 'lucide-react';
 
 import { EditDialog, Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { TextField } from '@/components/field';
@@ -20,7 +21,14 @@ export default function Index({ variants, locations, filters }: Props) {
             <PageHeader title="Inventory" />
             <Search path="/admin/inventory" placeholder="Product or SKU" filters={filters} />
             {variants.data.length === 0 ? (
-                <Empty>No products match.</Empty>
+                <Empty
+                    icon={filters.search ? SearchX : Boxes}
+                    title={filters.search ? 'No products match' : 'Nothing to count yet'}
+                >
+                    {filters.search
+                        ? 'Try another product name or SKU.'
+                        : 'Stock for each variant shows up here once you add products.'}
+                </Empty>
             ) : (
                 <Card>
                     <CardContent>

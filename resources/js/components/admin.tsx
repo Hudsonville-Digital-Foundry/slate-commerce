@@ -1,18 +1,42 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { ChevronLeft, Info, type LucideIcon, Search as SearchIcon, TriangleAlert } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types';
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+interface PageHeaderProps {
+    title: string;
+    description?: string;
+    /** Where a detail page came from, such as the list of orders. */
+    back?: { href: string; label: string };
+    children?: ReactNode;
+}
+
+export function PageHeader({ title, description, back, children }: PageHeaderProps) {
     return (
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="grid gap-2">
             <Head title={title} />
-            <h1 className="text-xl font-semibold">{title}</h1>
-            {children && <div className="flex flex-wrap gap-2">{children}</div>}
+            {back && (
+                <Link
+                    href={back.href}
+                    className="flex w-fit items-center gap-1 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                    <ChevronLeft className="size-4" aria-hidden />
+                    {back.label}
+                </Link>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                    {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+                </div>
+                {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+            </div>
         </header>
     );
 }
@@ -25,11 +49,68 @@ const labels: Record<string, string> = {
     fulfilled: 'Sent',
 };
 
+type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
+
+// Like Shopify, a state that needs someone's work stands out and a finished one is quiet.
+const tones: Record<string, Tone> = {
+    active: 'good',
+    live: 'good',
+    on: 'good',
+    paid: 'good',
+    pending: 'waiting',
+    partial: 'waiting',
+    unfulfilled: 'waiting',
+    partially_refunded: 'waiting',
+    failed: 'bad',
+};
+
+const toneClasses: Record<Tone, string> = {
+    good: 'bg-success-soft text-success',
+    waiting: 'bg-warning-soft text-warning',
+    bad: 'bg-danger-soft text-destructive',
+    quiet: 'bg-secondary text-muted-foreground',
+};
+
 export function Status({ value }: { value: string }) {
-    const quiet = ['draft', 'archived', 'canceled', 'refunded', 'fulfilled'].includes(value);
     const text = labels[value] ?? value.charAt(0).toUpperCase() + value.slice(1).replaceAll('_', ' ');
 
-    return <Badge variant={quiet ? 'secondary' : 'outline'}>{text}</Badge>;
+    return (
+        <Badge variant="secondary" className={toneClasses[tones[value] ?? 'quiet']}>
+            {text}
+        </Badge>
+    );
+}
+
+interface NoticeProps {
+    tone?: 'info' | 'warning' | 'danger';
+    children: ReactNode;
+}
+
+/** A line above a page's content about something that needs a person. */
+export function Notice({ tone = 'warning', children }: NoticeProps) {
+    const Icon = tone === 'info' ? Info : TriangleAlert;
+
+    return (
+        <p
+            className={cn(
+                'flex items-start gap-3 rounded-lg border px-4 py-3 text-sm [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4',
+                tone === 'info' && 'bg-card',
+                tone === 'warning' && 'border-warning/25 bg-warning-soft',
+                tone === 'danger' && 'border-destructive/25 bg-danger-soft',
+            )}
+        >
+            <Icon
+                aria-hidden
+                className={cn(
+                    'mt-0.5 size-4 shrink-0',
+                    tone === 'info' && 'text-muted-foreground',
+                    tone === 'warning' && 'text-warning',
+                    tone === 'danger' && 'text-destructive',
+                )}
+            />
+            <span className="min-w-0">{children}</span>
+        </p>
+    );
 }
 
 export function Pager({ page }: { page: Paginated<unknown> }) {
@@ -40,7 +121,7 @@ export function Pager({ page }: { page: Paginated<unknown> }) {
     return (
         <nav aria-label="Pages" className="flex items-center justify-between text-sm text-muted-foreground">
             <span>
-                Page {page.current_page} of {page.last_page}
+                Page {page.current_page} of {page.last_page}, {page.total} in all
             </span>
             <span className="flex gap-2">
                 {page.prev_page_url && (
@@ -74,22 +155,47 @@ export function Search({ path, placeholder, filters, children }: SearchProps) {
 
     return (
         <form onSubmit={submit} className="flex flex-wrap gap-2">
-            <Input
-                name="search"
-                type="search"
-                aria-label={placeholder}
-                placeholder={placeholder}
-                defaultValue={filters.search}
-                className="w-64 bg-background"
-            />
+            <div className="relative w-full sm:w-72">
+                <SearchIcon
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                    name="search"
+                    type="search"
+                    aria-label={placeholder}
+                    placeholder={placeholder}
+                    defaultValue={filters.search}
+                    className="bg-background pl-8"
+                />
+            </div>
             {children}
             <Button variant="outline">Search</Button>
         </form>
     );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-    return <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{children}</p>;
+interface EmptyProps {
+    icon?: LucideIcon;
+    title?: string;
+    /** A button or link that fixes the emptiness. */
+    action?: ReactNode;
+    children?: ReactNode;
+}
+
+export function Empty({ icon: Icon, title, action, children }: EmptyProps) {
+    return (
+        <div className="grid justify-items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
+            {Icon && (
+                <span className="mb-1 grid size-10 place-items-center rounded-full bg-accent">
+                    <Icon className="size-5 text-brand-strong" aria-hidden />
+                </span>
+            )}
+            {title && <p className="font-medium">{title}</p>}
+            {children && <p className="max-w-md text-sm text-muted-foreground">{children}</p>}
+            {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
+        </div>
+    );
 }
 
 interface EditDialogProps {

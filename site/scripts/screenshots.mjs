@@ -87,7 +87,7 @@ await admin.getByLabel('Password').fill('password');
 await Promise.all([admin.waitForURL('**/admin'), admin.keyboard.press('Enter')]);
 await admin.waitForLoadState('networkidle');
 
-if (await admin.getByText('Orders will show up here.').isVisible()) {
+if (await admin.getByText('No orders yet').isVisible()) {
     for (const order of orders) {
         const context = await browser.newContext(desktop);
         const page = await context.newPage();
