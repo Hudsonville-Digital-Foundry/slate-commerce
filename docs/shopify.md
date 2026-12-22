@@ -8,6 +8,7 @@ Slate imports the CSV files that Shopify exports. Import them in this order, in 
 | Inventory | Products, Inventory, Export | `./slate import:shopify inventory inventory.csv` |
 | Customers | Customers, Export | `./slate import:shopify customers customers.csv` |
 | Orders | Orders, Export | `./slate import:shopify orders orders.csv` |
+| Redirects | Content, Menus, View URL redirects, Export | `./slate import:shopify redirects redirects.csv` |
 
 Importing a file again updates what is there. Orders are the exception: each is imported once. Rows that Slate can't use are listed with the reason, and the rest is imported.
 
@@ -24,4 +25,5 @@ Then copy the product images. Until you do, they are still served by Shopify, wh
 - Variants that Shopify keeps selling when they are out of stock are imported without stock tracking.
 - Slate doesn't have gift cards, subscriptions or variant images, so those aren't imported.
 - The order file has no tax or shipping rules. Set those up under **Settings**.
+- Links to your old store need [redirects](redirects.md) where the addresses differ.
 - Your theme can't be moved. See [Building a storefront](storefronts.md).

@@ -37,7 +37,14 @@ export default defineConfig({
                 },
                 {
                     label: 'Running your store',
-                    items: ['docs/products', 'docs/inventory', 'docs/checkout', 'docs/orders', 'docs/staff'],
+                    items: [
+                        'docs/products',
+                        'docs/inventory',
+                        'docs/checkout',
+                        'docs/orders',
+                        'docs/staff',
+                        'docs/redirects',
+                    ],
                 },
                 {
                     label: 'Payments and channels',

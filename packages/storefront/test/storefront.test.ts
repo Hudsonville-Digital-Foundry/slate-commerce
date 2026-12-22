@@ -73,6 +73,21 @@ function memory() {
 const quantity = (cart: Cart | null) => cart?.lines[0]?.quantity;
 
 describe('the client', () => {
+    it('finds redirects', async () => {
+        const client = createClient({
+            fetch: async (input) => {
+                const path = new URL(input as string, 'https://shop.test').searchParams.get('path');
+                const status = path === '/old?a=1&b=2' ? 200 : path === '/unknown' ? 404 : 500;
+
+                return new Response(JSON.stringify(status === 200 ? { to: '/new' } : { message: 'No' }), { status });
+            },
+        });
+
+        expect(await client.redirects.find('/old?a=1&b=2')).toBe('/new');
+        expect(await client.redirects.find('/unknown')).toBeNull();
+        await expect(client.redirects.find('/broken')).rejects.toMatchObject({ status: 500 });
+    });
+
     it('explains what went wrong', async () => {
         const { client } = fakeSlate();
 

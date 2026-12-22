@@ -11,3 +11,16 @@ import Page from '../layouts/Page.astro';
         <a class="button" href="/">Back to the shop</a>
     </div>
 </Page>
+
+<script>
+    import { slate } from '../lib/browser';
+
+    // When Slate hosts the site, it has already looked for a redirect...
+    if (import.meta.env.PUBLIC_SLATE_URL) {
+        const to = await slate.redirects.find(location.pathname + location.search).catch(() => null);
+
+        if (to) {
+            location.replace(to);
+        }
+    }
+</script>

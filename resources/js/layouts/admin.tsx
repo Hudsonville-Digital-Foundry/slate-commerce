@@ -14,6 +14,7 @@ import {
     Puzzle,
     Settings,
     ShoppingBag,
+    Signpost,
     TicketPercent,
     Upload,
     UserCog,
@@ -49,6 +50,7 @@ const groups: { name: string; entries: Entry[] }[] = [
         entries: [
             ['/admin/settings', 'Settings', Settings, 'manager'],
             ['/admin/import', 'Import', Upload, 'manager'],
+            ['/admin/redirects', 'Redirects', Signpost, 'manager'],
             ['/admin/modules', 'Modules', Puzzle, 'owner'],
             ['/admin/site', 'Site', Globe, 'owner'],
             ['/admin/integrations', 'API and webhooks', KeyRound, 'owner'],
