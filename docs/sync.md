@@ -55,6 +55,8 @@ Stock that syncs both ways adds up. If Shopify and Lightspeed each sell one, two
 
 Shopify only accepts a new count if the old one is still what Slate expects. Lightspeed and WooCommerce can't do that, so Slate reads the count right before it writes. A sale in the fraction of a second between the two could be lost, so recount busy items from time to time.
 
+In WooCommerce, variations can share one count that is kept on their product. That stock isn't synced. Switch on **Manage stock** for each variation to sync it.
+
 Sales themselves aren't copied. An order stays in the system that took it, and only its effect on the stock travels.
 
 ## How fast it is

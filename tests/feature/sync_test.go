@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -695,4 +696,29 @@ func TestSyncForgetsARemovedConnection(t *testing.T) {
 	must(t, err)
 	s.want("number of products", products, 1)
 	s.want("price in Lightspeed", s.lightspeed.items[0].price, "8.00")
+}
+
+func TestSyncReadsNamesAsWordPressMeansThem(t *testing.T) {
+	s := newSync(t)
+	mill := s.shopify.add("Salt & pepper", "MILL", "10.00", 5)
+	mill.vendor, mill.tags = "Oak & Ash", []string{"Food & drink"}
+
+	same := s.woo.add("Salt &amp; pepper", "MILL", "10.00", 5)
+	brand, tag := obj{"id": 91, "name": "Oak &amp; Ash"}, obj{"id": 92, "name": "Food &amp; drink"}
+	same["brands"], same["tags"] = []any{brand}, []any{tag}
+
+	bowl := s.shopify.add("Bowl", "BOWL", "10.00", 5)
+	bowl.vendor = "Oak & Ash"
+	s.woo.add("Bowl", "BOWL", "10.00", 5)
+	s.woo.terms = append(s.woo.terms, brand, tag)
+
+	shopify, woo := s.connect("shopify"), s.connect("woocommerce")
+	s.run()
+	s.rule(shopify, models.SyncOneWay, connector.Title, connector.Vendor, connector.Tags)
+	s.start(woo)
+	s.run()
+	s.healthy()
+
+	// Only the bowl differs, and its brand exists already...
+	s.want("writes", strings.Join(s.woo.writes, ", "), fmt.Sprintf("PUT /products/%v", s.woo.sku("BOWL")["id"]))
 }

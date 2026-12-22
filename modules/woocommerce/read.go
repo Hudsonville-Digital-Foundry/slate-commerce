@@ -3,6 +3,7 @@ package woocommerce
 import (
 	"cmp"
 	"context"
+	"html"
 	"net/url"
 	"slices"
 	"strconv"
@@ -123,7 +124,7 @@ func (c *client) describe(p woocommerce.Product, variants []woocommerce.Product)
 	}
 
 	described := connector.Product{ID: strconv.FormatInt(p.ID, 10), Fields: connector.Fields{
-		connector.Title: p.Name, connector.Description: p.Description, connector.Vendor: first(p.Brands),
+		connector.Title: plain(p.Name), connector.Description: p.Description, connector.Vendor: first(p.Brands),
 		connector.ProductType: first(p.Categories), connector.Tags: connector.TagList(names(p.Tags)),
 		connector.Images: connector.List(images), connector.Status: connector.Draft,
 	}}
@@ -134,7 +135,7 @@ func (c *client) describe(p woocommerce.Product, variants []woocommerce.Product)
 	if p.Type == variable {
 		for _, a := range p.Attributes {
 			if a.Variation {
-				described.Options = append(described.Options, a.Name)
+				described.Options = append(described.Options, plain(a.Name))
 			}
 		}
 	}
@@ -151,11 +152,11 @@ func (c *client) describe(p woocommerce.Product, variants []woocommerce.Product)
 		}
 
 		for _, option := range described.Options {
-			at := slices.IndexFunc(v.Attributes, func(a woocommerce.Attribute) bool { return strings.EqualFold(a.Name, option) })
+			at := slices.IndexFunc(v.Attributes, func(a woocommerce.Attribute) bool { return strings.EqualFold(plain(a.Name), option) })
 			if at < 0 {
 				found.OptionValues = append(found.OptionValues, "Any")
 			} else {
-				found.OptionValues = append(found.OptionValues, cmp.Or(v.Attributes[at].Option, "Any"))
+				found.OptionValues = append(found.OptionValues, cmp.Or(plain(v.Attributes[at].Option), "Any"))
 			}
 		}
 
@@ -175,10 +176,14 @@ func (c *client) prices(p woocommerce.Product) (price, before string) {
 	return regular, ""
 }
 
+// plain undoes what WordPress does to names, which it keeps ready for use in a
+// web page, such as "Salt &amp; pepper".
+func plain(name string) string { return html.UnescapeString(name) }
+
 func names(terms []woocommerce.Term) []string {
 	names := make([]string, len(terms))
 	for i, t := range terms {
-		names[i] = t.Name
+		names[i] = plain(t.Name)
 	}
 
 	return names
@@ -189,5 +194,5 @@ func first(terms []woocommerce.Term) string {
 		return ""
 	}
 
-	return terms[0].Name
+	return plain(terms[0].Name)
 }

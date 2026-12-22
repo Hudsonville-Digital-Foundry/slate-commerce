@@ -89,8 +89,13 @@ func addedOptions(now woocommerce.Product, change connector.ProductChange) []woo
 		}
 
 		for i, name := range change.Options {
-			at := slices.IndexFunc(attributes, func(a woocommerce.Attribute) bool { return strings.EqualFold(a.Name, name) })
-			if at >= 0 && !slices.Contains(attributes[at].Options, v.OptionValues[i]) {
+			at := slices.IndexFunc(attributes, func(a woocommerce.Attribute) bool { return strings.EqualFold(plain(a.Name), name) })
+			if at < 0 {
+				continue
+			}
+
+			has := slices.ContainsFunc(attributes[at].Options, func(option string) bool { return plain(option) == v.OptionValues[i] })
+			if !has {
 				attributes[at].Options = append(slices.Clone(attributes[at].Options), v.OptionValues[i])
 				extended = true
 			}
@@ -279,7 +284,7 @@ func (c *client) terms(ctx context.Context, kind string, names []string) ([]valu
 
 		err := woocommerce.All(ctx, c.api, "/products/"+kind, url.Values{"search": {name}}, func(found []woocommerce.Term) error {
 			for _, t := range found {
-				if strings.EqualFold(t.Name, name) {
+				if strings.EqualFold(plain(t.Name), name) {
 					id = t.ID
 				}
 			}
