@@ -32,15 +32,35 @@ docker compose up -d
 docker compose exec slate ./slate db:seed demo
 ```
 
-Open <http://localhost:8000/admin> and sign in as `owner@example.com` with the password `password`. The demo store has products and test payments, so you can go through a whole order. To see a shop, build the [Astro starter](templates/astro).
+Open <http://localhost:8000/admin> and sign in as `owner@example.com` with the password `password`. The demo store has products and test payments, so you can go through a whole order. To see a shop, build the [Astro starter](templates/astro). [Trying Slate](docs/trying-slate.md) has the steps.
 
 To run a real installation, read [Installing Slate](docs/install.md).
 
 ## Documentation
 
+The same pages are at <https://slate.hudsonvilledigital.com/docs/>, with search.
+
+- [What's ready](docs/status.md)
+- [Trying Slate](docs/trying-slate.md)
 - [Installing Slate](docs/install.md)
 - [Moving from Shopify](docs/shopify.md)
+
+Running your store:
+
+- [Products and collections](docs/products.md)
+- [Stock and locations](docs/inventory.md)
+- [Checkout, delivery and tax](docs/checkout.md)
+- [Orders](docs/orders.md)
+- [Staff and roles](docs/staff.md)
+
+Payments and channels:
+
+- [Taking payments with Stripe](docs/stripe.md)
 - [Selling with Square](docs/square.md)
+- [Listing products on Google](docs/google-shopping.md)
+
+Developers:
+
 - [Building a storefront](docs/storefronts.md)
 - [APIs and webhooks](docs/api.md)
 - [Writing a module](docs/modules.md)
@@ -67,6 +87,8 @@ npm test --prefix packages/storefront
 ```
 
 `go test` uses the database in `DATABASE_URL` and undoes its changes. If you change `openapi/storefront.yaml`, run `npm run generate --prefix packages/storefront` too.
+
+The website in `site/` shows these docs and has its own `package.json`. Run it with `npm install` and `npm run dev` in that folder. Every page in `docs/` needs a place in the sidebar in `site/astro.config.mjs`.
 
 ## License
 

@@ -1,0 +1,36 @@
+/* Starlight in Slate's colors: cool stone neutrals and the lichen green of the logo. */
+:root {
+    --sl-font: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+    --sl-color-accent-low: #2b3413;
+    --sl-color-accent: #a9bd45;
+    --sl-color-accent-high: #dbe79c;
+    --sl-color-white: #f6f7f5;
+    --sl-color-gray-1: #e3e8e7;
+    --sl-color-gray-2: #c9d1d2;
+    --sl-color-gray-3: #9aa7ac;
+    --sl-color-gray-4: #64737a;
+    --sl-color-gray-5: #37444a;
+    --sl-color-gray-6: #20292d;
+    --sl-color-black: #14191c;
+}
+
+:root[data-theme='light'] {
+    --sl-color-accent-low: #e6ecd0;
+    --sl-color-accent: #566a12;
+    --sl-color-accent-high: #35420a;
+    --sl-color-white: #1f292e;
+    --sl-color-gray-1: #28343a;
+    --sl-color-gray-2: #37444a;
+    --sl-color-gray-3: #55626a;
+    --sl-color-gray-4: #7b888e;
+    --sl-color-gray-5: #c9d1d2;
+    --sl-color-gray-6: #ebeeed;
+    --sl-color-gray-7: #f6f7f5;
+    --sl-color-black: #ffffff;
+}
+
+.site-title {
+    color: var(--sl-color-white);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}

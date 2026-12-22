@@ -1,0 +1,32 @@
+---
+title: Introduction
+description: What Slate is, who it's for, and where to start.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Slate is a store that you run on your own server. It has the parts you know from Shopify, such as products with variants, collections, locations, discount codes and a hosted checkout, and leaves you in control of the server, the domain and the data.
+
+It is headless: your shop is a website of its own, in any framework, and talks to Slate through an API. Slate can host that site for you too.
+
+:::caution
+Slate is in early development and isn't ready for live stores. It accepts Stripe test keys only. See [what's ready](status/) before you plan around it.
+:::
+
+## How it fits together
+
+- **The admin** at `/admin` is where you and your staff manage products, stock, orders and settings.
+- **Your storefront** shows products and keeps the cart. Start from the [Astro starter](astro-starter/) or build your own with the [SDK](storefront-sdk/).
+- **The checkout** is hosted by Slate, so prices, stock and payment are handled in one place.
+- **Modules** add payment services and sales channels. [Stripe](stripe/), [Square](square/) and [Google Shopping](google-shopping/) come with Slate, and you can [write your own](modules/).
+
+It runs as one program with a PostgreSQL database. One installation runs one store. Slate is [open source](license/) under the Apache License 2.0.
+
+## Where to start
+
+<CardGrid>
+    <LinkCard title="Try it" description="A demo store on your own computer, with Docker." href="trying-slate/" />
+    <LinkCard title="Install it" description="On a server, with HTTPS and backups." href="install/" />
+    <LinkCard title="Move from Shopify" description="Bring products, stock, customers and orders." href="shopify/" />
+    <LinkCard title="Build a storefront" description="With the starter, the SDK or the API." href="storefronts/" />
+</CardGrid>
