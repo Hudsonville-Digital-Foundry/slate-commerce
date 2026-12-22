@@ -28,7 +28,7 @@ The page lists what Slate skipped or couldn't copy exactly, and why.
 | :-- | :-- |
 | Simple and variable products | Products with variants. Other types, such as grouped products, bundles and subscriptions, are skipped. |
 | Categories and brands | Collections and vendors. A product is also in the collections of the categories above its own. |
-| Slugs | Handles, so with the [WordPress plugin](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/blob/main/docs/wordpress.md) addresses stay the same. Underscores become hyphens. |
+| Slugs | Handles, so with the [WordPress plugin](wordpress.md) addresses stay the same. Underscores become hyphens. |
 | Sale prices | The price, with the regular price as the compare-at price. End dates aren't kept. |
 | Stock | Stock at your first location. Products that can be backordered are sold without counting. |
 | Images | Copied into Slate as the last step |

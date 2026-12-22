@@ -1,0 +1,18 @@
+{
+    "name": "slate-wordpress",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "rolldown src/shop.ts --file slate-commerce/assets/shop.js --format iife --minify --platform browser",
+        "zip": "./zip.sh",
+        "types:check": "tsc --noEmit",
+        "test": "./tests/run.sh"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.63.0",
+        "@slate-commerce/storefront": "file:../storefront",
+        "@types/node": "^22.13.5",
+        "rolldown": "^1.0.0",
+        "typescript": "^5.9.3"
+    }
+}

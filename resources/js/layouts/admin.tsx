@@ -1,12 +1,15 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Boxes,
+    CircleCheck,
+    ExternalLink,
     Globe,
     House,
     KeyRound,
     Layers,
     LogOut,
     type LucideIcon,
+    Menu,
     Package,
     Puzzle,
     RefreshCw,
@@ -16,100 +19,195 @@ import {
     Upload,
     UserCog,
     Users,
+    X,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
+import { Mark } from '@/components/mark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-type Entry = [path: string, label: string, icon: LucideIcon];
+type Role = 'owner' | 'manager' | 'fulfillment';
+type Entry = [path: string, label: string, icon: LucideIcon, least: Role];
 
-const everyone: Entry[] = [
-    ['/admin', 'Home', House],
-    ['/admin/orders', 'Orders', ShoppingBag],
-    ['/admin/inventory', 'Inventory', Boxes],
+const rank: Record<Role, number> = { fulfillment: 0, manager: 1, owner: 2 };
+
+const groups: { name: string; entries: Entry[] }[] = [
+    {
+        name: 'Store',
+        entries: [
+            ['/admin', 'Home', House, 'fulfillment'],
+            ['/admin/orders', 'Orders', ShoppingBag, 'fulfillment'],
+            ['/admin/products', 'Products', Package, 'manager'],
+            ['/admin/collections', 'Collections', Layers, 'manager'],
+            ['/admin/inventory', 'Inventory', Boxes, 'fulfillment'],
+            ['/admin/customers', 'Customers', Users, 'manager'],
+            ['/admin/discounts', 'Discounts', TicketPercent, 'manager'],
+        ],
+    },
+    {
+        name: 'Setup',
+        entries: [
+            ['/admin/settings', 'Settings', Settings, 'manager'],
+            ['/admin/import', 'Import', Upload, 'manager'],
+            ['/admin/sync', 'Sync', RefreshCw, 'manager'],
+            ['/admin/modules', 'Modules', Puzzle, 'owner'],
+            ['/admin/site', 'Site', Globe, 'owner'],
+            ['/admin/integrations', 'API and webhooks', KeyRound, 'owner'],
+            ['/admin/staff', 'Staff', UserCog, 'owner'],
+        ],
+    },
 ];
-const managers: Entry[] = [
-    ['/admin/products', 'Products', Package],
-    ['/admin/collections', 'Collections', Layers],
-    ['/admin/customers', 'Customers', Users],
-    ['/admin/discounts', 'Discounts', TicketPercent],
-    ['/admin/import', 'Import', Upload],
-    ['/admin/sync', 'Sync', RefreshCw],
-    ['/admin/settings', 'Settings', Settings],
-];
-const owners: Entry[] = [
-    ['/admin/modules', 'Modules', Puzzle],
-    ['/admin/site', 'Site', Globe],
-    ['/admin/integrations', 'API and webhooks', KeyRound],
-    ['/admin/staff', 'Staff', UserCog],
-];
+
+const roles: Record<Role, string> = { owner: 'Owner', manager: 'Manager', fulfillment: 'Fulfillment' };
 
 export function AdminLayout({ children }: { children: ReactNode }) {
     const { props, url, flash } = usePage();
-    const role = props.auth?.role;
-    const entries = [
-        ...everyone,
-        ...(role === 'owner' || role === 'manager' ? managers : []),
-        ...(role === 'owner' ? owners : []),
-    ];
-    const path = url.split('?')[0] ?? '';
+    const role = props.auth?.role ?? 'fulfillment';
+    const path = (url.split('?')[0] ?? '').replace(/(.)\/$/, '$1');
+    const [open, setOpen] = useState(false);
+    const [dismissed, setDismissed] = useState<unknown>(null);
+
+    useEffect(() => setOpen(false), [url]);
 
     return (
-        <div className="min-h-screen bg-muted/40 md:grid md:grid-cols-[220px_1fr]">
-            <aside className="flex flex-col border-b bg-background p-3 md:sticky md:top-0 md:h-screen md:border-r md:border-b-0">
-                <p className="truncate px-2 py-2 font-semibold">{props.store.name}</p>
-                <nav aria-label="Admin" className="flex gap-1 overflow-x-auto md:flex-1 md:flex-col md:overflow-y-auto">
-                    {entries.map(([to, label, Icon]) => {
-                        const active = to === '/admin' ? path === to : path.startsWith(to);
+        <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
+            <a
+                href="#content"
+                className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+                Skip to the page
+            </a>
+            <aside className="sticky top-0 z-20 flex flex-col border-b bg-background md:h-screen md:border-r md:border-b-0">
+                <div className="flex items-center gap-2.5 px-4 py-3 md:py-4">
+                    <Mark />
+                    <p className="min-w-0 flex-1 truncate font-semibold tracking-tight">{props.store.name}</p>
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="md:hidden"
+                        aria-expanded={open}
+                        aria-controls="admin-menu"
+                        aria-label={open ? 'Close the menu' : 'Open the menu'}
+                        onClick={() => setOpen(!open)}
+                    >
+                        {open ? <X /> : <Menu />}
+                    </Button>
+                </div>
+                <div
+                    id="admin-menu"
+                    className={cn(
+                        'flex-1 flex-col overflow-y-auto border-t px-3 pb-3 md:flex md:border-t-0',
+                        open ? 'flex max-h-[calc(100vh-3.5rem)]' : 'hidden',
+                    )}
+                >
+                    <nav aria-label="Admin" className="flex-1">
+                        {groups.map(({ name, entries }) => {
+                            const allowed = entries.filter(([, , , least]) => rank[role] >= rank[least]);
 
-                        return (
-                            <Link
-                                key={to}
-                                href={to}
-                                aria-current={active ? 'page' : undefined}
-                                className={cn(
-                                    'flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground',
-                                    active && 'bg-accent font-medium text-foreground',
-                                )}
-                            >
-                                <Icon className="size-4" aria-hidden />
-                                {label}
-                            </Link>
-                        );
-                    })}
-                </nav>
-                <div className="hidden items-center justify-between gap-2 border-t pt-3 pl-2 text-sm md:flex">
-                    <span className="truncate" title={props.auth?.email}>
-                        {props.auth?.name}
-                    </span>
-                    <SignOut />
+                            if (allowed.length === 0) {
+                                return null;
+                            }
+
+                            return (
+                                <div key={name} className="mt-4 first:mt-2">
+                                    <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">{name}</p>
+                                    <ul className="grid gap-0.5">
+                                        {allowed.map(([to, label, Icon]) => {
+                                            const active = to === '/admin' ? path === to : path.startsWith(to);
+
+                                            return (
+                                                <li key={to}>
+                                                    <Link
+                                                        href={to}
+                                                        aria-current={active ? 'page' : undefined}
+                                                        className={cn(
+                                                            'relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                                            active &&
+                                                                'bg-accent font-medium text-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r before:bg-brand-strong hover:bg-accent',
+                                                        )}
+                                                    >
+                                                        <Icon className="size-4" aria-hidden />
+                                                        {label}
+                                                    </Link>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </div>
+                            );
+                        })}
+                    </nav>
+                    <a
+                        href={props.store.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-4 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                        <ExternalLink className="size-4" aria-hidden />
+                        View your store
+                    </a>
+                    <div className="mt-2 flex items-center gap-2.5 border-t px-2 pt-3">
+                        <span
+                            aria-hidden
+                            className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold"
+                        >
+                            {initials(props.auth?.name ?? '')}
+                        </span>
+                        <div className="min-w-0 flex-1 text-sm leading-tight">
+                            <p className="truncate font-medium" title={props.auth?.email}>
+                                {props.auth?.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">{roles[role]}</p>
+                        </div>
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Sign out"
+                            title="Sign out"
+                            onClick={() => router.post('/admin/logout')}
+                        >
+                            <LogOut />
+                        </Button>
+                    </div>
                 </div>
             </aside>
-            <main className="mx-auto w-full max-w-6xl min-w-0 space-y-6 p-4 md:p-8">
-                {flash.success && (
-                    <div role="status" className="rounded-md border bg-background px-4 py-3 text-sm">
-                        {flash.success}
-                        {flash.secret && (
-                            <code className="mt-2 block rounded bg-muted p-2 font-mono text-sm break-all">
-                                {flash.secret}
-                            </code>
-                        )}
-                    </div>
+            <main id="content" className="mx-auto w-full max-w-6xl min-w-0 space-y-6 p-4 pb-16 md:p-8 md:pb-16">
+                {flash.success && dismissed !== flash && (
+                    <Flash message={flash.success} secret={flash.secret} dismiss={() => setDismissed(flash)} />
                 )}
                 {children}
-                <div className="md:hidden">
-                    <SignOut />
-                </div>
             </main>
         </div>
     );
 }
 
-function SignOut() {
+function Flash({ message, secret, dismiss }: { message: string; secret?: string; dismiss: () => void }) {
     return (
-        <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={() => router.post('/admin/logout')}>
-            <LogOut />
-        </Button>
+        <div role="status" className="flex items-start gap-3 rounded-lg border bg-card px-4 py-3 text-sm shadow-sm">
+            <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand-strong" aria-hidden />
+            <div className="min-w-0 flex-1">
+                {message}
+                {secret && (
+                    <code className="mt-2 block rounded bg-muted p-2 font-mono text-sm break-all">{secret}</code>
+                )}
+            </div>
+            {!secret && (
+                <button
+                    type="button"
+                    aria-label="Dismiss"
+                    className="rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    onClick={dismiss}
+                >
+                    <X className="size-4" aria-hidden />
+                </button>
+            )}
+        </div>
     );
+}
+
+function initials(name: string) {
+    const words = name.trim().split(/\s+/);
+
+    return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words.at(-1)?.[0] ?? '') : '')).toUpperCase();
 }

@@ -1,0 +1,23 @@
+---
+interface Props {
+    name: 'bag' | 'check' | 'arrow';
+}
+
+const paths = {
+    bag: 'M6 8h12l-1 11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM9 8V6a3 3 0 0 1 6 0v2',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
+    arrow: 'M5 12h14M13 6l6 6-6 6',
+};
+---
+
+<svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+>
+    <path d={paths[Astro.props.name]}></path>
+</svg>

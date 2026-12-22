@@ -17,8 +17,31 @@ const { collection } = Astro.props;
 const products = await slate.products.all({ collection: collection.handle });
 ---
 
-<Page title={collection.title}>
-    <h1>{collection.title}</h1>
-    <Fragment set:html={collection.description_html} />
-    <ProductGrid products={products} />
+<Page title={collection.title} image={products[0]?.images[0]?.url}>
+    <div class="wrap">
+        <nav class="crumbs" aria-label="You are here">
+            <ol>
+                <li><a href="/">Shop</a></li>
+                <li aria-current="page">{collection.title}</li>
+            </ol>
+        </nav>
+        <div class="heading">
+            <h1>{collection.title}</h1>
+            <span class="quiet">{products.length === 1 ? '1 product' : `${products.length} products`}</span>
+        </div>
+        {
+            collection.description_html && (
+                <div class="prose" style="margin-bottom: 2rem">
+                    <Fragment set:html={collection.description_html} />
+                </div>
+            )
+        }
+        {
+            products.length > 0 ? (
+                <ProductGrid products={products} />
+            ) : (
+                <p class="quiet">Nothing here yet. <a href="/">See everything we sell</a>.</p>
+            )
+        }
+    </div>
 </Page>

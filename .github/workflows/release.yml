@@ -43,10 +43,18 @@ jobs:
             echo "::error::The image is private. Make the package public in its settings on GitHub, then run this job again."
             exit 1
           }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Make the WordPress plugin
+        run: |
+          npm ci --prefix packages/storefront
+          npm ci --prefix packages/wordpress
+          packages/wordpress/zip.sh "$VERSION"
       - name: Publish the release
         run: |
           mkdir release
-          cp deploy/compose.yaml deploy/slate release/
+          cp deploy/compose.yaml deploy/slate packages/wordpress/slate-commerce.zip release/
           sed "s/:-unreleased}/:-$VERSION}/" deploy/install.sh > release/install.sh
           grep -q ":-$VERSION}" release/install.sh
           gh release create "$VERSION" release/* --verify-tag --generate-notes

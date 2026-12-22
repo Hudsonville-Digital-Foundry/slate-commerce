@@ -48,10 +48,10 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             packages/storefront/package-lock.json
+            packages/wordpress/package-lock.json
       - run: npm ci
-      # The linter reads the SDK's types too.
-      - run: npm ci
-        working-directory: packages/storefront
+      # The linter reads their types too.
+      - run: npm ci --prefix packages/storefront && npm ci --prefix packages/wordpress
       - run: npm run types:check
       - run: npm run check
       - run: npm run build
@@ -74,6 +74,52 @@ jobs:
         working-directory: packages/storefront
       - run: npm ci && npx astro check
         working-directory: templates/astro
+
+  wordpress:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: slate
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/slate
+      APP_URL: http://localhost:8000
+      STOREFRONT_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - name: The plugin works on the oldest PHP that it allows
+        run: >
+          docker run --rm -v "$PWD/packages/wordpress/slate-commerce:/plugin:ro" php:7.4-cli
+          sh -c 'find /plugin -name "*.php" -print0 | xargs -0 -n1 php -l'
+      - name: Start a demo store
+        run: |
+          npm ci && npm run build
+          cp .env.example .env
+          go build -o slate .
+          APP_KEY="$(./slate key:generate --show | tail -n 1)"
+          export APP_KEY
+          ./slate migrate --force
+          ./slate db:seed demo
+          nohup ./slate > slate.log 2>&1 &
+          curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/api/storefront/store
+      - run: npm ci --prefix packages/storefront && npm ci --prefix packages/wordpress
+      - run: npm run types:check && ./zip.sh v0.1.0 && npx playwright install --with-deps chromium && npm test
+        working-directory: packages/wordpress
+      - run: shellcheck packages/wordpress/zip.sh packages/wordpress/tests/*.sh
+      - if: failure()
+        run: cat packages/wordpress/tests/results/*/error-context.md slate.log
 
   site:
     runs-on: ubuntu-latest

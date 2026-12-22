@@ -11,8 +11,9 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
+- [Selling on a WordPress site](wordpress.md) with your own theme
 - Staff roles, and modules that you switch on in the admin
-- Installing, updating, backing up and restoring with one command each
+- Updating, backing up and restoring with one command each. Installing takes one command too, once the first release is out.
 
 ## Works, but not proven yet
 
@@ -23,6 +24,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WooCommerce imports.** The importer has only read a simulated store.
+- **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
 
 Slate is built on Laravel Go, which is in beta and still changes between versions.

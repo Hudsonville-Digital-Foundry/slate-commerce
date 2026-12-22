@@ -18,7 +18,7 @@ export default function Show({ order }: { order: Order }) {
 
     return (
         <>
-            <PageHeader title={`Order ${order.number}`}>
+            <PageHeader title={`Order ${order.number}`} back={{ href: '/admin/orders', label: 'Orders' }}>
                 {order.payment_status === 'pending' && order.channel === 'online' && manages && (
                     <Confirm
                         label="Cancel order"
@@ -44,7 +44,7 @@ export default function Show({ order }: { order: Order }) {
                 {channelName(order.channel)}, {formatDate(order.placed_at)}
             </p>
             {order.attention && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-background p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-danger-soft p-4 text-sm">
                     <p>{order.attention}</p>
                     <Button
                         variant="outline"
