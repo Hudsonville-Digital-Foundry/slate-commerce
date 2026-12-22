@@ -22,6 +22,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
@@ -89,6 +90,16 @@ func managers(route *routing.Router) {
 	route.Get("/import", imports.Index)
 	route.Post("/import", imports.Store).Limits(web.Limits{Uploads: 64 << 20}).Timeout(15 * time.Minute)
 
+	route.Get("/sync", syncs.Index)
+	route.Get("/sync/products", syncs.IndexProducts)
+	route.Get("/sync/products/{product}", syncs.ShowProduct)
+	route.Put("/sync/products/{product}", syncs.UpdateProduct)
+	route.Post("/sync/products/{product}/retries", syncs.StoreRetry)
+	route.Post("/sync/matches", syncs.StoreMatch)
+	route.Get("/sync/jobs", syncs.IndexJobs)
+	route.Get("/sync/jobs/{job}", syncs.ShowJob)
+	route.Post("/sync/connections/{connection}/reads", syncs.StoreRead)
+
 	route.Get("/settings", settings.Index)
 	route.Post("/settings/locations", settings.SaveLocation)
 	route.Put("/settings/locations/{location}", settings.SaveLocation)
@@ -104,6 +115,19 @@ func managers(route *routing.Router) {
 func owners(route *routing.Router) {
 	route.Get("/modules", modules.Index)
 	route.Put("/modules/{module}", modules.Update)
+
+	route.Get("/sync/connections/create", syncs.CreateConnection)
+	route.Post("/sync/connections", syncs.StoreConnection)
+	route.Get("/sync/connections/{connection}", syncs.EditConnection)
+	route.Put("/sync/connections/{connection}", syncs.UpdateConnection)
+	route.Delete("/sync/connections/{connection}", syncs.DestroyConnection)
+	route.Put("/sync/connections/{connection}/switches", syncs.UpdateSwitches)
+	route.Post("/sync/connections/{connection}/approvals", syncs.StoreApproval)
+	route.Put("/sync/connections/{connection}/places", syncs.UpdatePlaces)
+	route.Get("/sync/connections/{connection}/sign-in", syncs.CreateSignIn)
+	route.Get("/sync/authorized", syncs.StoreSignIn)
+	route.Get("/sync/rules", syncs.EditRules)
+	route.Put("/sync/rules", syncs.UpdateRules)
 
 	route.Get("/staff", staff.Index)
 	route.Post("/staff", staff.Store)

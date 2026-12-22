@@ -41,7 +41,7 @@ export default defineConfig({
                 },
                 {
                     label: 'Payments and channels',
-                    items: ['docs/stripe', 'docs/square', 'docs/google-shopping'],
+                    items: ['docs/stripe', 'docs/square', 'docs/sync', 'docs/google-shopping'],
                 },
                 {
                     label: 'Developers',

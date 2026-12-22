@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
 func Fail(err error) *web.Response {
@@ -35,6 +36,10 @@ func Fail(err error) *web.Response {
 
 	if p, ok := errors.AsType[*sites.Problem](err); ok {
 		return web.Invalid("site", p.Message)
+	}
+
+	if p, ok := errors.AsType[*syncing.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
 	}
 
 	if errors.Is(err, importer.ErrFile) {

@@ -2,19 +2,10 @@ import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { PageHeader } from '@/components/admin';
-import { CheckField, SelectField, TextField } from '@/components/field';
+import { type Setting, SettingFields } from '@/components/settings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-interface Setting {
-    key: string;
-    label: string;
-    help: string;
-    kind: 'text' | 'secret' | 'toggle' | 'select';
-    required: boolean;
-    options: string[] | null;
-}
 
 interface Module {
     id: string;
@@ -50,7 +41,6 @@ function ModuleCard({ module }: { module: Module }) {
         event.preventDefault();
         save(true);
     };
-    const set = (key: string) => (value: string) => form.setData('values', { ...form.data.values, [key]: value });
 
     return (
         <Card>
@@ -63,49 +53,13 @@ function ModuleCard({ module }: { module: Module }) {
             </CardHeader>
             <CardContent>
                 <form onSubmit={submit} className="grid gap-4">
-                    {module.settings?.map((setting) => {
-                        const value = form.data.values[setting.key] ?? '';
-                        const shared = { label: setting.label, help: setting.help, error: errors[setting.key] };
-
-                        if (setting.kind === 'toggle') {
-                            return (
-                                <CheckField
-                                    key={setting.key}
-                                    label={setting.label}
-                                    help={setting.help}
-                                    checked={value === 'true'}
-                                    onChange={(checked) => set(setting.key)(String(checked))}
-                                />
-                            );
-                        }
-
-                        if (setting.kind === 'select') {
-                            return (
-                                <SelectField
-                                    key={setting.key}
-                                    {...shared}
-                                    value={value}
-                                    options={(setting.options ?? []).map((o): [string, string] => [
-                                        o,
-                                        o.charAt(0).toUpperCase() + o.slice(1),
-                                    ])}
-                                    onChange={set(setting.key)}
-                                />
-                            );
-                        }
-
-                        return (
-                            <TextField
-                                key={setting.key}
-                                {...shared}
-                                type={setting.kind === 'secret' ? 'password' : 'text'}
-                                autoComplete="off"
-                                placeholder={module.stored.includes(setting.key) ? 'Saved. Type to replace it.' : ''}
-                                value={value}
-                                onChange={set(setting.key)}
-                            />
-                        );
-                    })}
+                    <SettingFields
+                        settings={module.settings ?? []}
+                        values={form.data.values}
+                        stored={module.stored}
+                        errors={errors}
+                        onChange={(values) => form.setData('values', values)}
+                    />
                     {errors.enabled && (
                         <p role="alert" className="text-sm text-destructive">
                             {errors.enabled}

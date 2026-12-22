@@ -1,0 +1,331 @@
+// Package slate connects this store's own catalog to the sync engine, as one
+// system among the others.
+package slate
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"slices"
+	"strconv"
+	"time"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
+)
+
+// stockSource marks changes that the sync engine made in the stock ledger.
+const stockSource = "sync"
+
+type Module struct{}
+
+func New() Module { return Module{} }
+
+func (Module) Info() module.Info {
+	return module.Info{ID: syncing.SlateConnector, Name: "Slate", Description: "This store's own products and stock."}
+}
+
+func (m Module) Register(app *module.Registrar) error {
+	app.Connector(m)
+
+	return nil
+}
+
+func (Module) Traits() connector.Traits {
+	fields := slices.Concat(connector.ProductFields, []connector.Field{
+		connector.SKU, connector.Barcode, connector.Price, connector.CompareAtPrice, connector.Stock,
+	})
+
+	// Changes are announced right away, so looking for them is only a
+	// safeguard...
+	return connector.Traits{Reads: fields, Writes: fields, Creates: true, Single: true, Every: 5 * time.Minute}
+}
+
+func (Module) Open(*connector.Account) connector.Client { return client{} }
+
+type client struct{}
+
+func (client) Check(ctx context.Context) (connector.Profile, error) {
+	s := store.From(ctx)
+
+	return connector.Profile{ID: syncing.SlateConnector, Name: s.Name, Currency: s.Currency}, nil
+}
+
+func (client) Locations(ctx context.Context) ([]connector.Location, error) {
+	found, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(ctx)
+
+	locations := make([]connector.Location, len(found))
+	for i, l := range found {
+		locations[i] = connector.Location{ID: text(l.ID), Name: l.Name}
+	}
+
+	return locations, err
+}
+
+const pageSize = 100
+
+func (client) Read(ctx context.Context, since time.Time, yield func(connector.Batch) error) error {
+	for last := int64(0); ; {
+		products, err := model.Query[models.Product]().WhereGt("id", last).WhereGe("updated_at", since).OrderBy("id").Limit(pageSize).Get(ctx)
+		if err != nil {
+			return err
+		}
+		if len(products) == 0 {
+			break
+		}
+		last = products[len(products)-1].ID
+
+		if err := catalog.Load(ctx, products); err != nil {
+			return err
+		}
+
+		var batch connector.Batch
+		for _, p := range products {
+			batch.Products = append(batch.Products, describe(ctx, p))
+		}
+
+		if err := yield(batch); err != nil {
+			return err
+		}
+	}
+
+	for last := int64(0); ; {
+		levels, err := db.Select[models.InventoryLevel](ctx, `
+			select l.* from inventory_levels l join variants v on v.id = l.variant_id
+			where v.track_inventory and l.id > ? and l.updated_at >= ? order by l.id limit ?`, last, since, pageSize)
+		if err != nil || len(levels) == 0 {
+			return err
+		}
+		last = levels[len(levels)-1].ID
+
+		var batch connector.Batch
+		for _, l := range levels {
+			batch.Levels = append(batch.Levels, connector.Level{VariantID: text(l.VariantID), LocationID: text(l.LocationID), Quantity: l.Available()})
+		}
+
+		if err := yield(batch); err != nil {
+			return err
+		}
+	}
+}
+
+func describe(ctx context.Context, p models.Product) connector.Product {
+	d := catalog.Describe(p)
+
+	images := make([]string, len(d.Images))
+	for i, image := range d.Images {
+		images[i] = store.From(ctx).Absolute(image.URL)
+	}
+
+	described := connector.Product{ID: text(p.ID), Options: d.Options, Fields: connector.Fields{
+		connector.Title: d.Title, connector.Description: d.Description, connector.Vendor: d.Vendor, connector.ProductType: d.ProductType,
+		connector.Tags: connector.TagList(d.Tags), connector.Images: connector.List(images), connector.Status: d.Status,
+	}}
+
+	for _, v := range d.Variants {
+		fields := connector.Fields{
+			connector.SKU: v.SKU, connector.Barcode: v.Barcode, connector.Price: connector.Amount(v.Price), connector.CompareAtPrice: "",
+		}
+		if v.CompareAtPrice != nil {
+			fields[connector.CompareAtPrice] = connector.Amount(*v.CompareAtPrice)
+		}
+
+		described.Variants = append(described.Variants, connector.Variant{
+			ID: text(v.ID), Fields: fields, OptionValues: v.OptionValues, Untracked: !v.TrackInventory,
+		})
+	}
+
+	return described
+}
+
+func (client) Save(ctx context.Context, change connector.ProductChange) (connector.Product, error) {
+	saved, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Product, error) {
+		product := catalog.Product{Options: change.Options}
+
+		if change.ID != "" {
+			found, err := model.Query[models.Product]().LockForUpdate().Find(ctx, change.ID)
+			if db.IsNotFound(err) {
+				return found, &connector.Problem{Message: "Slate doesn't have this product anymore."}
+			}
+			if err != nil {
+				return found, err
+			}
+
+			if err := model.Load(ctx, &found, "images", "variants", "collections"); err != nil {
+				return found, err
+			}
+
+			product = catalog.Describe(found)
+		}
+
+		apply(ctx, &product, change.Fields)
+
+		for _, v := range change.Variants {
+			at := slices.IndexFunc(product.Variants, func(existing catalog.Variant) bool { return text(existing.ID) == v.ID })
+			if at < 0 {
+				if v.ID != "" {
+					return models.Product{}, &connector.Problem{Message: "Slate doesn't have this variant anymore."}
+				}
+
+				at = len(product.Variants)
+				product.Variants = append(product.Variants, catalog.Variant{
+					OptionValues: v.OptionValues, TrackInventory: true, RequiresShipping: true, Taxable: true,
+				})
+			}
+
+			applyVariant(&product.Variants[at], v.Fields)
+		}
+
+		if change.ID == "" {
+			handle, err := freeHandle(ctx, product.Title)
+			if err != nil {
+				return models.Product{}, err
+			}
+			product.Handle = handle
+		}
+
+		return catalog.Save(ctx, product)
+	})
+	if refused, ok := errors.AsType[*catalog.Problem](err); ok {
+		err = &connector.Problem{Message: refused.Message}
+	}
+	if err != nil {
+		return connector.Product{}, err
+	}
+
+	products := []models.Product{saved}
+	if err := catalog.Load(ctx, products); err != nil {
+		return connector.Product{}, err
+	}
+
+	return describe(ctx, products[0]), nil
+}
+
+func apply(ctx context.Context, product *catalog.Product, fields connector.Fields) {
+	for field, target := range map[connector.Field]*string{
+		connector.Title: &product.Title, connector.Description: &product.Description, connector.Vendor: &product.Vendor,
+		connector.ProductType: &product.ProductType, connector.Status: &product.Status,
+	} {
+		if value, ok := fields[field]; ok {
+			*target = value
+		}
+	}
+
+	if tags, ok := fields[connector.Tags]; ok {
+		product.Tags = connector.Split(tags)
+	}
+
+	if images, ok := fields[connector.Images]; ok {
+		existing := map[string]catalog.Image{}
+		for _, image := range product.Images {
+			existing[store.From(ctx).Absolute(image.URL)] = image
+		}
+
+		product.Images = nil
+		for _, address := range connector.Split(images) {
+			// An image that stays keeps its description...
+			image, ok := existing[address]
+			if !ok {
+				image.URL = address
+			}
+
+			product.Images = append(product.Images, image)
+		}
+	}
+}
+
+func applyVariant(variant *catalog.Variant, fields connector.Fields) {
+	if sku, ok := fields[connector.SKU]; ok {
+		variant.SKU = sku
+	}
+
+	if barcode, ok := fields[connector.Barcode]; ok {
+		variant.Barcode = barcode
+	}
+
+	if price, ok := fields[connector.Price]; ok {
+		variant.Price = connector.ParseAmount(price)
+	}
+
+	if before, ok := fields[connector.CompareAtPrice]; ok {
+		if variant.CompareAtPrice = nil; before != "" {
+			variant.CompareAtPrice = new(connector.ParseAmount(before))
+		}
+	}
+}
+
+func freeHandle(ctx context.Context, title string) (string, error) {
+	base := catalog.Handle(title)
+
+	for n := 1; ; n++ {
+		handle := base
+		if n > 1 {
+			handle += "-" + strconv.Itoa(n)
+		}
+
+		taken, err := model.Query[models.Product]().WhereEq("handle", handle).Exists(ctx)
+		if err != nil || !taken {
+			return handle, err
+		}
+	}
+}
+
+func (client) SetStock(ctx context.Context, changes []connector.StockChange) ([]connector.StockResult, error) {
+	results := make([]connector.StockResult, len(changes))
+
+	for i, change := range changes {
+		// A sale waits for this lock, so nothing can be sold between comparing
+		// and writing...
+		err := db.Transaction(ctx, func(ctx context.Context) error {
+			var err error
+			results[i], err = setStock(ctx, change)
+
+			return err
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return results, nil
+}
+
+func setStock(ctx context.Context, change connector.StockChange) (connector.StockResult, error) {
+	variantID, _ := strconv.ParseInt(change.VariantID, 10, 64)
+	locationID, _ := strconv.ParseInt(change.LocationID, 10, 64)
+
+	var now *int64
+
+	level, err := model.Query[models.InventoryLevel]().WhereEq("variant_id", variantID).WhereEq("location_id", locationID).LockForUpdate().First(ctx)
+	if err == nil {
+		now = new(level.Available())
+	} else if !db.IsNotFound(err) {
+		return connector.StockResult{}, err
+	}
+
+	if now != nil && (*now == change.To || change.From != nil && *now != *change.From) {
+		return connector.StockResult{Quantity: *now}, nil
+	}
+
+	exists, err := model.Query[models.Variant]().WhereEq("id", variantID).Exists(ctx)
+	if err != nil {
+		return connector.StockResult{}, err
+	}
+	if !exists {
+		return connector.StockResult{Err: &connector.Problem{Message: "Slate doesn't have this variant anymore."}}, nil
+	}
+
+	err = inventory.SetAvailable(ctx, variantID, locationID, change.To, "synced", stockSource, "sync:"+rand.Text())
+
+	return connector.StockResult{Quantity: change.To}, err
+}
+
+func text(id int64) string { return strconv.FormatInt(id, 10) }

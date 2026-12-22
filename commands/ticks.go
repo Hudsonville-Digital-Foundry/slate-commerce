@@ -10,6 +10,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
 // Ticks run inside the web server, so an installation needs no separate
@@ -31,6 +32,10 @@ func deliverEvents(ctx context.Context) error {
 
 func prune(ctx context.Context) error {
 	if err := outbox.Prune(ctx, date.Now(ctx).AddDate(0, 0, -30)); err != nil {
+		return err
+	}
+
+	if err := syncing.Prune(ctx); err != nil {
 		return err
 	}
 

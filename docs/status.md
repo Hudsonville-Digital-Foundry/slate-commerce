@@ -18,6 +18,7 @@ These parts were tested against simulated versions of the services they talk to,
 
 - **Stripe.** It takes test keys only, on purpose. Live keys are refused.
 - **Square.** Start with a Square sandbox.
+- **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
 
@@ -30,7 +31,8 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Live delivery rates from carriers, and shipping labels
 - Gift cards, subscriptions and wholesale prices
 - Images per variant
-- Marketplaces such as Amazon, and point of sale systems other than Square
+- Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
+- Copying orders between synced systems. Only products and stock travel.
 - Customer accounts. Shoppers order as guests.
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.

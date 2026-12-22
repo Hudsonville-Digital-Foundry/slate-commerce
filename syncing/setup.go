@@ -1,0 +1,690 @@
+package syncing
+
+import (
+	"cmp"
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"errors"
+	"fmt"
+	"maps"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+
+	"go.laravel.com/crypt"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+)
+
+// Problem is something about the setup that staff have to correct.
+type Problem struct {
+	Field   string
+	Message string
+}
+
+func (p *Problem) Error() string { return p.Message }
+
+// Configure saves what staff filled in about a connection, and creates it when
+// the ID is zero. An empty secret keeps the one that is stored.
+func Configure(ctx context.Context, c models.SyncConnection, name string, values map[string]string) (models.SyncConnection, error) {
+	info, found, ok := module.From(ctx).Connector(c.Connector)
+	if !ok {
+		return c, &Problem{"connector", "Choose what to connect."}
+	}
+
+	if c.ID == 0 && found.Traits().Single {
+		exists, err := model.Query[models.SyncConnection]().WhereEq("connector", c.Connector).Exists(ctx)
+		if err != nil {
+			return c, err
+		}
+		if exists {
+			return c, &Problem{"connector", info.Name + " is connected already."}
+		}
+	}
+
+	settings := map[string]string{}
+	for _, field := range info.Settings {
+		settings[field.Key] = field.Default
+	}
+	maps.Copy(settings, c.Settings.Value)
+
+	for _, field := range info.Settings {
+		value, given := values[field.Key]
+		value = strings.TrimSpace(value)
+
+		if given && (field.Kind != module.Secret || value != "") {
+			settings[field.Key] = value
+		}
+
+		switch {
+		case field.Required && settings[field.Key] == "":
+			return c, &Problem{"settings." + field.Key, field.Label + " is required."}
+		case field.Kind == module.Select && !slices.Contains(field.Options, settings[field.Key]):
+			return c, &Problem{"settings." + field.Key, field.Label + " must be one of the options."}
+		}
+	}
+
+	changed := !maps.Equal(settings, c.Settings.Value)
+
+	c.Settings = crypt.NewEncrypted(settings)
+	c.Name = cmp.Or(strings.TrimSpace(name), c.Name, info.Name)
+	c.DueAt = date.Now(ctx)
+
+	created := c.ID == 0
+	if created {
+		c.Secrets = crypt.NewEncrypted(map[string]string{})
+		if err := model.Create(ctx, &c); err != nil {
+			return c, err
+		}
+	}
+
+	client, err := Open(ctx, c)
+	if err != nil {
+		return c, err
+	}
+
+	if _, signsIn := client.(connector.Authorizer); signsIn && c.Account == "" {
+		return c, model.Save(ctx, &c)
+	}
+
+	if err := verify(ctx, &c, client); err != nil {
+		if created {
+			return c, errors.Join(err, model.Delete(ctx, &c))
+		}
+
+		return c, err
+	}
+
+	if changed {
+		// A setting can change what the fields hold, so everything is read
+		// again...
+		c.FullReadAt = nil
+	}
+
+	c.Failures, c.LastError, c.Enabled = 0, "", true
+
+	// The client may have stored a token while it was checked...
+	stored, err := model.Find[models.SyncConnection](ctx, c.ID)
+	if err != nil {
+		return c, err
+	}
+	c.Secrets = stored.Secrets
+
+	return c, model.Save(ctx, &c)
+}
+
+// verify makes sure that an account can be reached, and that it is the one it
+// was before.
+func verify(ctx context.Context, c *models.SyncConnection, client connector.Client) error {
+	profile, err := client.Check(ctx)
+	if err != nil {
+		return &Problem{"settings", "These settings don't work: " + explain(err)}
+	}
+
+	if ours := store.From(ctx).Currency; profile.Currency != "" && profile.Currency != ours {
+		return &Problem{"settings", fmt.Sprintf("%s sells in %s, but this store sells in %s.", profile.Name, profile.Currency, ours)}
+	}
+
+	if c.Account != "" && profile.ID != c.Account {
+		return &Problem{"settings", "This is another account than before. Add it as a new connection instead."}
+	}
+
+	taken, err := model.Query[models.SyncConnection]().WhereEq("connector", c.Connector).WhereEq("account", profile.ID).WhereNe("id", c.ID).Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if taken {
+		return &Problem{"settings", profile.Name + " is connected already."}
+	}
+
+	c.Account = profile.ID
+
+	return nil
+}
+
+const signInState = "sign_in_state"
+
+func redirect(ctx context.Context) string { return store.From(ctx).URL + "/admin/sync/authorized" }
+
+// StartSignIn returns the address where the owner lets Slate into an account.
+func StartSignIn(ctx context.Context, c models.SyncConnection) (string, error) {
+	client, err := Open(ctx, c)
+	if err != nil {
+		return "", err
+	}
+
+	authorizer, ok := client.(connector.Authorizer)
+	if !ok {
+		return "", &Problem{"settings", c.Name + " needs no sign-in."}
+	}
+
+	state := rand.Text()
+
+	err = changeSecrets(ctx, c.ID, func(_ context.Context, secrets map[string]string) error {
+		secrets[signInState] = state
+
+		return nil
+	})
+
+	return authorizer.AuthorizeURL(redirect(ctx), strconv.FormatInt(c.ID, 10)+"."+state), err
+}
+
+// FinishSignIn handles the owner's return from the other system.
+func FinishSignIn(ctx context.Context, query url.Values) (models.SyncConnection, error) {
+	id, state, _ := strings.Cut(query.Get("state"), ".")
+	connectionID, _ := strconv.ParseInt(id, 10, 64)
+
+	c, err := model.Find[models.SyncConnection](ctx, connectionID)
+	if err != nil {
+		return c, err
+	}
+
+	expected := c.Secrets.Value[signInState]
+	if expected == "" || subtle.ConstantTimeCompare([]byte(expected), []byte(state)) != 1 {
+		return c, &Problem{"settings", "This sign-in was started somewhere else or has been used. Try again."}
+	}
+
+	if query.Get("code") == "" {
+		return c, &Problem{"settings", "The other system didn't let Slate in."}
+	}
+
+	// Nothing is saved before it is clear that this is the right account.
+	// Otherwise the next sync would write to the wrong one...
+	secrets := maps.Clone(c.Secrets.Value)
+	delete(secrets, signInState)
+
+	client, err := open(ctx, c, func(ctx context.Context, renew func(ctx context.Context, secrets map[string]string) error) error {
+		return renew(ctx, secrets)
+	})
+	if err != nil {
+		return c, err
+	}
+
+	authorizer, ok := client.(connector.Authorizer)
+	if !ok {
+		return c, &Problem{"settings", c.Name + " needs no sign-in."}
+	}
+
+	if err := authorizer.Authorize(ctx, query.Get("code"), redirect(ctx)); err != nil {
+		return c, &Problem{"settings", "The sign-in didn't work: " + explain(err)}
+	}
+
+	if err := verify(ctx, &c, client); err != nil {
+		return c, err
+	}
+
+	if err := changeSecrets(ctx, c.ID, func(_ context.Context, stored map[string]string) error {
+		clear(stored)
+		maps.Copy(stored, secrets)
+
+		return nil
+	}); err != nil {
+		return c, err
+	}
+
+	return c, change(ctx, c.ID, db.Values{"account": c.Account, "enabled": true, "failures": 0, "last_error": "", "due_at": date.Now(ctx)})
+}
+
+func change(ctx context.Context, connectionID int64, values db.Values) error {
+	_, err := model.Query[models.SyncConnection]().WhereEq("id", connectionID).Update(ctx, values)
+
+	return err
+}
+
+// Pause stops a connection from syncing, or lets it go on.
+func Pause(ctx context.Context, c models.SyncConnection, paused bool) error {
+	if c.Account == "" && !paused {
+		return &Problem{"settings", "Finish setting up " + c.Name + " first."}
+	}
+
+	return change(ctx, c.ID, db.Values{"enabled": !paused, "due_at": date.Now(ctx), "failures": 0, "last_error": ""})
+}
+
+// CheckNow makes a connection look for changes right away.
+func CheckNow(ctx context.Context, c models.SyncConnection, everything bool) error {
+	values := db.Values{"due_at": date.Now(ctx), "failures": 0}
+	if everything {
+		values["full_read_at"] = nil
+	}
+
+	return change(ctx, c.ID, values)
+}
+
+// Send lets Slate write to a connection, or stops it. Whoever allows it has
+// seen how much is waiting, so that much is approved.
+func Send(ctx context.Context, c models.SyncConnection, sends bool) error {
+	if sends {
+		unread, err := model.Query[models.SyncConnection]().WhereEq("enabled", true).WhereNull("first_read_at").First(ctx)
+		if err == nil {
+			return &Problem{"sends", unread.Name + " hasn't been read completely yet. Wait for that, so that you can see what would change."}
+		}
+		if !db.IsNotFound(err) {
+			return err
+		}
+
+		if err := settled(ctx); err != nil {
+			return err
+		}
+	}
+
+	return change(ctx, c.ID, db.Values{"sends": sends, "approved": sends, "held": false})
+}
+
+// settled makes sure that nobody allows changes that they can't see yet.
+func settled(ctx context.Context) error {
+	pending, err := model.Query[models.SyncProduct]().WhereRaw("reseed <> '[]'").Exists(ctx)
+	if err != nil || !pending {
+		return err
+	}
+
+	return &Problem{"sends", "Slate is still working out what your new rules change. Try again in a moment."}
+}
+
+// Approve lets changes go through that were held back.
+func Approve(ctx context.Context, c models.SyncConnection) error {
+	if err := settled(ctx); err != nil {
+		return err
+	}
+
+	return change(ctx, c.ID, db.Values{"approved": true, "held": false})
+}
+
+// AddProducts says whether products are added that a connection doesn't have.
+func AddProducts(ctx context.Context, c models.SyncConnection, creates bool) error {
+	_, found, ok := module.From(ctx).Connector(c.Connector)
+	if creates && (!ok || !found.Traits().Creates) {
+		return &Problem{"creates", "Slate can't add products to " + c.Name + "."}
+	}
+
+	return change(ctx, c.ID, db.Values{"creates": creates, "approved": creates && c.Sends})
+}
+
+// Rule is how staff want a field to travel.
+type Rule struct {
+	Field        connector.Field `json:"field"`
+	Mode         string          `json:"mode"`
+	ConnectionID *int64          `json:"connection_id"`
+}
+
+// SetRules changes how fields travel. Fields that aren't mentioned keep their
+// rule.
+func SetRules(ctx context.Context, rules []Rule) error {
+	return changing(ctx, nil, func(ctx context.Context, e *engine) error {
+		var described []connector.Field
+		stock := false
+
+		for i, rule := range rules {
+			field := "rules." + strconv.Itoa(i)
+
+			if !slices.Contains(connector.ProductFields, rule.Field) && !slices.Contains(connector.VariantFields, rule.Field) && rule.Field != connector.Stock {
+				return &Problem{field, "This field can't be synced."}
+			}
+
+			if !slices.Contains([]string{models.SyncOff, models.SyncOneWay, models.SyncTwoWays}, rule.Mode) {
+				return &Problem{field, "Choose how to sync this field."}
+			}
+
+			if rule.Mode == models.SyncOff {
+				rule.ConnectionID = nil
+			} else if rule.ConnectionID == nil || !e.traits[*rule.ConnectionID].CanRead(rule.Field) {
+				return &Problem{field, "Choose a source of truth that has this field."}
+			}
+
+			before := e.rules[rule.Field]
+			if e.mode(rule.Field) == rule.Mode && value64(before.SyncConnectionID) == value64(rule.ConnectionID) {
+				continue
+			}
+
+			before.Field, before.Mode, before.SyncConnectionID = rule.Field, rule.Mode, rule.ConnectionID
+			if err := models.Save(ctx, before.ID, &before); err != nil {
+				return err
+			}
+			e.rules[rule.Field] = before
+
+			if rule.Field == connector.Stock {
+				stock = true
+			} else {
+				described = append(described, rule.Field)
+			}
+		}
+
+		if stock {
+			// Every count may be different now, so someone has to look at them
+			// before they are sent...
+			if _, err := model.Query[models.SyncConnection]().Update(ctx, db.Values{"sends": false, "approved": false}); err != nil {
+				return err
+			}
+
+			if err := e.restock(ctx); err != nil {
+				return err
+			}
+		}
+
+		return reseedLater(ctx, described)
+	})
+}
+
+func reseedLater(ctx context.Context, fields []connector.Field) error {
+	if len(fields) == 0 {
+		return nil
+	}
+
+	_, err := db.Exec(ctx, "update sync_products set reseed = reseed || ?::jsonb", db.NewJSON(fields))
+
+	return err
+}
+
+// reseed applies changed rules to the products that are known already.
+func reseed(ctx context.Context) error {
+	for {
+		more := false
+
+		err := changing(ctx, nil, func(ctx context.Context, e *engine) error {
+			ids, err := model.Query[models.SyncProduct]().WhereRaw("reseed <> '[]'").OrderBy("id").Limit(50).Pluck[int64](ctx, "id")
+			if err != nil {
+				return err
+			}
+			more = len(ids) > 0
+
+			for _, id := range ids {
+				f, err := e.family(ctx, id)
+				if err != nil {
+					return err
+				}
+
+				f.takeFromSources(f.product.Reseed.V)
+				f.product.Reseed = db.NewJSON([]connector.Field{})
+				f.settle()
+
+				if err := f.save(ctx); err != nil {
+					return err
+				}
+			}
+
+			return nil
+		})
+		if err != nil || !more {
+			return err
+		}
+	}
+}
+
+// Place says where a connection's location belongs: to a known place, or to a
+// new one with a name. Without either, its stock isn't synced.
+type Place struct {
+	LocationID int64  `json:"location_id"`
+	PlaceID    *int64 `json:"place_id"`
+	NewName    string `json:"new_name"`
+}
+
+// SetPlaces changes which of a connection's locations stand for which place.
+func SetPlaces(ctx context.Context, c models.SyncConnection, places []Place) error {
+	return changing(ctx, nil, func(ctx context.Context, e *engine) error {
+		used := map[int64]bool{}
+		var moved []models.SyncLocation
+
+		for i, p := range places {
+			location, err := model.Query[models.SyncLocation]().WhereEq("sync_connection_id", c.ID).Find(ctx, p.LocationID)
+			if err != nil {
+				return err
+			}
+
+			if name := strings.TrimSpace(p.NewName); name != "" {
+				place := models.SyncPlace{Name: name}
+				if err := model.Create(ctx, &place); err != nil {
+					return err
+				}
+
+				p.PlaceID = &place.ID
+			}
+
+			if p.PlaceID != nil {
+				exists, err := model.Query[models.SyncPlace]().WhereEq("id", *p.PlaceID).Exists(ctx)
+				if err != nil {
+					return err
+				}
+				if !exists {
+					return &Problem{"places." + strconv.Itoa(i), "Choose another place."}
+				}
+
+				if used[*p.PlaceID] {
+					return &Problem{"places." + strconv.Itoa(i), "Two locations can't stand for the same place."}
+				}
+				used[*p.PlaceID] = true
+			}
+
+			if value64(location.SyncPlaceID) != value64(p.PlaceID) {
+				location.SyncPlaceID = p.PlaceID
+				moved = append(moved, location)
+			}
+		}
+
+		if len(moved) == 0 {
+			return nil
+		}
+
+		ids := make([]int64, len(moved))
+		for i, l := range moved {
+			ids[i] = l.ID
+		}
+
+		if _, err := model.Query[models.SyncLevel]().WhereIn("sync_location_id", ids).Delete(ctx); err != nil {
+			return err
+		}
+
+		if _, err := model.Query[models.SyncLocation]().WhereIn("id", ids).Update(ctx, db.Values{"sync_place_id": nil}); err != nil {
+			return err
+		}
+
+		for _, l := range moved {
+			if l.SyncPlaceID == nil {
+				continue
+			}
+
+			if _, err := model.Query[models.SyncLocation]().WhereEq("id", l.ID).Update(ctx, db.Values{"sync_place_id": *l.SyncPlaceID}); err != nil {
+				if db.IsUniqueViolation(err) {
+					return &Problem{"places", "Choose another place."}
+				}
+
+				return err
+			}
+		}
+
+		if _, err := db.Exec(ctx, "delete from sync_places p where not exists (select 1 from sync_locations o where o.sync_place_id = p.id)"); err != nil {
+			return err
+		}
+
+		// The counts at these locations have to be read, and looked at, before
+		// anything replaces them...
+		return change(ctx, c.ID, db.Values{"sends": false, "approved": false, "full_read_at": nil, "first_read_at": nil, "due_at": date.Now(ctx)})
+	})
+}
+
+// Remove forgets a connection. The other system keeps everything it has.
+func Remove(ctx context.Context, c models.SyncConnection) error {
+	if err := change(ctx, c.ID, db.Values{"enabled": false}); err != nil {
+		return err
+	}
+
+	ran, err := Exclusively(ctx, c.ID, func(ctx context.Context) error {
+		return changing(ctx, nil, func(ctx context.Context, e *engine) error {
+			var orphaned []connector.Field
+			for field := range e.rules {
+				if e.isSource(field, c.ID) {
+					orphaned = append(orphaned, field)
+				}
+			}
+
+			if err := model.Delete(ctx, &c); err != nil {
+				return err
+			}
+
+			for _, statement := range []string{
+				"delete from sync_variants v where not exists (select 1 from sync_records r where r.sync_variant_id = v.id)",
+				"delete from sync_products p where not exists (select 1 from sync_records r where r.sync_product_id = p.id)",
+				"delete from sync_places p where not exists (select 1 from sync_locations o where o.sync_place_id = p.id)",
+			} {
+				if _, err := db.Exec(ctx, statement); err != nil {
+					return err
+				}
+			}
+
+			if slices.Contains(orphaned, connector.Stock) {
+				delete(e.rules, connector.Stock)
+
+				if err := e.restock(ctx); err != nil {
+					return err
+				}
+			}
+
+			return reseedLater(ctx, orphaned)
+		})
+	})
+	if err == nil && !ran {
+		return &Problem{"connection", c.Name + " is syncing right now. It is paused, so try again in a minute."}
+	}
+
+	return err
+}
+
+// PauseProduct leaves a product alone in every connection, or stops doing so.
+func PauseProduct(ctx context.Context, productID int64, paused bool) error {
+	return changing(ctx, nil, func(ctx context.Context, e *engine) error {
+		f, err := e.family(ctx, productID)
+		if err != nil {
+			return err
+		}
+
+		f.product.Paused = paused
+		f.settle()
+
+		if err := f.save(ctx); err != nil {
+			return err
+		}
+
+		return e.settleStock(ctx, f.variantIDs())
+	})
+}
+
+// Retry sends what failed about a product again right away.
+func Retry(ctx context.Context, productID int64) error {
+	return changing(ctx, nil, func(ctx context.Context, _ *engine) error {
+		if _, err := db.Exec(ctx, "update sync_records set retry_at = null where sync_product_id = ? and retry_at is not null", productID); err != nil {
+			return err
+		}
+
+		_, err := db.Exec(ctx, `
+			update sync_levels l set retry_at = null from sync_records r
+			where r.id = l.sync_record_id and r.sync_product_id = ? and l.retry_at is not null`, productID)
+
+		return err
+	})
+}
+
+// Match says that two variants which weren't matched by themselves are the
+// same. Everything about the second one moves to the first.
+func Match(ctx context.Context, variantID, otherID int64) (productID int64, err error) {
+	err = changing(ctx, nil, func(ctx context.Context, e *engine) error {
+		ours, err := model.Find[models.SyncVariant](ctx, variantID)
+		if err != nil {
+			return err
+		}
+
+		theirs, err := model.Find[models.SyncVariant](ctx, otherID)
+		if err != nil {
+			return err
+		}
+
+		if ours.ID == theirs.ID {
+			return &Problem{"variant_id", "Choose another variant."}
+		}
+
+		clash, err := db.SelectOne[bool](ctx, `
+			select exists (
+				select 1 from sync_records a join sync_records b on b.sync_connection_id = a.sync_connection_id
+				where a.sync_variant_id = ? and b.sync_variant_id = ?
+					and a.external_id is not null and b.external_id is not null and not a.missing and not b.missing
+			)`, ours.ID, theirs.ID)
+		if err != nil {
+			return err
+		}
+		if clash {
+			return &Problem{"variant_id", "One connection has both of these, so they can't be the same."}
+		}
+
+		productIDs := []int64{ours.SyncProductID}
+		if theirs.SyncProductID != ours.SyncProductID {
+			productIDs = append(productIDs, theirs.SyncProductID)
+		}
+		if err := unite(ctx, productIDs); err != nil {
+			return err
+		}
+
+		// What is gone in a connection makes room for what is there...
+		if _, err := db.Exec(ctx, `
+			delete from sync_records a using sync_records b
+			where a.sync_connection_id = b.sync_connection_id and a.sync_variant_id = any(?) and b.sync_variant_id = any(?)
+				and a.id <> b.id and (a.missing or a.external_id is null)`,
+			[]int64{ours.ID, theirs.ID}, []int64{ours.ID, theirs.ID}); err != nil {
+			return err
+		}
+
+		f, err := e.family(ctx, ours.SyncProductID)
+		if err != nil {
+			return err
+		}
+		productID = f.product.ID
+
+		var connectionIDs, recordIDs []int64
+
+		for _, r := range f.records {
+			if value64(r.SyncVariantID) != theirs.ID {
+				continue
+			}
+
+			r.SyncVariantID, r.Note = &ours.ID, ""
+			connectionIDs, recordIDs = append(connectionIDs, r.SyncConnectionID), append(recordIDs, r.ID)
+
+			seen := r.Seen.V
+			r.Seen.V, r.Agreed.V = connector.Fields{}, connector.Fields{}
+
+			for _, field := range connector.VariantFields {
+				if now, ok := seen[field]; ok {
+					f.receive(r, field, f.variant(ours.ID).Fields.V, now)
+				}
+			}
+		}
+
+		f.variants = slices.DeleteFunc(f.variants, func(v *models.SyncVariant) bool { return v.ID == theirs.ID })
+		f.settle()
+
+		if _, err := model.Query[models.SyncLevel]().WhereIn("sync_record_id", recordIDs).Delete(ctx); err != nil {
+			return err
+		}
+
+		if err := f.save(ctx); err != nil {
+			return err
+		}
+
+		if _, err := model.Query[models.SyncVariant]().WhereEq("id", theirs.ID).Delete(ctx); err != nil {
+			return err
+		}
+
+		_, err = model.Query[models.SyncConnection]().WhereIn("id", connectionIDs).Update(ctx, db.Values{"full_read_at": nil, "due_at": date.Now(ctx)})
+
+		return err
+	})
+	if db.IsUniqueViolation(err) {
+		err = errors.Join(&Problem{"variant_id", "These can't be matched."}, err)
+	}
+
+	return productID, err
+}

@@ -9,6 +9,7 @@ import {
     type LucideIcon,
     Package,
     Puzzle,
+    RefreshCw,
     Settings,
     ShoppingBag,
     TicketPercent,
@@ -34,6 +35,7 @@ const managers: Entry[] = [
     ['/admin/customers', 'Customers', Users],
     ['/admin/discounts', 'Discounts', TicketPercent],
     ['/admin/import', 'Import', Upload],
+    ['/admin/sync', 'Sync', RefreshCw],
     ['/admin/settings', 'Settings', Settings],
 ];
 const owners: Entry[] = [

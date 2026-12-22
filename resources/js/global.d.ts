@@ -4,7 +4,7 @@ declare module '@inertiajs/core' {
             store: { name: string; currency: string };
             auth?: { id: number; name: string; email: string; role: 'owner' | 'manager' | 'fulfillment' };
         };
-        flashDataType: { success?: string; secret?: string };
+        flashDataType: { success?: string; secret?: string; problem?: string };
     }
 }
 

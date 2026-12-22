@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
@@ -88,6 +89,13 @@ func (r *Registrar) Tax(provider tax.Provider) {
 	r.registry.taxes = append(r.registry.taxes, offered[tax.Provider]{r.info, provider})
 }
 
+// Connector adds a system to sync with. The module's settings are asked for
+// each connection, so one module can connect several accounts, and the module
+// has no switch of its own.
+func (r *Registrar) Connector(c connector.Connector) {
+	r.registry.connectors = append(r.registry.connectors, offered[connector.Connector]{r.info, c})
+}
+
 // Subscribe handles events published while the module is on. A module may
 // subscribe once, for as many topics as it likes.
 func (r *Registrar) Subscribe(handle func(ctx context.Context, event outbox.Event) error, topics ...string) {
@@ -156,6 +164,8 @@ type Registry struct {
 	payments []offered[payment.Provider]
 	shipping []offered[shipping.Provider]
 	taxes    []offered[tax.Provider]
+
+	connectors []offered[connector.Connector]
 }
 
 func From(ctx context.Context) *Registry {
@@ -235,6 +245,27 @@ func (r *Registry) Tax(ctx context.Context) (tax.Provider, error) {
 	}
 
 	return nil, nil
+}
+
+// Connector finds what a module added with Registrar.Connector.
+func (r *Registry) Connector(id string) (Info, connector.Connector, bool) {
+	for _, offer := range r.connectors {
+		if offer.info.ID == id {
+			return offer.info, offer.provider, true
+		}
+	}
+
+	return Info{}, nil, false
+}
+
+// Connectors lists the modules that can be connected.
+func (r *Registry) Connectors() []Info {
+	infos := make([]Info, len(r.connectors))
+	for i, offer := range r.connectors {
+		infos[i] = offer.info
+	}
+
+	return infos
 }
 
 // Install registers modules with the application. Laravel runs each package
