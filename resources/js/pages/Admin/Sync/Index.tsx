@@ -89,30 +89,30 @@ export default function Index({ connections, jobs, attention, rules }: Props) {
 function Steps({ connections, rules }: { connections: ConnectionRow[]; rules: number }) {
     const ready = connections.filter((c) => c.first_read_at !== null).length;
 
-    if (connections.some((c) => c.sends)) {
+    if (connections.some((c) => c.sends && c.connector !== 'slate')) {
         return null;
     }
 
     if (connections.length === 0) {
         return (
             <Empty>
-                Connect Shopify, Lightspeed, WooCommerce or this store&apos;s own catalog, and Slate keeps their
-                products and stock in step.
+                Connect Shopify, Lightspeed or WooCommerce, and Slate becomes the one place for their products, stock
+                and orders.
             </Empty>
         );
     }
 
     const steps: [string, boolean][] = [
-        ['Connect at least two systems. Slate reads them and matches products by SKU or barcode.', ready > 1],
-        ['Under Rules, choose what to sync and which system is right about it.', rules > 0],
-        ['Open each connection, look at what would change, and let Slate send it.', false],
+        ['Connect every system you sell with. Slate copies their products, stock and orders.', ready > 1],
+        ['Under Rules, check which system is right about what. Slate leads unless you change it.', rules > 0],
+        ['Open each connection, look at what would change there, and let Slate send it.', false],
     ];
 
     return (
         <Card>
             <CardHeader>
                 <CardTitle>
-                    <h2>Nothing is sent yet</h2>
+                    <h2>Your other systems aren&apos;t changed yet</h2>
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -139,6 +139,9 @@ function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owne
         ['Products to change', waiting.products.toLocaleString()],
         ['Counts to change', waiting.levels.toLocaleString()],
     ];
+    if (connection.traits.orders) {
+        numbers.push(['Orders copied', connection.orders.toLocaleString()]);
+    }
     if (connection.creates) {
         numbers.push(['Products to add', waiting.additions.toLocaleString()]);
     }
@@ -159,13 +162,21 @@ function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owne
                 {connection.running && (
                     <p className="text-sm">
                         {count(connection.running.checked, 'product')} checked, {connection.running.received} changes
-                        received, {connection.running.sent} sent.
+                        received, {connection.running.sent} sent, {count(connection.running.orders, 'order')} copied.
                     </p>
                 )}
                 {connection.last_error && (
                     <p role="alert" className="text-sm text-destructive">
                         {connection.last_error}
                     </p>
+                )}
+                {connection.orders_error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        Orders aren&apos;t copied: {connection.orders_error}
+                    </p>
+                )}
+                {connection.orders_behind && (
+                    <p className="text-sm text-muted-foreground">Still copying older orders.</p>
                 )}
                 {state === 'held' && (
                     <p role="alert" className="text-sm text-destructive">
@@ -178,7 +189,7 @@ function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owne
                         The stock of {count(connection.unmapped, 'location')} isn&apos;t synced.
                     </p>
                 )}
-                <dl className="grid grid-cols-3 gap-3 text-sm">
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-sm">
                     {numbers.map(([label, value]) => (
                         <div key={label}>
                             <dt className="text-xs text-muted-foreground">{label}</dt>

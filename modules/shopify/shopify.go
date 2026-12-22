@@ -23,10 +23,10 @@ func (Module) Info() module.Info {
 	return module.Info{
 		ID:          "shopify",
 		Name:        "Shopify",
-		Description: "Keeps products and stock in step with a Shopify store.",
+		Description: "Keeps products and stock in step with a Shopify store, and copies its orders.",
 		Settings: []module.Setting{
 			{Key: "shop", Label: "Shop address", Required: true, Help: "The one that ends in .myshopify.com, such as my-store.myshopify.com."},
-			{Key: "client_id", Label: "Client ID", Help: "Create an app in Shopify's Dev Dashboard, in the same organization as the store. Give it the scopes read_products, write_products, read_inventory, write_inventory and read_locations, install it, and copy the client ID and secret from its settings."},
+			{Key: "client_id", Label: "Client ID", Help: "Create an app in Shopify's Dev Dashboard, in the same organization as the store. Give it the scopes read_products, write_products, read_inventory, write_inventory, read_locations, read_orders and read_all_orders, install it, and copy the client ID and secret from its settings."},
 			{Key: "client_secret", Label: "Client secret", Kind: module.Secret},
 			{Key: "access_token", Label: "Access token", Kind: module.Secret, Help: "Only for a custom app that was made in the store's own admin before 2026. It has a token that starts with shpat_ instead of a client ID. Enter its API secret key as the client secret."},
 		},
@@ -42,7 +42,7 @@ func (m Module) Register(app *module.Registrar) error {
 func (Module) Traits() connector.Traits {
 	fields := slices.Concat(connector.ProductFields, connector.VariantFields, []connector.Field{connector.Stock})
 
-	return connector.Traits{Reads: fields, Writes: fields, Creates: true, Every: time.Minute}
+	return connector.Traits{Reads: fields, Writes: fields, Creates: true, Orders: true, Every: time.Minute}
 }
 
 func (Module) Open(account *connector.Account) connector.Client { return &client{account: account} }
@@ -84,7 +84,8 @@ func (c *client) Locations(ctx context.Context) ([]connector.Location, error) {
 	return locations, nil
 }
 
-var topics = []string{"PRODUCTS_CREATE", "PRODUCTS_UPDATE", "PRODUCTS_DELETE", "INVENTORY_LEVELS_UPDATE"}
+// The ones about orders come last, because an app may lack access to them.
+var topics = []string{"PRODUCTS_CREATE", "PRODUCTS_UPDATE", "PRODUCTS_DELETE", "INVENTORY_LEVELS_UPDATE", "ORDERS_CREATE", "ORDERS_UPDATED"}
 
 func (c *client) Subscribe(ctx context.Context, address string) error {
 	if c.account.Settings["client_secret"] == "" {

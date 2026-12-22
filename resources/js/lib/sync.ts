@@ -14,17 +14,21 @@ export interface SyncConnection {
     last_read_at: string | null;
     failures: number;
     last_error: string;
+    copies_orders: boolean;
+    orders_behind: boolean;
+    orders_error: string;
 }
 
 export interface ConnectionRow extends SyncConnection {
     system: string;
-    traits: { reads: string[] | null; writes: string[] | null; creates: boolean };
+    traits: { reads: string[] | null; writes: string[] | null; creates: boolean; orders: boolean };
     state: State;
     waiting: { products: number; additions: number; levels: number; pending: number };
     running: SyncJob | null;
     products: number;
     refused: number;
     unmapped: number;
+    orders: number;
 }
 
 export interface SyncJob {
@@ -35,6 +39,7 @@ export interface SyncJob {
     checked: number;
     received: number;
     sent: number;
+    orders: number;
     failed: number;
     error: string;
     started_at: string;

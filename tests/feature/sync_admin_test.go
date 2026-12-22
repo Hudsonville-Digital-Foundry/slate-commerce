@@ -47,7 +47,7 @@ func TestSyncIsSetUpInTheAdmin(t *testing.T) {
 	owner.PutJSON(syncPath(woo)+"/switches", obj{"sends": true}).AssertInvalid("sends")
 	s.run()
 
-	owner.Get("/admin/sync").AssertInertia("Admin/Sync/Index").AssertProp("connections.1.waiting.products", 1)
+	owner.Get("/admin/sync").AssertInertia("Admin/Sync/Index").AssertProp("connections.2.waiting.products", 1)
 
 	owner.PutJSON(syncPath(woo)+"/switches", obj{"sends": true}).AssertOK()
 	s.run()

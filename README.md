@@ -11,7 +11,7 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 - **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes and Stripe.
 - **Orders**: fulfillment, refunds, cancellation and emails.
 - **Selling in person**: products, stock and sales stay in step with [Square](docs/square.md).
-- **Sync**: products and stock stay in step between [Shopify, Lightspeed R-Series, WooCommerce and Slate](docs/sync.md), and you choose which system is right about what.
+- **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
 - **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers and orders.
 - **Moving from WooCommerce**: imports [products, stock, customers, orders and coupons](docs/woocommerce.md) from a running store.

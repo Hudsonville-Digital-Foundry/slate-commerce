@@ -38,6 +38,8 @@ type connectionRow struct {
 	Products int             `json:"products"`
 	Refused  int             `json:"refused"`
 	Unmapped int             `json:"unmapped"`
+	// Orders counts those that were copied from here.
+	Orders int `json:"orders"`
 }
 
 func state(c models.SyncConnection) string {
@@ -60,7 +62,7 @@ func state(c models.SyncConnection) string {
 }
 
 func describe(ctx context.Context, connections ...models.SyncConnection) ([]connectionRow, error) {
-	type total struct{ Products, Refused, Unmapped int }
+	type total struct{ Products, Refused, Unmapped, Orders int }
 
 	rows := make([]connectionRow, len(connections))
 	for i, c := range connections {
@@ -80,11 +82,12 @@ func describe(ctx context.Context, connections ...models.SyncConnection) ([]conn
 			(select count(*) from sync_records where sync_connection_id = ? and sync_variant_id is null and external_id is not null and not missing) as products,
 			(select count(distinct sync_product_id) from sync_records where sync_connection_id = ? and error <> '')
 				+ (select count(*) from sync_levels l join sync_records r on r.id = l.sync_record_id where r.sync_connection_id = ? and l.error <> '') as refused,
-			(select count(*) from sync_locations where sync_connection_id = ? and sync_place_id is null) as unmapped`, c.ID, c.ID, c.ID, c.ID)
+			(select count(*) from sync_locations where sync_connection_id = ? and sync_place_id is null) as unmapped,
+			(select count(*) from orders where sync_connection_id = ?) as orders`, c.ID, c.ID, c.ID, c.ID, c.ID)
 		if err != nil {
 			return nil, err
 		}
-		row.Products, row.Refused, row.Unmapped = counted.Products, counted.Refused, counted.Unmapped
+		row.Products, row.Refused, row.Unmapped, row.Orders = counted.Products, counted.Refused, counted.Unmapped, counted.Orders
 
 		running, err := model.Query[models.SyncJob]().WhereEq("sync_connection_id", c.ID).WhereEq("status", models.SyncRunning).First(ctx)
 		if err == nil {

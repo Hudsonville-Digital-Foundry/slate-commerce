@@ -1,9 +1,10 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
 import { MoneyField, TextAreaField, TextField } from '@/components/field';
-import { channelName } from '@/components/orders-table';
+import { originOf } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
@@ -32,7 +33,7 @@ export default function Show({ order }: { order: Order }) {
                         {(close) => <RefundForm order={order} close={close} />}
                     </EditDialog>
                 )}
-                {collected && toSend && (
+                {collected && toSend && !order.origin && (
                     <EditDialog title="Send items" trigger={<Button>Send items</Button>}>
                         {(close) => <ShipmentForm order={order} close={close} />}
                     </EditDialog>
@@ -41,8 +42,9 @@ export default function Show({ order }: { order: Order }) {
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <Status value={order.payment_status} />
                 {order.payment_status !== 'canceled' && <Status value={order.fulfillment_status} />}
-                {channelName(order.channel)}, {formatDate(order.placed_at)}
+                {originOf(order)}, {formatDate(order.placed_at)}
             </p>
+            {order.origin && <Origin order={order} />}
             {order.attention && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-danger-soft p-4 text-sm">
                     <p>{order.attention}</p>
@@ -153,7 +155,9 @@ export default function Show({ order }: { order: Order }) {
                                     {order.email}
                                 </Link>
                             ) : (
-                                <p className="break-all">{order.email || 'Sold in person'}</p>
+                                <p className="break-all">
+                                    {order.email || (order.origin ? 'No email address' : 'Sold in person')}
+                                </p>
                             )}
                             {order.shipping_address && <AddressLines address={order.shipping_address} />}
                         </CardContent>
@@ -162,6 +166,32 @@ export default function Show({ order }: { order: Order }) {
                 </div>
             </div>
         </>
+    );
+}
+
+function Origin({ order }: { order: Order }) {
+    return (
+        <Card>
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <div>
+                    <p className="font-medium">
+                        Copied from {originOf(order)}
+                        {order.origin_place && ` (${order.origin_place})`}
+                    </p>
+                    <p className="text-muted-foreground">
+                        Send and refund it in {order.origin}. What happens to it there shows up here.
+                    </p>
+                </div>
+                {order.external_url && (
+                    <Button asChild variant="outline" size="sm">
+                        <a href={order.external_url} target="_blank" rel="noreferrer">
+                            Open in {order.origin}
+                            <ExternalLink aria-hidden />
+                        </a>
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
     );
 }
 

@@ -51,6 +51,8 @@ type fakeShopify struct {
 	products []*shopifyProduct
 	nextID   int
 	tokens   int
+	// orders are sorted by when they last changed.
+	orders []obj
 	// writes lists the mutations that were sent.
 	writes []string
 	// before runs ahead of a request. What it returns replaces the answer.
@@ -186,6 +188,13 @@ func (f *fakeShopify) run(query string, vars obj) obj {
 	wrote := func(name string) { f.writes = append(f.writes, name) }
 
 	switch {
+	case strings.Contains(query, "orders(first"):
+		// One to a page, for the same reason as below...
+		found := changedSince(f.orders, "updatedAt", strings.Trim(strings.TrimPrefix(vars["filter"].(string), "updated_at:>="), "'"))
+		from, _ := strconv.Atoi(fmt.Sprint(cmp.Or(vars["after"], any("0"))))
+		to := min(from+1, len(found))
+
+		return obj{"orders": obj{"pageInfo": obj{"hasNextPage": to < len(found), "endCursor": strconv.Itoa(to)}, "nodes": found[from:to]}}
 	case strings.Contains(query, "currencyCode"):
 		return obj{"shop": obj{"id": "gid://shopify/Shop/1", "name": "My Shop", "currencyCode": "USD"}}
 	case strings.Contains(query, "locations(first"):
@@ -348,9 +357,47 @@ func (v *shopifyVariant) change(input obj) {
 	}
 }
 
+func price(amount string) obj { return obj{"shopMoney": obj{"amount": amount}} }
+
+// order makes a paid online order for one line of two mugs.
+func (f *fakeShopify) order(name, at, total string, v *shopifyVariant) obj {
+	id := strconv.Itoa(5000 + len(f.orders))
+	line := obj{
+		"title": "Mug", "variantTitle": "Blue", "sku": v.sku, "quantity": 2, "currentQuantity": 2, "unfulfilledQuantity": 2, "requiresShipping": true,
+		"variant": obj{"id": v.id}, "originalUnitPriceSet": price("12.00"), "discountAllocations": []obj{{"allocatedAmountSet": price("2.00")}},
+		"taxLines": []obj{{"priceSet": price("1.50")}},
+	}
+	o := obj{
+		"id": "gid://shopify/Order/" + id, "legacyResourceId": id, "name": name, "test": false,
+		"createdAt": at, "processedAt": at, "updatedAt": at, "cancelledAt": nil,
+		"displayFinancialStatus": "PAID", "displayFulfillmentStatus": "UNFULFILLED", "currencyCode": "USD", "email": "Ada@Example.com",
+		"phone": nil, "note": "Gift", "discountCode": "WELCOME", "app": obj{"name": "Online Store"}, "retailLocation": nil,
+		"shippingLine": obj{"title": "Standard"}, "billingAddress": nil,
+		"shippingAddress": obj{"firstName": "Ada", "lastName": "Lovelace", "address1": "1 Main St", "city": "Detroit", "provinceCode": "MI", "zip": "48201", "countryCodeV2": "US"},
+		"totalPriceSet":   price(total), "totalTaxSet": price("1.50"), "totalDiscountsSet": price("2.00"), "totalShippingPriceSet": price("5.00"),
+		"totalRefundedSet": price("0.00"), "lineItems": obj{"pageInfo": obj{"hasNextPage": false}, "nodes": []obj{line}},
+	}
+	f.orders = append(f.orders, o)
+
+	return o
+}
+
+// changedSince filters records by a time written as text.
+func changedSince(records []obj, field, since string) []obj {
+	found := []obj{}
+	for _, r := range records {
+		if at, ok := r[field].(string); !ok || strings.TrimSuffix(at, "Z") >= strings.TrimSuffix(since, "Z") {
+			found = append(found, r)
+		}
+	}
+
+	return found
+}
+
 // Lightspeed
 
 type fakeLightspeed struct {
+	sales []obj
 	// account is the one that was signed in to, or 77.
 	account      string
 	items        []*lightspeedItem
@@ -446,6 +493,8 @@ func (f *fakeLightspeed) answer(req *httpclienttest.Request) httpclienttest.Answ
 	switch {
 	case kind == "Shop":
 		return page([]obj{{"shopID": "1", "name": "Main Street", "archived": "false"}})
+	case kind == "Sale":
+		return page(changedSince(f.sales, "timeStamp", strings.TrimPrefix(values.Get("timeStamp"), ">,")))
 	case kind == "ItemMatrix" && req.Method == "GET":
 		records := []obj{}
 		for id, title := range f.matrices {
@@ -592,7 +641,15 @@ func (f *fakeWoo) answer(req *httpclienttest.Request) httpclienttest.Answer {
 	case path == "/settings/general/woocommerce_currency":
 		return httpclienttest.JSON(obj{"value": "USD"})
 	case path == "/orders":
-		return httpclienttest.JSON(append([]obj{}, f.orders...))
+		found := changedSince(f.orders, "date_modified_gmt", values.Get("modified_after"))
+		for i, o := range found {
+			found[i] = obj{"status": "processing", "total": "0", "date_modified_gmt": "2026-12-22T12:00:00"}
+			for name, value := range o {
+				found[i][name] = value
+			}
+		}
+
+		return httpclienttest.JSON(found)
 	case path == "/webhooks" && req.Method == "GET":
 		return httpclienttest.JSON(append([]obj{}, f.hooks...))
 	case path == "/webhooks":

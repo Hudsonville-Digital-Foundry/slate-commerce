@@ -109,6 +109,11 @@ export interface Order {
     id: number;
     number: string;
     channel: string;
+    /** The connection that the order was copied from, or empty. */
+    origin: string;
+    origin_place: string;
+    external_number: string;
+    external_url: string;
     email: string;
     currency: string;
     subtotal: number;

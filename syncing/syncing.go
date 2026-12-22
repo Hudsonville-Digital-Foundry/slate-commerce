@@ -1,6 +1,9 @@
 // Package syncing keeps products and stock the same in every system that a
-// store is connected to. Slate's own catalog is one of those systems, with no
-// special position, so two others can be kept in step without it.
+// store is connected to, and copies the orders of those systems into Slate.
+//
+// Slate's own catalog is one of those systems. It leads the others because the
+// first rules say so (see Connect), and not because the engine treats it
+// differently.
 //
 // The engine remembers what each connection had when it last looked (a
 // record), and what they should all have (a product). A read finds what
@@ -47,7 +50,9 @@ const (
 	fullEvery = 6 * time.Hour
 	// sendFor limits how long sending can keep a connection from reading.
 	sendFor = time.Minute
-	lease   = 2 * time.Minute
+	// ordersFor limits how long copying orders can do that.
+	ordersFor = 30 * time.Second
+	lease     = 2 * time.Minute
 )
 
 // backoff is how long to wait after a connection or a product failed.
@@ -131,8 +136,12 @@ func hasWork(ctx context.Context, c models.SyncConnection) (bool, error) {
 		return true, nil
 	}
 
-	if !maySend(c) || c.Failures > 0 {
+	if c.Failures > 0 {
 		return false, nil
+	}
+
+	if c.OrdersBehind || !maySend(c) {
+		return c.OrdersBehind, nil
 	}
 
 	levels, err := waitingLevels(ctx, c, 1)

@@ -1,6 +1,7 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { PageHeader } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMoney } from '@/lib/money';
@@ -33,11 +34,7 @@ export function SyncHeader({ title, children }: { title: string; children?: Reac
 
     return (
         <header className="space-y-4">
-            <Head title={title} />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold">{title}</h1>
-                {children && <div className="flex flex-wrap gap-2">{children}</div>}
-            </div>
+            <PageHeader title={title}>{children}</PageHeader>
             <nav aria-label="Sync" className="flex gap-4 overflow-x-auto border-b text-sm">
                 {tabs.map(([to, label]) => {
                     const active = to === '/admin/sync' ? path === to : path.startsWith(to);
@@ -81,12 +78,13 @@ export function StateBadge({ connection }: { connection: ConnectionRow }) {
 
     return (
         <Badge
-            variant={
+            variant="secondary"
+            className={
                 ['failing', 'held'].includes(state) || stuck
-                    ? 'destructive'
-                    : state === 'live'
-                      ? 'outline'
-                      : 'secondary'
+                    ? 'bg-danger-soft text-destructive'
+                    : state === 'live' && !behind
+                      ? 'bg-success-soft text-success'
+                      : undefined
             }
         >
             {(running || behind) && <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />}
@@ -106,6 +104,7 @@ export function JobTable({ jobs, connections }: { jobs: SyncJob[]; connections: 
                     <TableHead className="text-right">Checked</TableHead>
                     <TableHead className="text-right">Received</TableHead>
                     <TableHead className="text-right">Sent</TableHead>
+                    <TableHead className="text-right">Orders</TableHead>
                     <TableHead className="text-right">Refused</TableHead>
                     <TableHead>Result</TableHead>
                 </TableRow>
@@ -123,6 +122,7 @@ export function JobTable({ jobs, connections }: { jobs: SyncJob[]; connections: 
                         <TableCell className="text-right tabular-nums">{job.checked}</TableCell>
                         <TableCell className="text-right tabular-nums">{job.received}</TableCell>
                         <TableCell className="text-right tabular-nums">{job.sent}</TableCell>
+                        <TableCell className="text-right tabular-nums">{job.orders}</TableCell>
                         <TableCell className="text-right tabular-nums">{job.failed}</TableCell>
                         <TableCell>
                             <JobStatus job={job} />

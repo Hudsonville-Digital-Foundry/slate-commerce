@@ -54,6 +54,10 @@ func Fulfill(ctx context.Context, orderID int64, shipment Shipment) (models.Fulf
 			return models.Fulfillment{}, err
 		}
 
+		if order.Origin != "" {
+			return models.Fulfillment{}, &Problem{"order", "This order is from " + order.Origin + ". Send it there, and it changes here too."}
+		}
+
 		if !order.Collected() {
 			return models.Fulfillment{}, &Problem{"order", "This order hasn't been paid."}
 		}

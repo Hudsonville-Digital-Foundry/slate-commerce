@@ -37,10 +37,16 @@ type SyncConnection struct {
 	FullReadAt  *time.Time `json:"full_read_at"`
 	LastReadAt  *time.Time `json:"last_read_at"`
 	DueAt       time.Time  `json:"-"`
-	Failures    int        `json:"failures"`
-	LastError   string     `json:"last_error"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"-"`
+	// CopiesOrders says whether orders are copied into Slate. OrdersSince is
+	// how far that got, and OrdersBehind that there are more to copy.
+	CopiesOrders bool       `json:"copies_orders"`
+	OrdersSince  *time.Time `json:"-"`
+	OrdersBehind bool       `json:"orders_behind"`
+	OrdersError  string     `json:"orders_error"`
+	Failures     int        `json:"failures"`
+	LastError    string     `json:"last_error"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"-"`
 }
 
 const (
@@ -128,8 +134,10 @@ type SyncRecord struct {
 type SyncPlace struct {
 	model.Model
 
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// Offered says that Slate had its chance to get a location for the place.
+	Offered   bool      `json:"-"`
 	CreatedAt time.Time `json:"-"`
 	UpdatedAt time.Time `json:"-"`
 }
@@ -200,6 +208,7 @@ type SyncJob struct {
 	Checked          int        `json:"checked"`
 	Received         int        `json:"received"`
 	Sent             int        `json:"sent"`
+	Orders           int        `json:"orders"`
 	Failed           int        `json:"failed"`
 	Error            string     `json:"error"`
 	StartedAt        time.Time  `json:"started_at"`

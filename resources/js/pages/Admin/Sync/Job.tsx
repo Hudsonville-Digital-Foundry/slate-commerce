@@ -22,6 +22,7 @@ export default function Job({ job, connection, changes }: Props) {
         ['Products checked', job.checked],
         ['Changes received', job.received],
         ['Changes sent', job.sent],
+        ['Orders copied', job.orders],
         ['Refused', job.failed],
     ];
 
@@ -38,7 +39,7 @@ export default function Job({ job, connection, changes }: Props) {
                     {job.error}
                 </p>
             )}
-            <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-6">
+            <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-7">
                 {facts.map(([label, value]) => (
                     <div key={label}>
                         <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -47,7 +48,7 @@ export default function Job({ job, connection, changes }: Props) {
                 ))}
             </dl>
             {changes.data.length === 0 ? (
-                <Empty>This job changed nothing.</Empty>
+                <Empty>{job.orders > 0 ? 'This job changed no products or stock.' : 'This job changed nothing.'}</Empty>
             ) : (
                 <Card>
                     <CardContent>

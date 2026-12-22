@@ -26,7 +26,7 @@ func (Module) Info() module.Info {
 	return module.Info{
 		ID:          "lightspeed",
 		Name:        "Lightspeed R-Series",
-		Description: "Keeps products and stock in step with Lightspeed Retail R-Series.",
+		Description: "Keeps products and stock in step with Lightspeed Retail R-Series, and copies its sales.",
 		Settings: []module.Setting{
 			{Key: "client_id", Label: "Client ID", Required: true, Help: "Register an API client with Lightspeed, with this store's address followed by /admin/sync/authorized as its redirect URI."},
 			{Key: "client_secret", Label: "Client secret", Kind: module.Secret, Required: true},
@@ -51,6 +51,7 @@ func (Module) Traits() connector.Traits {
 			connector.Title, connector.Vendor, connector.SKU, connector.Barcode, connector.Price, connector.Cost, connector.Stock,
 		},
 		Creates: true,
+		Orders:  true,
 		Every:   time.Minute,
 		// One write costs as much as Lightspeed gives back in ten seconds...
 		Batch: 5,

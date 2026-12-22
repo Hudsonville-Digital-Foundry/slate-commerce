@@ -94,7 +94,17 @@ func (r *run) work(ctx context.Context) error {
 		}
 	}
 
-	return r.send(ctx)
+	if err := r.send(ctx); err != nil {
+		return err
+	}
+
+	// Orders come last, because a wrong count does more harm than a late
+	// order...
+	if r.job.Kind != onlySends || r.connection.OrdersBehind {
+		return r.copyOrders(ctx)
+	}
+
+	return nil
 }
 
 func (r *run) finish(ctx context.Context, failure error) error {
@@ -120,7 +130,7 @@ func (r *run) finish(ctx context.Context, failure error) error {
 		}
 	}
 
-	quiet := r.job.Received+r.job.Sent+r.job.Failed == 0 && r.job.Kind != readsAll
+	quiet := r.job.Received+r.job.Sent+r.job.Failed+r.job.Orders == 0 && r.job.Kind != readsAll
 	if r.job.Status == models.SyncSucceeded && quiet {
 		return model.Delete(ctx, &r.job)
 	}
@@ -295,69 +305,4 @@ func (r *run) markMissing(ctx context.Context, products, variants []string) erro
 	}
 
 	return nil
-}
-
-// UpdateLocations asks a connection for its locations. New ones are matched
-// with places where there is no doubt.
-func UpdateLocations(ctx context.Context, connectionID int64, client connector.Client) error {
-	found, err := client.Locations(ctx)
-	if err != nil {
-		return err
-	}
-
-	return changing(ctx, nil, func(ctx context.Context, _ *engine) error {
-		existing, err := model.Query[models.SyncLocation]().WhereEq("sync_connection_id", connectionID).Get(ctx)
-		if err != nil {
-			return err
-		}
-
-		places, err := model.Query[models.SyncPlace]().OrderBy("id").Get(ctx)
-		if err != nil {
-			return err
-		}
-
-		first := len(places) == 0
-		taken := map[int64]bool{}
-		for _, l := range existing {
-			taken[value64(l.SyncPlaceID)] = true
-		}
-
-		for _, l := range found {
-			at := slices.IndexFunc(existing, func(e models.SyncLocation) bool { return e.ExternalID == l.ID })
-			if at >= 0 {
-				if err := model.Update(ctx, &existing[at], db.Values{"name": l.Name}); err != nil {
-					return err
-				}
-
-				continue
-			}
-
-			location := models.SyncLocation{SyncConnectionID: connectionID, ExternalID: l.ID, Name: l.Name}
-
-			if first {
-				place := models.SyncPlace{Name: l.Name}
-				if err := model.Create(ctx, &place); err != nil {
-					return err
-				}
-
-				location.SyncPlaceID = &place.ID
-			} else {
-				for _, place := range places {
-					only := len(places) == 1 && len(found) == 1
-					if !taken[place.ID] && (only || strings.EqualFold(strings.TrimSpace(place.Name), strings.TrimSpace(l.Name))) {
-						location.SyncPlaceID = &place.ID
-						taken[place.ID] = true
-
-						break
-					}
-				}
-			}
-
-			if err := model.Create(ctx, &location); err != nil {
-				return err
-			}
-		}
-
-		return nil
-	})
 }
