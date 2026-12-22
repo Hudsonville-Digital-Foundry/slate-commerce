@@ -49,4 +49,4 @@ You can import more than once. That brings products, stock and order statuses up
 2. When you're ready, stop taking orders in WooCommerce and import once more.
 3. Send shoppers to Slate.
 
-To run both for longer, use [sync](sync.md) instead of importing again. It matches products by SKU.
+To run both for longer, use [sync](sync.md) instead of importing again. It matches products by SKU and also copies new orders. The importer skips orders that sync already copied.

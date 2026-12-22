@@ -242,6 +242,28 @@ func TestWooCommerceOrdersFollowLaterChanges(t *testing.T) {
 	}
 }
 
+func TestWooCommerceOrdersThatSyncCopiedAreSkipped(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_BASE_PATH": t.TempDir()}))
+	ctx := client.Context()
+	newOldShop(client)
+	importShop(t, ctx)
+
+	// This is how sync takes over an order that was imported...
+	order := onlyOrder(t, ctx)
+	must(t, model.Update(ctx, &order, db.Values{"channel": "woocommerce", "external_id": "https://woo.example.com:100", "external_number": "#1100"}))
+
+	again := importShop(t, ctx)
+	client.AssertDatabaseCount("orders", 1)
+	if !slices.Contains(again.Problems.V, "Some orders were skipped, because sync already copies them.") {
+		t.Fatalf("again: %+v", again)
+	}
+
+	// Another store's order can have the same number.
+	must(t, model.Update(ctx, &order, db.Values{"external_id": "https://other.example.com:7100"}))
+	importShop(t, ctx)
+	client.AssertDatabaseCount("orders", 2)
+}
+
 func TestTheServerImportsWooCommerceInTheBackground(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"APP_BASE_PATH": t.TempDir()}))
 	ctx := client.Context()

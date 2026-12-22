@@ -105,6 +105,19 @@ func (w *wooImport) saveOrder(ctx context.Context, o woocommerce.Order) error {
 		return err
 	}
 
+	// Sync keeps the orders that it copies up to date itself...
+	copied, err := model.Query[models.Order]().WhereEq("channel", "woocommerce").WhereEq("external_number", "#"+order.Number).
+		WhereRaw("external_id like ?", fmt.Sprintf("%%:%d", o.ID)).Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if copied {
+		w.Skipped++
+		w.note("Some orders were skipped, because sync already copies them.", "")
+
+		return nil
+	}
+
 	taken, err := model.Query[models.Order]().WhereEq("number", order.Number).Exists(ctx)
 	if err != nil {
 		return err
