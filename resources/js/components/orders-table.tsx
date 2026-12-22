@@ -5,10 +5,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDate, useMoney } from '@/lib/money';
 import type { Order } from '@/types';
 
-const channels: Record<string, string> = { online: 'Online store', square: 'Square', import: 'Imported' };
+export const channels: Record<string, string> = {
+    online: 'Online store',
+    shopify: 'Shopify',
+    lightspeed: 'Lightspeed R-Series',
+    woocommerce: 'WooCommerce',
+    square: 'Square',
+    import: 'Imported',
+};
 
 export function channelName(channel: string) {
     return channels[channel] ?? channel;
+}
+
+/** Says where an order came from, such as "Shopify #1001". */
+export function originOf(order: Order) {
+    return order.origin ? `${order.origin} ${order.external_number}`.trim() : channelName(order.channel);
 }
 
 export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: boolean }) {
@@ -21,7 +33,7 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                     <TableHead>Order</TableHead>
                     <TableHead>Placed</TableHead>
                     {!compact && <TableHead>Customer</TableHead>}
-                    {!compact && <TableHead>Channel</TableHead>}
+                    {!compact && <TableHead>From</TableHead>}
                     <TableHead>Payment</TableHead>
                     <TableHead>Delivery</TableHead>
                     <TableHead className="text-right">Total</TableHead>
@@ -35,10 +47,20 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                                 {order.number}
                             </Link>
                             {order.attention && <span className="ml-2 text-destructive">Needs attention</span>}
+                            {compact && order.origin && (
+                                <p className="text-xs font-normal text-muted-foreground">{originOf(order)}</p>
+                            )}
                         </TableCell>
                         <TableCell>{formatDate(order.placed_at)}</TableCell>
                         {!compact && <TableCell>{order.email}</TableCell>}
-                        {!compact && <TableCell>{channelName(order.channel)}</TableCell>}
+                        {!compact && (
+                            <TableCell>
+                                {originOf(order)}
+                                {order.origin_place && (
+                                    <p className="text-xs text-muted-foreground">{order.origin_place}</p>
+                                )}
+                            </TableCell>
+                        )}
                         <TableCell>
                             <Status value={order.payment_status} />
                         </TableCell>

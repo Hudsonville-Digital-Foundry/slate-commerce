@@ -50,11 +50,19 @@ func (l *list[T]) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// flag and number arrive as text or as themselves.
+// flag, decimal and number arrive as text or as themselves.
 type flag bool
 
 func (f *flag) UnmarshalJSON(data []byte) error {
 	*f = strings.Trim(string(data), `"`) == "true"
+
+	return nil
+}
+
+type decimal string
+
+func (d *decimal) UnmarshalJSON(data []byte) error {
+	*d = decimal(strings.Trim(string(data), `"`))
 
 	return nil
 }

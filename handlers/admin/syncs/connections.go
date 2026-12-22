@@ -22,7 +22,12 @@ const connectionsPath = "/admin/sync/connections/"
 func page(c models.SyncConnection) string { return connectionsPath + strconv.FormatInt(c.ID, 10) }
 
 func CreateConnection(r *web.Request) *web.Response {
-	return inertia.Render("Admin/Sync/Create", inertia.Props{"systems": module.From(r).Connectors()})
+	connected, err := model.Query[models.SyncConnection]().Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Sync/Create", inertia.Props{"systems": module.From(r).Connectors(), "first": !connected})
 }
 
 type connectionForm struct {
@@ -37,7 +42,7 @@ func StoreConnection(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	c, err := syncing.Configure(r, models.SyncConnection{Connector: f.Connector}, f.Name, f.Settings)
+	c, err := syncing.Connect(r, f.Connector, f.Name, f.Settings)
 
 	return respond.Moved(r, err, page(c), "Connection added. Slate only reads from it until you say otherwise.")
 }
@@ -126,6 +131,7 @@ type switches struct {
 	Enabled *bool `json:"enabled"`
 	Sends   *bool `json:"sends"`
 	Creates *bool `json:"creates"`
+	Orders  *bool `json:"orders"`
 }
 
 // UpdateSwitches turns parts of a connection on or off.
@@ -161,6 +167,12 @@ func UpdateSwitches(r *web.Request) *web.Response {
 			message = "Slate adds missing products to " + c.Name + " as drafts."
 		}
 		err = syncing.AddProducts(r, c, *f.Creates)
+	case f.Orders != nil:
+		message = "Slate stops copying orders from " + c.Name + ". The ones it has stay."
+		if *f.Orders {
+			message = "Slate copies orders from " + c.Name + "."
+		}
+		err = syncing.CopyOrders(r, c, *f.Orders)
 	}
 
 	return respond.Saved(r, err, message)

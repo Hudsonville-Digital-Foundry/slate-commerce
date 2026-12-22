@@ -115,9 +115,20 @@ type answer struct {
 }
 
 func (c *client) query(ctx context.Context, query string, variables vars, result any) error {
+	gaps, err := c.partly(ctx, query, variables, result)
+	if err == nil && len(gaps) > 0 {
+		return fmt.Errorf("Shopify: %s", gaps[0])
+	}
+
+	return err
+}
+
+// partly also accepts an answer that has gaps, and returns the reasons for
+// them. Shopify leaves out what an app has no access to.
+func (c *client) partly(ctx context.Context, query string, variables vars, result any) (gaps []string, err error) {
 	host, err := c.host()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	refused := ""
@@ -125,13 +136,13 @@ func (c *client) query(ctx context.Context, query string, variables vars, result
 	for attempt := range attempts {
 		token, err := c.token(ctx, host, refused)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		res, err := httpclient.BaseURL(host).Header("X-Shopify-Access-Token", token).JSON(vars{"query": query, "variables": variables}).
 			Post(ctx, "/admin/api/"+apiVersion+"/graphql.json")
 		if err != nil {
-			return fmt.Errorf("shopify: %w", err)
+			return nil, fmt.Errorf("shopify: %w", err)
 		}
 
 		switch {
@@ -141,51 +152,53 @@ func (c *client) query(ctx context.Context, query string, variables vars, result
 			continue
 		case res.Status == http.StatusTooManyRequests:
 			if err := connector.Wait(ctx, time.Duration(attempt+1)*time.Second); err != nil {
-				return err
+				return nil, err
 			}
 
 			continue
 		case res.Status == http.StatusUnauthorized, res.Status == http.StatusForbidden:
-			return errors.New("Shopify refused access. Check that the app is still installed and has all of its scopes")
+			return nil, errors.New("Shopify refused access. Check that the app is still installed and has all of its scopes")
 		case res.Status == http.StatusNotFound:
-			return errors.New("Shopify has no store at this address")
+			return nil, errors.New("Shopify has no store at this address")
 		case res.Failed():
-			return fmt.Errorf("Shopify answered with status %d", res.Status)
+			return nil, fmt.Errorf("Shopify answered with status %d", res.Status)
 		}
 
 		var a answer
 		if err := json.Unmarshal(res.Body, &a); err != nil {
-			return fmt.Errorf("shopify: %w", err)
+			return nil, fmt.Errorf("shopify: %w", err)
 		}
 
 		throttle := a.Extensions.Cost.ThrottleStatus
 		rate := max(throttle.RestoreRate, 50)
 
-		if len(a.Errors) > 0 {
-			if a.Errors[0].Extensions.Code != "THROTTLED" {
-				return fmt.Errorf("Shopify: %s", a.Errors[0].Message)
-			}
-
+		if len(a.Errors) > 0 && a.Errors[0].Extensions.Code == "THROTTLED" {
 			missing := max(a.Extensions.Cost.RequestedQueryCost-throttle.CurrentlyAvailable, rate)
 			if err := connector.Wait(ctx, time.Duration(missing/rate*float64(time.Second))); err != nil {
-				return err
+				return nil, err
 			}
 
 			continue
 		}
 
-		if err := json.Unmarshal(a.Data, result); err != nil {
-			return fmt.Errorf("shopify: %w", err)
+		for _, e := range a.Errors {
+			gaps = append(gaps, e.Message)
+		}
+
+		if len(a.Data) > 0 {
+			if err := json.Unmarshal(a.Data, result); err != nil {
+				return nil, fmt.Errorf("shopify: %w", err)
+			}
 		}
 
 		if throttle.RestoreRate > 0 && throttle.CurrentlyAvailable < reserve {
-			return connector.Wait(ctx, time.Duration((reserve-throttle.CurrentlyAvailable)/rate*float64(time.Second)))
+			return gaps, connector.Wait(ctx, time.Duration((reserve-throttle.CurrentlyAvailable)/rate*float64(time.Second)))
 		}
 
-		return nil
+		return gaps, nil
 	}
 
-	return errors.New("Shopify is too busy, so this will be tried again later")
+	return nil, errors.New("Shopify is too busy, so this will be tried again later")
 }
 
 type payload struct {

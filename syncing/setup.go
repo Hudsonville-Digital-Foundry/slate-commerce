@@ -72,7 +72,7 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 		}
 	}
 
-	changed := !maps.Equal(settings, c.Settings.Value)
+	changed, before := !maps.Equal(settings, c.Settings.Value), c.Name
 
 	c.Settings = crypt.NewEncrypted(settings)
 	c.Name = cmp.Or(strings.TrimSpace(name), c.Name, info.Name)
@@ -80,7 +80,7 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 
 	created := c.ID == 0
 	if created {
-		c.Secrets = crypt.NewEncrypted(map[string]string{})
+		c.Secrets, c.CopiesOrders = crypt.NewEncrypted(map[string]string{}), true
 		if err := model.Create(ctx, &c); err != nil {
 			return c, err
 		}
@@ -118,7 +118,49 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 	}
 	c.Secrets = stored.Secrets
 
+	if c.Name != before {
+		if _, err := model.Query[models.Order]().WhereEq("sync_connection_id", c.ID).Update(ctx, db.Values{"origin": c.Name}); err != nil {
+			return c, err
+		}
+	}
+
 	return c, model.Save(ctx, &c)
+}
+
+// Connect adds a connection. With the first one, Slate's own catalog joins in
+// as the source of truth for everything it has, so that it becomes the one
+// place where a store is kept. Every other system is only read until someone
+// allows more.
+func Connect(ctx context.Context, connectorID, name string, values map[string]string) (models.SyncConnection, error) {
+	connected, err := model.Query[models.SyncConnection]().Exists(ctx)
+	if err != nil {
+		return models.SyncConnection{}, err
+	}
+
+	c, err := Configure(ctx, models.SyncConnection{Connector: connectorID}, name, values)
+	if err != nil || connected {
+		return c, err
+	}
+
+	slate := c
+	if connectorID != SlateConnector {
+		if slate, err = Configure(ctx, models.SyncConnection{Connector: SlateConnector}, "", nil); err != nil {
+			return c, err
+		}
+	}
+
+	_, found, _ := module.From(ctx).Connector(SlateConnector)
+
+	var rules []Rule
+	for _, field := range found.Traits().Reads {
+		rules = append(rules, Rule{Field: field, Mode: models.SyncTwoWays, ConnectionID: &slate.ID})
+	}
+
+	if err := SetRules(ctx, rules); err != nil {
+		return c, err
+	}
+
+	return c, change(ctx, slate.ID, db.Values{"sends": true, "creates": true})
 }
 
 // verify makes sure that an account can be reached, and that it is the one it
@@ -498,7 +540,7 @@ func SetPlaces(ctx context.Context, c models.SyncConnection, places []Place) err
 			}
 		}
 
-		if _, err := db.Exec(ctx, "delete from sync_places p where not exists (select 1 from sync_locations o where o.sync_place_id = p.id)"); err != nil {
+		if err := dropUnusedPlaces(ctx); err != nil {
 			return err
 		}
 
@@ -530,11 +572,14 @@ func Remove(ctx context.Context, c models.SyncConnection) error {
 			for _, statement := range []string{
 				"delete from sync_variants v where not exists (select 1 from sync_records r where r.sync_variant_id = v.id)",
 				"delete from sync_products p where not exists (select 1 from sync_records r where r.sync_product_id = p.id)",
-				"delete from sync_places p where not exists (select 1 from sync_locations o where o.sync_place_id = p.id)",
 			} {
 				if _, err := db.Exec(ctx, statement); err != nil {
 					return err
 				}
+			}
+
+			if err := dropUnusedPlaces(ctx); err != nil {
+				return err
 			}
 
 			if slices.Contains(orphaned, connector.Stock) {

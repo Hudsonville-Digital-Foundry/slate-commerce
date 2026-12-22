@@ -108,7 +108,7 @@ const (
 )
 
 func (c *client) Read(ctx context.Context, since time.Time, yield func(connector.Batch) error) error {
-	query := url.Values{"load_relations": {itemRelations}, "orderby": {"itemID"}}
+	query := url.Values{"load_relations": {itemRelations}, "sort": {"itemID"}}
 	if since.IsZero() {
 		return c.readItems(ctx, query, yield)
 	}
@@ -255,19 +255,22 @@ func (c *client) product(id string, i item, m matrix) connector.Product {
 	return p
 }
 
+func (c *client) sku(i item) string {
+	switch c.account.Settings["sku"] {
+	case systemID:
+		return i.SystemSKU
+	case manufacturerSKU:
+		return strings.TrimSpace(i.ManufacturerSKU)
+	default:
+		return strings.TrimSpace(i.CustomSKU)
+	}
+}
+
 func (c *client) variant(i item, options int) connector.Variant {
 	v := connector.Variant{ID: i.ID, Untracked: i.Type == noInventory, Fields: connector.Fields{
 		connector.Barcode: cmp.Or(i.UPC, i.EAN), connector.Cost: connector.Money(i.Cost, c.account.Currency),
+		connector.SKU: c.sku(i),
 	}}
-
-	switch c.account.Settings["sku"] {
-	case systemID:
-		v.Fields[connector.SKU] = i.SystemSKU
-	case manufacturerSKU:
-		v.Fields[connector.SKU] = strings.TrimSpace(i.ManufacturerSKU)
-	default:
-		v.Fields[connector.SKU] = strings.TrimSpace(i.CustomSKU)
-	}
 
 	for _, price := range i.Prices.ItemPrice {
 		if price.Type == "Default" {

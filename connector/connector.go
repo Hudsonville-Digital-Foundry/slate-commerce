@@ -34,6 +34,8 @@ type Traits struct {
 	Single bool `json:"single"`
 	// Every is how often to look for changes.
 	Every time.Duration `json:"-"`
+	// Orders says whether orders can be copied into Slate.
+	Orders bool `json:"orders"`
 	// Batch is how many counts to send at once. Slow systems need a small one,
 	// so that sending doesn't keep them from being read.
 	Batch int `json:"-"`
@@ -74,6 +76,77 @@ type Notifier interface {
 	Subscribe(ctx context.Context, address string) error
 	// Genuine reports whether a notification came from the other system.
 	Genuine(header http.Header, body []byte) bool
+}
+
+// OrderReader is a client whose orders can be copied into Slate.
+type OrderReader interface {
+	// ReadOrders passes on the orders that changed since a moment, or all of
+	// them when since is zero. The ones that changed first come first, so that
+	// the engine can stop halfway and go on from there later.
+	ReadOrders(ctx context.Context, since time.Time, yield func([]Order) error) error
+}
+
+// Order is a sale in another system. Amounts are in the smallest unit of the
+// order's own currency. Those of a return are negative.
+type Order struct {
+	ID string
+	// Number is what the other system calls the order, such as #1001.
+	Number string
+	// URL is where staff can open the order in the other system.
+	URL string
+	// Place says where in the other system it was sold, such as a shop.
+	Place string
+	// Attempt says that this never became an order, such as when a payment
+	// failed. It only matters if the order was copied before.
+	Attempt bool
+
+	Updated  time.Time
+	Placed   time.Time
+	Paid     bool
+	PaidAt   *time.Time
+	Canceled *time.Time
+
+	Currency string
+	Discount int64
+	Shipping int64
+	Tax      int64
+	Total    int64
+	Refunded int64
+
+	Email          string
+	Address        Address
+	ShippingMethod string
+	DiscountCode   string
+	Note           string
+	Items          []OrderItem
+
+	// ImportedAs is the ID that an importer gives this order, and Created the
+	// time that it takes for the order's.
+	ImportedAs string
+	Created    time.Time
+}
+
+type Address struct {
+	FirstName, LastName, Company, Address1, Address2, City, Region, PostalCode, Country, Phone string
+}
+
+type OrderItem struct {
+	// VariantID is empty for something that isn't a product.
+	VariantID    string
+	Title        string
+	VariantTitle string
+	SKU          string
+	// Price is for one unit. Discount, Tax and Total are for all of them.
+	Price     int64
+	Quantity  int64
+	Discount  int64
+	Tax       int64
+	Total     int64
+	Shippable bool
+	// Fulfilled and Removed are the units that were handed over, and those that
+	// were taken off the order before that.
+	Fulfilled int64
+	Removed   int64
 }
 
 // Problem is something that a person has to correct. The engine lists it and

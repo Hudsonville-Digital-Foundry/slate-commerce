@@ -84,8 +84,10 @@ func (r *run) hold(ctx context.Context) (bool, error) {
 		return false, err
 	}
 
+	// Slate's own catalog is where everything comes together, so filling it
+	// needs no approval...
 	changes := waiting.Products
-	if r.connection.Creates {
+	if r.connection.Creates && r.connection.Connector != SlateConnector {
 		changes += waiting.Additions
 	}
 

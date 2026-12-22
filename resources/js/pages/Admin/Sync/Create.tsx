@@ -15,12 +15,18 @@ interface System {
     settings: Setting[] | null;
 }
 
-export default function Create({ systems }: { systems: System[] }) {
+export default function Create({ systems, first }: { systems: System[]; first: boolean }) {
     const [system, setSystem] = useState<System | null>(null);
 
     return (
         <>
             <SyncHeader title="Add connection" />
+            {first && (
+                <p className="max-w-prose text-sm text-muted-foreground">
+                    Start with the system whose products and stock are right. Slate copies them into its own catalog,
+                    which then leads the others. Nothing changes in your other systems until you allow it.
+                </p>
+            )}
             <div role="group" aria-label="What to connect" className="grid gap-3 sm:grid-cols-2">
                 {systems.map((option) => (
                     <button

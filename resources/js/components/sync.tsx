@@ -104,6 +104,7 @@ export function JobTable({ jobs, connections }: { jobs: SyncJob[]; connections: 
                     <TableHead className="text-right">Checked</TableHead>
                     <TableHead className="text-right">Received</TableHead>
                     <TableHead className="text-right">Sent</TableHead>
+                    <TableHead className="text-right">Orders</TableHead>
                     <TableHead className="text-right">Refused</TableHead>
                     <TableHead>Result</TableHead>
                 </TableRow>
@@ -121,6 +122,7 @@ export function JobTable({ jobs, connections }: { jobs: SyncJob[]; connections: 
                         <TableCell className="text-right tabular-nums">{job.checked}</TableCell>
                         <TableCell className="text-right tabular-nums">{job.received}</TableCell>
                         <TableCell className="text-right tabular-nums">{job.sent}</TableCell>
+                        <TableCell className="text-right tabular-nums">{job.orders}</TableCell>
                         <TableCell className="text-right tabular-nums">{job.failed}</TableCell>
                         <TableCell>
                             <JobStatus job={job} />

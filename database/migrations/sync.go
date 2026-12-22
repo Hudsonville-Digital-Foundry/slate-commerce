@@ -25,6 +25,10 @@ func createSyncTables(ctx context.Context) error {
 		table.Timestamp("full_read_at").Nullable()
 		table.Timestamp("last_read_at").Nullable()
 		table.Timestamp("due_at").UseCurrent()
+		table.Boolean("copies_orders").Default(true)
+		table.Timestamp("orders_since").Nullable()
+		table.Boolean("orders_behind").Default(false)
+		table.Text("orders_error").Default("")
 		table.Integer("failures").Default(0)
 		table.Text("last_error").Default("")
 		table.Timestamps()
@@ -97,6 +101,7 @@ func createSyncTables(ctx context.Context) error {
 	err = schema.Create(ctx, "sync_places", func(table *schema.Blueprint) {
 		table.ID()
 		table.String("name")
+		table.Boolean("offered").Default(false)
 		table.Timestamps()
 	})
 	if err != nil {
@@ -156,6 +161,7 @@ func createSyncTables(ctx context.Context) error {
 		table.Integer("checked").Default(0)
 		table.Integer("received").Default(0)
 		table.Integer("sent").Default(0)
+		table.Integer("orders").Default(0)
 		table.Integer("failed").Default(0)
 		table.Text("error").Default("")
 		table.Timestamp("started_at")
@@ -187,7 +193,31 @@ func createSyncTables(ctx context.Context) error {
 		return err
 	}
 
+	err = schema.Alter(ctx, "orders", func(table *schema.Blueprint) {
+		table.ForeignID("sync_connection_id").Nullable().Constrained().NullOnDelete()
+		table.String("origin").Default("")
+		table.String("origin_place").Default("")
+		table.String("external_number").Default("")
+		table.Text("external_url").Default("")
+		table.String("external_digest").Default("")
+		table.Index("sync_connection_id")
+	})
+	if err != nil {
+		return err
+	}
+
+	err = schema.Alter(ctx, "order_items", func(table *schema.Blueprint) {
+		table.String("external_variant_id").Default("")
+	})
+	if err != nil {
+		return err
+	}
+
 	for _, statement := range []string{
+		// A point of sale keeps a return as a sale with a negative total...
+		"alter table orders drop constraint orders_refunded_total_check",
+		"alter table orders add constraint orders_refunded_total_check check (refunded_total between 0 and greatest(total, 0))",
+		"create index order_items_unlinked_index on order_items (order_id) where variant_id is null and external_variant_id <> ''",
 		"create unique index sync_connections_account_unique on sync_connections (connector, account) where account <> ''",
 		"create unique index sync_records_external_unique on sync_records (sync_connection_id, (sync_variant_id is null), external_id) where external_id is not null",
 		"create index sync_products_reseed_index on sync_products (id) where reseed <> '[]'",

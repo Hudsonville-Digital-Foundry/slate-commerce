@@ -1,4 +1,4 @@
-import { router, useForm, usePage, usePoll } from '@inertiajs/react';
+import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { Confirm } from '@/components/admin';
@@ -47,7 +47,8 @@ export default function Connection(props: Props) {
             {signs_in && (connection.state === 'setup' || connection.failures > 0) && (
                 <Section title="Sign in">
                     <p className="text-sm">
-                        Sign in to {connection.system} to let Slate read and change your products and stock there.
+                        Sign in to {connection.system} to let Slate read your products, stock and sales there, and
+                        change products and stock when you allow it.
                     </p>
                     <Button asChild>
                         {/* This leaves the admin, so it can't be an Inertia visit. */}
@@ -56,6 +57,7 @@ export default function Connection(props: Props) {
                 </Section>
             )}
             {connection.first_read_at && <Sending connection={connection} path={path} />}
+            {connection.traits.orders && connection.state !== 'setup' && <Orders connection={connection} path={path} />}
             {locations.length > 0 && (
                 <Locations key={locations.map((l) => `${l.id}:${l.place_id}`).join()} {...props} path={path} />
             )}
@@ -168,6 +170,38 @@ function Sending({ connection, path }: { connection: ConnectionRow; path: string
                     </Button>
                 </div>
             )}
+        </Section>
+    );
+}
+
+function Orders({ connection, path }: { connection: ConnectionRow; path: string }) {
+    const { copies_orders: copies, orders, orders_behind, orders_error, name } = connection;
+
+    return (
+        <Section title="Orders">
+            <p className="text-sm">
+                {copies
+                    ? `Orders from ${name} are copied into Slate, where each one says where it came from. ${count(orders, 'order')} so far${orders_behind ? ', and older ones are on their way' : ''}.`
+                    : `Orders from ${name} aren't copied. ${orders > 0 ? `The ${count(orders, 'order')} that Slate has stay.` : ''}`}
+            </p>
+            {orders_error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {orders_error}
+                </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+                {orders > 0 && (
+                    <Button variant="outline" asChild>
+                        <Link href={`/admin/orders?channel=${connection.connector}`}>See its orders</Link>
+                    </Button>
+                )}
+                <Button
+                    variant="outline"
+                    onClick={() => router.put(`${path}/switches`, { orders: !copies }, { preserveScroll: true })}
+                >
+                    {copies ? 'Stop copying orders' : 'Copy orders'}
+                </Button>
+            </div>
         </Section>
     );
 }

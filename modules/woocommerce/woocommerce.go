@@ -30,7 +30,7 @@ func (Module) Info() module.Info {
 	return module.Info{
 		ID:          "woocommerce",
 		Name:        "WooCommerce",
-		Description: "Keeps products and stock in step with a WooCommerce store.",
+		Description: "Keeps products and stock in step with a WooCommerce store, and copies its orders.",
 		Settings: []module.Setting{
 			{Key: "site", Label: "Store address", Required: true, Help: "Such as https://example.com."},
 			{Key: "key", Label: "Consumer key", Kind: module.Secret, Required: true, Help: "In WordPress, go to WooCommerce, Settings, Advanced, REST API and add a key with read and write permissions."},
@@ -53,7 +53,7 @@ func (Module) Traits() connector.Traits {
 
 	return connector.Traits{
 		Reads: append([]connector.Field{connector.ProductType}, writes...), Writes: writes,
-		Creates: true, Every: time.Minute, Batch: 10,
+		Creates: true, Orders: true, Every: time.Minute, Batch: 10,
 	}
 }
 
