@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -90,4 +91,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build .
+      - run: docker build -t slate .
+      - run: shellcheck --exclude SC2012,SC2119,SC2120 deploy/slate deploy/install.sh deploy/test.sh
+      - run: deploy/test.sh

@@ -2,43 +2,62 @@
 
 Slate is one program and a PostgreSQL database. It does its background work itself, so it needs no queue worker and no cron.
 
-## With Docker
+## Installing a release
 
-1. Copy `.env.example` to `.env` and set at least these:
+You need a server with Docker, and a domain that points at it.
 
-   ```ini
-   APP_NAME="My Store"
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_URL=https://shop.example.com
-   APP_KEY=                 # from the next step
-   STORE_CURRENCY=USD
-   DB_PASSWORD=             # letters and digits, chosen before the first start
-   SLATE_DOMAIN=shop.example.com
-   ```
+```shell
+curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/latest/download/install.sh | sh
+```
 
-2. Build the image and generate a key. Keep a copy of the key somewhere safe: the secrets in your database can't be read without it.
+It asks for your domain, the store's name and its currency, then downloads Slate into a folder called `slate`, makes its keys and starts it. Answer no to the question about HTTPS when another web server already uses ports 80 and 443, such as on the server of a WordPress site. Then send your domain to `http://127.0.0.1:8000` from that web server, and pass on the `Host` header.
 
-   ```shell
-   docker compose build
-   docker compose run --rm --no-deps slate key:generate --show
-   ```
+Create your account, then sign in at `/admin`:
 
-3. Point your domain at the server and start everything. The `https` profile adds a proxy that gets a certificate for `SLATE_DOMAIN`. Leave the profile out if you already have a proxy, and send it to port 8000.
+```shell
+cd slate
+./slate staff:create
+```
 
-   ```shell
-   docker compose --profile https up -d
-   ```
+Settings are in `.env`. Run `./slate restart` after you change them.
 
-4. Create your account, then sign in at `/admin`.
+## Updating
 
-   ```shell
-   docker compose exec slate ./slate staff:create
-   ```
+```shell
+./slate update            # to the latest version
+./slate update v0.2.0     # to this one
+```
 
-To update, get the new version of the code and run `docker compose --profile https up -d --build`. Migrations run before the new version starts.
+This makes a backup first and downloads the new version while the store keeps running. When the database can't be updated, the store stays on the old version. You can't update to an older version. Restore a backup instead.
 
-## Without Docker
+## Backups
+
+```shell
+./slate backup              # saves to backups/
+./slate backup --keep 14    # and deletes all but the newest 14
+```
+
+A backup is one file with the database, product images, your site, the settings and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server.
+
+To make one every night at 2, add this line with `crontab -e`:
+
+```
+0 2 * * * /path/to/slate/slate backup --keep 14
+```
+
+## Restoring
+
+```shell
+./slate restore backups/slate-20270101-020000.tar.gz
+```
+
+This replaces the whole store with the backup, including the version of Slate it was made with. Orders placed since then are lost, so make a new backup first if the store still works.
+
+To move to another server, install Slate there, then copy the backup over and restore it.
+
+## From source
+
+To run Slate from the repository with Docker, see [Trying Slate](trying-slate.md). Without Docker:
 
 ```shell
 npm ci && npm run build
@@ -46,6 +65,8 @@ go build -o slate .
 ./slate migrate --force
 ./slate
 ```
+
+Back up the database, the `storage` folder and `APP_KEY` yourself.
 
 Run it from a folder that holds `slate`, `public/` and a writable `storage/`, under something that restarts it, such as systemd. It listens on `127.0.0.1:8000`. When a proxy handles HTTPS, set `TRUSTED_PROXIES` to its address so that Slate knows its visitors' addresses.
 
@@ -60,10 +81,6 @@ In the admin:
 ## Email
 
 Slate emails customers when an order is paid, sent or refunded. The example settings only write mail to the log. To send it, set `MAIL_MAILER=resend` and `RESEND_API_KEY`, along with `MAIL_FROM_ADDRESS`.
-
-## Backups
-
-Back up three things: the database, the `storage` folder (product images and your site), and `APP_KEY`.
 
 ## Limits to know about
 

@@ -17,9 +17,10 @@ interface Props {
         problems: number;
     };
     recent: Order[];
+    test_payments: string[];
 }
 
-export default function Dashboard({ summary, recent }: Props) {
+export default function Dashboard({ summary, recent, test_payments }: Props) {
     const { money } = useMoney();
     const { auth } = usePage().props;
     const manages = auth?.role !== 'fulfillment';
@@ -46,6 +47,12 @@ export default function Dashboard({ summary, recent }: Props) {
                 <Figure label="Orders to send" value={summary.unfulfilled} />
                 <Figure label="Variants with 3 or fewer left" value={summary.low_stock} />
             </dl>
+            {test_payments.length > 0 && (
+                <p className="rounded-md border border-destructive/40 bg-background p-4 text-sm">
+                    {test_payments.join(' and ')} is in test mode. Shoppers can place orders without paying, so
+                    don&rsquo;t send them anything.
+                </p>
+            )}
             {summary.attention > 0 && (
                 <p className="rounded-md border border-destructive/40 bg-background p-4 text-sm">
                     {summary.attention} {summary.attention === 1 ? 'order needs' : 'orders need'} someone to look at

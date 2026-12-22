@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -50,6 +51,7 @@ func TestStripePaymentsSettleByWebhook(t *testing.T) {
 	ctx := client.Context()
 	paid := false
 	stripe := httpclienttest.New(client).PreventStrayRequests().
+		Respond("api.stripe.com/v1/checkout/sessions?limit=1", httpclienttest.JSON(obj{"data": []obj{}})).
 		Respond(stripeSession, httpclienttest.AnswerFunc(func(*httpclienttest.Request) httpclienttest.Answer {
 			status := "unpaid"
 			if paid {
@@ -101,6 +103,7 @@ func TestStripePaymentsSettleByWebhook(t *testing.T) {
 func TestAWrongAmountIsNotAcceptedAsPayment(t *testing.T) {
 	client := tests.New(t)
 	httpclienttest.New(client).
+		Respond("api.stripe.com/v1/checkout/sessions?limit=1", httpclienttest.JSON(obj{"data": []obj{}})).
 		Respond(stripeSession, httpclienttest.JSON(obj{"id": "cs_1", "payment_status": "paid", "amount_total": 1, "currency": "usd"})).
 		Respond("api.stripe.com/v1/checkout/sessions", httpclienttest.JSON(obj{"id": "cs_1", "url": "https://checkout.stripe.com/c/1"}))
 	_, cart, form := stripeStore(t, client)
@@ -114,7 +117,10 @@ func TestAWrongAmountIsNotAcceptedAsPayment(t *testing.T) {
 
 func TestStockIsReleasedWhenStripeRefusesToStart(t *testing.T) {
 	client := tests.New(t)
-	httpclienttest.New(client).Respond("api.stripe.com/*", httpclienttest.JSON(obj{"error": obj{"message": "Invalid API Key"}}).WithStatus(401))
+	httpclienttest.New(client).Respond("api.stripe.com/*", httpclienttest.NewSequence(
+		httpclienttest.JSON(obj{"data": []obj{}}),
+		httpclienttest.JSON(obj{"error": obj{"message": "Expired API Key"}}).WithStatus(401),
+	))
 	variant, cart, form := stripeStore(t, client)
 
 	client.PostJSON("/checkout/"+cart, form).AssertInvalid("provider")
@@ -127,6 +133,7 @@ func TestARefundThatGetsNoAnswerIsRetried(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 	httpclienttest.New(client).
+		Respond("api.stripe.com/v1/checkout/sessions?limit=1", httpclienttest.JSON(obj{"data": []obj{}})).
 		Respond(stripeSession, httpclienttest.JSON(obj{"id": "cs_1", "payment_status": "paid", "amount_total": 3000, "currency": "usd", "payment_intent": "pi_1"})).
 		Respond("api.stripe.com/v1/checkout/sessions", httpclienttest.JSON(obj{"id": "cs_1", "url": "https://checkout.stripe.com/c/1"})).
 		Respond("api.stripe.com/v1/refunds", httpclienttest.NewSequence(httpclienttest.FailedConnection(), httpclienttest.JSON(obj{"id": "re_1", "status": "succeeded"})))
@@ -151,15 +158,74 @@ func TestARefundThatGetsNoAnswerIsRetried(t *testing.T) {
 	}
 }
 
-func TestLiveStripeKeysAreRefused(t *testing.T) {
+func TestLiveStripeKeysNeedAProductionStoreOnHTTPS(t *testing.T) {
+	live := obj{"enabled": true, "values": obj{"secret_key": "sk_live_1", "webhook_secret": "whsec_1"}}
+
+	for name, client := range map[string]*laraveltest.Client{
+		"not in production": tests.New(t),
+		"without HTTPS":     production(t, "http://example.com"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			httpclienttest.New(client).PreventStrayRequests()
+			signIn(client, models.RoleOwner).PutJSON("/admin/modules/stripe", live).AssertInvalid("secret_key")
+		})
+	}
+
+	client := production(t, "https://example.com")
+	httpclienttest.New(client).PreventStrayRequests().Respond("api.stripe.com/v1/checkout/sessions*", httpclienttest.JSON(obj{"data": []obj{}}))
+	owner := signIn(client, models.RoleOwner)
+
+	owner.PutJSON("/admin/modules/stripe", obj{"enabled": true, "values": obj{"secret_key": "sk_live_1"}}).AssertInvalid("webhook_secret")
+	owner.WithoutRedirects().PutJSON("/admin/modules/stripe", live).AssertFound()
+	owner.Get("/admin").AssertProp("test_payments", []string{})
+}
+
+func TestAKeyThatStripeDoesNotAcceptIsNotSaved(t *testing.T) {
 	client := tests.New(t)
+	httpclienttest.New(client).Respond("api.stripe.com/*", httpclienttest.JSON(obj{"error": obj{"message": "Invalid API Key"}}).WithStatus(401))
+
 	signIn(client, models.RoleOwner).
-		PutJSON("/admin/modules/stripe", obj{"enabled": true, "values": obj{"secret_key": "sk_live_1"}}).
-		AssertInvalid("secret_key")
+		PutJSON("/admin/modules/stripe", obj{"enabled": true, "values": obj{"secret_key": "sk_test_typo"}}).AssertInvalid("secret_key")
+}
+
+func TestStaffAreWarnedWhileAProductionStoreTakesTestPayments(t *testing.T) {
+	client := production(t, "https://example.com")
+	httpclienttest.New(client).Respond("api.stripe.com/*", httpclienttest.JSON(obj{}))
+	enable(t, client.Context(), "stripe", module.Settings{"secret_key": "sk_test_1"})
+
+	signIn(client, models.RoleOwner).Get("/admin").AssertProp("test_payments", []string{"Stripe"})
+}
+
+func TestOrdersWaitingForATestPaymentEndWhenTheStoreGoesLive(t *testing.T) {
+	client := production(t, "https://example.com")
+	ctx := client.Context()
+	stripe := httpclienttest.New(client).PreventStrayRequests().
+		Respond("api.stripe.com/v1/checkout/sessions?*", httpclienttest.JSON(obj{"data": []obj{}})).
+		Respond("api.stripe.com/v1/checkout/sessions", httpclienttest.JSON(obj{"id": "cs_test_1", "url": "https://checkout.stripe.com/c/1"}))
+	variant, cart, form := stripeStore(t, client)
+	client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON("/checkout/"+cart, form).AssertStatus(http.StatusConflict)
+
+	enable(t, ctx, "stripe", module.Settings{"secret_key": "sk_live_1"})
+	client.Travel(time.Hour)
+	must(t, client.Tick("expire-orders"))
+
+	if order := onlyOrder(t, ctx); order.PaymentStatus != models.PaymentCanceled {
+		t.Fatalf("status is %s", order.PaymentStatus)
+	}
+	if _, committed := level(t, ctx, variant.ID); committed != 0 {
+		t.Fatalf("%d committed", committed)
+	}
+	stripe.AssertNotSent(func(r *httpclienttest.Request) bool { return strings.Contains(r.URL, "cs_test_1") })
+}
+
+func production(t testing.TB, address string) *laraveltest.Client {
+	return tests.New(t, laraveltest.Env(map[string]string{
+		"APP_ENV": "production", "APP_URL": address, "APP_KEY": "base64:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
+	}))
 }
 
 func TestTestPaymentsCannotRunInProduction(t *testing.T) {
-	client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "production", "APP_URL": "http://example.com", "APP_KEY": "base64:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}))
+	client := production(t, "http://example.com")
 	signIn(client, models.RoleOwner).
 		PutJSON("/admin/modules/test_payments", obj{"enabled": true, "values": obj{}}).AssertInvalid("enabled")
 }
