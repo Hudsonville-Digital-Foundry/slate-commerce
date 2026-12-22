@@ -50,6 +50,12 @@ type Provider interface {
 	ParseWebhook(ctx context.Context, header http.Header, body []byte) (ref string, err error)
 }
 
+// Tester is a provider that can be set up to accept test payments, which
+// confirm orders without taking money. Slate warns staff while it is.
+type Tester interface {
+	TakesNoMoney(ctx context.Context) (bool, error)
+}
+
 // Request describes an order to be paid. Amounts are in the currency's
 // smallest unit, such as cents, and the items add up to Amount.
 type Request struct {

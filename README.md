@@ -3,7 +3,7 @@
 Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to merchants who have used Shopify, while leaving them in control of their server, domain and data.
 
 > [!WARNING]
-> Slate is in early development and is not ready for live stores. It only accepts Stripe test keys, and it is built on Laravel Go, which is itself still in beta.
+> Slate is in early development and is not ready for live stores. It has never taken a real payment, and it is built on Laravel Go, which is itself still in beta.
 
 ## What it does today
 
@@ -35,7 +35,7 @@ docker compose exec slate ./slate db:seed demo
 
 Open <http://localhost:8000/admin> and sign in as `owner@example.com` with the password `password`. The demo store has products and test payments, so you can go through a whole order. To see a shop, build the [Astro starter](templates/astro). [Trying Slate](docs/trying-slate.md) has the steps.
 
-To run a real installation, read [Installing Slate](docs/install.md).
+To run a store on your server, [install a release](docs/install.md).
 
 ## Documentation
 
@@ -66,6 +66,7 @@ Developers:
 - [Building a storefront](docs/storefronts.md)
 - [APIs and webhooks](docs/api.md)
 - [Writing a module](docs/modules.md)
+- [Testing a deployed store](docs/e2e.md)
 
 ## Working on Slate
 

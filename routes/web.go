@@ -105,11 +105,11 @@ func managers(route *routing.Router) {
 	route.Put("/settings/locations/{location}", settings.SaveLocation)
 	route.Delete("/settings/locations/{location}", settings.DestroyLocation)
 	route.Post("/settings/shipping-rates", settings.SaveShippingRate)
-	route.Put("/settings/shipping-rates/{shippingRate}", settings.SaveShippingRate)
-	route.Delete("/settings/shipping-rates/{shippingRate}", settings.DestroyShippingRate)
+	route.Put("/settings/shipping-rates/{shipping_rate}", settings.SaveShippingRate)
+	route.Delete("/settings/shipping-rates/{shipping_rate}", settings.DestroyShippingRate)
 	route.Post("/settings/tax-rates", settings.SaveTaxRate)
-	route.Put("/settings/tax-rates/{taxRate}", settings.SaveTaxRate)
-	route.Delete("/settings/tax-rates/{taxRate}", settings.DestroyTaxRate)
+	route.Put("/settings/tax-rates/{tax_rate}", settings.SaveTaxRate)
+	route.Delete("/settings/tax-rates/{tax_rate}", settings.DestroyTaxRate)
 }
 
 func owners(route *routing.Router) {

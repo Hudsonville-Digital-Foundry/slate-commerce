@@ -1,0 +1,8 @@
+# Builds the image from this repository instead of downloading a release.
+services:
+  migrate:
+    build: &build .
+    image: &image slate
+  slate:
+    build: *build
+    image: *image

@@ -1,0 +1,66 @@
+# Runs a released version of Slate with its database. install.sh puts this file
+# on your server, and `./slate update` replaces it, so keep changes of your own
+# in compose.override.yaml.
+x-slate: &slate
+  image: ${SLATE_IMAGE:-ghcr.io/hudsonville-digital-foundry/slate-commerce}:${SLATE_VERSION:-latest}
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://slate:${DB_PASSWORD:-slate}@db/slate
+    TRUSTED_PROXIES: "*"
+  volumes:
+    - storage:/app/storage
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: slate
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-slate}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "slate", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *slate
+    command: ["migrate", "--force"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  slate:
+    <<: *slate
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SLATE_PORT:-8000}:8000"
+    healthcheck:
+      # Any answer will do: Slate refuses addresses other than APP_URL's.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8000"]
+      interval: 5s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Serves SLATE_DOMAIN over HTTPS, with a certificate it gets by itself. It
+  # runs when COMPOSE_PROFILES in .env is https.
+  https:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${SLATE_DOMAIN:-localhost} --to slate:8000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+    depends_on: [slate]
+
+volumes:
+  db:
+  storage:
+  certificates:

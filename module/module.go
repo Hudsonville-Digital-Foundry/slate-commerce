@@ -204,6 +204,34 @@ func (r *Registry) Payments(ctx context.Context) ([]PaymentOption, error) {
 	return options, err
 }
 
+// TestPayments names the providers at checkout that confirm orders without
+// taking money.
+func (r *Registry) TestPayments(ctx context.Context) ([]string, error) {
+	on, err := enabledModules(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	names := []string{}
+	for _, offer := range r.payments {
+		tester, ok := offer.provider.(payment.Tester)
+		if !ok || !on[offer.info.ID] {
+			continue
+		}
+
+		testing, err := tester.TakesNoMoney(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		if testing {
+			names = append(names, offer.info.Name)
+		}
+	}
+
+	return names, nil
+}
+
 // Payment finds a provider even when its module is off, because orders that
 // were paid with it can still be refunded.
 func (r *Registry) Payment(id string) (payment.Provider, bool) {

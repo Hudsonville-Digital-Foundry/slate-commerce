@@ -103,7 +103,7 @@ func (f *shippingForm) Rules() validation.Rules {
 }
 
 func SaveShippingRate(r *web.Request) *web.Response {
-	rate, err := found[models.ShippingRate](r, "shippingRate")
+	rate, err := found[models.ShippingRate](r, "shipping_rate")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -141,7 +141,7 @@ func (f *taxForm) Rules() validation.Rules {
 }
 
 func SaveTaxRate(r *web.Request) *web.Response {
-	rate, err := found[models.TaxRate](r, "taxRate")
+	rate, err := found[models.TaxRate](r, "tax_rate")
 	if err != nil {
 		return web.Fail(err)
 	}

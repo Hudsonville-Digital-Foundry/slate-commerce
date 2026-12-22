@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -49,5 +50,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Dashboard", inertia.Props{"summary": summary, "recent": recent})
+	testing := []string{}
+	if store.From(r).Production {
+		if testing, err = module.From(r).TestPayments(r); err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	return inertia.Render("Admin/Dashboard", inertia.Props{"summary": summary, "recent": recent, "test_payments": testing})
 }
