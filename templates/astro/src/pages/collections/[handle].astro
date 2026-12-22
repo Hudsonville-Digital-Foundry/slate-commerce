@@ -1,0 +1,24 @@
+---
+import type { Collection } from '@slate-commerce/storefront';
+
+import ProductGrid from '../../components/ProductGrid.astro';
+import Page from '../../layouts/Page.astro';
+import { collections, slate } from '../../lib/build';
+
+export function getStaticPaths() {
+    return collections.map((collection) => ({ params: { handle: collection.handle }, props: { collection } }));
+}
+
+interface Props {
+    collection: Collection;
+}
+
+const { collection } = Astro.props;
+const products = await slate.products.all({ collection: collection.handle });
+---
+
+<Page title={collection.title}>
+    <h1>{collection.title}</h1>
+    <Fragment set:html={collection.description_html} />
+    <ProductGrid products={products} />
+</Page>

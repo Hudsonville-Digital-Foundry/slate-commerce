@@ -25,7 +25,11 @@ export default function Show({ customer, orders }: { customer: Customer; orders:
             <div className="grid items-start gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
                     <CardContent className="grid gap-4">
-                        {orders.data.length > 0 ? <OrdersTable orders={orders.data} /> : <Empty>No orders yet.</Empty>}
+                        {orders.data.length > 0 ? (
+                            <OrdersTable orders={orders.data} compact />
+                        ) : (
+                            <Empty>No orders yet.</Empty>
+                        )}
                         <Pager page={orders} />
                     </CardContent>
                 </Card>

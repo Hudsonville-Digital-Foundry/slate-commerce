@@ -174,7 +174,7 @@ func describe(ctx context.Context, p models.Product, stock map[int64]int64, hold
 			Title:        cut(p.Title, 150),
 			Description:  cut(plain(p.Description, p.Title), 5000),
 			Link:         absolute(s.SiteURL, strings.ReplaceAll(path, "{handle}", url.PathEscape(p.Handle))),
-			ImageLink:    absolute(s.URL, p.Images[0].URL),
+			ImageLink:    s.Absolute(p.Images[0].URL),
 			Availability: "in_stock",
 			Price:        money.Format(v.Price, s.Currency),
 			Brand:        cut(p.Vendor, 70),
@@ -183,7 +183,7 @@ func describe(ctx context.Context, p models.Product, stock map[int64]int64, hold
 		}
 
 		for _, image := range p.Images[1:min(len(p.Images), 11)] {
-			e.MoreImages = append(e.MoreImages, absolute(s.URL, image.URL))
+			e.MoreImages = append(e.MoreImages, s.Absolute(image.URL))
 		}
 
 		if left, tracked := stock[v.ID]; tracked && left <= holdBack {

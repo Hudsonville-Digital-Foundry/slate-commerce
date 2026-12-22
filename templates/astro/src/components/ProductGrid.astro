@@ -1,0 +1,31 @@
+---
+import { formatMoney, type Product } from '@slate-commerce/storefront';
+
+interface Props {
+    products: Product[];
+}
+
+const { products } = Astro.props;
+---
+
+<ul class="grid">
+    {
+        products.map((product) => (
+            <li>
+                <a class="card" href={`/products/${product.handle}`}>
+                    {product.images[0] ? (
+                        <img class="picture" src={product.images[0].url} alt={product.images[0].alt} loading="lazy" />
+                    ) : (
+                        <div class="picture" />
+                    )}
+                    <div>{product.title}</div>
+                    <div class="quiet">
+                        {product.price_min !== product.price_max && 'From '}
+                        {formatMoney(product.price_min, product.currency)}
+                        {!product.available && ', sold out'}
+                    </div>
+                </a>
+            </li>
+        ))
+    }
+</ul>

@@ -1,0 +1,49 @@
+{
+    "name": "@slate-commerce/storefront",
+    "version": "0.1.0",
+    "description": "Build a storefront on Slate with any JavaScript framework",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Hudsonville-Digital-Foundry/slate-commerce.git",
+        "directory": "packages/storefront"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./react": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+        }
+    },
+    "scripts": {
+        "generate": "openapi-typescript ../../openapi/storefront.yaml -o src/api.ts --default-non-nullable=false",
+        "build": "tsc -p tsconfig.build.json",
+        "prepare": "npm run build",
+        "types:check": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "@types/react": "^19.3.0",
+        "openapi-typescript": "^7.13.0",
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
+        "typescript": "^5.9.3",
+        "vitest": "^5.1.2"
+    },
+    "peerDependencies": {
+        "react": ">=18"
+    },
+    "peerDependenciesMeta": {
+        "react": {
+            "optional": true
+        }
+    }
+}

@@ -11,7 +11,7 @@ export function channelName(channel: string) {
     return channels[channel] ?? channel;
 }
 
-export function OrdersTable({ orders }: { orders: Order[] }) {
+export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: boolean }) {
     const { money } = useMoney();
 
     return (
@@ -20,8 +20,8 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
                 <TableRow>
                     <TableHead>Order</TableHead>
                     <TableHead>Placed</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Channel</TableHead>
+                    {!compact && <TableHead>Customer</TableHead>}
+                    {!compact && <TableHead>Channel</TableHead>}
                     <TableHead>Payment</TableHead>
                     <TableHead>Delivery</TableHead>
                     <TableHead className="text-right">Total</TableHead>
@@ -37,8 +37,8 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
                             {order.attention && <span className="ml-2 text-destructive">Needs attention</span>}
                         </TableCell>
                         <TableCell>{formatDate(order.placed_at)}</TableCell>
-                        <TableCell>{order.email}</TableCell>
-                        <TableCell>{channelName(order.channel)}</TableCell>
+                        {!compact && <TableCell>{order.email}</TableCell>}
+                        {!compact && <TableCell>{channelName(order.channel)}</TableCell>}
                         <TableCell>
                             <Status value={order.payment_status} />
                         </TableCell>

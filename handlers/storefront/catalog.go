@@ -166,21 +166,21 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 
 	described := make([]product, len(products))
 	for i, p := range products {
-		described[i] = describeProduct(p, stock, store.From(ctx).Currency)
+		described[i] = describeProduct(p, stock, store.From(ctx))
 	}
 
 	return described, nil
 }
 
-func describeProduct(p models.Product, stock map[int64]int64, currency string) product {
+func describeProduct(p models.Product, stock map[int64]int64, s *store.Store) product {
 	d := product{
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
-		Images: []image{}, Variants: []variant{}, Currency: currency,
+		Images: []image{}, Variants: []variant{}, Currency: s.Currency,
 	}
 
 	for _, i := range p.Images {
-		d.Images = append(d.Images, image{i.URL, i.Alt})
+		d.Images = append(d.Images, image{s.Absolute(i.URL), i.Alt})
 	}
 
 	for i, v := range p.Variants {

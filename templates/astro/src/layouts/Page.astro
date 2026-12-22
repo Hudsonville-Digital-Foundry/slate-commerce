@@ -1,0 +1,48 @@
+---
+import '../styles/global.css';
+
+import { collections, store } from '../lib/build';
+
+interface Props {
+    title?: string;
+    description?: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title ? `${title} | ${store.name}` : store.name}</title>
+        {description && <meta name="description" content={description} />}
+        <slot name="head" />
+    </head>
+    <body>
+        <header class="top">
+            <nav class="wrap" aria-label="Main">
+                <a class="name" href="/">{store.name}</a>
+                {collections.map((collection) => <a href={`/collections/${collection.handle}`}>{collection.title}</a>)}
+                <a href="/cart">Cart <span id="cart-count"></span></a>
+            </nav>
+        </header>
+        <main class="wrap">
+            <slot />
+        </main>
+        <script>
+            import { cart } from '../lib/browser';
+
+            const count = document.querySelector('#cart-count')!;
+
+            cart.subscribe(() => {
+                const lines = cart.getState().cart?.lines ?? [];
+                const units = lines.reduce((sum, line) => sum + line.quantity, 0);
+                count.textContent = units > 0 ? `(${units})` : '';
+            });
+            // The state holds the error, and the cart page shows it...
+            cart.load().catch(() => undefined);
+        </script>
+    </body>
+</html>

@@ -87,7 +87,7 @@ func checkAddable(ctx context.Context, cart models.Cart, variantID int64) error 
 
 	lines, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).Count(ctx)
 	if err == nil && lines >= maxLines {
-		return &Problem{"cart", "This cart is full."}
+		return &Problem{"variant_id", "This cart is full."}
 	}
 
 	return err

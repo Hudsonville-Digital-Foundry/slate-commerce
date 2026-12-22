@@ -1,0 +1,12 @@
+---
+import ProductGrid from '../components/ProductGrid.astro';
+import Page from '../layouts/Page.astro';
+import { slate } from '../lib/build';
+
+const products = await slate.products.all();
+---
+
+<Page>
+    <h1>Everything we sell</h1>
+    {products.length > 0 ? <ProductGrid products={products} /> : <p>There is nothing for sale yet.</p>}
+</Page>

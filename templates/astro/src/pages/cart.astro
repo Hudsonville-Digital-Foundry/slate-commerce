@@ -1,0 +1,111 @@
+---
+import Page from '../layouts/Page.astro';
+---
+
+<Page title="Cart">
+    <h1>Your cart</h1>
+    <div id="cart"><p>Loading</p></div>
+
+    <template id="line">
+        <div class="line">
+            <img alt="" />
+            <div>
+                <a class="title"></a>
+                <div class="variant quiet"></div>
+                <button type="button" class="plain">Remove</button>
+            </div>
+            <div>
+                <input type="number" min="0" max="1000" />
+                <div class="amount"></div>
+            </div>
+        </div>
+    </template>
+</Page>
+
+<script>
+    import { formatMoney } from '@slate-commerce/storefront';
+
+    import { cart } from '../lib/browser';
+
+    const root = document.querySelector('#cart')!;
+    const template = document.querySelector<HTMLTemplateElement>('#line')!;
+
+    const paragraph = (text: string, alert = false) => {
+        const p = document.createElement('p');
+        p.textContent = text;
+
+        if (alert) {
+            p.setAttribute('role', 'alert');
+        }
+
+        return p;
+    };
+    // A change that fails is shown from the state...
+    const ignore = () => undefined;
+
+    const render = () => {
+        const { cart: current, busy, error } = cart.getState();
+
+        if (busy) {
+            root.setAttribute('aria-busy', 'true');
+
+            return;
+        }
+
+        root.removeAttribute('aria-busy');
+        root.replaceChildren();
+
+        if (error) {
+            root.append(paragraph(error.message, true));
+        }
+
+        if (!current || current.lines.length === 0) {
+            root.append(paragraph('Your cart is empty.'));
+
+            return;
+        }
+
+        for (const line of current.lines) {
+            const row = template.content.cloneNode(true) as DocumentFragment;
+            const image = row.querySelector('img')!;
+            const title = row.querySelector<HTMLAnchorElement>('.title')!;
+            const quantity = row.querySelector('input')!;
+
+            if (line.image_url) {
+                image.src = line.image_url;
+            } else {
+                image.style.visibility = 'hidden';
+            }
+
+            title.textContent = line.title;
+            title.href = `/products/${line.handle}?variant=${line.variant_id}`;
+            row.querySelector('.variant')!.textContent = line.variant_title;
+            row.querySelector('.amount')!.textContent = formatMoney(line.price * line.quantity, current.currency);
+            quantity.value = String(line.quantity);
+            quantity.setAttribute('aria-label', `Quantity of ${line.title}`);
+            quantity.addEventListener('change', () => {
+                cart.setQuantity(line.variant_id, Number(quantity.value)).catch(ignore);
+            });
+            row.querySelector('button')!.addEventListener('click', () => {
+                cart.remove(line.variant_id).catch(ignore);
+            });
+            root.append(row);
+        }
+
+        current.problems.forEach((problem) => root.append(paragraph(problem.message, true)));
+
+        const total = document.createElement('div');
+        total.className = 'total';
+        const amount = document.createElement('strong');
+        amount.textContent = `Subtotal ${formatMoney(current.subtotal, current.currency)}`;
+        const checkout = document.createElement('a');
+        checkout.className = 'button';
+        checkout.href = current.checkout_url;
+        checkout.textContent = 'Check out';
+        total.append(amount, checkout);
+        root.append(total, paragraph('Delivery and tax are added at checkout.'));
+    };
+
+    cart.subscribe(render);
+    render();
+</script>

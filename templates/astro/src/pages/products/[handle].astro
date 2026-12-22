@@ -1,0 +1,105 @@
+---
+import { formatMoney, type Product } from '@slate-commerce/storefront';
+
+import Page from '../../layouts/Page.astro';
+import { slate } from '../../lib/build';
+
+export async function getStaticPaths() {
+    const products = await slate.products.all();
+
+    return products.map((product) => ({ params: { handle: product.handle }, props: { product } }));
+}
+
+interface Props {
+    product: Product;
+}
+
+const { product } = Astro.props;
+const [image, ...more] = product.images;
+---
+
+<Page title={product.seo_title || product.title} description={product.seo_description}>
+    <article class="detail">
+        <div>
+            {image ? <img class="picture" src={image.url} alt={image.alt} /> : <div class="picture"></div>}
+            {more.map((other) => <img class="picture" src={other.url} alt={other.alt} loading="lazy" />)}
+        </div>
+        <div>
+            <h1>{product.title}</h1>
+            <p id="price">{formatMoney(product.price_min, product.currency)}</p>
+            <form id="buy" data-handle={product.handle}>
+                {
+                    product.options.map((option) => (
+                        <label>
+                            {option.name}
+                            <select name={option.name}>
+                                {option.values.map((value) => (
+                                    <option>{value}</option>
+                                ))}
+                            </select>
+                        </label>
+                    ))
+                }
+                <button disabled>Add to cart</button>
+                <p id="message" role="status"></p>
+            </form>
+            <Fragment set:html={product.description_html} />
+        </div>
+    </article>
+</Page>
+
+<script>
+    import { findVariant, formatMoney } from '@slate-commerce/storefront';
+
+    import { cart, slate } from '../../lib/browser';
+
+    const form = document.querySelector<HTMLFormElement>('#buy')!;
+    const button = form.querySelector('button')!;
+    const price = document.querySelector('#price')!;
+    const message = document.querySelector('#message')!;
+
+    const start = async () => {
+        // This page was built a while ago, so prices and stock come from Slate now...
+        const product = await slate.products.get(form.dataset.handle!);
+        const chosen = () => findVariant(product, Object.fromEntries(new FormData(form)) as Record<string, string>);
+
+        const asked = Number(new URLSearchParams(location.search).get('variant'));
+        const wanted = product.variants.find((variant) => variant.id === asked);
+        wanted?.option_values.forEach((value, index) => {
+            form.querySelectorAll('select')[index]!.value = value;
+        });
+
+        const show = () => {
+            const variant = chosen();
+            button.disabled = !variant?.available;
+            button.textContent = !variant ? 'Not available' : variant.available ? 'Add to cart' : 'Sold out';
+            price.textContent = formatMoney(variant?.price ?? product.price_min, product.currency);
+        };
+
+        form.addEventListener('change', show);
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const variant = chosen();
+
+            if (!variant) {
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                await cart.add(variant.id);
+                message.innerHTML = 'Added. <a href="/cart">Go to your cart</a>';
+            } catch (error) {
+                message.textContent = error instanceof Error ? error.message : 'Something went wrong. Try again.';
+            }
+
+            show();
+        });
+        show();
+    };
+
+    start().catch(() => {
+        message.textContent = "We can't reach the store right now. Try again in a moment.";
+    });
+</script>

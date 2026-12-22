@@ -155,7 +155,7 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 
 		if len(product.Images) > 0 {
 			first := slices.MinFunc(product.Images, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
-			line.ImageURL = first.URL
+			line.ImageURL = store.From(ctx).Absolute(first.URL)
 		}
 
 		left, tracked := available[variant.ID]

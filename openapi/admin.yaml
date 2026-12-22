@@ -1,0 +1,450 @@
+openapi: 3.1.0
+info:
+  title: Slate admin API
+  version: 0.1.0
+  license: { name: Apache 2.0, identifier: Apache-2.0 }
+  description: |
+    For software that manages a store. Create a key in the admin under API and
+    webhooks, and keep it out of browsers.
+
+    Amounts are whole numbers in the currency's smallest unit, so 1250 with USD
+    is $12.50.
+servers:
+  - url: /api/admin
+security:
+  - key: []
+paths:
+  /products:
+    get:
+      operationId: listProducts
+      summary: Products of every status, 50 at a time
+      description: Needs the read_products scope.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: sku, in: query, schema: { type: string } }
+        - { name: handle, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [draft, active, archived] } }
+      responses:
+        '200':
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createProduct
+      summary: Create a product
+      description: Needs the write_products scope.
+      requestBody: { $ref: '#/components/requestBodies/Product' }
+      responses:
+        '201': { $ref: '#/components/responses/Product' }
+        default: { $ref: '#/components/responses/Error' }
+  /products/{product}:
+    parameters: [{ name: product, in: path, required: true, schema: { type: integer } }]
+    get:
+      operationId: getProduct
+      summary: One product
+      description: Needs the read_products scope.
+      responses:
+        '200': { $ref: '#/components/responses/Product' }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      operationId: replaceProduct
+      summary: Replace a product
+      description: |
+        Needs the write_products scope. Send the whole product. A variant keeps
+        its stock and its links when you send its id, and variants that you
+        leave out are deleted. Leave collection_ids out to keep the collections.
+      requestBody: { $ref: '#/components/requestBodies/Product' }
+      responses:
+        '200': { $ref: '#/components/responses/Product' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteProduct
+      summary: Delete a product
+      description: Needs the write_products scope.
+      responses:
+        '204': { description: Deleted }
+        default: { $ref: '#/components/responses/Error' }
+  /inventory:
+    get:
+      operationId: listInventory
+      summary: Stock by variant and location, 100 at a time
+      description: Needs the read_inventory scope. What is for sale is on_hand minus committed.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: variant_id, in: query, schema: { type: integer } }
+        - { name: location_id, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: One page of stock levels
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/InventoryLevel' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        default: { $ref: '#/components/responses/Error' }
+  /inventory/adjustments:
+    post:
+      operationId: adjustInventory
+      summary: Change stock by an amount
+      description: Needs the write_inventory scope. Sending the same key again changes nothing, so it is safe to repeat a request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, variant_id, location_id, delta]
+              properties:
+                key: { type: string, maxLength: 100, description: Something unique to this change }
+                variant_id: { type: integer }
+                location_id: { type: integer }
+                delta: { type: integer, minimum: -1000000, maximum: 1000000 }
+                reason: { type: string, maxLength: 100 }
+      responses:
+        '204': { description: Applied }
+        default: { $ref: '#/components/responses/Error' }
+  /orders:
+    get:
+      operationId: listOrders
+      summary: Orders, oldest first, 50 at a time
+      description: Needs the read_orders scope.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: payment_status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
+        - { name: fulfillment_status, in: query, schema: { $ref: '#/components/schemas/FulfillmentStatus' } }
+        - { name: channel, in: query, schema: { type: string, examples: [online, square, import] } }
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        default: { $ref: '#/components/responses/Error' }
+  /orders/{order}:
+    get:
+      operationId: getOrder
+      summary: One order
+      description: Needs the read_orders scope.
+      parameters: [{ name: order, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        default: { $ref: '#/components/responses/Error' }
+  /orders/{order}/fulfillments:
+    post:
+      operationId: fulfillOrder
+      summary: Record that items were sent, and email the customer
+      description: Needs the write_orders scope.
+      parameters: [{ name: order, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tracking_company: { type: string, maxLength: 100 }
+                tracking_number: { type: string, maxLength: 100 }
+                tracking_url: { type: string }
+                quantities:
+                  description: Units to send by order item ID. Leave it out to send everything that is left.
+                  type: object
+                  additionalProperties: { type: integer }
+      responses:
+        '201':
+          description: The fulfillment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fulfillment' }
+        default: { $ref: '#/components/responses/Error' }
+  /site/releases:
+    post:
+      operationId: deploySite
+      summary: Deploy a static storefront
+      description: Needs the write_site scope. The site goes live at once.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [site]
+              properties:
+                site: { type: string, format: binary, description: A zip of the built files with index.html at the top }
+      responses:
+        '201':
+          description: The release
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, source, files, bytes, active, created_at]
+                properties:
+                  id: { type: integer }
+                  source: { type: string }
+                  files: { type: integer }
+                  bytes: { type: integer }
+                  active: { type: boolean }
+                  created_at: { type: string, format: date-time }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    key: { type: http, scheme: bearer, description: An API key from the admin }
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+  requestBodies:
+    Product:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ProductInput' }
+  responses:
+    Product:
+      description: The product
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Product' }
+    Error:
+      description: The request failed
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message: { type: string }
+              errors:
+                description: Messages by field, when the status is 422
+                type: object
+                additionalProperties: { type: array, items: { type: string } }
+  schemas:
+    PageMeta:
+      type: object
+      required: [page, last_page, per_page, total]
+      properties:
+        page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+    PaymentStatus: { type: string, enum: [pending, paid, partially_refunded, refunded, canceled] }
+    FulfillmentStatus: { type: string, enum: [unfulfilled, partial, fulfilled] }
+    ProductInput:
+      type: object
+      required: [title, variants]
+      properties:
+        title: { type: string }
+        handle: { type: string, description: Made from the title when it is empty }
+        description: { type: string, description: HTML }
+        status: { type: string, enum: [draft, active, archived], default: draft }
+        vendor: { type: string }
+        product_type: { type: string }
+        tags: { type: array, items: { type: string } }
+        options: { type: array, maxItems: 3, description: 'Names, such as Size', items: { type: string } }
+        metafields: { type: object, additionalProperties: { type: string } }
+        seo_title: { type: string }
+        seo_description: { type: string }
+        images:
+          type: array
+          items:
+            type: object
+            required: [url]
+            properties:
+              url: { type: string }
+              alt: { type: string }
+        collection_ids: { type: array, items: { type: integer } }
+        variants:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [price]
+            properties:
+              id: { type: integer, description: Leave it out for a new variant }
+              sku: { type: string }
+              barcode: { type: string }
+              price: { type: integer, minimum: 0 }
+              compare_at_price: { type: [integer, 'null'] }
+              option_values: { type: array, description: One value for each option, items: { type: string } }
+              track_inventory: { type: boolean, default: false }
+              requires_shipping: { type: boolean, default: false }
+              taxable: { type: boolean, default: false }
+    Product:
+      type: object
+      required: [id, title, handle, description, status, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, variants, created_at, updated_at]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        handle: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [draft, active, archived] }
+        vendor: { type: string }
+        product_type: { type: string }
+        tags: { type: array, items: { type: string } }
+        options:
+          type: array
+          items:
+            type: object
+            required: [name, values]
+            properties:
+              name: { type: string }
+              values: { type: array, items: { type: string } }
+        metafields: { type: object, additionalProperties: { type: string } }
+        seo_title: { type: string }
+        seo_description: { type: string }
+        images:
+          type: array
+          items:
+            type: object
+            required: [id, url, alt, position]
+            properties:
+              id: { type: integer }
+              product_id: { type: integer }
+              url: { type: string }
+              alt: { type: string }
+              position: { type: integer }
+        variants:
+          type: array
+          items:
+            type: object
+            required: [id, title, sku, barcode, price, compare_at_price, option_values, position, track_inventory, requires_shipping, taxable]
+            properties:
+              id: { type: integer }
+              product_id: { type: integer }
+              title: { type: string }
+              sku: { type: string }
+              barcode: { type: string }
+              price: { type: integer }
+              compare_at_price: { type: [integer, 'null'] }
+              option_values: { type: array, items: { type: string } }
+              position: { type: integer }
+              track_inventory: { type: boolean }
+              requires_shipping: { type: boolean }
+              taxable: { type: boolean }
+              created_at: { type: string, format: date-time }
+              updated_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    InventoryLevel:
+      type: object
+      required: [id, variant_id, location_id, on_hand, committed, created_at, updated_at]
+      properties:
+        id: { type: integer }
+        variant_id: { type: integer }
+        location_id: { type: integer }
+        on_hand: { type: integer }
+        committed: { type: integer, description: Units that are promised to orders and not sent yet }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Address:
+      type: object
+      required: [first_name, last_name, company, address1, address2, city, region, postal_code, country, phone]
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        company: { type: string }
+        address1: { type: string }
+        address2: { type: string }
+        city: { type: string }
+        region: { type: string }
+        postal_code: { type: string }
+        country: { type: string }
+        phone: { type: string }
+    Fulfillment:
+      type: object
+      required: [id, tracking_company, tracking_number, tracking_url, items, created_at]
+      properties:
+        id: { type: integer }
+        tracking_company: { type: string }
+        tracking_number: { type: string }
+        tracking_url: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            required: [order_item_id, title, quantity]
+            properties:
+              order_item_id: { type: integer }
+              title: { type: string }
+              quantity: { type: integer }
+        created_at: { type: string, format: date-time }
+    Order:
+      type: object
+      required:
+        [id, number, channel, external_id, customer_id, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, discount_code, shipping_method, shipping_address, payment_status, fulfillment_status, payment_provider, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds]
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        channel: { type: string }
+        external_id: { type: [string, 'null'], description: Its ID in the system it came from }
+        customer_id: { type: [integer, 'null'] }
+        email: { type: string }
+        currency: { type: string }
+        subtotal: { type: integer }
+        discount_total: { type: integer }
+        shipping_total: { type: integer }
+        tax_total: { type: integer }
+        total: { type: integer }
+        refunded_total: { type: integer }
+        discount_code: { type: string }
+        shipping_method: { type: string }
+        shipping_address: { oneOf: [{ $ref: '#/components/schemas/Address' }, { type: 'null' }] }
+        payment_status: { $ref: '#/components/schemas/PaymentStatus' }
+        fulfillment_status: { $ref: '#/components/schemas/FulfillmentStatus' }
+        payment_provider: { type: string }
+        attention: { type: string, description: 'Why a person has to look at this order, or empty' }
+        note: { type: string }
+        placed_at: { type: string, format: date-time }
+        paid_at: { type: [string, 'null'], format: date-time }
+        canceled_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, variant_id, title, variant_title, sku, price, quantity, discount, tax, total, requires_shipping, fulfilled_quantity, removed_quantity, returned_quantity]
+            properties:
+              id: { type: integer }
+              variant_id: { type: [integer, 'null'] }
+              title: { type: string }
+              variant_title: { type: string }
+              sku: { type: string }
+              price: { type: integer }
+              quantity: { type: integer }
+              discount: { type: integer }
+              tax: { type: integer }
+              total: { type: integer }
+              requires_shipping: { type: boolean }
+              fulfilled_quantity: { type: integer }
+              removed_quantity: { type: integer, description: Units that were refunded before they were sent }
+              returned_quantity: { type: integer }
+        fulfillments: { type: array, items: { $ref: '#/components/schemas/Fulfillment' } }
+        refunds:
+          type: array
+          items:
+            type: object
+            required: [id, amount, reason, status, error, created_at]
+            properties:
+              id: { type: integer }
+              amount: { type: integer }
+              reason: { type: string }
+              status: { type: string, enum: [pending, succeeded, failed] }
+              error: { type: string }
+              created_at: { type: string, format: date-time }

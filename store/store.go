@@ -57,3 +57,13 @@ func (Package) Register(app *laravel.Registrar) error {
 
 	return nil
 }
+
+// Absolute completes the address of something Slate serves itself, so that a
+// storefront elsewhere can use it.
+func (s Store) Absolute(address string) string {
+	if strings.HasPrefix(address, "/") {
+		return s.URL + address
+	}
+
+	return address
+}
