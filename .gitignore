@@ -18,4 +18,7 @@
 /public/hot
 /storage/framework/air
 /storage/framework/air-queue
+/tests/e2e/.state
+/tests/e2e/report
+/tests/e2e/results
 Thumbs.db
