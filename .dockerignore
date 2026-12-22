@@ -10,3 +10,4 @@ public/hot
 site
 storage
 templates
+tests/e2e

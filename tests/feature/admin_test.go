@@ -6,11 +6,14 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
 
@@ -126,6 +129,16 @@ func TestManagersSetUpTheStore(t *testing.T) {
 	client.AssertDatabaseHas("discounts", db.Values{"code": "TEN"})
 	manager.PostJSON("/admin/discounts", obj{"code": "TEN", "kind": "percentage", "value": 1000, "active": true}).AssertInvalid("code")
 	manager.PostJSON("/admin/discounts", obj{"code": "BIG", "kind": "percentage", "value": 10001, "active": true}).AssertInvalid("value")
+
+	shipping, err := model.Query[models.ShippingRate]().First(client.Context())
+	must(t, err)
+	manager.Delete("/admin/settings/shipping-rates/" + strconv.FormatInt(shipping.ID, 10)).AssertFound()
+	client.AssertDatabaseCount("shipping_rates", 0)
+
+	tax, err := model.Query[models.TaxRate]().First(client.Context())
+	must(t, err)
+	manager.Delete("/admin/settings/tax-rates/" + strconv.FormatInt(tax.ID, 10)).AssertFound()
+	client.AssertDatabaseCount("tax_rates", 0)
 }
 
 func TestOwnersManageStaffButNotLockThemselvesOut(t *testing.T) {
@@ -144,6 +157,7 @@ func TestOwnersManageStaffButNotLockThemselvesOut(t *testing.T) {
 
 func TestModuleSecretsNeverReachTheBrowser(t *testing.T) {
 	client := tests.New(t)
+	httpclienttest.New(client).Respond("api.stripe.com/*", httpclienttest.JSON(obj{"data": []obj{}}))
 	owner := signIn(client, models.RoleOwner)
 	owner.WithoutRedirects().PutJSON("/admin/modules/stripe", obj{"enabled": true, "values": obj{"secret_key": "sk_test_hidden"}}).AssertFound()
 
@@ -178,4 +192,23 @@ func TestHomeShowsWhatANewStoreStillNeeds(t *testing.T) {
 		AssertProp("setup.payments", false)
 
 	signIn(client.NewBrowser(), models.RoleFulfillment).Get("/admin").AssertPropMissing("setup")
+}
+
+func TestModuleSettingsCanBeChangedLater(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	httpclienttest.New(client).Respond("api.stripe.com/*", httpclienttest.JSON(obj{"data": []obj{}}))
+	owner := signIn(client, models.RoleOwner).WithoutRedirects()
+
+	owner.PutJSON("/admin/modules/stripe", obj{"enabled": true, "values": obj{"secret_key": "sk_test_old", "webhook_secret": "whsec_1"}}).AssertFound()
+	owner.PutJSON("/admin/modules/stripe", obj{"enabled": false, "values": obj{"secret_key": "sk_test_new"}}).AssertFound()
+
+	settings, err := module.Load(ctx, "stripe")
+	must(t, err)
+	enabled, err := module.Enabled(ctx, "stripe")
+	must(t, err)
+
+	if enabled || settings["secret_key"] != "sk_test_new" || settings["webhook_secret"] != "whsec_1" {
+		t.Fatalf("enabled: %t, settings: %v", enabled, settings)
+	}
 }

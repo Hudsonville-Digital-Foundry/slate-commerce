@@ -50,7 +50,14 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	props := inertia.Props{"summary": summary, "recent": recent}
+	testing := []string{}
+	if store.From(r).Production {
+		if testing, err = module.From(r).TestPayments(r); err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	props := inertia.Props{"summary": summary, "recent": recent, "test_payments": testing}
 
 	if models.CurrentUser(r).Role != models.RoleFulfillment {
 		if props["setup"], err = setup(r, summary.Products > 0); err != nil {
