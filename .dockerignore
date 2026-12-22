@@ -1,0 +1,11 @@
+.agents
+.env*
+.git
+.github
+**/dist
+**/node_modules
+packages
+public/build
+public/hot
+storage
+templates

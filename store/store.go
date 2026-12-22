@@ -27,7 +27,7 @@ func From(ctx context.Context) *Store {
 	return laravel.ServicesOf[*Store](ctx)
 }
 
-// Package makes the store's settings available to the application.
+// Package reads the store's settings from the environment.
 type Package struct{}
 
 func (Package) Register(app *laravel.Registrar) error {
@@ -53,6 +53,10 @@ func (Package) Register(app *laravel.Registrar) error {
 		URL:        cfg.App.URL,
 		SiteURL:    siteURL,
 		Production: cfg.App.Env == config.Production,
+	}
+
+	if proxies := env.List("TRUSTED_PROXIES"); len(proxies) > 0 {
+		app.Middleware(func(m *laravel.Middleware) { m.Proxies = proxies })
 	}
 
 	return nil
