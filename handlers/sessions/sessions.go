@@ -15,7 +15,7 @@ func Create(*web.Request) *web.Response {
 }
 
 type credentials struct {
-	Email    string `json:"email"`
+	Email    string `json:"email" transform:"lowercase"`
 	Password string `json:"password"`
 	Remember bool   `json:"remember"`
 }

@@ -1,0 +1,160 @@
+package feature_test
+
+import (
+	"net/url"
+	"strconv"
+	"testing"
+
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
+)
+
+var adminPages = map[string]string{
+	"/admin":                 models.RoleFulfillment,
+	"/admin/orders":          models.RoleFulfillment,
+	"/admin/inventory":       models.RoleFulfillment,
+	"/admin/products":        models.RoleManager,
+	"/admin/products/create": models.RoleManager,
+	"/admin/collections":     models.RoleManager,
+	"/admin/customers":       models.RoleManager,
+	"/admin/discounts":       models.RoleManager,
+	"/admin/import":          models.RoleManager,
+	"/admin/settings":        models.RoleManager,
+	"/admin/modules":         models.RoleOwner,
+	"/admin/staff":           models.RoleOwner,
+	"/admin/integrations":    models.RoleOwner,
+	"/admin/site":            models.RoleOwner,
+}
+
+func TestStaffOnlySeeWhatTheirRoleAllows(t *testing.T) {
+	client := tests.New(t)
+	rank := map[string]int{models.RoleFulfillment: 0, models.RoleManager: 1, models.RoleOwner: 2}
+
+	for path := range adminPages {
+		client.NewBrowser().WithoutRedirects().Get(path).AssertRedirect("/login")
+	}
+
+	for role := range rank {
+		staff := signIn(client.NewBrowser(), role)
+
+		for path, needed := range adminPages {
+			if res := staff.Get(path); rank[role] >= rank[needed] {
+				res.AssertOK()
+			} else {
+				res.AssertForbidden()
+			}
+		}
+	}
+}
+
+func TestStaffSignIn(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User, func(u *models.User) { u.Email = "owner@example.com" })
+
+	client.Post("/login", url.Values{"email": {"owner@example.com"}, "password": {"wrong"}}).AssertInvalid("email")
+	client.Post("/login", url.Values{"email": {"Owner@example.com"}, "password": {"password"}}).
+		AssertInertia("Admin/Dashboard").AssertProp("auth.id", user.ID)
+	client.Post("/admin/logout", nil)
+	client.WithoutRedirects().Get("/admin").AssertRedirect("/login")
+}
+
+func productForm() obj {
+	return obj{
+		"title": "Linen Shirt", "status": "active", "options": []string{"Size"}, "tags": []string{"linen"},
+		"images": []obj{{"url": "/storage/a.jpg", "alt": "A shirt"}},
+		"variants": []obj{
+			{"option_values": []string{"S"}, "price": 2900, "sku": "S", "track_inventory": true, "requires_shipping": true, "taxable": true},
+			{"option_values": []string{"L"}, "price": 3100, "sku": "L", "track_inventory": true, "requires_shipping": true, "taxable": true},
+		},
+	}
+}
+
+func TestManagersEditProducts(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	manager := signIn(client, models.RoleManager)
+
+	manager.PostJSON("/admin/products", productForm()).AssertInertia("Admin/Products/Edit").AssertProp("product.handle", "linen-shirt")
+	shirt := productByHandle(t, ctx, "linen-shirt")
+	path := "/admin/products/" + strconv.FormatInt(shirt.ID, 10)
+
+	form := productForm()
+	form["variants"].([]obj)[1]["option_values"] = []string{"S"}
+	manager.PutJSON(path, form).AssertInvalid("variants.1.option_values")
+
+	// Keeping one variant and dropping the other...
+	form = productForm()
+	variants := form["variants"].([]obj)
+	variants[0]["id"], variants[0]["price"] = shirt.Variants[0].ID, 2700
+	form["variants"] = variants[:1]
+	manager.WithoutRedirects().PutJSON(path, form).AssertFound()
+	client.AssertDatabaseCount("variants", 1)
+	client.AssertDatabaseHas("variants", db.Values{"id": shirt.Variants[0].ID, "price": 2700})
+
+	// A variant of another product can't be taken over...
+	other := sell(t, ctx, "Hat", 100, 1)
+	variants[0]["id"] = other.ID
+	manager.PutJSON(path, form).AssertClientError()
+	client.AssertDatabaseHas("variants", db.Values{"id": other.ID, "product_id": other.ProductID})
+
+	manager.Upload("/admin/products/images", nil, webtest.FakeImage("image", "a.png", 10, 10)).AssertCreated()
+	manager.Upload("/admin/products/images", nil, webtest.FakeFile("image", "a.svg", 1)).AssertInvalid("image")
+
+	manager.WithoutRedirects().Delete(path).AssertFound()
+	client.AssertDatabaseCount("products", 1)
+}
+
+func TestManagersSetUpTheStore(t *testing.T) {
+	client := tests.New(t)
+	manager := signIn(client, models.RoleManager).WithoutRedirects()
+
+	manager.PostJSON("/admin/settings/shipping-rates", obj{"name": "Standard", "amount": 500, "countries": []string{"US"}, "active": true}).AssertFound()
+	client.AssertDatabaseHas("shipping_rates", db.Values{"name": "Standard", "amount": 500})
+	manager.PostJSON("/admin/settings/tax-rates", obj{"name": "Sales tax", "country": "US", "region": "MI", "rate_ppm": 60000}).AssertFound()
+	client.AssertDatabaseHas("tax_rates", db.Values{"region": "MI", "rate_ppm": 60000})
+	manager.PostJSON("/admin/settings/locations", obj{"name": "Warehouse", "sells_online": true, "position": 1}).AssertFound()
+	client.AssertDatabaseHas("locations", db.Values{"name": "Warehouse"})
+	manager.PostJSON("/admin/collections", obj{"title": "Summer"}).AssertFound()
+	client.AssertDatabaseHas("collections", db.Values{"handle": "summer"})
+
+	manager.PostJSON("/admin/discounts", obj{"code": "ten", "kind": "percentage", "value": 1000, "active": true}).AssertFound()
+	client.AssertDatabaseHas("discounts", db.Values{"code": "TEN"})
+	manager.PostJSON("/admin/discounts", obj{"code": "TEN", "kind": "percentage", "value": 1000, "active": true}).AssertInvalid("code")
+	manager.PostJSON("/admin/discounts", obj{"code": "BIG", "kind": "percentage", "value": 10001, "active": true}).AssertInvalid("value")
+}
+
+func TestOwnersManageStaffButNotLockThemselvesOut(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	owner := client.ActingAs(&user)
+	own := "/admin/staff/" + strconv.FormatInt(user.ID, 10)
+
+	owner.PostJSON("/admin/staff", obj{"name": "Kit", "email": "kit@example.com", "role": "manager", "password": "short"}).AssertInvalid("password")
+	owner.WithoutRedirects().PostJSON("/admin/staff", obj{"name": "Kit", "email": "Kit@example.com", "role": "manager", "password": "long enough now"}).AssertFound()
+	client.AssertDatabaseHas("users", db.Values{"email": "kit@example.com", "role": "manager"})
+
+	owner.PutJSON(own, obj{"name": "Me", "email": user.Email, "role": "manager"}).AssertInvalid("role")
+	owner.Delete(own).AssertInvalid("user")
+}
+
+func TestModuleSecretsNeverReachTheBrowser(t *testing.T) {
+	client := tests.New(t)
+	owner := signIn(client, models.RoleOwner)
+	owner.WithoutRedirects().PutJSON("/admin/modules/stripe", obj{"enabled": true, "values": obj{"secret_key": "sk_test_hidden"}}).AssertFound()
+
+	owner.Get("/admin/modules").AssertOK().AssertDontSee("sk_test_hidden")
+
+	// An empty secret keeps the stored one...
+	owner.WithoutRedirects().PutJSON("/admin/modules/stripe", obj{"enabled": true, "values": obj{"secret_key": ""}}).AssertFound()
+}
+
+func TestStaffAreCreatedFromTheCommandLine(t *testing.T) {
+	client := tests.New(t)
+	client.Command("staff:create --name=Kit --email=kit@example.com", laraveltest.Answer("Password (at least 12 characters)", "long enough now")).AssertSuccessful()
+	client.Post("/login", url.Values{"email": {"kit@example.com"}, "password": {"long enough now"}}).AssertInertia("Admin/Dashboard")
+}

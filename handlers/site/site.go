@@ -3,6 +3,7 @@ package site
 
 import (
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -27,12 +28,17 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	res := web.File(file.Path).WithHeader("Cache-Control", cacheFor(r.URL.Path, file.Path))
 	if file.NotFound {
-		res.Status = http.StatusNotFound
+		// web.File always answers with 200...
+		page, err := os.ReadFile(file.Path)
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		return web.HTML(string(page)).WithStatus(http.StatusNotFound)
 	}
 
-	return res
+	return web.File(file.Path).WithHeader("Cache-Control", cacheFor(r.URL.Path, file.Path))
 }
 
 func cacheFor(urlPath, file string) string {

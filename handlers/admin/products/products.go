@@ -1,6 +1,8 @@
 package products
 
 import (
+	"strconv"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
@@ -86,7 +88,7 @@ func Store(r *web.Request) *web.Response {
 	input.ID = 0
 	product, err := catalog.Save(r, input)
 
-	return respond.Moved(r, err, "/admin/products/"+model.RouteParameter(product), "Product created.")
+	return respond.Moved(r, err, "/admin/products/"+strconv.FormatInt(product.ID, 10), "Product created.")
 }
 
 func Update(r *web.Request) *web.Response {

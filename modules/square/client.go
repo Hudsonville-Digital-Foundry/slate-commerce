@@ -130,10 +130,15 @@ func (c client) items(ctx context.Context) ([]item, error) {
 	var all []item
 
 	for cursor := ""; ; {
+		query := url.Values{"types": {"ITEM"}}
+		if cursor != "" {
+			query.Set("cursor", cursor)
+		}
+
 		page, err := get[struct {
 			Objects []item `json:"objects"`
 			Cursor  string `json:"cursor"`
-		}](ctx, c, "/v2/catalog/list?"+url.Values{"types": {"ITEM"}, "cursor": {cursor}}.Encode())
+		}](ctx, c, "/v2/catalog/list?"+query.Encode())
 		if err != nil {
 			return nil, err
 		}
