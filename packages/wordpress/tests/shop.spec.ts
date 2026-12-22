@@ -210,8 +210,10 @@ test('Slate is a preview while WooCommerce runs, and takes over afterwards', asy
 
     const cart = wp('option', 'get', 'woocommerce_cart_page_id');
     wp('eval', "update_option('old_rules', get_option('rewrite_rules'));");
-    wp('plugin', 'deactivate', woocommerce);
+    console.log(wp('plugin', 'deactivate', woocommerce));
+    console.log(wp('plugin', 'list', '--status=active', '--field=name'));
     await request.get('/');
+    console.log(wp('plugin', 'list', '--status=active', '--field=name'));
     // WooCommerce's background tasks can finish after it is gone, and save the addresses they knew...
     wp('eval', "update_option('rewrite_rules', get_option('old_rules'));");
 
