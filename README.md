@@ -15,6 +15,7 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
 - **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers and orders.
 - **Your own storefront**: a [JavaScript SDK](packages/storefront), an [Astro starter](templates/astro), and a built-in web server for static sites.
+- **WordPress**: a [plugin](docs/wordpress.md) that sells your products on a WordPress site, with your own theme.
 - **Modules**: payment services, sales channels, shipping and tax plug in through [one small interface](docs/modules.md).
 
 One installation runs one store.
@@ -35,7 +36,7 @@ docker compose exec slate ./slate db:seed demo
 
 Open <http://localhost:8000/admin> and sign in as `owner@example.com` with the password `password`. The demo store has products and test payments, so you can go through a whole order. To see a shop, build the [Astro starter](templates/astro). [Trying Slate](docs/trying-slate.md) has the steps.
 
-To run a store on your server, [install a release](docs/install.md).
+To run a store on your server, see [Installing Slate](docs/install.md). The first release is coming soon.
 
 ## Documentation
 
@@ -60,6 +61,7 @@ Payments and channels:
 - [Selling with Square](docs/square.md)
 - [Keeping other systems in sync](docs/sync.md)
 - [Listing products on Google](docs/google-shopping.md)
+- [Selling on WordPress](docs/wordpress.md)
 
 Developers:
 
@@ -89,7 +91,7 @@ npm run types:check && npm run check
 npm test --prefix packages/storefront
 ```
 
-`go test` uses the database in `DATABASE_URL` and undoes its changes. If you change `openapi/storefront.yaml`, run `npm run generate --prefix packages/storefront` too.
+`go test` uses the database in `DATABASE_URL` and undoes its changes. If you change `openapi/storefront.yaml`, run `npm run generate --prefix packages/storefront` too. The [WordPress plugin](packages/wordpress) has its own tests.
 
 The website in `site/` shows these docs and has its own `package.json`. Run it with `npm install` and `npm run dev` in that folder. Every page in `docs/` needs a place in the sidebar in `site/astro.config.mjs`.
 

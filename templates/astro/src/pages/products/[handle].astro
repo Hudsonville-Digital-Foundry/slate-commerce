@@ -1,51 +1,126 @@
 ---
 import { formatMoney, type Product } from '@slate-commerce/storefront';
 
+import Icon from '../../components/Icon.astro';
+import ProductGrid from '../../components/ProductGrid.astro';
+import { shop } from '../../config';
 import Page from '../../layouts/Page.astro';
 import { slate } from '../../lib/build';
 
 export async function getStaticPaths() {
     const products = await slate.products.all();
 
-    return products.map((product) => ({ params: { handle: product.handle }, props: { product } }));
+    return products.map((product) => ({
+        params: { handle: product.handle },
+        props: { product, others: products.filter((other) => other.id !== product.id).slice(0, 4) },
+    }));
 }
 
 interface Props {
     product: Product;
+    others: Product[];
 }
 
-const { product } = Astro.props;
-const [image, ...more] = product.images;
+const { product, others } = Astro.props;
+const [image] = product.images;
 ---
 
-<Page title={product.seo_title || product.title} description={product.seo_description}>
-    <article class="detail">
-        <div>
-            {image ? <img class="picture" src={image.url} alt={image.alt} /> : <div class="picture"></div>}
-            {more.map((other) => <img class="picture" src={other.url} alt={other.alt} loading="lazy" />)}
-        </div>
-        <div>
-            <h1>{product.title}</h1>
-            <p id="price">{formatMoney(product.price_min, product.currency)}</p>
-            <form id="buy" data-handle={product.handle}>
+<Page title={product.seo_title || product.title} description={product.seo_description} image={image?.url}>
+    <div class="wrap">
+        <nav class="crumbs" aria-label="You are here">
+            <ol>
+                <li><a href="/">Shop</a></li>
+                <li aria-current="page">{product.title}</li>
+            </ol>
+        </nav>
+        <article class="detail">
+            <div class="gallery">
                 {
-                    product.options.map((option) => (
-                        <label>
-                            {option.name}
-                            <select name={option.name}>
-                                {option.values.map((value) => (
-                                    <option>{value}</option>
-                                ))}
-                            </select>
-                        </label>
-                    ))
+                    image ? (
+                        <img id="main-picture" class="picture" src={image.url} alt={image.alt} width="900" height="900" />
+                    ) : (
+                        <div class="picture" />
+                    )
                 }
-                <button disabled>Add to cart</button>
-                <p id="message" role="status"></p>
-            </form>
-            <Fragment set:html={product.description_html} />
-        </div>
-    </article>
+                {
+                    product.images.length > 1 && (
+                        <div class="thumbs">
+                            {product.images.map((each, index) => (
+                                <button
+                                    type="button"
+                                    aria-pressed={index === 0 ? 'true' : 'false'}
+                                    aria-label={`Show picture ${index + 1}`}
+                                    data-url={each.url}
+                                    data-alt={each.alt}
+                                >
+                                    <img class="picture" src={each.url} alt="" loading="lazy" width="120" height="120" />
+                                </button>
+                            ))}
+                        </div>
+                    )
+                }
+            </div>
+            <div class="buy">
+                <div>
+                    {product.vendor && <span class="eyebrow">{product.vendor}</span>}
+                    <h1>{product.title}</h1>
+                </div>
+                <p id="price" class="price">{formatMoney(product.price_min, product.currency)}</p>
+                <form id="buy" data-handle={product.handle}>
+                    {
+                        product.options.map((option) => (
+                            <fieldset>
+                                <legend>{option.name}</legend>
+                                <div class="pills">
+                                    {option.values.map((value, index) => (
+                                        <label>
+                                            <input type="radio" name={option.name} value={value} checked={index === 0} />
+                                            <span>{value}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </fieldset>
+                        ))
+                    }
+                    <div>
+                        <label class="label" for="quantity">Quantity</label>
+                        <div class="stepper">
+                            <button type="button" data-step="-1" aria-label="One fewer">&minus;</button>
+                            <input id="quantity" name="quantity" type="number" min="1" max="1000" value="1" />
+                            <button type="button" data-step="1" aria-label="One more">+</button>
+                        </div>
+                    </div>
+                    <button class="add" disabled>Add to cart</button>
+                    <p id="message" role="status"></p>
+                </form>
+                {
+                    product.description_html && (
+                        <div class="prose">
+                            <Fragment set:html={product.description_html} />
+                        </div>
+                    )
+                }
+                <ul class="promises">
+                    {
+                        shop.promises.map((promise) => (
+                            <li>
+                                <Icon name="check" />
+                                {promise}
+                            </li>
+                        ))
+                    }
+                </ul>
+            </div>
+        </article>
+        {
+            others.length > 0 && (
+                <section class="section" aria-labelledby="more" style="margin-top: 2rem">
+                    <h2 id="more">You might also like</h2>
+                    <ProductGrid products={others} />
+                </section>
+            )
+        }
+    </div>
 </Page>
 
 <script>
@@ -54,26 +129,73 @@ const [image, ...more] = product.images;
     import { cart, slate } from '../../lib/browser';
 
     const form = document.querySelector<HTMLFormElement>('#buy')!;
-    const button = form.querySelector('button')!;
+    const button = form.querySelector<HTMLButtonElement>('.add')!;
+    const quantity = form.querySelector<HTMLInputElement>('#quantity')!;
     const price = document.querySelector('#price')!;
     const message = document.querySelector('#message')!;
+    const picture = document.querySelector<HTMLImageElement>('#main-picture');
+    const thumbs = [...document.querySelectorAll<HTMLButtonElement>('.thumbs button')];
+
+    thumbs.forEach((thumb) =>
+        thumb.addEventListener('click', () => {
+            picture!.src = thumb.dataset.url!;
+            picture!.alt = thumb.dataset.alt!;
+            thumbs.forEach((each) => each.setAttribute('aria-pressed', String(each === thumb)));
+        }),
+    );
+
+    const wanted = () => Math.min(1000, Math.max(1, Math.round(Number(quantity.value)) || 1));
+
+    form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((step) =>
+        step.addEventListener('click', () => {
+            quantity.value = String(Math.min(1000, Math.max(1, wanted() + Number(step.dataset.step))));
+        }),
+    );
+
+    const say = (text: string, wrong = false) => {
+        message.textContent = text;
+        message.classList.toggle('wrong', wrong);
+    };
 
     const start = async () => {
         // This page was built a while ago, so prices and stock come from Slate now...
         const product = await slate.products.get(form.dataset.handle!);
-        const chosen = () => findVariant(product, Object.fromEntries(new FormData(form)) as Record<string, string>);
+        const choice = () =>
+            Object.fromEntries(product.options.map((option) => [option.name, String(new FormData(form).get(option.name))]));
+        const chosen = () => findVariant(product, choice());
 
         const asked = Number(new URLSearchParams(location.search).get('variant'));
-        const wanted = product.variants.find((variant) => variant.id === asked);
-        wanted?.option_values.forEach((value, index) => {
-            form.querySelectorAll('select')[index]!.value = value;
+        const first = product.variants.find((variant) => variant.id === asked) ?? product.variants.find((v) => v.available);
+        first?.option_values.forEach((value, index) => {
+            const name = product.options[index]?.name;
+            form.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((input) => {
+                if (input.name === name) {
+                    input.checked = input.value === value;
+                }
+            });
         });
 
         const show = () => {
             const variant = chosen();
+            const now = choice();
             button.disabled = !variant?.available;
             button.textContent = !variant ? 'Not available' : variant.available ? 'Add to cart' : 'Sold out';
-            price.textContent = formatMoney(variant?.price ?? product.price_min, product.currency);
+
+            const amount = formatMoney(variant?.price ?? product.price_min, product.currency);
+            const before = variant?.compare_at_price && variant.compare_at_price > variant.price;
+            price.replaceChildren(amount);
+
+            if (variant && before) {
+                const was = document.createElement('s');
+                was.textContent = formatMoney(variant.compare_at_price!, product.currency);
+                price.append(' ', was);
+            }
+
+            // Strikes through each choice that, with the rest of what's picked, can't be bought.
+            form.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((input) => {
+                const other = findVariant(product, { ...now, [input.name]: input.value });
+                input.classList.toggle('gone', !other?.available);
+            });
         };
 
         form.addEventListener('change', show);
@@ -86,12 +208,14 @@ const [image, ...more] = product.images;
             }
 
             button.disabled = true;
+            button.textContent = 'Adding';
 
             try {
-                await cart.add(variant.id);
-                message.innerHTML = 'Added. <a href="/cart">Go to your cart</a>';
+                await cart.add(variant.id, wanted());
+                message.classList.remove('wrong');
+                message.innerHTML = 'Added to your cart. <a href="/cart">Go to your cart</a>';
             } catch (error) {
-                message.textContent = error instanceof Error ? error.message : 'Something went wrong. Try again.';
+                say(error instanceof Error ? error.message : 'Something went wrong. Try again.', true);
             }
 
             show();
@@ -99,7 +223,5 @@ const [image, ...more] = product.images;
         show();
     };
 
-    start().catch(() => {
-        message.textContent = "We can't reach the store right now. Try again in a moment.";
-    });
+    start().catch(() => say("We can't reach the store right now. Try again in a moment.", true));
 </script>

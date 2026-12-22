@@ -85,7 +85,7 @@ func Options() laravel.Options {
 
 func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{"store": map[string]string{
-		"name": store.From(r).Name, "currency": store.From(r).Currency,
+		"name": store.From(r).Name, "currency": store.From(r).Currency, "url": store.From(r).SiteURL,
 	}}
 
 	if user := models.CurrentUser(r); user != nil {

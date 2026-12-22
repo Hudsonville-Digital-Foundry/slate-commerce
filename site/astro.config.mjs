@@ -41,7 +41,7 @@ export default defineConfig({
                 },
                 {
                     label: 'Payments and channels',
-                    items: ['docs/stripe', 'docs/square', 'docs/sync', 'docs/google-shopping'],
+                    items: ['docs/stripe', 'docs/square', 'docs/sync', 'docs/google-shopping', 'docs/wordpress'],
                 },
                 {
                     label: 'Developers',
@@ -51,6 +51,7 @@ export default defineConfig({
                         'docs/astro-starter',
                         'docs/api',
                         'docs/modules',
+                        'docs/e2e',
                     ],
                 },
             ],

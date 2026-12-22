@@ -1,8 +1,13 @@
 ---
+import Icon from '../components/Icon.astro';
 import Page from '../layouts/Page.astro';
 ---
 
 <Page title="Not found">
-    <h1>This page doesn't exist</h1>
-    <p><a href="/">Back to the shop</a></p>
+    <div class="wrap blank-state">
+        <Icon name="bag" />
+        <h1>This page doesn't exist</h1>
+        <p class="quiet">It may have moved, or the product is no longer for sale.</p>
+        <a class="button" href="/">Back to the shop</a>
+    </div>
 </Page>

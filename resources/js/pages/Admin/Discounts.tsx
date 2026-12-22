@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { TicketPercent } from 'lucide-react';
 
 import { Confirm, EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextField } from '@/components/field';
@@ -40,7 +41,9 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
                 </EditDialog>
             </PageHeader>
             {discounts.data.length === 0 ? (
-                <Empty>Shoppers enter discount codes at checkout.</Empty>
+                <Empty icon={TicketPercent} title="No discounts yet">
+                    Shoppers enter discount codes at checkout.
+                </Empty>
             ) : (
                 <Card>
                     <CardContent>

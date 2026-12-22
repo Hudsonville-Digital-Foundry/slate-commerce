@@ -62,7 +62,10 @@ export default function Edit({ product, collections }: Props) {
 
     return (
         <form onSubmit={submit} className="space-y-6">
-            <PageHeader title={product.id === 0 ? 'Add product' : product.title}>
+            <PageHeader
+                title={product.id === 0 ? 'Add product' : product.title}
+                back={{ href: '/admin/products', label: 'Products' }}
+            >
                 {product.id !== 0 && (
                     <Confirm
                         label="Delete"
@@ -73,7 +76,7 @@ export default function Edit({ product, collections }: Props) {
                 <Button disabled={form.processing}>Save</Button>
             </PageHeader>
             {form.hasErrors && (
-                <p role="alert" className="rounded-md border border-destructive/40 bg-background p-4 text-sm">
+                <p role="alert" className="rounded-lg border border-destructive/25 bg-danger-soft p-4 text-sm">
                     {Object.values(errors)[0]}
                 </p>
             )}

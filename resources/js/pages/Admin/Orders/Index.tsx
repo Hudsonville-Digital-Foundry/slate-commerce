@@ -1,3 +1,5 @@
+import { SearchX, ShoppingBag } from 'lucide-react';
+
 import { Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Select } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
@@ -10,6 +12,8 @@ interface Props {
 }
 
 export default function Index({ orders, filters }: Props) {
+    const filtered = Object.values(filters).some(Boolean);
+
     return (
         <>
             <PageHeader title="Orders" />
@@ -57,7 +61,11 @@ export default function Index({ orders, filters }: Props) {
                     </CardContent>
                 </Card>
             ) : (
-                <Empty>No orders match.</Empty>
+                <Empty icon={filtered ? SearchX : ShoppingBag} title={filtered ? 'No orders match' : 'No orders yet'}>
+                    {filtered
+                        ? 'Try another search, or clear the filters.'
+                        : 'When a shopper checks out, their order shows up here.'}
+                </Empty>
             )}
             <Pager page={orders} />
         </>

@@ -1,8 +1,8 @@
 import { router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { Globe } from 'lucide-react';
 
-import { Confirm, Empty, PageHeader } from '@/components/admin';
-import { Badge } from '@/components/ui/badge';
+import { Confirm, Empty, PageHeader, Status } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -81,7 +81,9 @@ export default function Site({ releases, url }: { releases: Release[]; url: stri
                 </CardHeader>
                 <CardContent className="text-sm">
                     {releases.length === 0 ? (
-                        <Empty>Nothing has been deployed yet.</Empty>
+                        <Empty icon={Globe} title="Nothing has been deployed yet">
+                            Until you deploy a site, shoppers see a placeholder page at your address.
+                        </Empty>
                     ) : (
                         <ul className="divide-y">
                             {releases.map((release) => (
@@ -89,7 +91,7 @@ export default function Site({ releases, url }: { releases: Release[]; url: stri
                                     <div>
                                         <p className="flex items-center gap-2 font-medium">
                                             Release {release.id}
-                                            {release.active && <Badge>Live</Badge>}
+                                            {release.active && <Status value="live" />}
                                         </p>
                                         <p className="text-muted-foreground">
                                             {formatDate(release.created_at)} by {release.source}, {release.files} files,{' '}
