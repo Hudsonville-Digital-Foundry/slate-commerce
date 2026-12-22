@@ -1,0 +1,38 @@
+# What's ready
+
+Slate is in early development and isn't ready for live stores yet. This page says what you can rely on, what still has to be proven, and what Slate doesn't do.
+
+## Works today
+
+- Products with variants, collections and images
+- Stock at several locations, held while a shopper pays
+- Checkout with flat delivery rates, fixed tax rates and discount codes
+- Orders: sending in one or more parcels, refunds, cancellation and emails
+- Imports of Shopify's CSV exports
+- The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
+- Staff roles, and modules that you switch on in the admin
+
+## Works, but not proven yet
+
+These parts were tested against simulated versions of the services they talk to, not real accounts:
+
+- **Stripe.** It takes test keys only, on purpose. Live keys are refused.
+- **Square.** Start with a Square sandbox.
+- **Google Shopping.** The feed hasn't been through Merchant Center yet.
+- **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
+
+Slate is built on Laravel Go, which is in beta and still changes between versions.
+
+## Not there yet
+
+- Live payments
+- Prices that include tax, which stores in Europe need, and automatic tax rates or filing
+- Live delivery rates from carriers, and shipping labels
+- Gift cards, subscriptions and wholesale prices
+- Images per variant
+- Marketplaces such as Amazon, and point of sale systems other than Square
+- Customer accounts. Shoppers order as guests.
+- Admin screens added by modules
+- More than one store per installation. This one is by design: run an installation for each store.
+
+To ask for something or report a problem, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues).

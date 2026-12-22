@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.astro/
+# Copied from the repository's Markdown by scripts/sync-docs.mjs
+src/content/docs/docs/*.md
+!src/content/docs/docs/license.md

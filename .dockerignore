@@ -7,5 +7,6 @@
 packages
 public/build
 public/hot
+site
 storage
 templates
