@@ -32,6 +32,7 @@ export default defineConfig({
                         'docs/trying-slate',
                         'docs/install',
                         'docs/shopify',
+                        'docs/woocommerce',
                         'docs/license',
                     ],
                 },

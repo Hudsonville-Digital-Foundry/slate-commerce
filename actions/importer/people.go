@@ -85,7 +85,11 @@ func (j *job) orders(ctx context.Context, rows []row) error {
 		}
 	}
 
-	// New orders carry on after the highest imported number...
+	return continueNumbers(ctx)
+}
+
+// continueNumbers lets new orders carry on after the highest imported number.
+func continueNumbers(ctx context.Context) error {
 	_, err := db.Exec(ctx, `
 		select setval('order_numbers', greatest(
 			(select max(number::bigint) from orders where number ~ '^[0-9]{1,15}$'),

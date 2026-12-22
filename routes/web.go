@@ -89,6 +89,7 @@ func managers(route *routing.Router) {
 
 	route.Get("/import", imports.Index)
 	route.Post("/import", imports.Store).Limits(web.Limits{Uploads: 64 << 20}).Timeout(15 * time.Minute)
+	route.Post("/import/woocommerce", imports.StoreWooCommerce)
 
 	route.Get("/sync", syncs.Index)
 	route.Get("/sync/products", syncs.IndexProducts)

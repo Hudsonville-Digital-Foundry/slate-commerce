@@ -1,6 +1,6 @@
-// Package importer reads the CSV files that Shopify's admin exports. It
-// understands both the column names Shopify uses now and the older ones.
-// Importing a file again updates what it made the first time.
+// Package importer moves a store to Slate: from the CSV files that Shopify's
+// admin exports, with the column names it uses now and the older ones, or from
+// WooCommerce's API. Importing again updates what was made the first time.
 package importer
 
 import (
@@ -79,7 +79,7 @@ func Run(ctx context.Context, kind, filename string, file io.Reader) (models.Imp
 		return models.Import{}, err
 	}
 
-	j := &job{models.Import{Kind: kind, Filename: filename, Problems: db.NewJSON([]string{})}}
+	j := &job{models.Import{Kind: kind, Filename: filename, Status: models.ImportFinished, Problems: db.NewJSON([]string{}), Parts: db.NewJSON([]string{})}}
 
 	// The record comes first, because its ID makes each import's stock changes unique...
 	if err := model.Create(ctx, &j.Import); err != nil {

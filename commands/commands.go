@@ -6,5 +6,6 @@ var All = []laravel.Command{
 	&CreateStaff{},
 	&DeploySite{},
 	&Import{},
+	&ImportWooCommerce{},
 	&CopyImages{},
 }

@@ -9,6 +9,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Checkout with flat delivery rates, fixed tax rates and discount codes
 - Orders: sending in one or more parcels, refunds, cancellation and emails
 - Imports of Shopify's CSV exports
+- [Imports from a WooCommerce store](woocommerce.md)
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
 - Staff roles, and modules that you switch on in the admin
 - Installing, updating, backing up and restoring with one command each
@@ -21,6 +22,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
+- **WooCommerce imports.** The importer has only read a simulated store.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
 
 Slate is built on Laravel Go, which is in beta and still changes between versions.

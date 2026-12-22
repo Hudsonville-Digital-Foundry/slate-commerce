@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.laravel.com/httpclient"
 
@@ -24,7 +25,13 @@ type Client struct {
 	Site, Key, Secret string
 	// Public refuses stores that aren't on the internet or don't use https.
 	Public bool
+	// Patience is how long to wait before each new attempt at a read that
+	// failed for a reason that may go away. Without it, there is one attempt.
+	Patience []time.Duration
 }
+
+// ErrAccess means that the key is wrong or isn't allowed to do this.
+var ErrAccess = errors.New("WooCommerce refused access. Check that the key exists and may read and write")
 
 // Error is something that a person has to correct, such as the store's address
 // or a value that WooCommerce refuses. Any other error may go away by itself.
@@ -62,6 +69,23 @@ type Product struct {
 	ParentID         int64       `json:"parent_id"`
 	DateModifiedGMT  string      `json:"date_modified_gmt"`
 	ShortDescription string      `json:"short_description"`
+	// Slug names the product in its address, percent-encoded.
+	Slug              string `json:"slug"`
+	Virtual           bool   `json:"virtual"`
+	Downloadable      bool   `json:"downloadable"`
+	TaxStatus         string `json:"tax_status"`
+	TaxClass          string `json:"tax_class"`
+	StockStatus       string `json:"stock_status"`
+	Backorders        string `json:"backorders"`
+	CatalogVisibility string `json:"catalog_visibility"`
+	DateOnSaleToGMT   string `json:"date_on_sale_to_gmt"`
+	Meta              []Meta `json:"meta_data"`
+}
+
+// Meta is a value that WordPress or a plugin added.
+type Meta struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
 }
 
 // Managed says whether a product or variation counts its own stock. For a
@@ -95,6 +119,13 @@ type Term struct {
 	Name string `json:"name"`
 }
 
+type Category struct {
+	Term
+	Slug        string `json:"slug"`
+	Parent      int64  `json:"parent"`
+	Description string `json:"description"`
+}
+
 type Attribute struct {
 	ID        int64    `json:"id"`
 	Name      string   `json:"name"`
@@ -105,11 +136,94 @@ type Attribute struct {
 }
 
 type Order struct {
-	ID    int64 `json:"id"`
-	Items []struct {
-		ProductID   int64 `json:"product_id"`
-		VariationID int64 `json:"variation_id"`
-	} `json:"line_items"`
+	ID              int64       `json:"id"`
+	Number          string      `json:"number"`
+	Status          string      `json:"status"`
+	Currency        string      `json:"currency"`
+	DateCreatedGMT  string      `json:"date_created_gmt"`
+	DateModifiedGMT string      `json:"date_modified_gmt"`
+	DatePaidGMT     string      `json:"date_paid_gmt"`
+	DiscountTotal   string      `json:"discount_total"`
+	ShippingTotal   string      `json:"shipping_total"`
+	TotalTax        string      `json:"total_tax"`
+	Total           string      `json:"total"`
+	CustomerNote    string      `json:"customer_note"`
+	Billing         Address     `json:"billing"`
+	Shipping        Address     `json:"shipping"`
+	Items           []OrderLine `json:"line_items"`
+	Fees            []struct {
+		Name     string `json:"name"`
+		Total    string `json:"total"`
+		TotalTax string `json:"total_tax"`
+	} `json:"fee_lines"`
+	ShippingLines []struct {
+		MethodTitle string `json:"method_title"`
+	} `json:"shipping_lines"`
+	Coupons []struct {
+		Code string `json:"code"`
+	} `json:"coupon_lines"`
+	// Refunds have negative totals.
+	Refunds []struct {
+		Total string `json:"total"`
+	} `json:"refunds"`
+}
+
+// OrderLine is one product in an order. Subtotal is before discounts and
+// Total is after them, both for all units and without tax.
+type OrderLine struct {
+	Name        string   `json:"name"`
+	ProductID   int64    `json:"product_id"`
+	VariationID int64    `json:"variation_id"`
+	Quantity    Quantity `json:"quantity"`
+	SKU         string   `json:"sku"`
+	Subtotal    string   `json:"subtotal"`
+	Total       string   `json:"total"`
+	TotalTax    string   `json:"total_tax"`
+}
+
+type Address struct {
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Company   string `json:"company"`
+	Address1  string `json:"address_1"`
+	Address2  string `json:"address_2"`
+	City      string `json:"city"`
+	State     string `json:"state"`
+	Postcode  string `json:"postcode"`
+	Country   string `json:"country"`
+	Phone     string `json:"phone"`
+	Email     string `json:"email"`
+}
+
+type Customer struct {
+	ID        int64   `json:"id"`
+	Email     string  `json:"email"`
+	FirstName string  `json:"first_name"`
+	LastName  string  `json:"last_name"`
+	Billing   Address `json:"billing"`
+	Shipping  Address `json:"shipping"`
+}
+
+type Coupon struct {
+	ID                 int64    `json:"id"`
+	Code               string   `json:"code"`
+	Status             string   `json:"status"`
+	Amount             string   `json:"amount"`
+	DiscountType       string   `json:"discount_type"`
+	DateExpiresGMT     string   `json:"date_expires_gmt"`
+	UsageCount         int      `json:"usage_count"`
+	UsageLimit         *int     `json:"usage_limit"`
+	UsageLimitPerUser  *int     `json:"usage_limit_per_user"`
+	LimitUsageToItems  *int     `json:"limit_usage_to_x_items"`
+	FreeShipping       bool     `json:"free_shipping"`
+	MinimumAmount      string   `json:"minimum_amount"`
+	MaximumAmount      string   `json:"maximum_amount"`
+	ExcludeSaleItems   bool     `json:"exclude_sale_items"`
+	ProductIDs         []int64  `json:"product_ids"`
+	ExcludedProductIDs []int64  `json:"excluded_product_ids"`
+	Categories         []int64  `json:"product_categories"`
+	ExcludedCategories []int64  `json:"excluded_product_categories"`
+	Emails             []string `json:"email_restrictions"`
 }
 
 // Base is where the store's API is.
@@ -130,6 +244,27 @@ func (c Client) Base() (string, error) {
 
 // Do sends a request and reads the answer into result.
 func (c Client) Do(ctx context.Context, method, path string, query url.Values, body, result any) (http.Header, error) {
+	header, err := c.send(ctx, method, path, query, body, result)
+
+	for _, wait := range c.Patience {
+		_, final := errors.AsType[*Error](err)
+		if err == nil || final || errors.Is(err, ErrAccess) || method != http.MethodGet {
+			break
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+
+		header, err = c.send(ctx, method, path, query, body, result)
+	}
+
+	return header, err
+}
+
+func (c Client) send(ctx context.Context, method, path string, query url.Values, body, result any) (http.Header, error) {
 	base, err := c.Base()
 	if err != nil {
 		return nil, err
@@ -158,7 +293,7 @@ func (c Client) Do(ctx context.Context, method, path string, query url.Values, b
 	case res.Status >= 300 && res.Status < 400:
 		return nil, &Error{Status: res.Status, Message: "The store redirects to another address. Enter that one instead."}
 	case res.Status == http.StatusUnauthorized || res.Status == http.StatusForbidden:
-		return nil, errors.New("WooCommerce refused access. Check that the key exists and may read and write")
+		return nil, ErrAccess
 	case res.Status >= 500 || res.Status == http.StatusTooManyRequests:
 		return nil, fmt.Errorf("WooCommerce answered with status %d", res.Status)
 	case res.Failed():

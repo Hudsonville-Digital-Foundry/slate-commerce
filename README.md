@@ -14,6 +14,7 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 - **Sync**: products and stock stay in step between [Shopify, Lightspeed R-Series, WooCommerce and Slate](docs/sync.md), and you choose which system is right about what.
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
 - **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers and orders.
+- **Moving from WooCommerce**: imports [products, stock, customers, orders and coupons](docs/woocommerce.md) from a running store.
 - **Your own storefront**: a [JavaScript SDK](packages/storefront), an [Astro starter](templates/astro), and a built-in web server for static sites.
 - **Modules**: payment services, sales channels, shipping and tax plug in through [one small interface](docs/modules.md).
 
@@ -45,6 +46,7 @@ The same pages are at <https://slate.hudsonvilledigital.com/docs/>, with search.
 - [Trying Slate](docs/trying-slate.md)
 - [Installing Slate](docs/install.md)
 - [Moving from Shopify](docs/shopify.md)
+- [Moving from WooCommerce](docs/woocommerce.md)
 
 Running your store:
 

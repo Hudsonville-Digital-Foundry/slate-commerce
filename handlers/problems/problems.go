@@ -42,6 +42,10 @@ func Fail(err error) *web.Response {
 		return web.Invalid(p.Field, p.Message)
 	}
 
+	if p, ok := errors.AsType[*importer.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
 	if errors.Is(err, importer.ErrFile) {
 		return web.Invalid("file", err.Error())
 	}
