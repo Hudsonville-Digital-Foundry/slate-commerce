@@ -5,8 +5,8 @@ import (
 
 	laravel "go.laravel.com"
 
-	"app/database/factories"
-	"app/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
 var All = []laravel.Seeder{

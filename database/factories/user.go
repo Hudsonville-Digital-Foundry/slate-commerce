@@ -3,7 +3,7 @@ package factories
 import (
 	"go.laravel.com/factory"
 
-	"app/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
 var User = factory.New(func(fake *factory.Faker) models.User {
@@ -12,6 +12,7 @@ var User = factory.New(func(fake *factory.Faker) models.User {
 		Email:           fake.Unique().Email(),
 		EmailVerifiedAt: new(fake.Now()),
 		Password:        fake.Password(),
+		Role:            models.RoleOwner,
 	}
 })
 

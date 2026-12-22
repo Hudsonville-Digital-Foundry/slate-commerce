@@ -1,0 +1,94 @@
+// Package mails holds the emails that shoppers get.
+package mails
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/mail"
+	"go.laravel.com/model"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/money"
+	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+)
+
+// Order is an email about an order.
+type Order struct {
+	Store       string
+	URL         string
+	Order       models.Order
+	Fulfillment *models.Fulfillment
+	Refunded    string
+
+	subject string
+	view    string
+}
+
+func (m Order) Build() mail.Message {
+	return mail.Message{Subject: m.subject, View: m.view, Data: m}
+}
+
+// Money writes an amount in the order's currency.
+func (m Order) Money(amount int64) string {
+	return money.Format(amount, m.Order.Currency)
+}
+
+// Package sends emails when something happens to an order.
+type Package struct{}
+
+func (Package) Register(app *laravel.Registrar) error {
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "emails",
+		Topics: []string{outbox.OrderPaid, outbox.OrderFulfilled, outbox.OrderRefunded},
+		Handle: send,
+	})
+
+	return nil
+}
+
+func send(ctx context.Context, event outbox.Event) error {
+	var data struct {
+		OrderID       int64  `json:"order_id"`
+		FulfillmentID int64  `json:"fulfillment_id"`
+		Amount        int64  `json:"amount"`
+		Currency      string `json:"currency"`
+	}
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return err
+	}
+
+	order, err := model.Query[models.Order]().With("items").Find(ctx, data.OrderID)
+	if err != nil {
+		return err
+	}
+
+	if order.Email == "" || order.Channel != models.ChannelOnline {
+		return nil
+	}
+
+	shop := store.From(ctx).Name
+	message := Order{Store: shop, URL: checkout.OrderURL(ctx, order), Order: order}
+
+	switch event.Topic {
+	case outbox.OrderPaid:
+		message.subject, message.view = fmt.Sprintf("Order %s is confirmed", order.Number), "mails.order-paid"
+	case outbox.OrderFulfilled:
+		fulfillment, err := model.Find[models.Fulfillment](ctx, data.FulfillmentID)
+		if err != nil {
+			return err
+		}
+
+		message.Fulfillment = &fulfillment
+		message.subject, message.view = fmt.Sprintf("Order %s is on its way", order.Number), "mails.order-fulfilled"
+	case outbox.OrderRefunded:
+		message.Refunded = money.Format(data.Amount, data.Currency)
+		message.subject, message.view = fmt.Sprintf("Refund for order %s", order.Number), "mails.order-refunded"
+	}
+
+	return mail.To(mail.Addr(order.Email)).Send(ctx, message)
+}

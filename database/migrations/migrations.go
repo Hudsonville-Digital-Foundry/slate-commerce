@@ -7,4 +7,12 @@ var All = []db.Migration{
 	{Name: "0001_01_01_000001_create_sessions_table", Run: createSessionsTable},
 	{Name: "0001_01_01_000002_create_cache_table", Run: createCacheTable},
 	{Name: "0001_01_01_000003_create_jobs_table", Run: createJobsTable},
+	{Name: "2026_12_22_000000_add_role_to_users_table", Run: addRoleToUsersTable},
+	{Name: "2026_12_22_000001_create_catalog_tables", Run: createCatalogTables},
+	{Name: "2026_12_22_000002_create_inventory_tables", Run: createInventoryTables},
+	{Name: "2026_12_22_000003_create_pricing_tables", Run: createPricingTables},
+	{Name: "2026_12_22_000004_create_order_tables", Run: createOrderTables},
+	{Name: "2026_12_22_000005_create_event_tables", Run: createEventTables},
+	{Name: "2026_12_22_000006_create_integration_tables", Run: createIntegrationTables},
+	{Name: "2026_12_22_000007_create_operations_tables", Run: createOperationsTables},
 }

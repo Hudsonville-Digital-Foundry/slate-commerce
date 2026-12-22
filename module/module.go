@@ -1,0 +1,274 @@
+// Package module is the contract between Slate and its modules.
+package module
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"regexp"
+	"slices"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/cache"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
+	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
+	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
+)
+
+// Module adds a feature to Slate. Modules are compiled in and listed in
+// bootstrap/app.go, then switched on and configured in the admin.
+type Module interface {
+	Info() Info
+	// Register runs at startup, whether or not the module is switched on.
+	// Slate only calls what it registers while the module is on, except for
+	// routes, which check Enabled themselves.
+	Register(app *Registrar) error
+}
+
+// Checker is a module that can tell whether its settings work. Slate calls
+// Check before it switches the module on or saves new settings.
+type Checker interface {
+	Check(ctx context.Context, settings Settings) error
+}
+
+type Info struct {
+	// ID is stored with orders and links. It must never change.
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Settings    []Setting `json:"settings"`
+}
+
+type Kind string
+
+const (
+	Text   Kind = "text"
+	Secret Kind = "secret"
+	Toggle Kind = "toggle"
+	Select Kind = "select"
+)
+
+// Setting is a field on the form that Slate draws for a module.
+type Setting struct {
+	Key      string   `json:"key"`
+	Label    string   `json:"label"`
+	Help     string   `json:"help"`
+	Kind     Kind     `json:"kind"`
+	Required bool     `json:"required"`
+	Default  string   `json:"default"`
+	Options  []string `json:"options"`
+}
+
+// Registrar is what a module may add to Slate. It covers only what modules
+// use today, so that a framework upgrade changes Slate and not every module.
+type Registrar struct {
+	app      *laravel.Registrar
+	registry *Registry
+	outbox   *outbox.Registry
+	info     Info
+}
+
+// Payment offers a payment provider at checkout.
+func (r *Registrar) Payment(provider payment.Provider) {
+	r.registry.payments = append(r.registry.payments, offered[payment.Provider]{r.info, provider})
+}
+
+// Shipping adds delivery options at checkout, next to the store's flat rates.
+func (r *Registrar) Shipping(provider shipping.Provider) {
+	r.registry.shipping = append(r.registry.shipping, offered[shipping.Provider]{r.info, provider})
+}
+
+// Tax takes over from the store's fixed tax rates.
+func (r *Registrar) Tax(provider tax.Provider) {
+	r.registry.taxes = append(r.registry.taxes, offered[tax.Provider]{r.info, provider})
+}
+
+// Subscribe handles events published while the module is on. A module may
+// subscribe once, for as many topics as it likes.
+func (r *Registrar) Subscribe(handle func(ctx context.Context, event outbox.Event) error, topics ...string) {
+	id := r.info.ID
+
+	r.outbox.Subscribe(outbox.Subscriber{
+		Name:   "module:" + id,
+		Topics: topics,
+		Active: func(ctx context.Context) (bool, error) { return Enabled(ctx, id) },
+		Handle: handle,
+	})
+}
+
+// Every runs work at an interval while the module is on. Only one process
+// runs it at a time.
+func (r *Registrar) Every(interval time.Duration, name string, work func(ctx context.Context) error) {
+	id := r.info.ID
+
+	r.app.Ticks(laravel.Tick{
+		Name:   "module:" + id + ":" + name,
+		Every:  interval,
+		Jitter: interval / 10,
+		When:   func(host laravel.Host) bool { return host.IsServer() },
+		Run: func(ctx context.Context) error {
+			enabled, err := Enabled(ctx, id)
+			if err != nil || !enabled {
+				return err
+			}
+
+			_, err = Exclusively(ctx, id+":"+name, work)
+
+			return err
+		},
+	})
+}
+
+// Exclusively runs work unless another process is already running it, and
+// reports whether it ran.
+func Exclusively(ctx context.Context, name string, work func(ctx context.Context) error) (bool, error) {
+	return cache.Lock("module:"+name, 15*time.Minute).Run(ctx, work)
+}
+
+// Web adds pages for browsers, with sessions and CSRF protection.
+func (r *Registrar) Web(routes func(route *routing.Router)) {
+	r.app.Web(func(route *routing.Router, _ *config.Config) { routes(route) })
+}
+
+// API adds routes under /api, without sessions, such as for webhooks.
+func (r *Registrar) API(routes func(route *routing.Router)) {
+	r.app.API(func(route *routing.Router, _ *config.Config) { routes(route) })
+}
+
+// Views adds templates that pages show as "<module id>::<name>".
+func (r *Registrar) Views(files fs.FS) {
+	r.app.Views(r.info.ID, files)
+}
+
+type offered[T any] struct {
+	info     Info
+	provider T
+}
+
+// Registry holds what the installed modules registered.
+type Registry struct {
+	modules  []Module
+	payments []offered[payment.Provider]
+	shipping []offered[shipping.Provider]
+	taxes    []offered[tax.Provider]
+}
+
+func From(ctx context.Context) *Registry {
+	return laravel.ServicesOf[*Registry](ctx)
+}
+
+func (r *Registry) Modules() []Module { return slices.Clone(r.modules) }
+
+func (r *Registry) Find(id string) (Module, bool) {
+	i := slices.IndexFunc(r.modules, func(m Module) bool { return m.Info().ID == id })
+	if i < 0 {
+		return nil, false
+	}
+
+	return r.modules[i], true
+}
+
+// PaymentOption is a payment provider that shoppers may choose.
+type PaymentOption struct {
+	ID       string           `json:"id"`
+	Label    string           `json:"label"`
+	Provider payment.Provider `json:"-"`
+}
+
+// Payments lists the payment providers whose modules are switched on.
+func (r *Registry) Payments(ctx context.Context) ([]PaymentOption, error) {
+	on, err := enabledModules(ctx)
+
+	options := []PaymentOption{}
+	for _, offer := range r.payments {
+		if on[offer.info.ID] {
+			options = append(options, PaymentOption{offer.info.ID, offer.provider.Label(), offer.provider})
+		}
+	}
+
+	return options, err
+}
+
+// Payment finds a provider even when its module is off, because orders that
+// were paid with it can still be refunded.
+func (r *Registry) Payment(id string) (payment.Provider, bool) {
+	for _, offer := range r.payments {
+		if offer.info.ID == id {
+			return offer.provider, true
+		}
+	}
+
+	return nil, false
+}
+
+// Shipping lists the shipping providers whose modules are switched on, by
+// module ID.
+func (r *Registry) Shipping(ctx context.Context) (map[string]shipping.Provider, error) {
+	on, err := enabledModules(ctx)
+
+	providers := map[string]shipping.Provider{}
+	for _, offer := range r.shipping {
+		if on[offer.info.ID] {
+			providers[offer.info.ID] = offer.provider
+		}
+	}
+
+	return providers, err
+}
+
+// Tax returns the tax provider that has taken over, or nil.
+func (r *Registry) Tax(ctx context.Context) (tax.Provider, error) {
+	on, err := enabledModules(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, offer := range r.taxes {
+		if on[offer.info.ID] {
+			return offer.provider, nil
+		}
+	}
+
+	return nil, nil
+}
+
+// Install registers modules with the application. Laravel runs each package
+// type once, so all modules share this one package.
+func Install(modules ...Module) laravel.Package {
+	return &installer{modules: modules}
+}
+
+type installer struct {
+	modules []Module
+}
+
+var validID = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+func (i *installer) Register(app *laravel.Registrar) error {
+	registry, events := laravel.Builder[Registry](app), laravel.Builder[outbox.Registry](app)
+
+	for _, m := range i.modules {
+		info := m.Info()
+
+		if !validID.MatchString(info.ID) {
+			return fmt.Errorf("module ID %q must be lowercase letters, digits and underscores", info.ID)
+		}
+
+		if _, taken := registry.Find(info.ID); taken {
+			return fmt.Errorf("two modules are called %q", info.ID)
+		}
+
+		registry.modules = append(registry.modules, m)
+
+		if err := m.Register(&Registrar{app: app, registry: registry, outbox: events, info: info}); err != nil {
+			return fmt.Errorf("module %s: %w", info.ID, err)
+		}
+	}
+
+	return nil
+}

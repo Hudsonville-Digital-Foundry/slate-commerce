@@ -1,0 +1,90 @@
+package models
+
+import (
+	"time"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+)
+
+const (
+	ProductDraft    = "draft"
+	ProductActive   = "active"
+	ProductArchived = "archived"
+)
+
+// Option is a choice shoppers make, such as Size with the values S, M and L.
+type Option struct {
+	Name   string   `json:"name"`
+	Values []string `json:"values"`
+}
+
+type Product struct {
+	model.Model
+
+	ID             int64                      `json:"id"`
+	Title          string                     `json:"title"`
+	Handle         string                     `json:"handle"`
+	Description    string                     `json:"description"`
+	Status         string                     `json:"status"`
+	Vendor         string                     `json:"vendor"`
+	ProductType    string                     `json:"product_type"`
+	Tags           db.JSON[[]string]          `json:"tags"`
+	Options        db.JSON[[]Option]          `json:"options"`
+	Metafields     db.JSON[map[string]string] `json:"metafields"`
+	SEOTitle       string                     `json:"seo_title" db:"seo_title"`
+	SEODescription string                     `json:"seo_description" db:"seo_description"`
+	CreatedAt      time.Time                  `json:"created_at"`
+	UpdatedAt      time.Time                  `json:"updated_at"`
+
+	Images      []ProductImage `json:"images,omitzero" model:"has_many"`
+	Variants    []Variant      `json:"variants,omitzero" model:"has_many"`
+	Collections []Collection   `json:"collections,omitzero" model:"belongs_to_many"`
+}
+
+type ProductImage struct {
+	model.Model
+
+	ID        int64     `json:"id"`
+	ProductID int64     `json:"product_id"`
+	URL       string    `json:"url"`
+	Alt       string    `json:"alt"`
+	Position  int       `json:"position"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
+}
+
+type Variant struct {
+	model.Model
+
+	ID               int64             `json:"id"`
+	ProductID        int64             `json:"product_id"`
+	Title            string            `json:"title"`
+	SKU              string            `json:"sku"`
+	Barcode          string            `json:"barcode"`
+	Price            int64             `json:"price"`
+	CompareAtPrice   *int64            `json:"compare_at_price"`
+	OptionValues     db.JSON[[]string] `json:"option_values"`
+	Position         int               `json:"position"`
+	TrackInventory   bool              `json:"track_inventory"`
+	RequiresShipping bool              `json:"requires_shipping"`
+	Taxable          bool              `json:"taxable"`
+	CreatedAt        time.Time         `json:"created_at"`
+	UpdatedAt        time.Time         `json:"updated_at"`
+
+	Product *Product         `json:"product,omitzero" model:"belongs_to"`
+	Levels  []InventoryLevel `json:"levels,omitzero" model:"has_many"`
+}
+
+type Collection struct {
+	model.Model
+
+	ID          int64     `json:"id"`
+	Title       string    `json:"title"`
+	Handle      string    `json:"handle"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+
+	Products []Product `json:"products,omitzero" model:"belongs_to_many"`
+}
