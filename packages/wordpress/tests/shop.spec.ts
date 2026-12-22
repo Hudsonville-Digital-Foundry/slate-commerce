@@ -209,8 +209,11 @@ test('Slate is a preview while WooCommerce runs, and takes over afterwards', asy
     expect((await request.get('/product/stoneware-mug/')).status()).toBe(404);
 
     const cart = wp('option', 'get', 'woocommerce_cart_page_id');
+    wp('eval', "update_option('old_rules', get_option('rewrite_rules'));");
     wp('plugin', 'deactivate', woocommerce);
     await request.get('/');
+    // WooCommerce's background tasks can finish after it is gone, and save the addresses they knew...
+    wp('eval', "update_option('rewrite_rules', get_option('old_rules'));");
 
     await page.goto('/product/stoneware-mug/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stoneware mug');

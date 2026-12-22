@@ -7,8 +7,6 @@ use WP_Post;
 
 defined( 'ABSPATH' ) || exit;
 
-const ROUTES_OPTION = 'slate_commerce_routes';
-
 /**
  * Slate's pages are normal WordPress pages, so every theme can show them and
  * merchants can add to them. One page shows every product, and one shows every
@@ -151,7 +149,8 @@ add_action(
 			return;
 		}
 
-		$routes = array( VERSION );
+		$saved = get_option( 'rewrite_rules' );
+		$stale = false;
 
 		foreach ( array( 'product', 'collection' ) as $kind ) {
 			$page = settings()['pages'][ $kind ];
@@ -164,14 +163,13 @@ add_action(
 			$from = '^' . preg_quote( base( $kind ), '#' ) . '/(?:.+/)?([^/]+)/?$';
 			$to   = "index.php?page_id={$page}&slate_{$kind}=\$matches[1]";
 			add_rewrite_rule( $from, $to, 'top' );
-			$routes[] = $from . $to;
+
+			$stale = $stale || is_array( $saved ) && ( $saved[ $from ] ?? '' ) !== $to;
 		}
 
-		// The addresses change when WooCommerce is switched on or off...
-		$signature = md5( implode( ' ', $routes ) );
-
-		if ( get_option( ROUTES_OPTION ) !== $signature ) {
-			update_option( ROUTES_OPTION, $signature );
+		// The addresses change when WooCommerce is switched on or off, and a task that
+		// WooCommerce started before that can still save the old ones afterwards...
+		if ( $stale ) {
 			add_action( 'wp_loaded', static fn() => flush_rewrite_rules( false ) );
 		}
 	}

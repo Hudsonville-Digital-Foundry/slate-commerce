@@ -33,10 +33,4 @@ if ( is_admin() ) {
 }
 
 // WordPress makes its list of addresses again without ours...
-register_deactivation_hook(
-	__FILE__,
-	static function () {
-		delete_option( 'rewrite_rules' );
-		delete_option( ROUTES_OPTION );
-	}
-);
+register_deactivation_hook( __FILE__, static fn() => delete_option( 'rewrite_rules' ) );

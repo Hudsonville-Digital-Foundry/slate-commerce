@@ -4,5 +4,4 @@
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 delete_option( 'slate_commerce' );
-delete_option( 'slate_commerce_routes' );
 delete_option( 'slate_commerce_cache' );

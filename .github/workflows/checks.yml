@@ -119,7 +119,7 @@ jobs:
         working-directory: packages/wordpress
       - run: shellcheck packages/wordpress/zip.sh packages/wordpress/tests/*.sh
       - if: failure()
-        run: cat slate.log
+        run: cat packages/wordpress/tests/results/*/error-context.md slate.log
 
   site:
     runs-on: ubuntu-latest
