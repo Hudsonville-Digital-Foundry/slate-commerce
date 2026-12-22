@@ -1,0 +1,192 @@
+// Package settings covers where the store keeps stock, how it delivers and
+// what tax it adds.
+package settings
+
+import (
+	"strings"
+
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
+
+func Index(r *web.Request) *web.Response {
+	locations, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	shipping, err := model.Query[models.ShippingRate]().OrderBy("amount").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	taxes, err := model.Query[models.TaxRate]().OrderBy("country").OrderBy("region").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Settings", inertia.Props{"locations": locations, "shipping_rates": shipping, "tax_rates": taxes})
+}
+
+type locationForm struct {
+	Name        string `json:"name"`
+	SellsOnline bool   `json:"sells_online"`
+	Position    int    `json:"position"`
+}
+
+func (f *locationForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(255)))
+}
+
+func SaveLocation(r *web.Request) *web.Response {
+	location, err := found[models.Location](r, "location")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[locationForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	location.Name, location.SellsOnline, location.Position = f.Name, f.SellsOnline, f.Position
+
+	return respond.Saved(r, models.Save(r, location.ID, &location), "Location saved.")
+}
+
+func DestroyLocation(r *web.Request) *web.Response {
+	location, err := model.FromRoute[models.Location](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	stocked, err := model.Query[models.InventoryLevel]().WhereEq("location_id", location.ID).
+		WhereRaw("(on_hand <> 0 or committed <> 0)").Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	others, err := model.Query[models.Location]().WhereNe("id", location.ID).Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if stocked || !others {
+		return web.Invalid("location", "A location can only be deleted when it has no stock and there is another one.")
+	}
+
+	return respond.Saved(r, model.Delete(r, &location), "Location deleted.")
+}
+
+type shippingForm struct {
+	Name            string   `json:"name"`
+	Amount          int64    `json:"amount"`
+	Countries       []string `json:"countries"`
+	MinimumSubtotal int64    `json:"minimum_subtotal"`
+	Active          bool     `json:"active"`
+}
+
+func (f *shippingForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required, rule.Max(255)),
+		rule.Field(&f.Amount, rule.Min(int64(0))),
+		rule.Field(&f.MinimumSubtotal, rule.Min(int64(0))),
+		rule.Field(&f.Countries, rule.Each(rule.Regex(`^[A-Za-z]{2}$`))),
+	)
+}
+
+func SaveShippingRate(r *web.Request) *web.Response {
+	rate, err := found[models.ShippingRate](r, "shippingRate")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[shippingForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	for i := range f.Countries {
+		f.Countries[i] = strings.ToUpper(f.Countries[i])
+	}
+
+	rate.Name, rate.Amount, rate.MinimumSubtotal, rate.Active = f.Name, f.Amount, f.MinimumSubtotal, f.Active
+	rate.Countries = db.NewJSON(f.Countries)
+
+	return respond.Saved(r, models.Save(r, rate.ID, &rate), "Shipping rate saved.")
+}
+
+type taxForm struct {
+	Name              string `json:"name"`
+	Country           string `json:"country"`
+	Region            string `json:"region"`
+	RatePPM           int64  `json:"rate_ppm"`
+	AppliesToShipping bool   `json:"applies_to_shipping"`
+}
+
+func (f *taxForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required, rule.Max(255)),
+		rule.Field(&f.Country, rule.Required, rule.Regex(`^[A-Za-z]{2}$`)),
+		rule.Field(&f.Region, rule.Max(50)),
+		rule.Field(&f.RatePPM, rule.Between(int64(0), int64(1_000_000))),
+	)
+}
+
+func SaveTaxRate(r *web.Request) *web.Response {
+	rate, err := found[models.TaxRate](r, "taxRate")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[taxForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	rate.Name, rate.RatePPM, rate.AppliesToShipping = f.Name, f.RatePPM, f.AppliesToShipping
+	rate.Country, rate.Region = strings.ToUpper(f.Country), strings.ToUpper(f.Region)
+
+	err = models.Save(r, rate.ID, &rate)
+	if db.IsUniqueViolation(err) {
+		return web.Invalid("name", "This place already has a tax with this name.")
+	}
+
+	return respond.Saved(r, err, "Tax rate saved.")
+}
+
+func DestroyShippingRate(r *web.Request) *web.Response {
+	return destroy[models.ShippingRate](r, "Shipping rate deleted.")
+}
+
+func DestroyTaxRate(r *web.Request) *web.Response {
+	return destroy[models.TaxRate](r, "Tax rate deleted.")
+}
+
+func destroy[T any](r *web.Request, message string) *web.Response {
+	record, err := model.FromRoute[T](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return respond.Saved(r, model.Delete(r, &record), message)
+}
+
+// found loads the record that a route names, or a new one on routes that
+// don't name any.
+func found[T any](r *web.Request, param string) (T, error) {
+	if r.PathValue(param) == "" {
+		var fresh T
+
+		return fresh, nil
+	}
+
+	return model.FromRoute[T](r, param)
+}

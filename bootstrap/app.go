@@ -1,0 +1,87 @@
+package bootstrap
+
+import (
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/db/postgres"
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/commands"
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/schema"
+	"github.com/hudsonville-digital-foundry/slate-commerce/database/seeders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
+	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
+	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/services"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/webhooks"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Packages: []laravel.Package{
+			store.Package{},
+			mails.Package{},
+			webhooks.Package{},
+
+			// Modules can be switched on and configured in the admin...
+			module.Install(
+				testpayments.New(),
+				stripe.New(),
+				square.New(),
+				googlefeed.New(),
+			),
+		},
+
+		Routes: laravel.Routes{
+			Web:      routes.Web,
+			API:      routes.API,
+			Channels: routes.Channels,
+			Health:   "/up",
+		},
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.Web.Append(auth.Session[models.User]{})
+
+			m.Web.Append(inertia.Middleware{
+				Share:     share,
+				ErrorPage: "Error",
+			})
+		},
+		Views: resources.Views,
+
+		Drivers:    []db.Driver{postgres.Driver},
+		Migrations: migrations.All,
+		Schema:     schema.Dumps,
+		Seeders:    seeders.All,
+
+		Commands: commands.All,
+		Schedule: commands.Schedule,
+		Ticks:    commands.Ticks,
+
+		Services: laravel.BuildServices(services.New),
+	}
+}
+
+func share(r *web.Request) (inertia.Props, error) {
+	props := inertia.Props{"store": map[string]string{
+		"name": store.From(r).Name, "currency": store.From(r).Currency,
+	}}
+
+	if user := models.CurrentUser(r); user != nil {
+		props["auth"] = map[string]any{
+			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
+		}
+	}
+
+	return props, nil
+}

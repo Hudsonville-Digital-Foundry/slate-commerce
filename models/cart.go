@@ -1,0 +1,32 @@
+package models
+
+import (
+	"time"
+
+	"go.laravel.com/model"
+)
+
+type Cart struct {
+	model.Model
+
+	ID           int64     `json:"-"`
+	Token        string    `json:"token"`
+	DiscountCode string    `json:"discount_code"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+
+	Items []CartItem `json:"items,omitzero" model:"has_many"`
+}
+
+type CartItem struct {
+	model.Model
+
+	ID        int64     `json:"id"`
+	CartID    int64     `json:"-"`
+	VariantID int64     `json:"variant_id"`
+	Quantity  int64     `json:"quantity"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
+
+	Variant *Variant `json:"variant,omitzero" model:"belongs_to"`
+}

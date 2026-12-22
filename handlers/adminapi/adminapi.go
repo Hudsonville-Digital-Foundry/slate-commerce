@@ -1,0 +1,267 @@
+// Package adminapi is the API that other software manages a store with.
+package adminapi
+
+import (
+	"cmp"
+	"net/http"
+
+	"go.laravel.com/model"
+	"go.laravel.com/pagination"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
+
+type page[T any] struct {
+	Data []T `json:"data"`
+	Meta struct {
+		Page     int `json:"page"`
+		LastPage int `json:"last_page"`
+		PerPage  int `json:"per_page"`
+		Total    int `json:"total"`
+	} `json:"meta"`
+}
+
+func pageOf[T any](p *pagination.Paginator[T]) page[T] {
+	found := page[T]{Data: p.Items()}
+	found.Meta.Page, found.Meta.LastPage, found.Meta.PerPage, found.Meta.Total = p.CurrentPage(), p.LastPage(), p.PerPage(), p.Total()
+
+	return found
+}
+
+type productFilters struct {
+	SKU    string `json:"sku"`
+	Handle string `json:"handle"`
+	Status string `json:"status"`
+}
+
+func IndexProducts(r *web.Request) *web.Response {
+	f, err := r.Query[productFilters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	query := model.Query[models.Product]().WhereEqIf(f.Handle != "", "handle", f.Handle).WhereEqIf(f.Status != "", "status", f.Status)
+	if f.SKU != "" {
+		query = query.WhereRelationEq("variants", "sku", f.SKU)
+	}
+
+	found, err := query.OrderBy("id").Paginate(r, r.Page(50))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := catalog.Load(r, found.Items()); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(pageOf(found))
+}
+
+func ShowProduct(r *web.Request) *web.Response {
+	return showProduct(r, http.StatusOK, func() (models.Product, error) { return model.FromRoute[models.Product](r) })
+}
+
+func StoreProduct(r *web.Request) *web.Response {
+	return showProduct(r, http.StatusCreated, func() (models.Product, error) {
+		input, err := r.JSON[catalog.Product]()
+		if err != nil {
+			return models.Product{}, err
+		}
+
+		input.ID = 0
+
+		return catalog.Save(r, input)
+	})
+}
+
+func UpdateProduct(r *web.Request) *web.Response {
+	return showProduct(r, http.StatusOK, func() (models.Product, error) {
+		product, err := model.FromRoute[models.Product](r)
+		if err != nil {
+			return product, err
+		}
+
+		input, err := r.JSON[catalog.Product]()
+		if err != nil {
+			return product, err
+		}
+
+		input.ID = product.ID
+
+		return catalog.Save(r, input)
+	})
+}
+
+func showProduct(r *web.Request, status int, find func() (models.Product, error)) *web.Response {
+	product, err := find()
+	if err != nil {
+		return problems.Fail(err)
+	}
+
+	products := []models.Product{product}
+	if err := catalog.Load(r, products); err != nil {
+		return web.Fail(err)
+	}
+
+	res := web.JSON(products[0])
+	res.Status = status
+
+	return res
+}
+
+func DestroyProduct(r *web.Request) *web.Response {
+	product, err := model.FromRoute[models.Product](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := catalog.Delete(r, product); err != nil {
+		return problems.Fail(err)
+	}
+
+	return web.NoContent()
+}
+
+type levelFilters struct {
+	VariantID  int64 `json:"variant_id"`
+	LocationID int64 `json:"location_id"`
+}
+
+func IndexInventory(r *web.Request) *web.Response {
+	f, err := r.Query[levelFilters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	found, err := model.Query[models.InventoryLevel]().
+		WhereEqIf(f.VariantID != 0, "variant_id", f.VariantID).
+		WhereEqIf(f.LocationID != 0, "location_id", f.LocationID).
+		OrderBy("id").Paginate(r, r.Page(100))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(pageOf(found))
+}
+
+type adjustment struct {
+	Key        string `json:"key"`
+	VariantID  int64  `json:"variant_id"`
+	LocationID int64  `json:"location_id"`
+	Delta      int64  `json:"delta"`
+	Reason     string `json:"reason"`
+}
+
+func (f *adjustment) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Key, rule.Required, rule.Max(100)),
+		rule.Field(&f.VariantID, rule.Required, rule.Exists("variants", "id")),
+		rule.Field(&f.LocationID, rule.Required, rule.Exists("locations", "id")),
+		rule.Field(&f.Delta, rule.Between(int64(-1_000_000), int64(1_000_000))),
+		rule.Field(&f.Reason, rule.Max(100)),
+	)
+}
+
+// StoreAdjustment changes stock by an amount. Sending the same key again
+// changes nothing, so callers can safely repeat a request.
+func StoreAdjustment(r *web.Request) *web.Response {
+	f, err := r.Validate[adjustment]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	err = inventory.Apply(r, inventory.Movement{
+		VariantID: f.VariantID, LocationID: f.LocationID, OnHand: f.Delta,
+		Reason: cmp.Or(f.Reason, "adjusted"), Source: "api", Key: "api:" + f.Key,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.NoContent()
+}
+
+type orderFilters struct {
+	PaymentStatus     string `json:"payment_status"`
+	FulfillmentStatus string `json:"fulfillment_status"`
+	Channel           string `json:"channel"`
+}
+
+func IndexOrders(r *web.Request) *web.Response {
+	f, err := r.Query[orderFilters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	found, err := model.Query[models.Order]().
+		WhereEqIf(f.PaymentStatus != "", "payment_status", f.PaymentStatus).
+		WhereEqIf(f.FulfillmentStatus != "", "fulfillment_status", f.FulfillmentStatus).
+		WhereEqIf(f.Channel != "", "channel", f.Channel).
+		With("items", "fulfillments", "refunds").
+		OrderBy("id").Paginate(r, r.Page(50))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(pageOf(found))
+}
+
+func ShowOrder(r *web.Request) *web.Response {
+	order, err := model.Query[models.Order]().With("items", "fulfillments", "refunds").FromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(order)
+}
+
+type shipment struct {
+	TrackingCompany string            `json:"tracking_company"`
+	TrackingNumber  string            `json:"tracking_number"`
+	TrackingURL     string            `json:"tracking_url"`
+	Quantities      orders.Quantities `json:"quantities"`
+}
+
+func (f *shipment) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.TrackingCompany, rule.Max(100)),
+		rule.Field(&f.TrackingNumber, rule.Max(100)),
+		rule.Field(&f.TrackingURL, rule.URLSchemes("http", "https")),
+	)
+}
+
+func StoreFulfillment(r *web.Request) *web.Response {
+	order, err := model.FromRoute[models.Order](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[shipment]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	fulfillment, err := orders.Fulfill(r, order.ID, orders.Shipment(f))
+	if err != nil {
+		return problems.Fail(err)
+	}
+
+	return web.Created(fulfillment)
+}
+
+func StoreRelease(r *web.Request) *web.Response {
+	release, err := sites.Receive(r, "API")
+	if err != nil {
+		return problems.Fail(err)
+	}
+
+	return web.Created(release)
+}

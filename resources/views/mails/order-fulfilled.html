@@ -1,0 +1,11 @@
+<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 20px;">Your order is on its way</h1>
+    <p>We have sent these items from order {{.Order.Number}}:</p>
+    <ul>
+        {{range .Fulfillment.Items.V}}<li>{{.Title}} × {{.Quantity}}</li>{{end}}
+    </ul>
+    {{with .Fulfillment.TrackingNumber}}<p>{{$.Fulfillment.TrackingCompany}} tracking number: {{.}}</p>{{end}}
+    {{with .Fulfillment.TrackingURL}}<p><a href="{{.}}">Track your parcel</a></p>{{end}}
+    <p><a href="{{.URL}}">View your order</a></p>
+    <p style="color: #71717a;">{{.Store}}</p>
+</div>

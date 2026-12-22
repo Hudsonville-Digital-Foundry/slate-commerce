@@ -1,0 +1,187 @@
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import {
+    type Cart,
+    createCart,
+    createClient,
+    findVariant,
+    formatMoney,
+    type Product,
+    SlateError,
+} from '../src/index.js';
+import { useCart } from '../src/react.js';
+
+/** Stands in for Slate, with carts that only know what tests look at. */
+function fakeSlate() {
+    const carts = new Map<string, { quantity: number; completed: boolean }>();
+    const calls: string[] = [];
+
+    const send: typeof fetch = async (input, init) => {
+        const path = (input as string).replace('https://shop.test/api/storefront', '');
+        calls.push(`${init?.method} ${path}`);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+
+        const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+
+        if (path === '/carts') {
+            const token = `cart-${carts.size + 1}`;
+            carts.set(token, { quantity: 0, completed: false });
+
+            return answer(201, { token, lines: [], completed: false });
+        }
+
+        const token = path.split('/')[2] ?? '';
+        const cart = carts.get(token);
+
+        if (!cart) {
+            return answer(404, { message: 'Not found' });
+        }
+
+        if (init?.method !== 'GET') {
+            const { variant_id: variant, quantity } = JSON.parse(init?.body as string) as Record<string, number>;
+
+            if (cart.completed) {
+                return answer(422, { message: 'Ordered', errors: { cart: ['This cart was ordered.'] } });
+            }
+
+            if (variant === 13) {
+                return answer(422, { message: "This product isn't for sale.", errors: { variant_id: ['No.'] } });
+            }
+
+            cart.quantity = (init?.method === 'POST' ? cart.quantity : 0) + (quantity ?? 0);
+        }
+
+        return answer(200, { token, completed: cart.completed, lines: [{ quantity: cart.quantity }] });
+    };
+
+    return { carts, calls, client: createClient({ url: 'https://shop.test/', fetch: send }) };
+}
+
+function memory() {
+    const values = new Map<string, string>();
+
+    return {
+        values,
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => void values.set(key, value),
+        removeItem: (key: string) => void values.delete(key),
+    };
+}
+
+const quantity = (cart: Cart | null) => cart?.lines[0]?.quantity;
+
+describe('the client', () => {
+    it('explains what went wrong', async () => {
+        const { client } = fakeSlate();
+
+        await expect(client.carts.get('nope')).rejects.toMatchObject({ name: 'SlateError', status: 404 });
+        await expect(client.carts.get('nope')).rejects.toBeInstanceOf(SlateError);
+    });
+
+    it('reads every page and leaves empty filters out', async () => {
+        const urls: string[] = [];
+        const client = createClient({
+            fetch: async (input) => {
+                urls.push(input as string);
+
+                return Response.json({ data: [urls.length], meta: { page: urls.length, last_page: 2 } });
+            },
+        });
+
+        expect(await client.products.all({ tag: 'a b', search: '' })).toEqual([1, 2]);
+        expect(urls).toEqual([
+            '/api/storefront/products?tag=a+b&page=1&per_page=100',
+            '/api/storefront/products?tag=a+b&page=2&per_page=100',
+        ]);
+    });
+});
+
+describe('the cart', () => {
+    it('is created once, however fast the shopper clicks', async () => {
+        const { client, calls } = fakeSlate();
+        const cart = createCart(client, { storage: memory() });
+
+        await Promise.all([cart.add(1), cart.add(1), cart.add(1, 2)]);
+
+        expect(quantity(cart.getState().cart)).toBe(4);
+        expect(cart.getState().busy).toBe(false);
+        expect(calls.filter((call) => call === 'POST /carts')).toHaveLength(1);
+    });
+
+    it('comes back on the next visit', async () => {
+        const { client } = fakeSlate();
+        const storage = memory();
+        await createCart(client, { storage }).add(1, 3);
+
+        const cart = createCart(client, { storage });
+        await cart.load();
+
+        expect(quantity(cart.getState().cart)).toBe(3);
+    });
+
+    it('starts over after an order', async () => {
+        const { client, carts } = fakeSlate();
+        const storage = memory();
+        const cart = createCart(client, { storage });
+        await cart.add(1, 3);
+        carts.get('cart-1')!.completed = true;
+
+        await cart.add(1);
+        expect(cart.getState().cart).toMatchObject({ token: 'cart-2', lines: [{ quantity: 1 }] });
+
+        carts.get('cart-2')!.completed = true;
+        await cart.load();
+        expect(cart.getState().cart).toBeNull();
+        expect(storage.values.size).toBe(0);
+    });
+
+    it('starts over when Slate no longer knows it', async () => {
+        const { client, carts } = fakeSlate();
+        const cart = createCart(client, { storage: memory() });
+        await cart.add(1, 3);
+        carts.delete('cart-1');
+
+        await cart.load();
+        expect(cart.getState()).toMatchObject({ cart: null, error: null });
+    });
+
+    it('keeps its lines when a change is refused', async () => {
+        const { client } = fakeSlate();
+        const cart = createCart(client, { storage: memory() });
+        await cart.add(1);
+
+        await expect(cart.add(13)).rejects.toThrow("This product isn't for sale.");
+        expect(cart.getState().error).toBeInstanceOf(SlateError);
+        expect(quantity(cart.getState().cart)).toBe(1);
+
+        await cart.add(1);
+        expect(cart.getState().error).toBeNull();
+    });
+
+    it('renders empty on a server', () => {
+        const cart = createCart(fakeSlate().client, { storage: memory() });
+        const Count = () => createElement('b', null, useCart(cart).cart?.lines.length ?? 0);
+
+        expect(renderToString(createElement(Count))).toBe('<b>0</b>');
+    });
+});
+
+it('writes amounts in the currency’s own decimals', () => {
+    expect(formatMoney(1250, 'USD', 'en-US')).toBe('$12.50');
+    expect(formatMoney(1250, 'JPY', 'en-US')).toBe('¥1,250');
+});
+
+it('finds the variant for a choice', () => {
+    const product = {
+        options: [{ name: 'Size', values: ['S', 'L'] }],
+        variants: [
+            { id: 1, option_values: ['S'] },
+            { id: 2, option_values: ['L'] },
+        ],
+    } as unknown as Product;
+
+    expect(findVariant(product, { Size: 'L' })?.id).toBe(2);
+    expect(findVariant(product, {})).toBeUndefined();
+});

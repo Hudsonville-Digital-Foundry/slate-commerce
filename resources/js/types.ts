@@ -1,0 +1,145 @@
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+}
+
+export interface ProductInput {
+    id: number;
+    title: string;
+    handle: string;
+    description: string;
+    status: string;
+    vendor: string;
+    product_type: string;
+    tags: string[];
+    options: string[];
+    metafields: Record<string, string>;
+    seo_title: string;
+    seo_description: string;
+    images: { url: string; alt: string }[];
+    variants: VariantInput[];
+    collection_ids: number[];
+}
+
+export interface VariantInput {
+    id: number;
+    sku: string;
+    barcode: string;
+    price: number;
+    compare_at_price: number | null;
+    option_values: string[];
+    track_inventory: boolean;
+    requires_shipping: boolean;
+    taxable: boolean;
+}
+
+export interface Variant extends VariantInput {
+    title: string;
+    product?: Product;
+    levels?: Level[];
+}
+
+export interface Product {
+    id: number;
+    title: string;
+    handle: string;
+    status: string;
+    vendor: string;
+    images: { url: string; alt: string }[];
+    variants: Variant[];
+}
+
+export interface Location {
+    id: number;
+    name: string;
+    sells_online: boolean;
+    position: number;
+}
+
+export interface Level {
+    id: number;
+    location_id: number;
+    on_hand: number;
+    committed: number;
+    location?: Location;
+}
+
+export interface Address {
+    first_name: string;
+    last_name: string;
+    company: string;
+    address1: string;
+    address2: string;
+    city: string;
+    region: string;
+    postal_code: string;
+    country: string;
+    phone: string;
+}
+
+export interface OrderItem {
+    id: number;
+    title: string;
+    variant_title: string;
+    sku: string;
+    price: number;
+    quantity: number;
+    discount: number;
+    tax: number;
+    total: number;
+    fulfilled_quantity: number;
+    removed_quantity: number;
+    returned_quantity: number;
+}
+
+export interface Fulfillment {
+    id: number;
+    tracking_company: string;
+    tracking_number: string;
+    tracking_url: string;
+    items: { order_item_id: number; title: string; quantity: number }[];
+    created_at: string;
+}
+
+export interface Order {
+    id: number;
+    number: string;
+    channel: string;
+    email: string;
+    currency: string;
+    subtotal: number;
+    discount_total: number;
+    discount_code: string;
+    shipping_total: number;
+    shipping_method: string;
+    tax_total: number;
+    total: number;
+    refunded_total: number;
+    payment_status: string;
+    fulfillment_status: string;
+    attention: string;
+    note: string;
+    placed_at: string;
+    customer_id: number | null;
+    shipping_address: Address | null;
+    items: OrderItem[];
+    fulfillments: Fulfillment[];
+    refunds: { id: number; amount: number; reason: string; status: string; error: string; created_at: string }[];
+}
+
+export interface Customer {
+    id: number;
+    email: string | null;
+    first_name: string;
+    last_name: string;
+    phone: string;
+    address: Address | null;
+    accepts_marketing: boolean;
+    note: string;
+    tags: string[];
+    created_at: string;
+}

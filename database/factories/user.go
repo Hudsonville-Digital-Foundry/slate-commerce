@@ -1,0 +1,21 @@
+package factories
+
+import (
+	"go.laravel.com/factory"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
+
+var User = factory.New(func(fake *factory.Faker) models.User {
+	return models.User{
+		Name:            fake.Name(),
+		Email:           fake.Unique().Email(),
+		EmailVerifiedAt: new(fake.Now()),
+		Password:        fake.Password(),
+		Role:            models.RoleOwner,
+	}
+})
+
+func Unverified(_ *factory.Faker, user *models.User) {
+	user.EmailVerifiedAt = nil
+}

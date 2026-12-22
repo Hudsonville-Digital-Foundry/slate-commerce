@@ -1,0 +1,59 @@
+import { useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+
+import { Empty, PageHeader, Pager } from '@/components/admin';
+import { TextAreaField } from '@/components/field';
+import { OrdersTable } from '@/components/orders-table';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { AddressLines } from '@/pages/Admin/Orders/Show';
+import type { Customer, Order, Paginated } from '@/types';
+
+export default function Show({ customer, orders }: { customer: Customer; orders: Paginated<Order> }) {
+    const form = useForm({ note: customer.note });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put(`/admin/customers/${customer.id}`);
+    };
+
+    return (
+        <>
+            <PageHeader
+                title={`${customer.first_name} ${customer.last_name}`.trim() || (customer.email ?? 'Customer')}
+            />
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+                <Card className="lg:col-span-2">
+                    <CardContent className="grid gap-4">
+                        {orders.data.length > 0 ? (
+                            <OrdersTable orders={orders.data} compact />
+                        ) : (
+                            <Empty>No orders yet.</Empty>
+                        )}
+                        <Pager page={orders} />
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="grid gap-4 text-sm">
+                        <p className="break-all">{customer.email}</p>
+                        {customer.address && <AddressLines address={customer.address} />}
+                        <p>
+                            {customer.accepts_marketing ? 'Wants marketing emails' : 'Does not want marketing emails'}
+                        </p>
+                        <form onSubmit={submit} className="grid gap-3">
+                            <TextAreaField
+                                label="Note for staff"
+                                value={form.data.note}
+                                error={form.errors.note}
+                                onChange={(note) => form.setData('note', note)}
+                            />
+                            <Button variant="outline" size="sm" disabled={form.processing || !form.isDirty}>
+                                Save note
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+            </div>
+        </>
+    );
+}

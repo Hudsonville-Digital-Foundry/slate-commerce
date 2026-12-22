@@ -1,0 +1,255 @@
+package feature_test
+
+import (
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/mailtest"
+	"go.laravel.com/model"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
+)
+
+// place checks a cart out and returns the test payment page.
+func place(t testing.TB, client *laraveltest.Client, cart string, total int64) string {
+	t.Helper()
+
+	res := client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON("/checkout/"+cart, checkoutForm(total))
+	res.AssertStatus(409)
+
+	return strings.TrimPrefix(res.Header.Get("X-Inertia-Location"), "http://localhost:8000")
+}
+
+func pay(client *laraveltest.Client, page, answer string) {
+	client.WithoutRedirects().Post(page, url.Values{"pay": {answer}}).AssertRedirectContains("/checkout/orders/")
+}
+
+func TestAShopperBuysAProduct(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 500)
+	must(t, model.Create(ctx, &models.TaxRate{Name: "Sales tax", Country: "US", Region: "MI", RatePPM: 60_000}))
+	shirt := sell(t, ctx, "Shirt", 2500, 5)
+
+	cart := newCart(t, client, shirt.ID, 2)
+	client.Get("/checkout/"+cart).AssertOK().AssertInertia("Checkout/Show").AssertProp("quote.subtotal", 5000)
+
+	page := place(t, client, cart, 5000+500+300)
+	if onHand, committed := level(t, ctx, shirt.ID); onHand != 5 || committed != 2 {
+		t.Fatalf("after placing: %d on hand, %d committed", onHand, committed)
+	}
+
+	client.Get(page).AssertOK().AssertSee("58.00 USD")
+	pay(client, page, "yes")
+
+	order := onlyOrder(t, ctx)
+	client.Get("/checkout/orders/"+order.Token).AssertOK().AssertProp("order.payment_status", "paid")
+	client.GetJSON("/api/storefront/carts/"+cart).AssertJSONPath("completed", true)
+	client.PostJSON("/api/storefront/carts/"+cart+"/items", obj{"variant_id": shirt.ID, "quantity": 1}).AssertInvalid("cart")
+
+	must(t, client.Tick("deliver-events"))
+	must(t, client.Tick("deliver-events"))
+	sent.AssertSentTimes[mails.Order](1)
+
+	// The order's own page settles it, and looking again changes nothing...
+	order = onlyOrder(t, ctx)
+	if order.Total != 5800 || order.TaxTotal != 300 || order.ShippingMethod != "Standard" || order.PaidAt == nil {
+		t.Fatalf("order: %+v", order)
+	}
+}
+
+func TestStockIsGivenBackWhenAShopperDoesNotPay(t *testing.T) {
+	client := tests.New(t).Freeze()
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	shirt := sell(t, ctx, "Shirt", 2500, 1)
+
+	cart := newCart(t, client, shirt.ID, 1)
+	place(t, client, cart, 2500)
+	client.GetJSON("/api/storefront/products/shirt").AssertJSONPath("available", false)
+
+	must(t, client.Tick("expire-orders"))
+	if onlyOrder(t, ctx).PaymentStatus != models.PaymentPending {
+		t.Fatal("the order expired too early")
+	}
+
+	client.Travel(36 * time.Minute)
+	must(t, client.Tick("expire-orders"))
+
+	if status := onlyOrder(t, client.Context()).PaymentStatus; status != models.PaymentCanceled {
+		t.Fatalf("status is %s", status)
+	}
+	if onHand, committed := level(t, ctx, shirt.ID); onHand != 1 || committed != 0 {
+		t.Fatalf("%d on hand, %d committed", onHand, committed)
+	}
+}
+
+func TestCheckingOutAgainReplacesTheUnpaidOrder(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	shirt := sell(t, ctx, "Shirt", 2500, 1)
+	cart := newCart(t, client, shirt.ID, 1)
+
+	first := place(t, client, cart, 2500)
+	second := place(t, client, cart, 2500)
+
+	// The first payment page can't be used anymore...
+	client.WithoutRedirects().Post(first, url.Values{"pay": {"yes"}}).AssertRedirectContains("canceled=1")
+	pay(client, second, "yes")
+	client.Get("/checkout/orders/"+onlyOrder(t, ctx).Token).AssertProp("order.payment_status", "paid")
+
+	client.AssertDatabaseCount("orders", 2)
+	if onHand, committed := level(t, ctx, shirt.ID); onHand != 1 || committed != 1 {
+		t.Fatalf("%d on hand, %d committed", onHand, committed)
+	}
+}
+
+func TestAPaidOrderSurvivesASecondCheckout(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	shirt := sell(t, ctx, "Shirt", 2500, 5)
+	cart := newCart(t, client, shirt.ID, 1)
+
+	pay(client, place(t, client, cart, 2500), "yes")
+
+	// The shopper pays in one tab and submits checkout again in another...
+	client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON("/checkout/"+cart, checkoutForm(2500)).AssertStatus(409)
+	client.AssertDatabaseCount("orders", 1)
+
+	if status := onlyOrder(t, ctx).PaymentStatus; status != models.PaymentPaid {
+		t.Fatalf("status is %s", status)
+	}
+}
+
+func TestCheckoutRefusesWhatCannotBeSold(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 500)
+	shirt := sell(t, ctx, "Shirt", 2500, 1)
+
+	tooMany := newCart(t, client, shirt.ID, 2)
+	client.PostJSON("/checkout/"+tooMany, checkoutForm(5500)).AssertInvalidMessage("cart", "There are only 1 of Shirt left.")
+
+	stale := newCart(t, client, shirt.ID, 1)
+	client.PostJSON("/checkout/"+stale, checkoutForm(2500)).AssertInvalidMessage("cart", "The total has changed to 30.00 USD. Check it and try again.")
+
+	form := checkoutForm(3000)
+	form["provider"] = "stripe"
+	client.PostJSON("/checkout/"+stale, form).AssertInvalid("provider")
+
+	form = checkoutForm(3000)
+	form["email"] = ""
+	client.PostJSON("/checkout/"+stale, form).AssertInvalid("email")
+
+	client.AssertDatabaseEmpty("orders")
+}
+
+func TestManyShoppersCannotOversell(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	shirt := sell(t, ctx, "Shirt", 2500, 10)
+	mug := sell(t, ctx, "Mug", 1000, 10)
+
+	type outcome struct{ err error }
+	results := make(chan outcome, 40)
+	var group sync.WaitGroup
+
+	for i := range 40 {
+		cart, err := checkout.NewCart(ctx)
+		must(t, err)
+
+		// Half of the carts hold the products the other way around, to provoke deadlocks...
+		order := []int64{shirt.ID, mug.ID}
+		if i%2 == 0 {
+			order = []int64{mug.ID, shirt.ID}
+		}
+		for _, id := range order {
+			must(t, checkout.SetQuantity(ctx, cart, id, 1, true))
+		}
+
+		group.Go(func() {
+			_, err := checkout.Place(db.Concurrent(ctx), cart, checkout.Details{
+				Destination: checkout.Destination{Address: models.Address{Country: "US"}},
+				Email:       "shopper@example.com", Provider: "test_payments", ExpectedTotal: 3500,
+			})
+			results <- outcome{err}
+		})
+	}
+	group.Wait()
+	close(results)
+
+	placed := 0
+	for r := range results {
+		if r.err == nil {
+			placed++
+		} else if !strings.Contains(r.err.Error(), "out of stock") && !strings.Contains(r.err.Error(), "enough left") && !strings.Contains(r.err.Error(), "There are only") {
+			t.Errorf("unexpected error: %v", r.err)
+		}
+	}
+
+	if placed != 10 {
+		t.Errorf("%d orders were placed", placed)
+	}
+	if _, committed := level(t, ctx, shirt.ID); committed != 10 {
+		t.Errorf("%d shirts are committed", committed)
+	}
+}
+
+func TestDiscounts(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 500)
+	shirt := sell(t, ctx, "Shirt", 1999, 10)
+	must(t, model.Create(ctx, &models.Discount{Code: "SAVE15", Kind: models.DiscountPercentage, Value: 1500, UsageLimit: new(1), Active: true}))
+	must(t, model.Create(ctx, &models.Discount{Code: "SHIPFREE", Kind: models.DiscountFreeShipping, MinimumSubtotal: 5000, Active: true}))
+	must(t, model.Create(ctx, &models.Discount{Code: "OLD", Kind: models.DiscountFixedAmount, Value: 100, Active: true, EndsAt: new(date.Now(ctx).Add(-time.Hour))}))
+
+	cart := newCart(t, client, shirt.ID, 1)
+	path := "/api/storefront/carts/" + cart
+
+	client.PutJSON(path+"/discount", obj{"code": "old"}).AssertJSONPath("problems.0.field", "discount_code")
+	client.PutJSON(path+"/discount", obj{"code": "shipfree"}).AssertJSONPath("problems.0.message", "This code needs an order of at least 50.00 USD.")
+	client.PutJSON(path+"/discount", obj{"code": "save15"}).AssertJSONPath("discount_total", 300).AssertJSONCount("problems", 0)
+
+	page := place(t, client, cart, 1999-300+500)
+	client.AssertDatabaseHas("discounts", db.Values{"code": "SAVE15", "used_count": 1})
+
+	other := newCart(t, client, shirt.ID, 1)
+	client.PutJSON("/api/storefront/carts/"+other+"/discount", obj{"code": "SAVE15"}).
+		AssertJSONPath("problems.0.message", "This discount code has been used up.")
+
+	// Giving up on the order frees the code for someone else...
+	pay(client, page, "no")
+	client.Get("/checkout/orders/"+onlyOrder(t, ctx).Token).AssertProp("order.payment_status", "canceled")
+	client.AssertDatabaseHas("discounts", db.Values{"code": "SAVE15", "used_count": 0})
+}
+
+func TestAFreeOrderNeedsNoPayment(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	flatRate(t, ctx, 0)
+	sample := sell(t, ctx, "Sample", 0, 1)
+
+	next := place(t, client, newCart(t, client, sample.ID, 1), 0)
+	client.Get(next).AssertProp("order.payment_status", "paid")
+}

@@ -1,0 +1,116 @@
+import { router, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+
+import { Confirm, Empty, PageHeader } from '@/components/admin';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { formatDate } from '@/lib/money';
+
+interface Release {
+    id: number;
+    source: string;
+    files: number;
+    bytes: number;
+    active: boolean;
+    created_at: string;
+}
+
+export default function Site({ releases, url }: { releases: Release[]; url: string }) {
+    const form = useForm<{ site: File | null }>({ site: null });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post('/admin/site');
+    };
+
+    return (
+        <>
+            <PageHeader title="Site">
+                {releases.some((release) => release.active) && (
+                    <>
+                        <Button asChild variant="outline">
+                            <a href={url} target="_blank" rel="noreferrer">
+                                View site
+                            </a>
+                        </Button>
+                        <Confirm
+                            label="Take offline"
+                            question="Take the site offline? Shoppers won't see your storefront."
+                            href="/admin/site"
+                        />
+                    </>
+                )}
+            </PageHeader>
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        <h2>Deploy</h2>
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                        Upload a zip of the folder that your build makes, with index.html at the top. It goes live at
+                        once. Only deploy code you trust, because it runs on the same address as this admin.
+                    </p>
+                </CardHeader>
+                <CardContent>
+                    <form onSubmit={submit} className="grid max-w-md gap-3">
+                        <Input
+                            type="file"
+                            accept=".zip"
+                            required
+                            aria-label="Zip file"
+                            onChange={(event) => form.setData('site', event.target.files?.[0] ?? null)}
+                        />
+                        {form.errors.site && (
+                            <p role="alert" className="text-sm text-destructive">
+                                {form.errors.site}
+                            </p>
+                        )}
+                        <Button disabled={form.processing} className="w-fit">
+                            {form.processing ? `Uploading ${form.progress?.percentage ?? 0}%` : 'Deploy'}
+                        </Button>
+                    </form>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        <h2>Releases</h2>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm">
+                    {releases.length === 0 ? (
+                        <Empty>Nothing has been deployed yet.</Empty>
+                    ) : (
+                        <ul className="divide-y">
+                            {releases.map((release) => (
+                                <li key={release.id} className="flex items-center justify-between gap-4 py-2">
+                                    <div>
+                                        <p className="flex items-center gap-2 font-medium">
+                                            Release {release.id}
+                                            {release.active && <Badge>Live</Badge>}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {formatDate(release.created_at)} by {release.source}, {release.files} files,{' '}
+                                            {(release.bytes / 1_000_000).toFixed(1)} MB
+                                        </p>
+                                    </div>
+                                    {!release.active && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => router.post(`/admin/site/releases/${release.id}/activate`)}
+                                        >
+                                            Make live
+                                        </Button>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </CardContent>
+            </Card>
+        </>
+    );
+}

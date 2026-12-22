@@ -1,0 +1,211 @@
+import { type ComponentProps, type ReactNode, useId, useState } from 'react';
+
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { decimalsOf, parseMoney, toDecimal } from '@/lib/money';
+import { cn } from '@/lib/utils';
+
+interface FieldProps {
+    label: string;
+    help?: string;
+    error?: string;
+    className?: string;
+}
+
+function Field({
+    label,
+    help,
+    error,
+    className,
+    children,
+}: FieldProps & {
+    children: (control: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string }) => ReactNode;
+}) {
+    const id = useId();
+    const note = error ?? help;
+
+    return (
+        <div className={cn('grid content-start gap-1.5', className)}>
+            <Label htmlFor={id}>{label}</Label>
+            {children({ id, 'aria-invalid': !!error, 'aria-describedby': note ? `${id}-note` : undefined })}
+            {note && (
+                <p id={`${id}-note`} className={cn('text-xs text-muted-foreground', error && 'text-destructive')}>
+                    {note}
+                </p>
+            )}
+        </div>
+    );
+}
+
+type InputProps = Omit<ComponentProps<'input'>, 'className' | 'onChange' | 'value'>;
+
+export function TextField({
+    label,
+    help,
+    error,
+    className,
+    value,
+    onChange,
+    ...input
+}: FieldProps & InputProps & { value: string; onChange: (value: string) => void }) {
+    return (
+        <Field {...{ label, help, error, className }}>
+            {(control) => (
+                <Input {...input} {...control} value={value} onChange={(event) => onChange(event.target.value)} />
+            )}
+        </Field>
+    );
+}
+
+export function TextAreaField({
+    label,
+    help,
+    error,
+    className,
+    value,
+    rows = 4,
+    onChange,
+}: FieldProps & { value: string; rows?: number; onChange: (value: string) => void }) {
+    return (
+        <Field {...{ label, help, error, className }}>
+            {(control) => (
+                <Textarea {...control} rows={rows} value={value} onChange={(event) => onChange(event.target.value)} />
+            )}
+        </Field>
+    );
+}
+
+export function SelectField({
+    label,
+    help,
+    error,
+    className,
+    value,
+    options,
+    onChange,
+    ...select
+}: FieldProps & {
+    value: string;
+    name?: string;
+    autoComplete?: string;
+    options: (string | [value: string, label: string])[];
+    onChange: (value: string) => void;
+}) {
+    return (
+        <Field {...{ label, help, error, className }}>
+            {(control) => (
+                <Select
+                    {...select}
+                    {...control}
+                    value={value}
+                    options={options}
+                    onChange={(e) => onChange(e.target.value)}
+                />
+            )}
+        </Field>
+    );
+}
+
+export function Select({
+    options,
+    className,
+    ...props
+}: ComponentProps<'select'> & { options: (string | [value: string, label: string])[] }) {
+    return (
+        <select
+            {...props}
+            className={cn(
+                'h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive',
+                className,
+            )}
+        >
+            {options.map((option) => {
+                const [value, label] = typeof option === 'string' ? [option, option] : option;
+
+                return (
+                    <option key={value} value={value}>
+                        {label}
+                    </option>
+                );
+            })}
+        </select>
+    );
+}
+
+export function CheckField({
+    label,
+    help,
+    checked,
+    onChange,
+}: {
+    label: string;
+    help?: string;
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+}) {
+    const id = useId();
+
+    return (
+        <div className="flex items-start gap-2">
+            <Checkbox id={id} checked={checked} onCheckedChange={(value) => onChange(value === true)} />
+            <div className="grid gap-1">
+                <Label htmlFor={id}>{label}</Label>
+                {help && <p className="text-xs text-muted-foreground">{help}</p>}
+            </div>
+        </div>
+    );
+}
+
+/** An amount that is typed as 12.50 and kept as 1250. */
+export function MoneyField({
+    label,
+    help,
+    error,
+    className,
+    currency,
+    value,
+    optional,
+    onChange,
+}: FieldProps &
+    (
+        | { currency: string; value: number | null; optional: true; onChange: (value: number | null) => void }
+        | { currency: string; value: number; optional?: false; onChange: (value: number) => void }
+    )) {
+    const [text, setText] = useState(value === null ? '' : toDecimal(value, currency));
+    const [bad, setBad] = useState(false);
+
+    const type = (typed: string) => {
+        setText(typed);
+
+        if (typed.trim() === '' && optional) {
+            setBad(false);
+            onChange(null);
+
+            return;
+        }
+
+        const amount = parseMoney(typed, currency);
+        setBad(amount === null);
+
+        if (amount !== null) {
+            onChange(amount);
+        }
+    };
+
+    return (
+        <Field {...{ help, className }} label={`${label} (${currency})`} error={bad ? 'Enter an amount.' : error}>
+            {(control) => (
+                <Input
+                    {...control}
+                    inputMode={decimalsOf(currency) > 0 ? 'decimal' : 'numeric'}
+                    value={text}
+                    onChange={(event) => type(event.target.value)}
+                    // The form would otherwise be sent with the last amount that made sense...
+                    ref={(input) => input?.setCustomValidity(bad ? 'Enter an amount.' : '')}
+                />
+            )}
+        </Field>
+    );
+}

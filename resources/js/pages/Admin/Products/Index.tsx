@@ -1,0 +1,104 @@
+import { Link } from '@inertiajs/react';
+
+import { Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
+import { Select } from '@/components/field';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useMoney } from '@/lib/money';
+import type { Paginated, Product } from '@/types';
+
+interface Props {
+    products: Paginated<Product>;
+    available: Record<string, number>;
+    filters: { search: string; status: string };
+}
+
+export default function Index({ products, available, filters }: Props) {
+    const { money } = useMoney();
+
+    const price = (product: Product) => {
+        const prices = product.variants.map((variant) => variant.price);
+        const [low, high] = [Math.min(...prices), Math.max(...prices)];
+
+        return low === high ? money(low) : `${money(low)} to ${money(high)}`;
+    };
+
+    const stock = (product: Product) => {
+        const counted = product.variants.filter((variant) => variant.track_inventory);
+
+        return counted.length === 0 ? 'Not counted' : counted.reduce((sum, v) => sum + (available[v.id] ?? 0), 0);
+    };
+
+    return (
+        <>
+            <PageHeader title="Products">
+                <Button asChild>
+                    <Link href="/admin/products/create">Add product</Link>
+                </Button>
+            </PageHeader>
+            <Search path="/admin/products" placeholder="Product title" filters={filters}>
+                <Select
+                    name="status"
+                    aria-label="Status"
+                    defaultValue={filters.status}
+                    options={[
+                        ['', 'Any status'],
+                        ['active', 'Active'],
+                        ['draft', 'Draft'],
+                        ['archived', 'Archived'],
+                    ]}
+                />
+            </Search>
+            {products.data.length === 0 ? (
+                <Empty>No products match.</Empty>
+            ) : (
+                <Card>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Product</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Variants</TableHead>
+                                    <TableHead>For sale online</TableHead>
+                                    <TableHead className="text-right">Price</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {products.data.map((product) => (
+                                    <TableRow key={product.id}>
+                                        <TableCell className="font-medium">
+                                            <Link
+                                                href={`/admin/products/${product.id}`}
+                                                className="flex items-center gap-3 underline-offset-4 hover:underline"
+                                            >
+                                                {product.images[0] ? (
+                                                    <img
+                                                        src={product.images[0].url}
+                                                        alt=""
+                                                        className="size-10 rounded border object-cover"
+                                                    />
+                                                ) : (
+                                                    <span className="size-10 rounded border bg-muted" />
+                                                )}
+                                                {product.title}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Status value={product.status} />
+                                        </TableCell>
+                                        <TableCell>{product.variants.length}</TableCell>
+                                        <TableCell>{stock(product)}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{price(product)}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            )}
+            <Pager page={products} />
+        </>
+    );
+}

@@ -1,0 +1,346 @@
+openapi: 3.1.0
+info:
+  title: Slate storefront API
+  version: 0.1.0
+  license: { name: Apache 2.0, identifier: Apache-2.0 }
+  description: |
+    What a storefront needs to show products and fill a cart. It needs no key
+    and can be called from a browser.
+
+    Amounts are whole numbers in the currency's smallest unit, so 1250 with USD
+    is $12.50. Prices don't include tax.
+
+    The token of a cart is a secret: whoever has it can change that cart.
+servers:
+  - url: /api/storefront
+paths:
+  /store:
+    get:
+      operationId: getStore
+      summary: The store's name and currency
+      responses:
+        '200':
+          description: The store
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Store' }
+  /products:
+    get:
+      operationId: listProducts
+      summary: Products that are for sale
+      description: Parameters that don't make sense are ignored.
+      parameters:
+        - { name: search, in: query, description: Part of the title, schema: { type: string, maxLength: 200 } }
+        - { name: collection, in: query, description: The handle of a collection, schema: { type: string } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, title, price, '-price'], default: newest } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
+      responses:
+        '200':
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+  /products/{handle}:
+    get:
+      operationId: getProduct
+      summary: One product
+      parameters: [{ $ref: '#/components/parameters/Handle' }]
+      responses:
+        '200':
+          description: The product
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /collections:
+    get:
+      operationId: listCollections
+      summary: Collections, 100 at a time
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of collections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Collection' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+  /collections/{handle}:
+    get:
+      operationId: getCollection
+      summary: One collection
+      parameters: [{ $ref: '#/components/parameters/Handle' }]
+      responses:
+        '200':
+          description: The collection
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Collection' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /carts:
+    post:
+      operationId: createCart
+      summary: Start an empty cart
+      responses:
+        '201':
+          description: The new cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+  /carts/{token}:
+    get:
+      operationId: getCart
+      summary: A cart with current prices
+      parameters: [{ $ref: '#/components/parameters/Token' }]
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /carts/{token}/items:
+    parameters: [{ $ref: '#/components/parameters/Token' }]
+    post:
+      operationId: addItem
+      summary: Add units of a variant to what the cart already has
+      requestBody: { $ref: '#/components/requestBodies/Item' }
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    put:
+      operationId: setItem
+      summary: Set how many units of a variant the cart has
+      description: A quantity of 0 removes the variant.
+      requestBody: { $ref: '#/components/requestBodies/Item' }
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /carts/{token}/discount:
+    put:
+      operationId: setDiscount
+      summary: Apply a discount code, or remove it with an empty one
+      description: A code that doesn't work is explained in the cart's problems.
+      parameters: [{ $ref: '#/components/parameters/Token' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 100 }
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /carts/{token}/quote:
+    post:
+      operationId: quoteCart
+      summary: Price a cart for an address, without saving anything
+      parameters: [{ $ref: '#/components/parameters/Token' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address: { $ref: '#/components/schemas/Address' }
+                shipping_rate_id: { type: string, description: The cheapest rate is used when this is empty. }
+      responses:
+        '200':
+          description: The price
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    Handle: { name: handle, in: path, required: true, schema: { type: string } }
+    Token: { name: token, in: path, required: true, schema: { type: string } }
+  requestBodies:
+    Item:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [variant_id, quantity]
+            properties:
+              variant_id: { type: integer }
+              quantity: { type: integer, minimum: 0, maximum: 1000 }
+  responses:
+    Cart:
+      description: The cart
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Cart' }
+    NotFound:
+      description: It doesn't exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Invalid:
+      description: Something about the request has to be corrected
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        errors:
+          description: Messages by field
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+    PageMeta:
+      type: object
+      required: [page, last_page, per_page, total]
+      properties:
+        page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+    Store:
+      type: object
+      required: [name, currency]
+      properties:
+        name: { type: string }
+        currency: { type: string, examples: [USD] }
+    Image:
+      type: object
+      required: [url, alt]
+      properties:
+        url: { type: string }
+        alt: { type: string }
+    Product:
+      type: object
+      required:
+        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, variants, currency, price_min, price_max, available]
+      properties:
+        id: { type: integer }
+        handle: { type: string }
+        title: { type: string }
+        description_html: { type: string, description: Written by the store's staff }
+        vendor: { type: string }
+        product_type: { type: string }
+        tags: { type: array, items: { type: string } }
+        options:
+          type: array
+          items:
+            type: object
+            required: [name, values]
+            properties:
+              name: { type: string }
+              values: { type: array, items: { type: string } }
+        metafields: { type: object, additionalProperties: { type: string } }
+        seo_title: { type: string }
+        seo_description: { type: string }
+        images: { type: array, items: { $ref: '#/components/schemas/Image' } }
+        variants: { type: array, items: { $ref: '#/components/schemas/Variant' } }
+        currency: { type: string }
+        price_min: { type: integer }
+        price_max: { type: integer }
+        available: { type: boolean, description: Whether any variant can be bought now }
+    Variant:
+      type: object
+      required: [id, title, sku, price, compare_at_price, option_values, available]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        sku: { type: string }
+        price: { type: integer }
+        compare_at_price: { type: [integer, 'null'], description: The price before a sale }
+        option_values: { type: array, description: One value for each of the product's options, items: { type: string } }
+        available: { type: boolean }
+    Collection:
+      type: object
+      required: [id, handle, title, description_html]
+      properties:
+        id: { type: integer }
+        handle: { type: string }
+        title: { type: string }
+        description_html: { type: string }
+    Address:
+      type: object
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        company: { type: string }
+        address1: { type: string }
+        address2: { type: string }
+        city: { type: string }
+        region: { type: string, description: 'The code of a state or province, such as MI' }
+        postal_code: { type: string }
+        country: { type: string, description: 'A two letter code, such as US' }
+        phone: { type: string }
+    ShippingRate:
+      type: object
+      required: [id, name, amount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        amount: { type: integer }
+    Line:
+      type: object
+      required: [variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, discount, tax, total]
+      properties:
+        variant_id: { type: integer }
+        product_id: { type: integer }
+        handle: { type: string }
+        title: { type: string }
+        variant_title: { type: string }
+        sku: { type: string }
+        image_url: { type: string }
+        price: { type: integer, description: The price of one unit }
+        quantity: { type: integer }
+        discount: { type: integer }
+        tax: { type: integer }
+        total: { type: integer }
+    Quote:
+      type: object
+      required:
+        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, total, problems]
+      properties:
+        currency: { type: string }
+        lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
+        subtotal: { type: integer }
+        discount_code: { type: string, description: The code that is applied }
+        discount_total: { type: integer }
+        needs_shipping: { type: boolean }
+        shipping_rates: { type: array, items: { $ref: '#/components/schemas/ShippingRate' } }
+        shipping_rate: { oneOf: [{ $ref: '#/components/schemas/ShippingRate' }, { type: 'null' }] }
+        shipping_total: { type: integer }
+        tax_total: { type: integer }
+        total: { type: integer }
+        problems:
+          description: What stops this cart from being ordered
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+    Cart:
+      allOf:
+        - $ref: '#/components/schemas/Quote'
+        - type: object
+          required: [token, checkout_url, completed]
+          properties:
+            token: { type: string }
+            checkout_url: { type: string, description: Send the shopper here to pay }
+            completed: { type: boolean, description: True once the cart was ordered. Start a new one then. }

@@ -1,0 +1,54 @@
+package routes
+
+import (
+	"time"
+
+	"go.laravel.com/config"
+	"go.laravel.com/middleware"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/apikeys"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/adminapi"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/payments"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/storefront"
+	"github.com/hudsonville-digital-foundry/slate-commerce/openapi"
+)
+
+func API(route *routing.Router, cfg *config.Config) {
+	route.Get("/openapi/storefront.yaml", openapi.Storefront)
+	route.Get("/openapi/admin.yaml", openapi.Admin)
+
+	route.Post("/webhooks/payments/{provider}", payments.Webhook)
+
+	shop := route.Prefix("/storefront").Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront"))
+	shop.Get("/store", storefront.ShowStore)
+	shop.Get("/products", storefront.IndexProducts)
+	shop.Get("/products/{product}", storefront.ShowProduct)
+	shop.Get("/collections", storefront.IndexCollections)
+	shop.Get("/collections/{collection}", storefront.ShowCollection)
+	shop.Post("/carts", storefront.StoreCart)
+	shop.Get("/carts/{cart}", storefront.ShowCart)
+	shop.Post("/carts/{cart}/items", storefront.AddItem)
+	shop.Put("/carts/{cart}/items", storefront.UpdateItem)
+	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
+	shop.Post("/carts/{cart}/quote", storefront.Quote)
+
+	admin := route.Prefix("/admin").Middleware(middleware.ThrottlePerMinute(600).WithBucket("admin-api"))
+	admin.Get("/products", adminapi.IndexProducts).Middleware(apikeys.Require(apikeys.ReadProducts))
+	admin.Get("/products/{product}", adminapi.ShowProduct).Middleware(apikeys.Require(apikeys.ReadProducts))
+	admin.Post("/products", adminapi.StoreProduct).Middleware(apikeys.Require(apikeys.WriteProducts)).Limits(productLimits)
+	admin.Put("/products/{product}", adminapi.UpdateProduct).Middleware(apikeys.Require(apikeys.WriteProducts)).Limits(productLimits)
+	admin.Delete("/products/{product}", adminapi.DestroyProduct).Middleware(apikeys.Require(apikeys.WriteProducts))
+	admin.Get("/inventory", adminapi.IndexInventory).Middleware(apikeys.Require(apikeys.ReadInventory))
+	admin.Post("/inventory/adjustments", adminapi.StoreAdjustment).Middleware(apikeys.Require(apikeys.WriteInventory))
+	admin.Get("/orders", adminapi.IndexOrders).Middleware(apikeys.Require(apikeys.ReadOrders))
+	admin.Get("/orders/{order}", adminapi.ShowOrder).Middleware(apikeys.Require(apikeys.ReadOrders))
+	admin.Post("/orders/{order}/fulfillments", adminapi.StoreFulfillment).Middleware(apikeys.Require(apikeys.WriteOrders))
+	admin.Post("/site/releases", adminapi.StoreRelease).Middleware(apikeys.Require(apikeys.WriteSite)).
+		Limits(web.Limits{Uploads: sites.UploadLimit}).Timeout(10 * time.Minute)
+}
+
+// productLimits leaves room for products with many variants.
+var productLimits = web.Limits{Fields: 20_000}

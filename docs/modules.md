@@ -1,0 +1,105 @@
+# Writing a module
+
+A module is a Go package that adds a payment service, a sales channel, shipping rates, tax or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
+
+This one offers local delivery for a set price:
+
+```go
+// Package localdelivery offers delivery to nearby postal codes.
+package localdelivery
+
+import (
+	"context"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
+)
+
+const id = "local_delivery"
+
+type Module struct{}
+
+func New() Module { return Module{} }
+
+func (Module) Info() module.Info {
+	return module.Info{
+		ID:          id,
+		Name:        "Local delivery",
+		Description: "Offers delivery to nearby postal codes.",
+		Settings: []module.Setting{
+			{Key: "postal_codes", Label: "Postal codes", Kind: module.Text, Required: true, Help: "Separate them with spaces."},
+			{Key: "price", Label: "Price in cents", Kind: module.Text, Default: "500"},
+		},
+	}
+}
+
+func (Module) Register(app *module.Registrar) error {
+	app.Shipping(rates{})
+
+	return nil
+}
+
+// Check runs before settings are saved.
+func (Module) Check(_ context.Context, settings module.Settings) error {
+	if price, err := strconv.ParseInt(settings["price"], 10, 64); err != nil || price < 0 {
+		return &module.Problem{Key: "price", Message: "Enter a whole number, such as 500."}
+	}
+
+	return nil
+}
+
+type rates struct{}
+
+func (rates) Rates(ctx context.Context, parcel shipping.Parcel) ([]shipping.Rate, error) {
+	settings, err := module.Load(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if !slices.Contains(strings.Fields(settings["postal_codes"]), parcel.Address.PostalCode) {
+		return nil, nil
+	}
+
+	price, err := strconv.ParseInt(settings["price"], 10, 64)
+
+	return []shipping.Rate{{ID: "local", Name: "Local delivery", Amount: price}}, err
+}
+```
+
+Add it to the list in `bootstrap/app.go` and build Slate again:
+
+```go
+module.Install(
+	// ...
+	localdelivery.New(),
+),
+```
+
+The package can live in `modules/` or in a Go module of its own.
+
+## What a module can add
+
+| Method | Adds |
+| :-- | :-- |
+| `Payment` | A way to pay. See `payment.Provider`. |
+| `Shipping` | Delivery options at checkout. See `shipping.Provider`. |
+| `Tax` | A tax calculation that replaces the fixed rates. See `tax.Provider`. |
+| `Subscribe` | A handler for [events](api.md#webhooks), such as a paid order or changed stock. |
+| `Every` | Work that repeats, such as fetching sales from another system. |
+| `API` | Routes under `/api`, such as for another system's webhooks. |
+| `Web`, `Views` | Pages for browsers, with sessions and CSRF protection. |
+
+A module can also keep links between Slate's records and another system's (`Link`, `Links`), remember how far a sync got (`Remember`, `State`), and list a problem that staff should look at (`Issue`, `Settle`). Modules can't add their own screens to the admin yet.
+
+## Rules that keep money and stock right
+
+- **Expect repeats.** An event is delivered at least once, so handling it twice must be harmless. `Event.ID` stays the same.
+- **Pass on the keys you are given.** `payment.Request.Key` and `payment.Refund.Key` stay the same when Slate tries again. Send them as the provider's idempotency key.
+- **Say when you don't know.** Wrap `payment.ErrRefused` only when the provider clearly said no. After any other error, Slate assumes the money may have moved and asks again.
+- **Don't trust a webhook's contents.** Verify its signature and return the payment's reference. Slate then looks the payment up.
+- **Never change a module's ID.** It is stored with orders.
+
+`modules/testpayments` is a small payment module to read first. `modules/square` is a complete sales channel.

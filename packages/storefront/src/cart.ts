@@ -1,0 +1,145 @@
+import { type Cart, type Client, SlateError } from './client.js';
+
+export interface CartState {
+    /** Null until the shopper adds something. */
+    cart: Cart | null;
+    /** True while a change is on its way. */
+    busy: boolean;
+    /** What went wrong with the last change. */
+    error: Error | null;
+}
+
+export interface CartStore {
+    getState: () => CartState;
+    /** Calls back after every change, and returns a function that stops it. */
+    subscribe: (listener: () => void) => () => void;
+    /** Reads the cart from an earlier visit. Call it once in the browser. */
+    load: () => Promise<void>;
+    add: (variantId: number, quantity?: number) => Promise<void>;
+    setQuantity: (variantId: number, quantity: number) => Promise<void>;
+    remove: (variantId: number) => Promise<void>;
+    setDiscount: (code: string) => Promise<void>;
+}
+
+type Memory = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export interface CartOptions {
+    /** Where the cart's token is kept between visits. The browser's local storage by default. */
+    storage?: Memory;
+    key?: string;
+}
+
+/**
+ * Keeps one shopper's cart. Changes are sent one after another, so quick
+ * clicks can't overtake each other. A change that fails rejects, and is also
+ * in the state as error.
+ */
+export function createCart(client: Client, { storage, key = 'slate-cart' }: CartOptions = {}): CartStore {
+    const memory = storage ?? browserStorage();
+    const listeners = new Set<() => void>();
+    let state: CartState = { cart: null, busy: false, error: null };
+    let last: Promise<unknown> = Promise.resolve();
+    let waiting = 0;
+
+    const set = (change: Partial<CartState>) => {
+        state = { ...state, ...change };
+        listeners.forEach((listener) => listener());
+    };
+
+    const forget = () => {
+        memory.removeItem(key);
+        set({ cart: null });
+    };
+
+    const enqueue = (work: () => Promise<Cart | null>) => {
+        waiting++;
+        set({ busy: true, error: null });
+
+        const run = last.then(work).then(
+            (cart) => {
+                if (cart && !cart.completed) {
+                    memory.setItem(key, cart.token);
+                    set({ cart, busy: --waiting > 0 });
+                } else {
+                    waiting--;
+                    forget();
+                    set({ busy: waiting > 0 });
+                }
+            },
+            (error: unknown) => {
+                set({ busy: --waiting > 0, error: error instanceof Error ? error : new Error(String(error)) });
+
+                throw error;
+            },
+        );
+        last = run.catch(() => undefined);
+
+        return run;
+    };
+
+    /** Changes the current cart, or a new one when the current one is gone or was ordered. */
+    const change = (send: (token: string) => Promise<Cart>) =>
+        enqueue(async () => {
+            const token = state.cart?.token ?? memory.getItem(key);
+
+            if (token) {
+                try {
+                    return await send(token);
+                } catch (error) {
+                    if (!isGone(error)) {
+                        throw error;
+                    }
+                }
+            }
+
+            return send((await client.carts.create()).token);
+        });
+
+    return {
+        getState: () => state,
+        subscribe(listener) {
+            listeners.add(listener);
+
+            return () => listeners.delete(listener);
+        },
+        load: () =>
+            enqueue(async () => {
+                const token = memory.getItem(key);
+
+                try {
+                    return token ? await client.carts.get(token) : null;
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            }),
+        add: (variantId, quantity = 1) => change((token) => client.carts.add(token, variantId, quantity)),
+        setQuantity: (variantId, quantity) => change((token) => client.carts.setQuantity(token, variantId, quantity)),
+        remove: (variantId) => change((token) => client.carts.setQuantity(token, variantId, 0)),
+        setDiscount: (code) => change((token) => client.carts.setDiscount(token, code)),
+    };
+}
+
+function isGone(error: unknown) {
+    return error instanceof SlateError && (error.status === 404 || 'cart' in error.errors);
+}
+
+/** Falls back to memory on a server, and where the browser blocks storage. */
+function browserStorage(): Memory {
+    try {
+        globalThis.localStorage.getItem('');
+
+        return globalThis.localStorage;
+    } catch {
+        const values = new Map<string, string>();
+
+        return {
+            getItem: (name) => values.get(name) ?? null,
+            setItem: (name, value) => void values.set(name, value),
+            removeItem: (name) => void values.delete(name),
+        };
+    }
+}

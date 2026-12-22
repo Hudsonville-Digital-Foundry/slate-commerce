@@ -1,0 +1,199 @@
+package module
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+
+	"go.laravel.com/crypt"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
+
+// Settings holds what staff filled in on a module's form.
+type Settings map[string]string
+
+func (s Settings) On(key string) bool { return s[key] == "true" }
+
+// Load reads a module's settings, with defaults for what isn't set.
+func (r *Registry) Load(ctx context.Context, id string) (Settings, error) {
+	m, ok := r.Find(id)
+	if !ok {
+		return nil, fmt.Errorf("module %q isn't installed", id)
+	}
+
+	settings := Settings{}
+	for _, setting := range m.Info().Settings {
+		settings[setting.Key] = setting.Default
+	}
+
+	install, err := find(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	maps.Copy(settings, install.Settings.Value)
+
+	return settings, nil
+}
+
+// Load reads the settings of a module.
+func Load(ctx context.Context, id string) (Settings, error) {
+	return From(ctx).Load(ctx, id)
+}
+
+func Enabled(ctx context.Context, id string) (bool, error) {
+	on, err := enabledModules(ctx)
+
+	return on[id], err
+}
+
+func enabledModules(ctx context.Context) (map[string]bool, error) {
+	ids, err := model.Query[models.ModuleInstall]().WhereEq("enabled", true).Pluck[string](ctx, "module")
+
+	on := map[string]bool{}
+	for _, id := range ids {
+		on[id] = true
+	}
+
+	return on, err
+}
+
+// Problem is a setting that staff have to correct.
+type Problem struct {
+	Key     string
+	Message string
+}
+
+func (p *Problem) Error() string { return p.Message }
+
+// Configure saves a module's settings and switches it on or off. An empty
+// secret keeps the one that is stored, because the form never shows it.
+func (r *Registry) Configure(ctx context.Context, id string, enabled bool, values Settings) error {
+	m, ok := r.Find(id)
+	if !ok {
+		return fmt.Errorf("module %q isn't installed", id)
+	}
+
+	settings, err := r.Load(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	for _, field := range m.Info().Settings {
+		value, given := values[field.Key]
+		if !given || field.Kind == Secret && value == "" {
+			continue
+		}
+
+		if field.Kind == Select && !slices.Contains(field.Options, value) {
+			return &Problem{field.Key, field.Label + " must be one of the options."}
+		}
+
+		settings[field.Key] = value
+	}
+
+	if enabled {
+		for _, field := range m.Info().Settings {
+			if field.Required && settings[field.Key] == "" {
+				return &Problem{field.Key, field.Label + " is required."}
+			}
+		}
+
+		if checker, ok := m.(Checker); ok {
+			if err := checker.Check(ctx, settings); err != nil {
+				return err
+			}
+		}
+	}
+
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		install, err := find(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		install.Enabled = enabled
+		install.Settings = crypt.NewEncrypted(map[string]string(settings))
+
+		if install.ID == 0 {
+			return model.Create(ctx, &install)
+		}
+
+		return model.Update(ctx, &install, db.Values{"enabled": install.Enabled, "settings": install.Settings})
+	})
+}
+
+func find(ctx context.Context, id string) (models.ModuleInstall, error) {
+	install, err := model.Query[models.ModuleInstall]().WhereEq("module", id).First(ctx)
+	if db.IsNotFound(err) {
+		return models.ModuleInstall{Module: id}, nil
+	}
+
+	return install, err
+}
+
+// State reads a value that a module remembered, or "".
+func State(ctx context.Context, id, key string) (string, error) {
+	install, err := find(ctx, id)
+
+	return install.State.V[key], err
+}
+
+// Remember keeps a value for a module, such as how far a sync has got.
+func Remember(ctx context.Context, id, key, value string) error {
+	_, err := db.Exec(ctx, `
+		update module_installs set state = jsonb_set(state, array[?::text], to_jsonb(?::text)), updated_at = now()
+		where module = ?`, key, value, id)
+
+	return err
+}
+
+// Issue records a difference that needs a person, or updates it when it is
+// already on the list.
+func Issue(ctx context.Context, id, key, message string) error {
+	_, _, err := model.UpdateOrCreate[models.SyncIssue](ctx, db.Values{"module": id, "key": key}, db.Values{"message": message})
+
+	return err
+}
+
+// Settle takes a difference off the list.
+func Settle(ctx context.Context, id, key string) error {
+	_, err := model.Query[models.SyncIssue]().WhereEq("module", id).WhereEq("key", key).Delete(ctx)
+
+	return err
+}
+
+// Link ties a record in Slate to its counterpart in the module's system.
+func Link(ctx context.Context, id, kind, externalID string, localID int64) error {
+	_, err := db.Exec(ctx, `
+		insert into external_links (module, kind, external_id, local_id, created_at, updated_at)
+		values (?, ?, ?, ?, now(), now())
+		on conflict (module, kind, local_id) do update set external_id = excluded.external_id, updated_at = now()`,
+		id, kind, externalID, localID)
+
+	return err
+}
+
+// Links returns every link of a kind, as Slate's ID by external ID.
+func Links(ctx context.Context, id, kind string) (map[string]int64, error) {
+	links, err := model.Query[models.ExternalLink]().WhereEq("module", id).WhereEq("kind", kind).Get(ctx)
+
+	found := make(map[string]int64, len(links))
+	for _, link := range links {
+		found[link.ExternalID] = link.LocalID
+	}
+
+	return found, err
+}
+
+// Unlink forgets a link by its external ID.
+func Unlink(ctx context.Context, id, kind, externalID string) error {
+	_, err := model.Query[models.ExternalLink]().
+		WhereEq("module", id).WhereEq("kind", kind).WhereEq("external_id", externalID).Delete(ctx)
+
+	return err
+}
