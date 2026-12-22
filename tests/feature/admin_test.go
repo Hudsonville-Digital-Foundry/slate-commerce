@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
@@ -126,6 +127,16 @@ func TestManagersSetUpTheStore(t *testing.T) {
 	client.AssertDatabaseHas("discounts", db.Values{"code": "TEN"})
 	manager.PostJSON("/admin/discounts", obj{"code": "TEN", "kind": "percentage", "value": 1000, "active": true}).AssertInvalid("code")
 	manager.PostJSON("/admin/discounts", obj{"code": "BIG", "kind": "percentage", "value": 10001, "active": true}).AssertInvalid("value")
+
+	shipping, err := model.Query[models.ShippingRate]().First(client.Context())
+	must(t, err)
+	manager.Delete("/admin/settings/shipping-rates/" + strconv.FormatInt(shipping.ID, 10)).AssertFound()
+	client.AssertDatabaseCount("shipping_rates", 0)
+
+	tax, err := model.Query[models.TaxRate]().First(client.Context())
+	must(t, err)
+	manager.Delete("/admin/settings/tax-rates/" + strconv.FormatInt(tax.ID, 10)).AssertFound()
+	client.AssertDatabaseCount("tax_rates", 0)
 }
 
 func TestOwnersManageStaffButNotLockThemselvesOut(t *testing.T) {
