@@ -27,6 +27,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
 	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/services"
@@ -44,6 +45,7 @@ func Options() laravel.Options {
 			mails.Package{},
 			webhooks.Package{},
 			syncing.Package{},
+			monitor.Package{Work: commands.Work},
 
 			// Modules can be switched on and configured in the admin...
 			module.Install(

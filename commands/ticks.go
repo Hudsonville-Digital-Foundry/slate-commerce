@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
@@ -39,6 +40,10 @@ func prune(ctx context.Context) error {
 	}
 
 	if err := syncing.Prune(ctx); err != nil {
+		return err
+	}
+
+	if err := monitor.Prune(ctx); err != nil {
 		return err
 	}
 

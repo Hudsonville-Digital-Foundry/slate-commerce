@@ -16,6 +16,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
 - [Selling on a WordPress site](wordpress.md) with your own theme
 - Staff roles, and modules that you switch on in the admin
+- A [system monitor](monitor.md) for the server and the background work
 - Updating without closing the store, by hand or [every night by itself](updating.md#automatic-updates), and going back, backing up and restoring with one command each. Installing takes one command too, once the first release is out.
 
 ## Works, but not proven yet

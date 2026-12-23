@@ -16,6 +16,10 @@ Start with **Home** in the admin. It says when an order or a connection needs so
 
 The store keeps running on the version it had. `./slate status` names the version that automatic updates skip, and `updates.log` says why. Try again with `./slate update`, or wait for the next version. If the new version runs but something in it is broken, [go back](updating.md#going-back) with `./slate rollback`.
 
+## The store is slow or stops
+
+Open **System monitor** in the admin. It says when the CPU, memory, disk or database is running out, also for the past seven days. See [Watching your server](monitor.md).
+
 ## Nobody can sign in
 
 Slate stops accepting sign-ins for a moment after five wrong passwords. If a password is lost, an owner can set a new one under **Staff**. If no owner can sign in, create one on the server with `./slate staff:create`.
