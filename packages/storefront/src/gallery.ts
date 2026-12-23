@@ -1,8 +1,14 @@
+import type { Image } from './client.js';
+import { srcset } from './image.js';
+
 export interface Gallery {
     /** Shows the slide with this place in the gallery, from 0. */
     show(index: number): void;
-    /** Shows the slide of an image, such as a variant's own, by the image's `url`. */
-    showImage(url: string): void;
+    /**
+     * Shows an image of the product, such as a variant's own. The page can be older
+     * than the image, so the gallery gets a slide for one that it doesn't have.
+     */
+    showImage(image: Image): void;
 }
 
 /**
@@ -68,10 +74,30 @@ export function createGallery(root: ParentNode): Gallery {
         ),
     );
 
-    return {
-        show,
-        showImage: (url) => show(slides.findIndex((slide) => slide.dataset.slateSlide === url)),
+    const showImage = (image: Image) => {
+        const index = slides.findIndex((slide) => slide.dataset.slateSlide === image.url);
+
+        show(index >= 0 ? index : add(image));
     };
+
+    const add = (image: Image) => {
+        const other = slides.find((slide) => slide instanceof HTMLImageElement);
+
+        if (!other) {
+            return -1;
+        }
+
+        const slide = other.cloneNode() as HTMLImageElement;
+        slide.dataset.slateSlide = image.url;
+        slide.srcset = srcset(image) ?? '';
+        slide.src = image.url;
+        slide.alt = image.alt;
+        other.after(slide);
+
+        return slides.push(slide) - 1;
+    };
+
+    return { show, showImage };
 }
 
 function loop(video: HTMLVideoElement) {

@@ -36,7 +36,7 @@ For a page that your site doesn't have, `slate.redirects.find('/old/address')` r
 import { createGallery } from '@slate-commerce/storefront';
 
 const gallery = createGallery(document.querySelector('.gallery')!);
-gallery.showImage(variant.image.url); // when a shopper chooses a variant
+gallery.showImage(variant.image); // when a shopper chooses a variant
 ```
 
 | Attribute | On |

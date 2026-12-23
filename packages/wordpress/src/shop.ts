@@ -87,7 +87,7 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
             const gallery = form.closest('.slate-product')?.querySelector('[data-slate-gallery]');
 
             if (image && gallery) {
-                galleries.get(gallery)?.showImage(image.url);
+                galleries.get(gallery)?.showImage(image);
             }
         };
 
