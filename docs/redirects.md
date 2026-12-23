@@ -16,7 +16,7 @@ A redirect only works for an address where your site has no page. A page that ex
 | WooCommerce | `/product-category/*`, also with categories in between | `/collections/*` |
 | WooCommerce | `/shop` | `/` |
 
-They rely on products and collections having the same handles as before, which [Slate's importer](shopify.md) takes care of. Your other pages, such as `/pages/about`, need redirects of their own if their addresses changed.
+They rely on products and collections having the same handles as before, which Slate's importers for [Shopify](shopify.md) and [WooCommerce](woocommerce.md) take care of. Your other pages, such as `/pages/about`, need redirects of their own if their addresses changed.
 
 With the [WordPress plugin](wordpress.md), skip the WooCommerce ones: the plugin keeps WooCommerce's addresses.
 
@@ -36,8 +36,8 @@ Browsers remember a redirect for up to an hour, so a change can take that long t
 
 | Your site | |
 | :-- | :-- |
-| [Hosted by Slate](storefronts.md#letting-slate-host-it) | Always. Addresses that belong to Slate itself, such as `/checkout`, can't be redirected. |
+| [Hosted by Slate](hosting.md#letting-slate-host-it) | Always. Addresses that belong to Slate itself, such as `/checkout`, can't be redirected. |
 | WordPress with the plugin | Always, except while WooCommerce is active |
-| A site you host yourself | When it [asks Slate](storefronts.md#hosting-it-somewhere-else) |
+| A site you host yourself | When it [asks Slate](hosting.md#hosting-it-somewhere-else) |
 
 Your domain has to lead to the new site. If your new store has another domain, also point the old one at it.

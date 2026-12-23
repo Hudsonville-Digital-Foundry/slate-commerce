@@ -66,6 +66,11 @@ func TestAVariantCanOnlyShowAnImageOfItsProduct(t *testing.T) {
 	writer.PutJSON(path, product("", -1)).AssertInvalid("variants.0.weight_grams")
 	writer.PutJSON(path, product("/storage/red.jpg", 5)).AssertOK()
 	client.AssertDatabaseMissing("variants", db.Values{"id": blue.ID, "image_id": nil})
+
+	// The API answers with full addresses, so those work too...
+	writer.PutJSON(path, product("", 5)).AssertOK()
+	writer.PutJSON(path, product("http://localhost:8000/storage/red.jpg", 5)).AssertOK()
+	client.AssertDatabaseMissing("variants", db.Values{"id": blue.ID, "image_id": nil})
 }
 
 func TestDeliveryRatesDependOnWeight(t *testing.T) {

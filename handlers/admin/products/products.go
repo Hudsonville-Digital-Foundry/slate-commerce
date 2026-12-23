@@ -141,7 +141,7 @@ func StoreImage(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	url, err := disk.URL(r, path)
+	url, err := catalog.ImageAddress(r, disk, path)
 	if err != nil {
 		return web.Fail(err)
 	}

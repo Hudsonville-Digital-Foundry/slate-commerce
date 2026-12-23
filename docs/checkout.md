@@ -27,6 +27,10 @@ Prices don't include tax. Add the rates that apply to you under **Settings**, th
 
 ## Discount codes
 
-Create codes under **Discounts**. A code takes off a percentage or an amount, or makes delivery free. You can limit it to orders over an amount, to a number of uses, or to a start and end time.
+An order takes one code, typed at the checkout or in the cart. See [Discount codes](discounts.md).
 
-Capital letters don't matter when a shopper types a code. An order takes one code. Codes don't stack.
+## After the payment
+
+The shopper comes back to a page with their order. The [emails](emails.md) link to the same page, where they can follow the delivery later. An order whose total is zero, such as with a code for 100% off, skips the payment.
+
+If the shopper leaves without paying, their items are [held for 35 minutes](inventory.md#how-stock-is-kept-from-selling-twice) and then go back on sale. An open cart is kept for 60 days.

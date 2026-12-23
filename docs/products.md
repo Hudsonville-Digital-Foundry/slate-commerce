@@ -1,6 +1,6 @@
 # Products and collections
 
-Add products in the admin under **Products**, or bring them in [from Shopify](shopify.md) or through the [admin API](api.md).
+Add products in the admin under **Products**, bring them in from [the system you use now](moving.md), or use the [admin API](admin-api.md).
 
 ## Products
 
@@ -24,7 +24,7 @@ A product can have up to three options, such as size and color. Each combination
 - **Image** picks which of the product's images shows this variant. Your storefront switches to it when a shopper chooses the variant, and the cart and Google Shopping use it too.
 - **Charge tax** applies your [tax rates](checkout.md#tax).
 
-Give every variant a SKU. Imports and [Square](square.md) match products by it.
+Give every variant a SKU. Imports, [Square](square.md) and [sync](sync.md) match products by it.
 
 ## Selling downloads
 
@@ -44,6 +44,10 @@ Shoppers find their files on the page of their order as soon as they have paid, 
 
 Collections group products, such as Summer or Gifts. Create them under **Collections**, then add products on each product's own page. Deleting a collection keeps its products.
 
+## Prices
+
+Enter prices without tax. Every price is in the store's one currency.
+
 ## Seeing changes in your shop
 
-A static storefront shows new products after it is built again. See [Letting Slate host it](storefronts.md#letting-slate-host-it) for how to rebuild when products change.
+A static storefront shows new products after it is built again. See [Showing new products](hosting.md#showing-new-products) for how to rebuild when products change.

@@ -15,6 +15,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // Product is a product as staff, an import or another system describes it.
@@ -162,8 +163,24 @@ func options(input Product) []models.Option {
 	return options
 }
 
+// shortenAddresses lets a variant's image be found whether or not its address,
+// or the image's, has the store's own in front.
+func shortenAddresses(s *store.Store, input *Product) {
+	input.Images = slices.Clone(input.Images)
+	for i, image := range input.Images {
+		input.Images[i].URL = s.Relative(image.URL)
+	}
+
+	input.Variants = slices.Clone(input.Variants)
+	for i, v := range input.Variants {
+		input.Variants[i].ImageURL = s.Relative(v.ImageURL)
+	}
+}
+
 // Save creates a product, or replaces the one with the same ID.
 func Save(ctx context.Context, input Product) (models.Product, error) {
+	shortenAddresses(store.From(ctx), &input)
+
 	if err := check(&input); err != nil {
 		return models.Product{}, err
 	}

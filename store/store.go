@@ -71,3 +71,13 @@ func (s Store) Absolute(address string) string {
 
 	return address
 }
+
+// Relative is the opposite of Absolute. Slate stores the addresses of its own
+// files this way, so that they keep working when the store's address changes.
+func (s Store) Relative(address string) string {
+	if strings.HasPrefix(address, s.URL+"/") {
+		return strings.TrimPrefix(address, s.URL)
+	}
+
+	return address
+}

@@ -5,11 +5,14 @@ The Square module keeps products and stock in step between your online store and
 > [!NOTE]
 > This has been tested against a simulated Square, not a real account yet. Start with a Square sandbox.
 
+Coming from Square, without a store in Slate yet? Start with [Moving from Square](moving-from-square.md).
+
 ## Connecting
 
 1. Create an application in the [Square Developer Console](https://developer.squareup.com/apps) and copy its sandbox access token.
 2. In Slate, open **Modules**, then **Square**. Paste the token and choose whose stock counts are right today.
 3. For changes within seconds, add a webhook subscription in Square for `inventory.count.updated` and `order.updated`, with the address `https://your-store/api/webhooks/square`, and paste its signature key. Without it, Slate checks every two minutes.
+4. Set **Environment** to `production` when you use your real account's token.
 
 Your Square locations appear under **Settings**. Your store and your Square account must use the same currency.
 

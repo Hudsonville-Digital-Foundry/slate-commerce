@@ -3,6 +3,7 @@ package feature_test
 import (
 	"net/url"
 	"strconv"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -116,6 +117,24 @@ func TestManagersEditProducts(t *testing.T) {
 
 	manager.WithoutRedirects().Delete(path).AssertFound()
 	client.AssertDatabaseCount("products", 1)
+}
+
+func TestImagesOutliveTheAddressOfTheStore(t *testing.T) {
+	client := tests.New(t)
+	manager := signIn(client, models.RoleManager)
+
+	stored := manager.Upload("/admin/products/images", nil, webtest.FakeImage("image", "a.png", 10, 10)).AssertCreated().
+		JSON[map[string]string]()
+
+	form := productForm()
+	form["images"] = []obj{{"url": stored["url"], "alt": ""}, {"url": "https://cdn.example.com/b.png", "alt": ""}}
+	manager.PostJSON("/admin/products", form).AssertInertia("Admin/Products/Edit")
+
+	images := productByHandle(t, client.Context(), "linen-shirt").Images
+	if !strings.HasPrefix(images[0].URL, "/storage/products/") || images[1].URL != "https://cdn.example.com/b.png" {
+		t.Fatalf("images: %+v", images)
+	}
+	client.GetJSON("/api/storefront/products/linen-shirt").AssertJSONPath("images.0.url", "http://localhost:8000"+images[0].URL)
 }
 
 func TestManagersSetUpTheStore(t *testing.T) {
