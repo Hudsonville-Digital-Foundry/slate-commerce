@@ -21,6 +21,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/woocommerce"
 )
@@ -163,6 +164,16 @@ func Work(ctx context.Context) error {
 	_, err = perform(ctx, record)
 
 	return err
+}
+
+// Backlog counts the imports that wait or run. A failed one is only news for a
+// day, because nobody can clear it from the list.
+func Backlog(ctx context.Context) (monitor.Counts, error) {
+	return db.SelectOne[monitor.Counts](ctx, `
+		select count(*) filter (where status = ?) as waiting, count(*) filter (where status = ?) as running,
+			count(*) filter (where status = ? and updated_at > ?) as failed, min(created_at) filter (where status = ?) as oldest
+		from imports`,
+		models.ImportWaiting, models.ImportRunning, models.ImportFailed, date.Now(ctx).AddDate(0, 0, -1), models.ImportWaiting)
 }
 
 func perform(ctx context.Context, record models.Import) (models.Import, error) {

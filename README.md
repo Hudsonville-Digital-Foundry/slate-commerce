@@ -98,6 +98,7 @@ Looking after the server:
 - [Settings on the server](docs/configuration.md)
 - [Product images and CDNs](docs/images.md)
 - [Commands](docs/commands.md)
+- [Watching your server](docs/monitor.md)
 - [When something is wrong](docs/troubleshooting.md)
 
 Developers:

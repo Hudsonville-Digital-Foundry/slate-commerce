@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 )
 
 const (
@@ -247,6 +248,14 @@ func (r *Registry) handle(ctx context.Context, name string, event Event) (err er
 	}
 
 	return errors.New("nothing handles this subscriber anymore")
+}
+
+// Backlog counts the deliveries that still have to be made.
+func Backlog(ctx context.Context) (monitor.Counts, error) {
+	return db.SelectOne[monitor.Counts](ctx, `
+		select count(*) filter (where status = 'pending') as waiting, 0 as running, count(*) filter (where status = 'failed') as failed,
+			min(next_attempt_at) filter (where status = 'pending' and next_attempt_at <= ?) as oldest
+		from outbox_deliveries where status <> 'delivered'`, date.Now(ctx))
 }
 
 // Prune forgets events that were delivered a while ago.

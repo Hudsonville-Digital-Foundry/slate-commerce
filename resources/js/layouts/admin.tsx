@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    Activity,
     Boxes,
     CircleCheck,
     ExternalLink,
@@ -57,6 +58,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/site', 'Site', Globe, 'owner'],
             ['/admin/integrations', 'API and webhooks', KeyRound, 'owner'],
             ['/admin/staff', 'Staff', UserCog, 'owner'],
+            ['/admin/monitor', 'System monitor', Activity, 'owner'],
         ],
     },
 ];
