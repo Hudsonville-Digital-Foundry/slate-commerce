@@ -128,3 +128,56 @@ func createInventoryTables(ctx context.Context) error {
 		table.Index("variant_id", "id")
 	})
 }
+
+func addImageToVariantsTable(ctx context.Context) error {
+	return schema.Alter(ctx, "variants", func(table *schema.Blueprint) {
+		table.ForeignID("image_id").Nullable().References("product_images").NullOnDelete()
+		table.Index("image_id")
+	})
+}
+
+func addWeights(ctx context.Context) error {
+	err := schema.Alter(ctx, "variants", func(table *schema.Blueprint) {
+		table.BigInteger("weight_grams").Default(0)
+		table.Check("variants_weight_check", "weight_grams >= 0")
+	})
+	if err != nil {
+		return err
+	}
+
+	err = schema.Alter(ctx, "order_items", func(table *schema.Blueprint) {
+		table.BigInteger("weight_grams").Default(0)
+	})
+	if err != nil {
+		return err
+	}
+
+	return schema.Alter(ctx, "shipping_rates", func(table *schema.Blueprint) {
+		table.BigInteger("minimum_weight_grams").Default(0)
+		table.BigInteger("maximum_weight_grams").Nullable()
+	})
+}
+
+func createDownloadTables(ctx context.Context) error {
+	err := schema.Create(ctx, "downloads", func(table *schema.Blueprint) {
+		table.ID()
+		table.ForeignID("variant_id").Nullable().Constrained().NullOnDelete()
+		table.String("name")
+		table.Text("path").Default("").Index()
+		table.BigInteger("size").Default(0)
+		table.Text("source").Default("")
+		table.Integer("position").Default(0)
+		table.Timestamps()
+		table.Index("variant_id")
+	})
+	if err != nil {
+		return err
+	}
+
+	return schema.Create(ctx, "order_item_downloads", func(table *schema.Blueprint) {
+		table.ForeignID("order_item_id").Constrained().CascadeOnDelete()
+		table.ForeignID("download_id").Constrained().CascadeOnDelete()
+		table.Primary("order_item_id", "download_id")
+		table.Index("download_id")
+	})
+}

@@ -2,10 +2,11 @@ import { useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { Confirm, EditDialog, PageHeader } from '@/components/admin';
-import { CheckField, MoneyField, TextField } from '@/components/field';
+import { CheckField, MoneyField, TextField, WeightField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
+import { fromGrams, usePreferredWeightUnit, type WeightUnit } from '@/lib/units';
 import type { Location } from '@/types';
 
 interface ShippingRate {
@@ -14,6 +15,8 @@ interface ShippingRate {
     amount: number;
     countries: string[];
     minimum_subtotal: number;
+    minimum_weight_grams: number;
+    maximum_weight_grams: number | null;
     active: boolean;
 }
 
@@ -34,6 +37,7 @@ interface Props {
 
 export default function Settings({ locations, shipping_rates, tax_rates }: Props) {
     const { money } = useMoney();
+    const [unit] = usePreferredWeightUnit();
 
     return (
         <>
@@ -52,6 +56,7 @@ export default function Settings({ locations, shipping_rates, tax_rates }: Props
                             money(rate.amount),
                             rate.countries.length > 0 ? rate.countries.join(', ') : 'Everywhere',
                             rate.minimum_subtotal > 0 && `over ${money(rate.minimum_subtotal)}`,
+                            weights(rate, unit),
                             !rate.active && 'Off',
                         ]}
                         edit={(close) => <ShippingForm rate={rate} close={close} />}
@@ -96,6 +101,14 @@ export default function Settings({ locations, shipping_rates, tax_rates }: Props
             </Section>
         </>
     );
+}
+
+function weights({ minimum_weight_grams: from, maximum_weight_grams: to }: ShippingRate, unit: WeightUnit) {
+    if (to !== null) {
+        return `${fromGrams(from, unit)} to ${fromGrams(to, unit)} ${unit}`;
+    }
+
+    return from > 0 && `from ${fromGrams(from, unit)} ${unit}`;
 }
 
 type FormSlot = (close: () => void) => ReactNode;
@@ -175,6 +188,8 @@ function ShippingForm({ rate, close }: { rate?: ShippingRate; close: () => void 
         amount: rate?.amount ?? 0,
         countries: rate?.countries ?? [],
         minimum_subtotal: rate?.minimum_subtotal ?? 0,
+        minimum_weight_grams: rate?.minimum_weight_grams ?? 0,
+        maximum_weight_grams: rate?.maximum_weight_grams ?? null,
         active: rate?.active ?? true,
     });
     const errors = form.errors as Record<string, string | undefined>;
@@ -225,6 +240,21 @@ function ShippingForm({ rate, close }: { rate?: ShippingRate; close: () => void 
                 error={errors.minimum_subtotal}
                 onChange={(value) => form.setData('minimum_subtotal', value)}
             />
+            <div className="grid gap-4 sm:grid-cols-2">
+                <WeightField
+                    label="Smallest weight"
+                    value={form.data.minimum_weight_grams}
+                    error={errors.minimum_weight_grams}
+                    onChange={(value) => form.setData('minimum_weight_grams', value ?? 0)}
+                />
+                <WeightField
+                    label="Largest weight"
+                    help="Leave it empty for any weight."
+                    value={form.data.maximum_weight_grams}
+                    error={errors.maximum_weight_grams}
+                    onChange={(value) => form.setData('maximum_weight_grams', value)}
+                />
+            </div>
             <CheckField label="On" checked={form.data.active} onChange={(active) => form.setData('active', active)} />
             <Button disabled={form.processing}>Save</Button>
         </form>

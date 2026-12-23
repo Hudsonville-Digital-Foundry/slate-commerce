@@ -20,9 +20,25 @@ A product can have up to three options, such as size and color. Each combination
 - **Price before a sale** is shown as the old price. Set the price itself to what shoppers pay now.
 - **Count stock** keeps a count and stops sales at zero. Turn it off for things that never run out.
 - **Needs delivery** asks the shopper for a delivery option. Turn it off for a service or a download.
+- **Weight** is for [delivery rates](checkout.md#delivery) that depend on it. Enter it in grams, kilograms, ounces or pounds. Slate rounds it to whole grams.
+- **Image** picks which of the product's images shows this variant. Your storefront switches to it when a shopper chooses the variant, and the cart and Google Shopping use it too.
 - **Charge tax** applies your [tax rates](checkout.md#tax).
 
 Give every variant a SKU. Imports, [Square](square.md) and [sync](sync.md) match products by it.
+
+## Selling downloads
+
+Under **Files to download**, add the files that shoppers get when they buy a variant, up to 1 GB each. Turn off **Needs delivery** when that's all they get, or leave it on to add a file to something you send, such as a pattern with a kit.
+
+Shoppers find their files on the page of their order as soon as they have paid, and the email about the order links to them. Slate marks a variant that is only a download as sent, so there's nothing for you to do.
+
+- **Replace** gives the new version to everyone who bought the file before.
+- Files that you add later also go to everyone who bought the variant.
+- Whoever bought a file keeps it when you remove it or delete the product.
+- A full refund ends the access. After a partial refund, it ends for the items that you put back in stock.
+
+> [!NOTE]
+> Anyone who has the address of an order's page can download its files. Slate doesn't limit how often or for how long, and doesn't add copy protection.
 
 ## Collections
 

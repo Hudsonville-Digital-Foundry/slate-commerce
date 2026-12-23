@@ -21,6 +21,8 @@ You can set up Slate next to the store you have now, fill it, and only switch wh
 | :-- | :-: | :-: | :-: | :-: |
 | Products, variants and prices | Yes | Yes | Yes | Yes |
 | Product images | Yes | Yes | Yes | |
+| Weights and images per variant | Yes | Yes | | |
+| Files of digital products | | Partly | | |
 | Stock | Yes | Yes | Yes | Yes |
 | Collections | Partly | Yes | | |
 | Customers | Yes | Yes | Buyers | |

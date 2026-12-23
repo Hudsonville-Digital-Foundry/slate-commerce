@@ -3,6 +3,7 @@ package feature_test
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 
 	"go.laravel.com/laraveltest"
@@ -105,3 +106,5 @@ func signIn(client *laraveltest.Client, role string) *laraveltest.Client {
 
 	return client.ActingAs(&user)
 }
+
+func text(id int64) string { return strconv.FormatInt(id, 10) }

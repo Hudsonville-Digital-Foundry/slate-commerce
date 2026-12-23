@@ -30,6 +30,8 @@ Rows with the same handle are one product, with a variant on each row. The first
 | `Collection` | One collection, which is created if it doesn't exist |
 | `Requires shipping`, `Charge tax` | `true` or `false`. Both are true if you leave them out. |
 | `Product image URL`, `Image position`, `Image alt text` | One image on each row. A row with only a handle and an image adds one more. |
+| `Variant image URL` | The image that shows this variant. It is added to the product if it isn't there yet. |
+| `Weight value (grams)` | The variant's weight in whole grams |
 | `SEO title`, `SEO description` | What search engines show |
 
 Run `./slate images:copy` afterwards to copy the images to your own server.

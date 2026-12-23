@@ -120,7 +120,7 @@ func showProduct(r *web.Request, status int, find func() (models.Product, error)
 }
 
 func load(ctx context.Context, products []models.Product) error {
-	if err := catalog.Load(ctx, products); err != nil {
+	if err := catalog.Load(ctx, products, "variants.downloads"); err != nil {
 		return err
 	}
 

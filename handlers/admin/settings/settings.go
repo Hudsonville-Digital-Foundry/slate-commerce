@@ -90,6 +90,8 @@ type shippingForm struct {
 	Amount          int64    `json:"amount"`
 	Countries       []string `json:"countries"`
 	MinimumSubtotal int64    `json:"minimum_subtotal"`
+	MinimumWeight   int64    `json:"minimum_weight_grams"`
+	MaximumWeight   *int64   `json:"maximum_weight_grams"`
 	Active          bool     `json:"active"`
 }
 
@@ -98,6 +100,7 @@ func (f *shippingForm) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.Amount, rule.Min(int64(0))),
 		rule.Field(&f.MinimumSubtotal, rule.Min(int64(0))),
+		rule.Field(&f.MinimumWeight, rule.Min(int64(0))),
 		rule.Field(&f.Countries, rule.Each(rule.Regex(`^[A-Za-z]{2}$`))),
 	)
 }
@@ -113,11 +116,16 @@ func SaveShippingRate(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if f.MaximumWeight != nil && *f.MaximumWeight < f.MinimumWeight {
+		return web.Invalid("maximum_weight_grams", "This is less than the smallest weight.")
+	}
+
 	for i := range f.Countries {
 		f.Countries[i] = strings.ToUpper(f.Countries[i])
 	}
 
 	rate.Name, rate.Amount, rate.MinimumSubtotal, rate.Active = f.Name, f.Amount, f.MinimumSubtotal, f.Active
+	rate.MinimumWeightGrams, rate.MaximumWeightGrams = f.MinimumWeight, f.MaximumWeight
 	rate.Countries = db.NewJSON(f.Countries)
 
 	return respond.Saved(r, models.Save(r, rate.ID, &rate), "Shipping rate saved.")

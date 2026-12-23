@@ -239,6 +239,8 @@ func apply(ctx context.Context, product *catalog.Product, fields connector.Field
 
 			product.Images = append(product.Images, image)
 		}
+
+		product.KeepImages()
 	}
 }
 

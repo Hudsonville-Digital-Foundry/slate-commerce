@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { decimalsOf, parseMoney, toDecimal } from '@/lib/money';
+import { fromGrams, toGrams, usePreferredWeightUnit, type WeightUnit, weightUnits } from '@/lib/units';
 import { cn } from '@/lib/utils';
 
 interface FieldProps {
@@ -155,6 +156,58 @@ export function CheckField({
                 {help && <p className="text-xs text-muted-foreground">{help}</p>}
             </div>
         </div>
+    );
+}
+
+/** A weight that is typed in a unit of choice and kept in whole grams. */
+export function WeightField({
+    label,
+    help,
+    error,
+    className,
+    value,
+    onChange,
+}: FieldProps & { value: number | null; onChange: (value: number | null) => void }) {
+    const [preferred, prefer] = usePreferredWeightUnit();
+    const [unit, setUnit] = useState(preferred);
+    const [text, setText] = useState(value ? fromGrams(value, unit) : '');
+    const [bad, setBad] = useState(false);
+
+    const change = (typed: string, next: WeightUnit) => {
+        const amount = Number(typed.trim().replace(',', '.'));
+        const wrong = Number.isNaN(amount) || amount < 0;
+
+        setText(typed);
+        setUnit(next);
+        prefer(next);
+        setBad(wrong);
+
+        if (!wrong) {
+            onChange(typed.trim() === '' ? null : toGrams(amount, next));
+        }
+    };
+
+    return (
+        <Field {...{ label, help, className }} error={bad ? 'Enter a weight.' : error}>
+            {(control) => (
+                <div className="flex gap-2">
+                    <Input
+                        {...control}
+                        inputMode="decimal"
+                        value={text}
+                        onChange={(event) => change(event.target.value, unit)}
+                        // The form would otherwise be sent with the last weight that made sense...
+                        ref={(input) => input?.setCustomValidity(bad ? 'Enter a weight.' : '')}
+                    />
+                    <Select
+                        aria-label={`Unit of ${label.toLowerCase()}`}
+                        value={unit}
+                        options={[...weightUnits]}
+                        onChange={(event) => change(text, event.target.value as WeightUnit)}
+                    />
+                </div>
+            )}
+        </Field>
     );
 }
 

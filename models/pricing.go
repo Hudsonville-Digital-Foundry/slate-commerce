@@ -41,9 +41,12 @@ type ShippingRate struct {
 	Amount          int64             `json:"amount"`
 	Countries       db.JSON[[]string] `json:"countries"`
 	MinimumSubtotal int64             `json:"minimum_subtotal"`
-	Active          bool              `json:"active"`
-	CreatedAt       time.Time         `json:"created_at"`
-	UpdatedAt       time.Time         `json:"updated_at"`
+	// The rate is for parcels of these weights. No maximum means any weight.
+	MinimumWeightGrams int64     `json:"minimum_weight_grams"`
+	MaximumWeightGrams *int64    `json:"maximum_weight_grams"`
+	Active             bool      `json:"active"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 // TaxRate is added on top of prices. RatePPM is in millionths, so 6% is 60000.

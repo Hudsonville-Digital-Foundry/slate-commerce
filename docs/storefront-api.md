@@ -34,7 +34,7 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, options, metafields, variants with their price, and `available`, which says whether it can be bought now. The number of units left isn't shown.
+A product has everything its page needs: images, options, metafields, variants with their price, weight and own image, and `available`, which says whether it can be bought now. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
 

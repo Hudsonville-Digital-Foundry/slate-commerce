@@ -44,6 +44,20 @@ type Image struct {
 	Alt string `json:"alt"`
 }
 
+// KeepImages takes images away from variants when the product doesn't have
+// them anymore.
+func (p *Product) KeepImages() {
+	for i, v := range p.Variants {
+		if !p.hasImage(v.ImageURL) {
+			p.Variants[i].ImageURL = ""
+		}
+	}
+}
+
+func (p *Product) hasImage(url string) bool {
+	return slices.ContainsFunc(p.Images, func(i Image) bool { return i.URL == url })
+}
+
 type Variant struct {
 	ID               int64    `json:"id"`
 	SKU              string   `json:"sku"`
@@ -54,7 +68,14 @@ type Variant struct {
 	TrackInventory   bool     `json:"track_inventory"`
 	RequiresShipping bool     `json:"requires_shipping"`
 	Taxable          bool     `json:"taxable"`
+	WeightGrams      int64    `json:"weight_grams"`
+	// ImageURL is the one of the product's images that shows this variant, or empty.
+	ImageURL string `json:"image_url"`
+	// Downloads leaves the variant's files alone when it is nil.
+	Downloads []Download `json:"downloads"`
 }
+
+const heaviest = 100_000_000
 
 // Problem is something about a product that whoever wrote it has to correct.
 type Problem struct {
@@ -103,6 +124,14 @@ func check(input *Product) error {
 			return &Problem{field + ".option_values", "Give every variant a value for each option."}
 		}
 
+		if v.WeightGrams < 0 || v.WeightGrams > heaviest {
+			return &Problem{field + ".weight_grams", "Enter a weight between 0 and 100,000 kg."}
+		}
+
+		if v.ImageURL != "" && !input.hasImage(v.ImageURL) {
+			return &Problem{field + ".image_url", "Choose one of the product's images for the variant."}
+		}
+
 		title := VariantTitle(v.OptionValues)
 		if seen[title] {
 			return &Problem{field + ".option_values", fmt.Sprintf("Two variants are called %q.", title)}
@@ -134,8 +163,24 @@ func options(input Product) []models.Option {
 	return options
 }
 
+// shortenAddresses lets a variant's image be found whether or not its address,
+// or the image's, has the store's own in front.
+func shortenAddresses(s *store.Store, input *Product) {
+	input.Images = slices.Clone(input.Images)
+	for i, image := range input.Images {
+		input.Images[i].URL = s.Relative(image.URL)
+	}
+
+	input.Variants = slices.Clone(input.Variants)
+	for i, v := range input.Variants {
+		input.Variants[i].ImageURL = s.Relative(v.ImageURL)
+	}
+}
+
 // Save creates a product, or replaces the one with the same ID.
 func Save(ctx context.Context, input Product) (models.Product, error) {
+	shortenAddresses(store.From(ctx), &input)
+
 	if err := check(&input); err != nil {
 		return models.Product{}, err
 	}
@@ -171,11 +216,12 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 			return product, err
 		}
 
-		if err := saveImages(ctx, product.ID, input.Images); err != nil {
+		images, err := saveImages(ctx, product.ID, input.Images)
+		if err != nil {
 			return product, err
 		}
 
-		if err := saveVariants(ctx, product.ID, input.Variants); err != nil {
+		if err := saveVariants(ctx, product.ID, input.Variants, images); err != nil {
 			return product, err
 		}
 
@@ -196,22 +242,28 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 	return product, err
 }
 
-func saveImages(ctx context.Context, productID int64, images []Image) error {
+// saveImages returns the ID of each image by its address.
+func saveImages(ctx context.Context, productID int64, images []Image) (map[string]int64, error) {
 	if _, err := model.Query[models.ProductImage]().WhereEq("product_id", productID).Delete(ctx); err != nil {
-		return err
+		return nil, err
 	}
 
+	ids := map[string]int64{}
 	for i, image := range images {
-		row := models.ProductImage{ProductID: productID, URL: store.From(ctx).Relative(image.URL), Alt: image.Alt, Position: i}
+		row := models.ProductImage{ProductID: productID, URL: image.URL, Alt: image.Alt, Position: i}
 		if err := model.Create(ctx, &row); err != nil {
-			return err
+			return nil, err
+		}
+
+		if _, ok := ids[row.URL]; !ok {
+			ids[row.URL] = row.ID
 		}
 	}
 
-	return nil
+	return ids, nil
 }
 
-func saveVariants(ctx context.Context, productID int64, variants []Variant) error {
+func saveVariants(ctx context.Context, productID int64, variants []Variant, images map[string]int64) error {
 	existing, err := model.Query[models.Variant]().WhereEq("product_id", productID).Get(ctx)
 	if err != nil {
 		return err
@@ -243,9 +295,21 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant) erro
 		variant.TrackInventory = input.TrackInventory
 		variant.RequiresShipping = input.RequiresShipping
 		variant.Taxable = input.Taxable
+		variant.WeightGrams = input.WeightGrams
+
+		variant.ImageID = nil
+		if imageID, ok := images[input.ImageURL]; ok {
+			variant.ImageID = &imageID
+		}
 
 		if err := models.Save(ctx, variant.ID, &variant); err != nil {
 			return err
+		}
+
+		if input.Downloads != nil {
+			if err := saveDownloads(ctx, variant.ID, input.Downloads, "variants."+strconv.Itoa(i)+".downloads"); err != nil {
+				return err
+			}
 		}
 
 		kept = append(kept, variant.ID)
@@ -341,10 +405,17 @@ func Describe(p models.Product) Product {
 	}
 
 	for _, v := range p.Variants {
-		d.Variants = append(d.Variants, Variant{
+		described := Variant{
 			ID: v.ID, SKU: v.SKU, Barcode: v.Barcode, Price: v.Price, CompareAtPrice: v.CompareAtPrice,
 			OptionValues: v.OptionValues.V, TrackInventory: v.TrackInventory, RequiresShipping: v.RequiresShipping, Taxable: v.Taxable,
-		})
+			WeightGrams: v.WeightGrams,
+		}
+		if image := p.ImageOf(v); image != nil {
+			described.ImageURL = image.URL
+		}
+		described.Downloads = describeDownloads(v.Downloads)
+
+		d.Variants = append(d.Variants, described)
 	}
 
 	for _, collection := range p.Collections {

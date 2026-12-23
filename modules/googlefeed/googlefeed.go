@@ -87,6 +87,7 @@ type entry struct {
 	ItemGroupID      string   `xml:"g:item_group_id,omitempty"`
 	Condition        string   `xml:"g:condition"`
 	ProductType      string   `xml:"g:product_type,omitempty"`
+	ShippingWeight   string   `xml:"g:shipping_weight,omitempty"`
 }
 
 func show(r *web.Request) *web.Response {
@@ -182,8 +183,18 @@ func describe(ctx context.Context, p models.Product, stock map[int64]int64, hold
 			ProductType:  p.ProductType,
 		}
 
-		for _, image := range p.Images[1:min(len(p.Images), 11)] {
-			e.MoreImages = append(e.MoreImages, s.Absolute(image.URL))
+		if v.WeightGrams > 0 && v.RequiresShipping {
+			e.ShippingWeight = strconv.FormatInt(v.WeightGrams, 10) + " g"
+		}
+
+		if own := p.ImageOf(v); own != nil {
+			e.ImageLink = s.Absolute(own.URL)
+		}
+
+		for _, image := range p.Images {
+			if address := s.Absolute(image.URL); address != e.ImageLink && len(e.MoreImages) < 10 {
+				e.MoreImages = append(e.MoreImages, address)
+			}
 		}
 
 		if left, tracked := stock[v.ID]; tracked && left <= holdBack {

@@ -56,6 +56,9 @@ type variant struct {
 	CompareAtPrice *int64   `json:"compare_at_price"`
 	OptionValues   []string `json:"option_values"`
 	Available      bool     `json:"available"`
+	WeightGrams    int64    `json:"weight_grams"`
+	// Image is the one of the product's images that shows this variant.
+	Image *image `json:"image"`
 }
 
 type page[T any] struct {
@@ -187,10 +190,15 @@ func describeProduct(p models.Product, stock map[int64]int64, s *store.Store) pr
 		left, tracked := stock[v.ID]
 		available := !tracked || left > 0
 
-		d.Variants = append(d.Variants, variant{
+		described := variant{
 			ID: v.ID, Title: v.Title, SKU: v.SKU, Price: v.Price, CompareAtPrice: v.CompareAtPrice,
-			OptionValues: v.OptionValues.V, Available: available,
-		})
+			OptionValues: v.OptionValues.V, Available: available, WeightGrams: v.WeightGrams,
+		}
+		if own := p.ImageOf(v); own != nil {
+			described.Image = &image{s.Absolute(own.URL), own.Alt}
+		}
+
+		d.Variants = append(d.Variants, described)
 
 		if i == 0 || v.Price < d.PriceMin {
 			d.PriceMin = v.Price

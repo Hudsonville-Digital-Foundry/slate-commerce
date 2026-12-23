@@ -88,6 +88,42 @@ test('a product page is ready for search engines', async ({ page, request }) => 
     await expect(page.locator('.slate-card')).toHaveCount(1);
 });
 
+test('choosing a variant shows its own picture', async ({ page }) => {
+    await page.goto(`${slate}/login`);
+    await page.getByLabel('Email').fill('owner@example.com');
+    await page.getByLabel('Password').fill('password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('link', { name: 'Products', exact: true }).click();
+    await page.getByRole('link', { name: 'Everyday tee' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Everyday tee');
+
+    const medium = page.getByRole('group', { name: 'Medium', exact: true });
+    const worn = medium.getByRole('radio', { name: 'The tee, worn' });
+
+    // A store that was tested before has it already...
+    if ((await worn.count()) === 0) {
+        await page.getByLabel('Add image').setInputFiles({
+            name: 'worn.png',
+            mimeType: 'image/png',
+            buffer: await page.screenshot(),
+        });
+        await page.getByLabel('What the image shows').nth(1).fill('The tee, worn');
+        await worn.check({ force: true });
+        await page.getByRole('button', { name: 'Save' }).click();
+        await expect(page.getByText('Product saved.')).toBeVisible();
+    }
+
+    await page.goto('/product/everyday-tee/');
+    const picture = page.locator('[data-slate-gallery] > img');
+    await expect(picture).toHaveAttribute('alt', 'Everyday tee');
+    // The page may come from a cache, so this waits for what Slate says now...
+    await expect(async () => {
+        await page.getByLabel('Size').selectOption('Small');
+        await page.getByLabel('Size').selectOption('Medium');
+        await expect(picture).toHaveAttribute('alt', 'The tee, worn', { timeout: 500 });
+    }).toPass();
+});
+
 test('unknown products are missing, and the page behind them stays hidden', async ({ page, request }) => {
     expect((await request.get('/product/no-such-thing/')).status()).toBe(404);
     expect((await request.get('/product-category/no-such-thing/')).status()).toBe(404);
@@ -103,6 +139,7 @@ test('old addresses lead to the new ones that Slate knows', async ({ page, reque
     await page.getByLabel('Password').fill('password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('link', { name: 'Redirects' }).click();
+    await expect(page.getByRole('button', { name: 'Add redirect' })).toBeVisible();
 
     for (const [from, to] of [
         ['/old-mug', '/product/stoneware-mug/'],

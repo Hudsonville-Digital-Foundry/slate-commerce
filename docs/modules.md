@@ -69,6 +69,8 @@ func (rates) Rates(ctx context.Context, parcel shipping.Parcel) ([]shipping.Rate
 }
 ```
 
+A parcel also has its `Items`, each with a quantity and a weight in grams.
+
 Add it to the list in `bootstrap/app.go` and build Slate again:
 
 ```go

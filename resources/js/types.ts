@@ -35,6 +35,18 @@ export interface VariantInput {
     track_inventory: boolean;
     requires_shipping: boolean;
     taxable: boolean;
+    weight_grams: number;
+    /** One of the product's images, or empty. */
+    image_url: string;
+    downloads: Download[] | null;
+}
+
+export interface Download {
+    id: number;
+    name: string;
+    /** Empty when an import couldn't copy the file. */
+    file: string;
+    size: number;
 }
 
 export interface Variant extends VariantInput {
@@ -91,6 +103,8 @@ export interface OrderItem {
     discount: number;
     tax: number;
     total: number;
+    requires_shipping: boolean;
+    weight_grams: number;
     fulfilled_quantity: number;
     removed_quantity: number;
     returned_quantity: number;

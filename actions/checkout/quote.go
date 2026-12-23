@@ -157,6 +157,9 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 			first := slices.MinFunc(product.Images, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
 			line.ImageURL = store.From(ctx).Absolute(first.URL)
 		}
+		if own := product.ImageOf(variant); own != nil {
+			line.ImageURL = store.From(ctx).Absolute(own.URL)
+		}
 
 		left, tracked := available[variant.ID]
 
@@ -239,8 +242,17 @@ func (q *Quote) ship(ctx context.Context, to Destination) error {
 
 	goods := q.Subtotal - q.DiscountTotal
 
+	var weight int64
+	for _, line := range q.Lines {
+		if line.variant.RequiresShipping {
+			weight += line.variant.WeightGrams * line.Quantity
+		}
+	}
+
 	flat, err := model.Query[models.ShippingRate]().WhereEq("active", true).
-		WhereLe("minimum_subtotal", goods).OrderBy("amount").OrderBy("id").Get(ctx)
+		WhereLe("minimum_subtotal", goods).
+		WhereRaw("minimum_weight_grams <= ? and (maximum_weight_grams is null or maximum_weight_grams >= ?)", weight, weight).
+		OrderBy("amount").OrderBy("id").Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -295,7 +307,7 @@ func (q *Quote) addModuleRates(ctx context.Context, address models.Address, good
 	parcel := shipping.Parcel{Address: address, Currency: q.Currency, Subtotal: goods}
 	for _, line := range q.Lines {
 		if line.variant.RequiresShipping {
-			parcel.Items = append(parcel.Items, shipping.Item{VariantID: line.VariantID, SKU: line.SKU, Quantity: line.Quantity})
+			parcel.Items = append(parcel.Items, shipping.Item{VariantID: line.VariantID, SKU: line.SKU, Quantity: line.Quantity, WeightGrams: line.variant.WeightGrams})
 		}
 	}
 

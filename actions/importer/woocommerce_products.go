@@ -5,9 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/date"
@@ -36,6 +39,10 @@ func (w *wooImport) products(ctx context.Context) error {
 	// Only a remark depends on this, and older versions may not answer...
 	if _, err := w.client.Do(ctx, http.MethodGet, "/settings/tax/woocommerce_prices_include_tax", nil, nil, &inclusive); err == nil && inclusive.Value == "yes" {
 		w.note("Prices in WooCommerce include tax, and Slate adds tax to its prices at the checkout. Lower your prices, or don't set tax rates in Slate.", "")
+	}
+
+	if err := w.readWeightUnit(ctx); err != nil {
+		return err
 	}
 
 	collections, err := w.collections(ctx)
@@ -76,6 +83,21 @@ func (w *wooImport) products(ctx context.Context) error {
 	})
 }
 
+func (w *wooImport) readWeightUnit(ctx context.Context) error {
+	var unit struct {
+		Value string `json:"value"`
+	}
+
+	if _, err := w.client.Do(ctx, http.MethodGet, "/settings/products/woocommerce_weight_unit", nil, nil, &unit); err != nil {
+		return err
+	}
+
+	// WooCommerce has no other units, but a plugin may...
+	w.grams = map[string]float64{"g": 1, "kg": 1000, "oz": 28.349523125, "lbs": 453.59237}[unit.Value]
+
+	return nil
+}
+
 // collections turns categories into collections. It returns the collections of
 // each category: its own and those above it, because WooCommerce shows a
 // product there too.
@@ -92,6 +114,14 @@ func (w *wooImport) collections(ctx context.Context) (map[int64][]int64, error) 
 		handle := cmp.Or(slugHandle(c.Slug), catalog.Handle(plain(c.Name)))
 		if handle == "" {
 			return nil
+		}
+
+		if slug, err := url.PathUnescape(c.Slug); err == nil && !strings.EqualFold(slug, handle) {
+			// This is where WooCommerce has categories unless someone changed it...
+			const folder = "/product-category/"
+			if err := w.moved(ctx, folder+slug, folder+handle, plain(c.Name)); err != nil {
+				return err
+			}
 		}
 
 		collection, _, err := model.UpdateOrCreate[models.Collection](ctx,
@@ -121,8 +151,10 @@ func (w *wooImport) product(
 	if handle == "" {
 		// Drafts have no slug, and two may share a title...
 		handle = catalog.Handle(fmt.Sprintf("%s %d", name, p.ID))
-	} else if strings.Contains(p.Slug, "_") {
-		w.note("Slate's addresses have no underscores, so these addresses changed.", name)
+	} else if from, to, changed := w.movedAddress(p, handle); changed {
+		if err := w.moved(ctx, from, to, name); err != nil {
+			return err
+		}
 	}
 
 	input, err := existing(ctx, handle)
@@ -202,6 +234,28 @@ func (w *wooImport) product(
 	return nil
 }
 
+// movedAddress returns a product's address in WooCommerce and what it becomes
+// there with Slate's handle, which a store's own storefront can redirect on.
+func (w *wooImport) movedAddress(p woocommerce.Product, handle string) (from, to string, changed bool) {
+	link, err := url.Parse(p.Permalink)
+	if err != nil {
+		return "", "", false
+	}
+
+	// The address of a draft doesn't have its slug...
+	folder, slug := path.Split(strings.TrimRight(link.Path, "/"))
+	// WordPress can be in a folder of the site, which its redirects leave out...
+	_, site, _ := strings.Cut(strings.TrimRight(w.Filename, "/"), "://")
+	if _, home, ok := strings.Cut(site, "/"); ok {
+		folder = strings.TrimPrefix(folder, "/"+home)
+	}
+	if own, err := url.PathUnescape(p.Slug); err != nil || slug != own || strings.EqualFold(slug, handle) {
+		return "", "", false
+	}
+
+	return folder + slug, folder + handle, true
+}
+
 func joinHTML(parts ...string) string {
 	parts = slices.DeleteFunc(parts, func(part string) bool { return strings.TrimSpace(part) == "" })
 
@@ -212,6 +266,7 @@ func joinHTML(parts ...string) string {
 func (w *wooImport) variants(
 	ctx context.Context, input *catalog.Product, name string, p woocommerce.Product, choices []woocommerce.Attribute, variations []woocommerce.Product,
 ) []*int64 {
+	before := input.Variants
 	input.Options, input.Variants = nil, nil
 	for i, choice := range choices {
 		input.Options = append(input.Options, plain(choice.Name))
@@ -219,10 +274,6 @@ func (w *wooImport) variants(
 		for n, value := range choices[i].Options {
 			choices[i].Options[n] = plain(value)
 		}
-	}
-
-	if p.Downloadable {
-		w.note("Slate can't send downloads yet, so their files weren't imported.", name)
 	}
 
 	var counts []*int64
@@ -245,6 +296,13 @@ func (w *wooImport) variants(
 		}
 
 		variant, count, shared := w.variant(ctx, name, p, v)
+		if p.Type == "variable" && v.Image != nil && v.Image.Src != "" {
+			variant.ImageURL = v.Image.Src
+			if !slices.ContainsFunc(input.Images, func(i catalog.Image) bool { return i.URL == v.Image.Src }) {
+				input.Images = append(input.Images, catalog.Image{URL: v.Image.Src, Alt: plain(v.Image.Alt)})
+			}
+		}
+
 		combinations := combine(choices, v.Attributes)
 
 		if count != nil && (shared || len(combinations) > 1) {
@@ -269,12 +327,65 @@ func (w *wooImport) variants(
 				variant.SKU, variant.Barcode = "", ""
 			}
 
+			variant.Downloads = w.files(name, v, before, title)
+
 			input.Variants = append(input.Variants, variant)
 			counts = append(counts, count)
 		}
 	}
 
 	return counts
+}
+
+// files lists what a variant's customers download: the files in WooCommerce,
+// and those that staff added in Slate.
+func (w *wooImport) files(name string, v woocommerce.Product, before []catalog.Variant, title string) []catalog.Download {
+	if !v.Downloadable {
+		return nil
+	}
+
+	files := []catalog.Download{}
+
+	for _, file := range v.Downloads {
+		// Some plugins keep files elsewhere, behind a code instead of an address...
+		if !strings.HasPrefix(file.URL, "http://") && !strings.HasPrefix(file.URL, "https://") {
+			w.note("Some files that customers download aren't at a web address. Open the product in Slate and upload them.", name)
+
+			continue
+		}
+
+		if slices.ContainsFunc(files, func(d catalog.Download) bool { return d.Source == file.URL }) {
+			continue
+		}
+
+		files = append(files, catalog.Download{Name: cut(plain(file.Name), 200), Source: file.URL})
+	}
+
+	if v.DownloadLimit > 0 || v.DownloadExpiry > 0 {
+		w.note("These limit how often or how long customers can download files. Slate doesn't, so they can for as long as the store is there.", name)
+	}
+
+	for _, old := range before {
+		if catalog.VariantTitle(old.OptionValues) != title {
+			continue
+		}
+
+		for _, file := range old.Downloads {
+			if file.Source == "" {
+				files = append(files, file)
+			}
+		}
+	}
+
+	return files
+}
+
+func cut(text string, limit int) string {
+	if runes := []rune(text); len(runes) > limit {
+		return string(runes[:limit])
+	}
+
+	return text
 }
 
 // variant describes a simple product or a variation. Shared says that its
@@ -285,6 +396,14 @@ func (w *wooImport) variant(ctx context.Context, name string, p, v woocommerce.P
 	variant = catalog.Variant{
 		SKU: v.SKU, Barcode: v.GlobalUniqueID, Price: amount(v.RegularPrice, currency), OptionValues: []string{},
 		RequiresShipping: !v.Virtual, Taxable: cmp.Or(v.TaxStatus, p.TaxStatus) == "taxable",
+	}
+
+	if weight, err := strconv.ParseFloat(cmp.Or(v.Weight, p.Weight), 64); err == nil && weight > 0 {
+		variant.WeightGrams = int64(math.Round(weight * w.grams))
+
+		if w.grams == 0 {
+			w.note("Slate doesn't know the unit of the weights in WooCommerce, so it left them out.", "")
+		}
 	}
 
 	// A variation without its own SKU answers with the product's...

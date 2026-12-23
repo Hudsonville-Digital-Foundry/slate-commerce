@@ -1,13 +1,14 @@
 import { useForm, useHttp } from '@inertiajs/react';
 import { ArrowLeft, Trash2 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { type FormEvent, useId, useRef } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
-import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
+import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
-import type { ProductInput, VariantInput } from '@/types';
+import { formatBytes } from '@/lib/units';
+import type { Download, ProductInput, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
@@ -36,6 +37,16 @@ export default function Edit({ product, collections }: Props) {
             data.variants.map((variant, i) => (i === index ? { ...variant, ...change } : variant)),
         );
 
+    // A variant can't show an image that the product doesn't have anymore...
+    const setImages = (images: Images) =>
+        form.setData((now) => ({
+            ...now,
+            images,
+            variants: now.variants.map((v) =>
+                images.some((image) => image.url === v.image_url) ? v : { ...v, image_url: '' },
+            ),
+        }));
+
     // Every variant keeps one value for each option...
     const addOption = () =>
         form.setData((now) => ({
@@ -55,7 +66,15 @@ export default function Edit({ product, collections }: Props) {
         if (last) {
             form.setData('variants', [
                 ...data.variants,
-                { ...last, id: 0, sku: '', barcode: '', option_values: last.option_values.map(() => '') },
+                {
+                    ...last,
+                    id: 0,
+                    sku: '',
+                    barcode: '',
+                    option_values: last.option_values.map(() => ''),
+                    image_url: '',
+                    downloads: [],
+                },
             ]);
         }
     };
@@ -100,7 +119,7 @@ export default function Edit({ product, collections }: Props) {
                             />
                         </CardContent>
                     </Card>
-                    <Images images={data.images} onChange={(images) => form.setData('images', images)} />
+                    <Images images={data.images} onChange={setImages} />
                     <Card>
                         <CardHeader>
                             <CardTitle>
@@ -147,6 +166,7 @@ export default function Edit({ product, collections }: Props) {
                                     key={variant.id || `new-${index}`}
                                     variant={variant}
                                     options={data.options}
+                                    images={data.images}
                                     currency={currency}
                                     errors={errors}
                                     prefix={`variants.${index}`}
@@ -267,6 +287,7 @@ export default function Edit({ product, collections }: Props) {
 interface VariantFieldsProps {
     variant: VariantInput;
     options: string[];
+    images: Images;
     currency: string;
     errors: Record<string, string | undefined>;
     prefix: string;
@@ -274,7 +295,7 @@ interface VariantFieldsProps {
     onRemove?: () => void;
 }
 
-function VariantFields({ variant, options, currency, errors, prefix, onChange, onRemove }: VariantFieldsProps) {
+function VariantFields({ variant, options, images, currency, errors, prefix, onChange, onRemove }: VariantFieldsProps) {
     return (
         <fieldset className="grid gap-4 rounded-md border p-4 sm:grid-cols-2">
             <legend className="px-1 text-sm font-medium">
@@ -308,6 +329,22 @@ function VariantFields({ variant, options, currency, errors, prefix, onChange, o
             />
             <TextField label="SKU" value={variant.sku} onChange={(sku) => onChange({ sku })} />
             <TextField label="Barcode" value={variant.barcode} onChange={(barcode) => onChange({ barcode })} />
+            {variant.requires_shipping && (
+                <WeightField
+                    label="Weight"
+                    help="Delivery rates can depend on it."
+                    value={variant.weight_grams}
+                    error={errors[`${prefix}.weight_grams`]}
+                    onChange={(weight) => onChange({ weight_grams: weight ?? 0 })}
+                />
+            )}
+            {options.length > 0 && images.length > 0 && (
+                <VariantImage
+                    images={images}
+                    value={variant.image_url}
+                    onChange={(url) => onChange({ image_url: url })}
+                />
+            )}
             <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
                 <CheckField
                     label="Count stock"
@@ -325,12 +362,156 @@ function VariantFields({ variant, options, currency, errors, prefix, onChange, o
                     onChange={(taxable) => onChange({ taxable })}
                 />
             </div>
+            <Downloads
+                downloads={variant.downloads ?? []}
+                error={errors[`${prefix}.downloads`]}
+                onChange={(downloads) => onChange({ downloads })}
+            />
             {onRemove && (
                 <Button type="button" variant="ghost" size="sm" className="w-fit text-destructive" onClick={onRemove}>
                     Remove variant
                 </Button>
             )}
         </fieldset>
+    );
+}
+
+function VariantImage({ images, value, onChange }: { images: Images; value: string; onChange: (url: string) => void }) {
+    const name = useId();
+
+    return (
+        <fieldset className="sm:col-span-2">
+            <legend className="mb-1.5 text-sm font-medium">Image</legend>
+            <div className="flex flex-wrap gap-2">
+                {[{ url: '', alt: '' }, ...images].map((image, index) => (
+                    <label
+                        key={image.url}
+                        className="grid size-14 cursor-pointer place-items-center overflow-hidden rounded-md border text-xs text-muted-foreground has-checked:border-brand-strong has-checked:ring-1 has-checked:ring-brand-strong has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                    >
+                        <input
+                            type="radio"
+                            name={name}
+                            className="sr-only"
+                            aria-label={index === 0 ? 'No image of its own' : image.alt || `Image ${index}`}
+                            checked={value === image.url}
+                            onChange={() => onChange(image.url)}
+                        />
+                        {index === 0 ? 'None' : <img src={image.url} alt="" className="size-full object-cover" />}
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+function Downloads({
+    downloads,
+    error,
+    onChange,
+}: {
+    downloads: Download[];
+    error?: string;
+    onChange: (downloads: Download[]) => void;
+}) {
+    const upload = useHttp<{ file: File | null }, Download>({ file: null });
+    // The list can change while a large file is on its way...
+    const latest = useRef(downloads);
+    latest.current = downloads;
+
+    const send = (file: File | undefined, save: (sent: Download) => Download[]) => {
+        if (file) {
+            upload.transform(() => ({ file }));
+            void upload.post('/admin/products/downloads', { onSuccess: (sent) => onChange(save(sent)) });
+        }
+    };
+
+    const problem = upload.errors.file ?? error;
+
+    return (
+        <fieldset className="grid gap-3 sm:col-span-2">
+            <legend className="mb-1.5 text-sm font-medium">Files to download</legend>
+            {downloads.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                    Shoppers get these when they have paid, such as an e-book or a pattern.
+                </p>
+            )}
+            {downloads.map((download, index) => (
+                <div key={download.id || download.file} className="flex flex-wrap items-end gap-2">
+                    <TextField
+                        className="min-w-48 flex-1"
+                        label="File name"
+                        help={download.file ? formatBytes(download.size) : undefined}
+                        error={download.file ? undefined : "This file is missing, so shoppers can't get it. Upload it."}
+                        required
+                        maxLength={200}
+                        value={download.name}
+                        onChange={(name) => onChange(downloads.map((d, i) => (i === index ? { ...d, name } : d)))}
+                    />
+                    <div className="mb-5 flex items-center gap-1">
+                        <FileButton
+                            label={download.file ? 'Replace' : 'Upload'}
+                            busy={upload.processing}
+                            onChoose={(file) =>
+                                send(file, ({ file: path, size }) =>
+                                    latest.current.map((d) =>
+                                        d.id === download.id && d.file === download.file
+                                            ? { ...d, file: path, size }
+                                            : d,
+                                    ),
+                                )
+                            }
+                        />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove ${download.name}`}
+                            onClick={() => onChange(downloads.filter((_, i) => i !== index))}
+                        >
+                            <Trash2 />
+                        </Button>
+                    </div>
+                </div>
+            ))}
+            <FileButton
+                label={upload.processing ? `Uploading ${upload.progress?.percentage ?? 0}%` : 'Add file'}
+                busy={upload.processing}
+                onChoose={(file) => send(file, (sent) => [...latest.current, sent])}
+            />
+            {problem && (
+                <p role="alert" className="text-sm text-destructive">
+                    {problem}
+                </p>
+            )}
+        </fieldset>
+    );
+}
+
+function FileButton({
+    label,
+    accept,
+    busy,
+    onChoose,
+}: {
+    label: string;
+    accept?: string;
+    busy: boolean;
+    onChoose: (file: File | undefined) => void;
+}) {
+    return (
+        <label className="w-fit cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent">
+            {label}
+            <input
+                type="file"
+                accept={accept}
+                className="sr-only"
+                disabled={busy}
+                onChange={(event) => {
+                    onChoose(event.target.files?.[0]);
+                    event.target.value = '';
+                }}
+            />
+        </label>
     );
 }
 
@@ -399,19 +580,12 @@ function Images({ images, onChange }: { images: Images; onChange: (images: Image
                         </Button>
                     </div>
                 ))}
-                <label className="w-fit cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent">
-                    {upload.processing ? 'Uploading' : 'Add image'}
-                    <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                        className="sr-only"
-                        disabled={upload.processing}
-                        onChange={(event) => {
-                            add(event.target.files?.[0]);
-                            event.target.value = '';
-                        }}
-                    />
-                </label>
+                <FileButton
+                    label={upload.processing ? 'Uploading' : 'Add image'}
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                    busy={upload.processing}
+                    onChoose={add}
+                />
                 {upload.errors.image && (
                     <p role="alert" className="text-sm text-destructive">
                         {upload.errors.image}

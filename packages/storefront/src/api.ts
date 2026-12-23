@@ -268,6 +268,10 @@ export interface components {
             /** @description One value for each of the product's options */
             option_values: string[];
             available: boolean;
+            /** @description Zero when nobody entered it */
+            weight_grams: number;
+            /** @description The one of the product's images that shows this variant */
+            image: components["schemas"]["Image"] | null;
         };
         Collection: {
             id: number;
