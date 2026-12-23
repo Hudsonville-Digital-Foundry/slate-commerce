@@ -23,7 +23,8 @@ Then copy the product images. Until you do, they are still served by Shopify, wh
 - Past orders are for reference. They can't be refunded from Slate and don't change stock.
 - Passwords can't be exported. Customers don't need an account to order from Slate.
 - Variants that Shopify keeps selling when they are out of stock are imported without stock tracking.
-- Slate doesn't have gift cards, subscriptions or variant images, so those aren't imported.
+- Weights and variant images come along. The files of digital products aren't in the export, so [add them yourself](products.md#selling-downloads).
+- Slate doesn't have gift cards or subscriptions, so those aren't imported.
 - The order file has no tax or shipping rules. Set those up under **Settings**.
 - Links to your old store need [redirects](redirects.md) where the addresses differ.
 - Your theme can't be moved. See [Building a storefront](storefronts.md).

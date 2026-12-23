@@ -19,6 +19,8 @@ Open the order and choose **Send items**. Lower the quantities to send part of i
 
 The customer gets an email, and the page where they follow the order shows the tracking.
 
+Items that are only a [download](products.md#selling-downloads) are marked as sent when the order is paid. The order shows the weight of what is left to send, if your variants have weights.
+
 ## Refunding
 
 Choose **Refund**, enter an amount up to what is left, and say how many of each item to put back in stock. The money goes back the way it was paid.

@@ -28,16 +28,20 @@ The page lists what Slate skipped or couldn't copy exactly, and why.
 | :-- | :-- |
 | Simple and variable products | Products with variants. Other types, such as grouped products, bundles and subscriptions, are skipped. |
 | Categories and brands | Collections and vendors. A product is also in the collections of the categories above its own. |
-| Slugs | Handles, so with the [WordPress plugin](wordpress.md) addresses stay the same. Underscores become hyphens. |
+| Slugs | Handles, so with the [WordPress plugin](wordpress.md) addresses stay the same. Underscores become hyphens, and Slate adds [redirects](redirects.md) for those addresses. |
 | Sale prices | The price, with the regular price as the compare-at price. End dates aren't kept. |
 | Stock | Stock at your first location. Products that can be backordered are sold without counting. |
-| Images | Copied into Slate as the last step |
+| Images, also those of variations | Copied into Slate after everything else |
+| Weights | Weights, in whole grams |
+| Downloadable files | [Downloads](products.md#selling-downloads), when Slate can copy them. WooCommerce usually protects these files, so expect to upload some yourself. The import lists them, and the product shows which are missing. Limits on how often or how long customers can download aren't kept. |
 | Drafts, private and hidden products | Drafts |
 | Orders | Orders for reference. They can't be refunded from Slate and don't change stock. Failed payments are left out. |
 | Guests | Customers, made from their orders |
 | Coupons | Discount codes. Those for some products or customers only are skipped, because Slate can't check that yet. |
 
-Not imported: passwords, reviews, downloadable files, images per variation, weights, shipping rates and tax rates. Set up delivery and tax under **Settings**.
+Not imported: passwords, reviews, shipping rates and tax rates. Set up delivery and tax under **Settings**. Customers who bought a download in WooCommerce can't get it from Slate, so send them their files another way if they still need them.
+
+Add the [usual redirects for WooCommerce](redirects.md) too, unless your storefront keeps WooCommerce's addresses.
 
 If your prices include tax, change them first: Slate adds tax at the checkout.
 

@@ -4,9 +4,10 @@ Slate is in early development and isn't ready for live stores yet. This page say
 
 ## Works today
 
-- Products with variants, collections and images
+- Products with variants, collections and images, also for each variant
+- Selling downloads, such as e-books and patterns
 - Stock at several locations, held while a shopper pays
-- Checkout with flat delivery rates, fixed tax rates and discount codes
+- Checkout with delivery rates by order size, country and weight, fixed tax rates and discount codes
 - Orders: sending in one or more parcels, refunds, cancellation and emails
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
@@ -25,7 +26,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
-- **WooCommerce imports.** The importer has only read a simulated store.
+- **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
 
@@ -36,7 +37,6 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Prices that include tax, which stores in Europe need, and automatic tax rates or filing
 - Live delivery rates from carriers, and shipping labels
 - Gift cards, subscriptions and wholesale prices
-- Images per variant
 - Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Customer accounts. Shoppers order as guests.
