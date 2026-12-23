@@ -17,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/integrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
@@ -138,6 +139,8 @@ func owners(route *routing.Router) {
 	route.Get("/sync/authorized", syncs.StoreSignIn)
 	route.Get("/sync/rules", syncs.EditRules)
 	route.Put("/sync/rules", syncs.UpdateRules)
+
+	route.Get("/monitor", monitor.Show)
 
 	route.Get("/staff", staff.Index)
 	route.Post("/staff", staff.Store)

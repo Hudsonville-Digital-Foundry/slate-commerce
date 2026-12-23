@@ -11,6 +11,10 @@ Start with **Home** in the admin. It says when an order or a connection needs so
 | An error from Slate, though it runs | Slate only answers to the address in `APP_URL`. Behind another web server, pass on the `Host` header. |
 | A placeholder instead of your shop | No [site](hosting.md) is live yet |
 
+## The store is slow or stops
+
+Open **System monitor** in the admin. It says when the CPU, memory, disk or database is running out, also for the past seven days. See [Watching your server](monitor.md).
+
 ## Nobody can sign in
 
 Slate stops accepting sign-ins for a moment after five wrong passwords. If a password is lost, an owner can set a new one under **Staff**. If no owner can sign in, create one on the server with `./slate staff:create`.
