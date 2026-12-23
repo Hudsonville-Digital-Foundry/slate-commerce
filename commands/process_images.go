@@ -14,7 +14,7 @@ type ProcessImages struct{}
 
 func (*ProcessImages) Name() string { return "images:process" }
 func (*ProcessImages) Description() string {
-	return "Make smaller sizes of product images, and move them to your bucket if you have one"
+	return "Make smaller sizes of product images, remove camera data such as location, and move them to your bucket if you have one"
 }
 
 func (*ProcessImages) Run(ctx context.Context, c *console.Console) error {

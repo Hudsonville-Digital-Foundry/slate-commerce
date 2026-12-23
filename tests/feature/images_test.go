@@ -139,6 +139,36 @@ func TestPhotosAreTurnedUpright(t *testing.T) {
 	}
 }
 
+func TestOriginalsLoseWhatTheCameraWrote(t *testing.T) {
+	client := tests.New(t, laraveltest.FakeDisk("public"))
+	ctx := client.Context()
+
+	// The comment stands in for a location...
+	plain := photo(t, 400, 200, 6)
+	taken := slices.Concat(plain[:2], []byte("\xff\xfe\x00\x0cin Holland"), plain[2:])
+
+	address := sellWithImage(t, client, taken)
+	if strings.Contains(client.Get(address).AssertOK().Body, "Holland") {
+		t.Fatal("an upload still says where it was made")
+	}
+
+	// An image that an earlier version of Slate processed is done again...
+	name := strings.TrimPrefix(address, "/storage/")
+	must(t, client.Disk("public").Put(ctx, name, taken))
+	_, err := model.Query[models.StoredImage]().Update(ctx, db.Values{"cleaned": false})
+	must(t, err)
+
+	client.Command("images:process").AssertSuccessful().AssertErrorOutputContains("Processed 1 images. 0 could not be processed.")
+	if strings.Contains(client.Get(address).AssertOK().Body, "Holland") {
+		t.Fatal("an old image still says where it was made")
+	}
+	if got := shown(client); *got.Width != 200 || *got.Height != 400 {
+		t.Fatalf("image: %+v", got)
+	}
+
+	upload(signIn(client, models.RoleManager), []byte("\xff\xd8\xff\xe1\xff\xffExif\x00\x00")).AssertInvalid("image")
+}
+
 func TestImagesThatCantBeResizedAreKept(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk("public"))
 
@@ -286,7 +316,8 @@ func TestImagesFromBeforeMoveToTheBucket(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk("public"), laraveltest.Env(bucket.settings()))
 	ctx := client.Context()
 
-	must(t, client.Disk("public").Put(ctx, "products/old.jpg", photo(t, 300, 300, 0)))
+	old := photo(t, 300, 300, 0)
+	must(t, client.Disk("public").Put(ctx, "products/old.jpg", slices.Concat(old[:2], []byte("\xff\xfe\x00\x0cin Holland"), old[2:])))
 	product, err := catalog.Save(ctx, catalog.Product{
 		Title: "Mug", Status: models.ProductActive, Variants: []catalog.Variant{{Price: 1000}},
 		Images: []catalog.Image{{URL: "/storage/products/old.jpg"}, {URL: "/storage/products/gone.jpg"}, {URL: "https://example.com/a.jpg"}},
@@ -312,6 +343,12 @@ func TestImagesFromBeforeMoveToTheBucket(t *testing.T) {
 	}
 	if got := shown(client); got.URL != bucket.URL+"/cdn/products/old.jpg" || *got.Width != 300 || len(got.Sources) != 2 {
 		t.Fatalf("after: %+v", got)
+	}
+
+	// The file that stays on the server is cleaned like the one in the bucket...
+	client.Disk("public").AssertContents("products/old.jpg", string(old))
+	if !bytes.Equal(bucket.files["products/old.jpg"], old) {
+		t.Fatal("the bucket has another file")
 	}
 
 	client.Command("images:process").AssertSuccessful().AssertErrorOutputContains("Processed 0 images.")
