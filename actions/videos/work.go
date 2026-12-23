@@ -13,6 +13,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/ffmpeg"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 )
 
 const (
@@ -69,6 +70,24 @@ func Work(ctx context.Context) error {
 	conversion.Attempts++
 
 	return finish(ctx, conversion, perform(ctx, conversion))
+}
+
+// Backlog counts the conversions for the system monitor. A failed one needs a
+// person when a product has the video.
+func Backlog(ctx context.Context) (monitor.Counts, error) {
+	counts, err := db.SelectOne[monitor.Counts](ctx, `
+		select count(*) filter (where status = ?) as waiting, count(*) filter (where status = ?) as running,
+			count(*) filter (where status = ? and exists (select 1 from product_images p where p.video_id = c.video_id)) as failed,
+			min(updated_at) filter (where status = ?) as oldest
+		from conversions c`,
+		models.ConversionWaiting, models.ConversionRunning, models.ConversionFailed, models.ConversionWaiting)
+
+	// They take turns, so waiting behind a long video isn't a delay...
+	if counts.Running > 0 {
+		counts.Oldest = nil
+	}
+
+	return counts, err
 }
 
 func perform(ctx context.Context, c models.Conversion) error {

@@ -25,4 +25,5 @@ var All = []db.Migration{
 	{Name: "2026_12_23_000004_create_stored_images_table", Run: createStoredImagesTable},
 	{Name: "2026_12_23_000005_add_cleaned_to_stored_images_table", Run: addCleanedToStoredImagesTable},
 	{Name: "2026_12_23_000006_create_videos_table", Run: createVideosTable},
+	{Name: "2026_12_23_000007_create_system_tables", Run: createSystemTables},
 }

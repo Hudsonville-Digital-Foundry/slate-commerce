@@ -90,6 +90,7 @@ export default defineConfig({
                         'docs/configuration',
                         'docs/images',
                         'docs/commands',
+                        'docs/monitor',
                         'docs/troubleshooting',
                     ],
                 },

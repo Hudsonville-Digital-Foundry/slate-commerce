@@ -52,6 +52,18 @@ for part in libwebp_anim zscale tonemap; do
 done
 expect "Video" "$(files 'ffprobe -v error -show_entries stream=codec_name -of csv=p=0 /tmp/video.mp4')" h264
 
+step Measure within the limits of a container
+printf 'services:\n  slate:\n    mem_limit: 512m\n    cpus: 0.5\n' > compose.override.yaml
+docker compose up -d --wait slate
+tries=0
+until [ "$(sql "select count(*) from system_samples where own_cpu >= 0 and own_memory > 0 and memory_limit = 536870912 and cpu_limit = 0.5")" != 0 ]; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 30 ] || { sql "select * from system_samples"; echo "The monitor doesn't see the limits."; exit 1; }
+    sleep 2
+done
+rm compose.override.yaml
+docker compose up -d --wait slate
+
 step Back up
 sql "insert into collections (title, handle, description, created_at, updated_at) values ('Kept', 'kept', '', now(), now())"
 files 'mkdir -p storage/app/public && echo kept > storage/app/public/kept.txt'

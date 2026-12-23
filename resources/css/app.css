@@ -29,6 +29,7 @@
     --color-canvas: var(--canvas);
     --color-brand: var(--brand);
     --color-brand-strong: var(--brand-strong);
+    --color-chart: var(--chart);
     --color-success: var(--success);
     --color-success-soft: var(--success-soft);
     --color-warning: var(--warning);
@@ -64,6 +65,7 @@
     --ring: #8a9c2c;
     --brand: #c8d96f;
     --brand-strong: #566a12;
+    --chart: #566a12;
     --success: #3f5210;
     --success-soft: #e9eddc;
     --warning: #7a4f00;
@@ -94,6 +96,7 @@
         --input: #46545a;
         --ring: #c8d96f;
         --brand-strong: #c8d96f;
+        --chart: #8a9c2c;
         --success: #c8d96f;
         --success-soft: #2a3421;
         --warning: #f1c765;

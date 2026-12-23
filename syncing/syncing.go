@@ -32,6 +32,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -161,6 +162,20 @@ func hasWork(ctx context.Context, c models.SyncConnection) (bool, error) {
 	additions, err := waitingAdditions(ctx, c, 1)
 
 	return len(additions) > 0, err
+}
+
+// Backlog counts the connections that are due, being synced or not working.
+func Backlog(ctx context.Context) (monitor.Counts, error) {
+	now := date.Now(ctx)
+
+	return db.SelectOne[monitor.Counts](ctx, `
+		select count(*) filter (where not running and failures = 0 and due_at <= ?) as waiting, count(*) filter (where running) as running,
+			count(*) filter (where failures > 0) as failed,
+			min(due_at) filter (where not running and failures = 0 and due_at <= ?) as oldest
+		from (
+			select c.due_at, c.failures, exists (select 1 from sync_jobs j where j.sync_connection_id = c.id and j.status = ?) as running
+			from sync_connections c where c.enabled
+		) connections`, now, now, models.SyncRunning)
 }
 
 // Exclusively runs work while nothing else uses the connection, and reports

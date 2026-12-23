@@ -25,6 +25,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/ffmpeg"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -410,4 +411,38 @@ func TestSyncBringsVideosFromShopify(t *testing.T) {
 	s.want("images in Shopify", len(s.shopify.products[0].images), 2)
 	s.want("videos and models in Shopify", len(s.shopify.products[0].videos), 3)
 	s.want("media in Slate", len(media()), 4)
+}
+
+func TestTheMonitorCountsConversions(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	add := func(status string) models.Video {
+		video := models.Video{Provider: "youtube", ExternalID: status}
+		must(t, model.Create(ctx, &video))
+		must(t, model.Create(ctx, &models.Conversion{VideoID: &video.ID, Status: status}))
+
+		return video
+	}
+	count := func() monitor.Counts {
+		counts, err := videos.Backlog(ctx)
+		must(t, err)
+
+		return counts
+	}
+
+	add(models.ConversionWaiting)
+	failed := add(models.ConversionFailed)
+
+	if got := count(); got.Waiting != 1 || got.Failed != 0 || got.Oldest == nil {
+		t.Errorf("without a product: %+v", got)
+	}
+
+	product := showMug(t, ctx)
+	must(t, model.Create(ctx, &models.ProductImage{ProductID: product.ID, VideoID: &failed.ID}))
+	add(models.ConversionRunning)
+
+	if got := count(); got.Running != 1 || got.Failed != 1 || got.Oldest != nil {
+		t.Errorf("while one is running: %+v", got)
+	}
 }
