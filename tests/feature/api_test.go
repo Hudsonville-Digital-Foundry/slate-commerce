@@ -64,7 +64,8 @@ func TestAPIKeysOnlyDoWhatTheirScopesAllow(t *testing.T) {
 	reader.GetJSON("/api/admin/orders").AssertForbidden()
 
 	writer := withKey(t, client, apikeys.WriteProducts, apikeys.WriteInventory)
-	writer.PostJSON("/api/admin/products", productForm()).AssertCreated().AssertJSONPath("handle", "linen-shirt")
+	writer.PostJSON("/api/admin/products", productForm()).AssertCreated().
+		AssertJSONPath("handle", "linen-shirt").AssertJSONPath("images.0.url", "http://localhost:8000/storage/a.jpg")
 	writer.PostJSON("/api/admin/products", obj{"title": ""}).AssertInvalid("title")
 
 	// The same key changes stock once...

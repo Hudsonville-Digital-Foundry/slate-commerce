@@ -47,16 +47,10 @@ If you run Slate [from source](install.md#from-source), you also need `DATABASE_
 
 ## Changing the address
 
-Choose Slate's address before you add images if you can. To change it later:
+To change where Slate is reached:
 
 1. Make a [backup](updating.md#backups).
 2. Point the new domain at the server.
 3. In `.env`, change `APP_URL` and `SLATE_DOMAIN`, then run `./slate start`.
-4. Product images remember the full old address. Correct them, with your own two addresses:
-
-   ```shell
-   docker compose exec db psql -U slate -c "update product_images set url = replace(url, 'https://old.example.com/', 'https://new.example.com/')"
-   ```
-
-5. Change the address of the webhooks at [Stripe](stripe.md), [PayPal](paypal.md) and [Square](square.md), and the redirect URI at [Lightspeed](sync.md#lightspeed-r-series).
-6. If your shop is hosted elsewhere, give it the new address and build it again. In the WordPress plugin, it is under **Settings**, **Slate**.
+4. Change the address of the webhooks at [Stripe](stripe.md), [PayPal](paypal.md) and [Square](square.md), and the redirect URI at [Lightspeed](sync.md#lightspeed-r-series).
+5. If your shop is hosted elsewhere, give it the new address and build it again. In the WordPress plugin, it is under **Settings**, **Slate**.

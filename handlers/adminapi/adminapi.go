@@ -3,6 +3,7 @@ package adminapi
 
 import (
 	"cmp"
+	"context"
 	"net/http"
 
 	"go.laravel.com/model"
@@ -17,6 +18,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type page[T any] struct {
@@ -58,7 +60,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := catalog.Load(r, found.Items()); err != nil {
+	if err := load(r, found.Items()); err != nil {
 		return web.Fail(err)
 	}
 
@@ -107,7 +109,7 @@ func showProduct(r *web.Request, status int, find func() (models.Product, error)
 	}
 
 	products := []models.Product{product}
-	if err := catalog.Load(r, products); err != nil {
+	if err := load(r, products); err != nil {
 		return web.Fail(err)
 	}
 
@@ -115,6 +117,20 @@ func showProduct(r *web.Request, status int, find func() (models.Product, error)
 	res.Status = status
 
 	return res
+}
+
+func load(ctx context.Context, products []models.Product) error {
+	if err := catalog.Load(ctx, products); err != nil {
+		return err
+	}
+
+	for _, p := range products {
+		for i := range p.Images {
+			p.Images[i].URL = store.From(ctx).Absolute(p.Images[i].URL)
+		}
+	}
+
+	return nil
 }
 
 func DestroyProduct(r *web.Request) *web.Response {
