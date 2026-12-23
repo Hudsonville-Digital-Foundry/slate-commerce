@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
+	"go.laravel.com/urls"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -26,7 +26,6 @@ const largestImage = 25 << 20
 // that those can close. After each image it reports how many were copied so
 // far, and why this one wasn't.
 func CopyImages(ctx context.Context, report func(copied int, address string, failure error) error) (int, error) {
-	own := config.From(ctx).App.URL + "/"
 	disk := storage.Use("public")
 	copied := 0
 
@@ -35,7 +34,7 @@ func CopyImages(ctx context.Context, report func(copied int, address string, fai
 			return copied, err
 		}
 
-		if strings.HasPrefix(image.URL, own) || !strings.HasPrefix(image.URL, "http") {
+		if !strings.HasPrefix(image.URL, "http") {
 			continue
 		}
 
@@ -84,10 +83,26 @@ func copyImage(ctx context.Context, disk *storage.Disk, image *models.ProductIma
 		return err
 	}
 
-	url, err := disk.URL(ctx, path)
+	address, err := ImageAddress(ctx, disk, path)
 	if err != nil {
 		return err
 	}
 
-	return model.Update(ctx, image, db.Values{"url": url})
+	return model.Update(ctx, image, db.Values{"url": address})
+}
+
+// ImageAddress is where a stored image is found. It leaves out Slate's own
+// address, so that the image outlives a change of it.
+func ImageAddress(ctx context.Context, disk *storage.Disk, path string) (string, error) {
+	address, err := disk.URL(ctx, path)
+	if err != nil {
+		return "", err
+	}
+
+	// During a request, the disk uses the address that the browser asked for.
+	if file, ok := strings.CutPrefix(address, strings.TrimSuffix(urls.To(ctx, "/"), "/")+"/"); ok {
+		return "/" + file, nil
+	}
+
+	return address, nil
 }

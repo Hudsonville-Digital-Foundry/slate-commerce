@@ -15,6 +15,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // Product is a product as staff, an import or another system describes it.
@@ -201,7 +202,7 @@ func saveImages(ctx context.Context, productID int64, images []Image) error {
 	}
 
 	for i, image := range images {
-		row := models.ProductImage{ProductID: productID, URL: image.URL, Alt: image.Alt, Position: i}
+		row := models.ProductImage{ProductID: productID, URL: store.From(ctx).Relative(image.URL), Alt: image.Alt, Position: i}
 		if err := model.Create(ctx, &row); err != nil {
 			return err
 		}

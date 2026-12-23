@@ -161,7 +161,7 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 	if mug.Title != "Mug & saucer" || mug.Description != "<p>Short</p>\n<p>Long</p>" || mug.Vendor != "Acme" || mug.SEOTitle != "Best mug" || mug.SEODescription != "" || mug.Metafields.V["attributes.material"] != "Clay, Glaze" {
 		t.Fatalf("mug: %+v", mug)
 	}
-	if !strings.HasPrefix(mug.Images[0].URL, "http://") || strings.Contains(mug.Images[0].URL, "woo.example.com") || mug.Images[0].Alt != "A mug" {
+	if !strings.HasPrefix(mug.Images[0].URL, "/storage/products/") || mug.Images[0].Alt != "A mug" {
 		t.Fatalf("image: %+v", mug.Images)
 	}
 	// It is also in the category above its own, as in WooCommerce...
