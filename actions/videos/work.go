@@ -152,6 +152,9 @@ func finish(ctx context.Context, c models.Conversion, failure error) error {
 	}
 	if !final {
 		problem = &Problem{"Something went wrong three times. The server's log says what."}
+		if c.Video != nil && c.Video.Provider != "" {
+			problem = &Problem{"Slate couldn't get the cover. Shoppers can play the video, so try again later or choose a cover."}
+		}
 	}
 
 	_, err := mine.Update(ctx, db.Values{"status": models.ConversionFailed, "problem": problem.Message, "progress": 0})
