@@ -30,7 +30,7 @@ Settings are in `.env`. They are explained in [Settings on the server](configura
 
 ## From source
 
-To run Slate from the repository with Docker, see [Trying Slate](trying-slate.md). Without Docker:
+To run Slate from the repository with Docker, see [Trying Slate](trying-slate.md). Without Docker, install [ffmpeg](https://ffmpeg.org) with x264 and WebP, which Slate needs for [videos](images.md#videos-and-animations), then:
 
 ```shell
 npm ci && npm run build

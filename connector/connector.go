@@ -183,6 +183,7 @@ const (
 	ProductType Field = "product_type"
 	Tags        Field = "tags"
 	Images      Field = "images"
+	Videos      Field = "videos"
 	Status      Field = "status"
 
 	SKU            Field = "sku"
@@ -197,7 +198,7 @@ const (
 // ProductFields and VariantFields list the fields that Fields can hold. Stock
 // travels separately, because it is counted and not described.
 var (
-	ProductFields = []Field{Title, Description, Vendor, ProductType, Tags, Images, Status}
+	ProductFields = []Field{Title, Description, Vendor, ProductType, Tags, Images, Videos, Status}
 	VariantFields = []Field{SKU, Barcode, Price, CompareAtPrice, Cost}
 )
 
@@ -209,7 +210,7 @@ const (
 )
 
 // Fields holds values as text, so that any two can be compared. Prices are in
-// the currency's smallest unit. Tags and images are lists, see List. A field
+// the currency's smallest unit. Tags, images and videos are lists, see List. A field
 // that is missing isn't known. One that is empty is known to be empty.
 type Fields map[Field]string
 

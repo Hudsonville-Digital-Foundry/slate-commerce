@@ -11,6 +11,7 @@ import {
     type Product,
     SlateError,
     srcset,
+    mediaOf,
 } from '../src/index.js';
 import { useCart } from '../src/react.js';
 
@@ -213,4 +214,11 @@ describe('srcset', () => {
         expect(srcset({ sources: [] })).toBeUndefined();
         expect(srcset({})).toBeUndefined();
     });
+});
+
+it('gives a store from before there were videos a gallery', () => {
+    const image = { url: 'https://shop.test/mug.jpg', alt: 'A mug', width: null, height: null, sources: [] };
+
+    expect(mediaOf({ images: [image] })).toEqual([{ alt: 'A mug', image, video: null, embed: null }]);
+    expect(mediaOf({ images: [image], media: [] })).toEqual([]);
 });

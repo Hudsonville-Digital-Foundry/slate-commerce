@@ -111,6 +111,7 @@ export const fieldLabels: Record<string, string> = {
     product_type: 'Product type',
     tags: 'Tags',
     images: 'Images',
+    videos: 'Videos',
     status: 'Status',
     sku: 'SKU',
     barcode: 'Barcode',
@@ -120,7 +121,7 @@ export const fieldLabels: Record<string, string> = {
     stock: 'Stock',
 };
 
-export const productFields = ['title', 'description', 'vendor', 'product_type', 'tags', 'images', 'status'];
+export const productFields = ['title', 'description', 'vendor', 'product_type', 'tags', 'images', 'videos', 'status'];
 export const variantFields = ['sku', 'barcode', 'price', 'compare_at_price', 'cost'];
 
 const amounts = ['price', 'compare_at_price', 'cost'];
@@ -144,6 +145,8 @@ export function show(field: string, value: string | undefined, currency: string)
     switch (field) {
         case 'images':
             return list.length === 1 ? '1 image' : `${list.length} images`;
+        case 'videos':
+            return count(list.length, 'video');
         case 'tags':
             return list.join(', ');
         case 'status':

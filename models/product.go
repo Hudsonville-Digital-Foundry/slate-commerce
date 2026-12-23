@@ -73,8 +73,17 @@ type ProductImage struct {
 	StoredImageID *int64       `json:"-"`
 	StoredImage   *StoredImage `json:"-" model:"belongs_to"`
 
-	// Thumbnail is a small version for lists, which catalog.Load fills in.
-	Thumbnail string `json:"thumbnail_url" db:"-"`
+	// Video is set when this is a video and not an image. StoredImage is then the
+	// cover that staff chose for it, if they did.
+	VideoID *int64 `json:"-"`
+	Video   *Video `json:"-" model:"belongs_to"`
+	// Loops says that a video plays by itself, over and over and without sound.
+	Loops bool `json:"loops"`
+
+	// catalog.Load fills in these. Thumbnail is a small version for lists.
+	Thumbnail  string      `json:"thumbnail_url" db:"-"`
+	CoverURL   string      `json:"cover_url" db:"-"`
+	VideoState *VideoState `json:"video" db:"-"`
 }
 
 // StoredImage is an image file that Slate keeps, with smaller sizes of it.
@@ -93,6 +102,8 @@ type StoredImage struct {
 	Cleaned   bool
 	CreatedAt time.Time
 	UpdatedAt time.Time
+
+	Conversion *Conversion `model:"has_one"`
 }
 
 type Variant struct {

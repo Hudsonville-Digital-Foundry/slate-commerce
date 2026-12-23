@@ -15,6 +15,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -120,14 +121,14 @@ func (client) Read(ctx context.Context, since time.Time, yield func(connector.Ba
 func describe(ctx context.Context, p models.Product) connector.Product {
 	d := catalog.Describe(p)
 
-	images := make([]string, len(d.Images))
-	for i, image := range d.Images {
-		images[i] = store.From(ctx).Absolute(image.URL)
+	images := []string{}
+	for _, image := range d.Pictures() {
+		images = append(images, store.From(ctx).Absolute(image.URL))
 	}
 
 	described := connector.Product{ID: text(p.ID), Options: d.Options, Fields: connector.Fields{
 		connector.Title: d.Title, connector.Description: d.Description, connector.Vendor: d.Vendor, connector.ProductType: d.ProductType,
-		connector.Tags: connector.TagList(d.Tags), connector.Images: connector.List(images), connector.Status: d.Status,
+		connector.Tags: connector.TagList(d.Tags), connector.Images: connector.List(images), connector.Videos: connector.List(origins(ctx, p.Images)), connector.Status: d.Status,
 	}}
 
 	for _, v := range d.Variants {
@@ -146,9 +147,22 @@ func describe(ctx context.Context, p models.Product) connector.Product {
 	return described
 }
 
+// origins are the addresses that a product's videos come from. A connection
+// that Slate copied a video from still knows it by that.
+func origins(ctx context.Context, images []models.ProductImage) []string {
+	found := []string{}
+	for _, image := range images {
+		if image.Video != nil {
+			found = append(found, store.From(ctx).Absolute(videos.Origin(*image.Video)))
+		}
+	}
+
+	return found
+}
+
 func (client) Save(ctx context.Context, change connector.ProductChange) (connector.Product, error) {
 	saved, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Product, error) {
-		product := catalog.Product{Options: change.Options}
+		product, existing := catalog.Product{Options: change.Options}, []models.ProductImage{}
 
 		if change.ID != "" {
 			found, err := model.Query[models.Product]().LockForUpdate().Find(ctx, change.ID)
@@ -159,14 +173,15 @@ func (client) Save(ctx context.Context, change connector.ProductChange) (connect
 				return found, err
 			}
 
-			if err := model.Load(ctx, &found, "images", "variants", "collections"); err != nil {
+			if err := model.Load(ctx, &found, "images.stored_image", "images.video", "variants", "collections"); err != nil {
 				return found, err
 			}
 
 			product = catalog.Describe(found)
+			existing = found.Images
 		}
 
-		apply(ctx, &product, change.Fields)
+		apply(ctx, &product, existing, change.Fields)
 
 		for _, v := range change.Variants {
 			at := slices.IndexFunc(product.Variants, func(existing catalog.Variant) bool { return text(existing.ID) == v.ID })
@@ -209,7 +224,7 @@ func (client) Save(ctx context.Context, change connector.ProductChange) (connect
 	return describe(ctx, products[0]), nil
 }
 
-func apply(ctx context.Context, product *catalog.Product, fields connector.Fields) {
+func apply(ctx context.Context, product *catalog.Product, existing []models.ProductImage, fields connector.Fields) {
 	for field, target := range map[connector.Field]*string{
 		connector.Title: &product.Title, connector.Description: &product.Description, connector.Vendor: &product.Vendor,
 		connector.ProductType: &product.ProductType, connector.Status: &product.Status,
@@ -223,24 +238,35 @@ func apply(ctx context.Context, product *catalog.Product, fields connector.Field
 		product.Tags = connector.Split(tags)
 	}
 
-	if images, ok := fields[connector.Images]; ok {
-		existing := map[string]catalog.Image{}
-		for _, image := range product.Images {
-			existing[store.From(ctx).Absolute(image.URL)] = image
+	// What stays keeps its description...
+	known := map[string]catalog.Image{}
+	for i, image := range product.Images {
+		known[store.From(ctx).Absolute(image.URL)] = image
+		if video := existing[i].Video; video != nil {
+			known[store.From(ctx).Absolute(videos.Origin(*video))] = image
 		}
+	}
 
-		product.Images = nil
-		for _, address := range connector.Split(images) {
-			// An image that stays keeps its description...
-			image, ok := existing[address]
+	named := func(addresses string) []catalog.Image {
+		images := []catalog.Image{}
+		for _, address := range connector.Split(addresses) {
+			image, ok := known[address]
 			if !ok {
 				image.URL = address
 			}
 
-			product.Images = append(product.Images, image)
+			images = append(images, image)
 		}
 
-		product.KeepImages()
+		return images
+	}
+
+	if addresses, ok := fields[connector.Images]; ok {
+		product.SetPictures(named(addresses))
+	}
+
+	if addresses, ok := fields[connector.Videos]; ok {
+		product.SetVideos(slices.DeleteFunc(named(addresses), func(i catalog.Image) bool { return !videos.Is(i.URL) }))
 	}
 }
 

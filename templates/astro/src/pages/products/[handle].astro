@@ -1,7 +1,8 @@
 ---
-import { formatMoney, srcset, type Product } from '@slate-commerce/storefront';
+import { formatMoney, mediaOf, type Product } from '@slate-commerce/storefront';
 
 import Icon from '../../components/Icon.astro';
+import Gallery from '../../components/Gallery.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
 import { shop } from '../../config';
 import Page from '../../layouts/Page.astro';
@@ -34,51 +35,7 @@ const [image] = product.images;
             </ol>
         </nav>
         <article class="detail">
-            <div class="gallery">
-                {
-                    image ? (
-                        <img
-                            id="main-picture"
-                            class="picture"
-                            src={image.url}
-                            srcset={srcset(image)}
-                            sizes="(min-width: 46rem) 34rem, 100vw"
-                            alt={image.alt}
-                            width="900"
-                            height="900"
-                        />
-                    ) : (
-                        <div class="picture" />
-                    )
-                }
-                {
-                    product.images.length > 1 && (
-                        <div class="thumbs">
-                            {product.images.map((each, index) => (
-                                <button
-                                    type="button"
-                                    aria-pressed={index === 0 ? 'true' : 'false'}
-                                    aria-label={`Show picture ${index + 1}`}
-                                    data-url={each.url}
-                                    data-srcset={srcset(each)}
-                                    data-alt={each.alt}
-                                >
-                                    <img
-                                        class="picture"
-                                        src={each.url}
-                                        srcset={srcset(each)}
-                                        sizes="4.5rem"
-                                        alt=""
-                                        loading="lazy"
-                                        width="120"
-                                        height="120"
-                                    />
-                                </button>
-                            ))}
-                        </div>
-                    )
-                }
-            </div>
+            <Gallery media={mediaOf(product)} />
             <div class="buy">
                 <div>
                     {product.vendor && <span class="eyebrow">{product.vendor}</span>}
@@ -143,7 +100,7 @@ const [image] = product.images;
 </Page>
 
 <script>
-    import { findVariant, formatMoney, srcset } from '@slate-commerce/storefront';
+    import { createGallery, findVariant, formatMoney } from '@slate-commerce/storefront';
 
     import { cart, slate } from '../../lib/browser';
 
@@ -152,21 +109,7 @@ const [image] = product.images;
     const quantity = form.querySelector<HTMLInputElement>('#quantity')!;
     const price = document.querySelector('#price')!;
     const message = document.querySelector('#message')!;
-    const picture = document.querySelector<HTMLImageElement>('#main-picture');
-    const thumbs = [...document.querySelectorAll<HTMLButtonElement>('.thumbs button')];
-
-    const showPicture = (url: string, sources: string, alt: string) => {
-        if (picture) {
-            picture.srcset = sources;
-            picture.src = url;
-            picture.alt = alt;
-            thumbs.forEach((each) => each.setAttribute('aria-pressed', String(each.dataset.url === url)));
-        }
-    };
-
-    thumbs.forEach((thumb) =>
-        thumb.addEventListener('click', () => showPicture(thumb.dataset.url!, thumb.dataset.srcset ?? '', thumb.dataset.alt!)),
-    );
+    const gallery = createGallery(document.querySelector('.gallery')!);
 
     const wanted = () => Math.min(1000, Math.max(1, Math.round(Number(quantity.value)) || 1));
 
@@ -226,7 +169,7 @@ const [image] = product.images;
             const image = chosen()?.image;
 
             if (image) {
-                showPicture(image.url, srcset(image) ?? '', image.alt);
+                gallery.showImage(image);
             }
         };
 

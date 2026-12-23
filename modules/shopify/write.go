@@ -54,10 +54,25 @@ func productInput(fields connector.Fields) vars {
 	return input
 }
 
-func files(images string) []vars {
-	files := []vars{}
-	for _, address := range connector.Split(images) {
+// files replaces the images among a product's media. Shopify removes whatever
+// isn't in the list, so everything else has to be in it too.
+func files(images string, now []media) []vars {
+	files, added := []vars{}, connector.Split(images)
+	add := func(address string) {
 		files = append(files, vars{"originalSource": address, "contentType": "IMAGE"})
+	}
+
+	for _, m := range now {
+		if m.MediaContentType != "IMAGE" {
+			files = append(files, vars{"id": m.ID})
+		} else if len(added) > 0 {
+			add(added[0])
+			added = added[1:]
+		}
+	}
+
+	for _, address := range added {
+		add(address)
 	}
 
 	return files
@@ -109,7 +124,7 @@ func optionValues(options, values []string) []vars {
 func (c *client) create(ctx context.Context, change connector.ProductChange) (string, error) {
 	input := productInput(change.Fields)
 	if images := change.Fields[connector.Images]; images != "" {
-		input["files"] = files(images)
+		input["files"] = files(images, nil)
 	}
 
 	names := change.Options
@@ -200,7 +215,12 @@ func (c *client) update(ctx context.Context, change connector.ProductChange) err
 	}
 
 	if images, ok := change.Fields[connector.Images]; ok {
-		if _, err := c.set(ctx, vars{"identifier": vars{"id": change.ID}, "input": vars{"files": files(images)}}); err != nil {
+		now, err := c.product(ctx, change.ID)
+		if err != nil {
+			return err
+		}
+
+		if _, err := c.set(ctx, vars{"identifier": vars{"id": change.ID}, "input": vars{"files": files(images, now.Media.Nodes)}}); err != nil {
 			return err
 		}
 	}

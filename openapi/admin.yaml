@@ -95,6 +95,43 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Download' }
         default: { $ref: '#/components/responses/Error' }
+  /videos:
+    post:
+      operationId: uploadVideo
+      summary: Upload a video, or add one from YouTube or Vimeo
+      description: |
+        Needs the write_products scope. Then save the url of the answer among the
+        images of a product. Slate converts a file in the background, and shoppers
+        see it when its status is ready.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                video: { type: string, format: binary, description: 'MP4, WebM or MOV, up to 500 MB and 10 minutes' }
+                link: { type: string, description: 'An address on YouTube or Vimeo, instead of a file' }
+      responses:
+        '201':
+          description: The video
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Video' }
+        default: { $ref: '#/components/responses/Error' }
+  /videos/{video}:
+    get:
+      operationId: getVideo
+      summary: How far a video is
+      description: Needs the read_products scope.
+      parameters: [{ name: video, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200':
+          description: The video
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Video' }
+        default: { $ref: '#/components/responses/Error' }
   /inventory:
     get:
       operationId: listInventory
@@ -260,6 +297,26 @@ components:
                 type: object
                 additionalProperties: { type: array, items: { type: string } }
   schemas:
+    VideoState:
+      type: object
+      required: [id, status, progress, problem, provider, seconds]
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [waiting, running, failed, ready] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        problem: { type: string, description: Why it failed }
+        provider: { type: string, enum: ['', youtube, vimeo] }
+        seconds: { type: number }
+    Video:
+      type: object
+      required: [url, alt, loops, cover_url, thumbnail_url, video]
+      properties:
+        url: { type: string, description: What to save among the images of a product }
+        alt: { type: string }
+        loops: { type: boolean }
+        cover_url: { type: string }
+        thumbnail_url: { type: string, description: Empty until there is a cover }
+        video: { $ref: '#/components/schemas/VideoState' }
     PageMeta:
       type: object
       required: [page, last_page, per_page, total]
@@ -291,8 +348,10 @@ components:
             type: object
             required: [url]
             properties:
-              url: { type: string }
+              url: { type: string, description: 'An image, or a video: one that you uploaded, an MP4, WebM or MOV file on another website, or a page on YouTube or Vimeo' }
               alt: { type: string }
+              loops: { type: boolean, description: 'Plays a video by itself, over and over and without sound' }
+              cover_url: { type: string, description: 'An image that Slate has, to show until a video plays. Without it, Slate takes a picture from the video.' }
         collection_ids: { type: array, items: { type: integer } }
         variants:
           type: array
@@ -349,7 +408,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, url, alt, position, thumbnail_url]
+            required: [id, url, alt, position, thumbnail_url, loops, cover_url, video]
             properties:
               id: { type: integer }
               product_id: { type: integer }
@@ -357,6 +416,11 @@ components:
               alt: { type: string }
               thumbnail_url: { type: string, description: 'A small version for lists, or the image itself when there is none' }
               position: { type: integer }
+              loops: { type: boolean }
+              cover_url: { type: string, description: 'The cover that staff chose for a video, or empty' }
+              video:
+                description: Null for an image
+                oneOf: [{ $ref: '#/components/schemas/VideoState' }, { type: 'null' }]
         variants:
           type: array
           items:

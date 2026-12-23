@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type page[T any] struct {
@@ -126,7 +127,11 @@ func load(ctx context.Context, products []models.Product) error {
 
 	for _, p := range products {
 		for i := range p.Images {
-			p.Images[i].URL = images.Address(ctx, p.Images[i])
+			if p.Images[i].Video != nil {
+				p.Images[i].URL = store.From(ctx).Absolute(p.Images[i].URL)
+			} else {
+				p.Images[i].URL = images.Address(ctx, p.Images[i])
+			}
 		}
 	}
 

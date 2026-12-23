@@ -1,8 +1,8 @@
 import {
     createCart,
     createClient,
+    createGallery,
     findVariant,
-    srcset,
     formatMoney,
     type Product,
     SlateError,
@@ -87,7 +87,7 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
             const gallery = form.closest('.slate-product')?.querySelector('[data-slate-gallery]');
 
             if (image && gallery) {
-                showPicture(gallery, image.url, srcset(image) ?? '', image.alt);
+                galleries.get(gallery)?.showImage(image);
             }
         };
 
@@ -138,30 +138,6 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
             product = latest;
             show();
         }, ignore);
-    }
-
-    function showPicture(gallery: Element, url: string, sources: string, alt: string) {
-        const picture = gallery.querySelector('img');
-
-        if (!picture) {
-            return;
-        }
-
-        picture.srcset = sources;
-        picture.src = url;
-        picture.alt = alt;
-        gallery.querySelectorAll('button').forEach((button) => {
-            button.setAttribute('aria-pressed', String(button.querySelector('img')!.src === picture.src));
-        });
-    }
-
-    function showGallery(gallery: Element) {
-        gallery.querySelectorAll('button').forEach((button) => {
-            button.addEventListener('click', () => {
-                const small = button.querySelector('img')!;
-                showPicture(gallery, small.src, small.srcset, small.alt);
-            });
-        });
     }
 
     function showCart(root: HTMLElement) {
@@ -276,8 +252,10 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
         }
     }
 
+    const galleries = new Map(
+        [...document.querySelectorAll('[data-slate-gallery]')].map((root) => [root, createGallery(root)]),
+    );
     document.querySelectorAll<HTMLFormElement>('[data-slate-product]').forEach(buy);
-    document.querySelectorAll('[data-slate-gallery]').forEach(showGallery);
     document.querySelectorAll<HTMLFormElement>('[data-slate-controls]').forEach((form) => {
         form.querySelector('select')?.addEventListener('change', () => form.requestSubmit());
     });

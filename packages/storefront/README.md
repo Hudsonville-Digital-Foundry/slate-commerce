@@ -28,6 +28,26 @@ For a page that your site doesn't have, `slate.redirects.find('/old/address')` r
 <img src={image.url} srcSet={srcset(image)} sizes="(min-width: 40rem) 20rem, 100vw" alt={image.alt} />
 ```
 
+### Galleries
+
+`mediaOf(product)` lists the images and videos of a product, in the order that the staff chose. Render each one, all but the first hidden, and mark them for `createGallery`, which shows one at a time, plays videos that play by themselves, and loads YouTube and Vimeo only after a click:
+
+```ts
+import { createGallery } from '@slate-commerce/storefront';
+
+const gallery = createGallery(document.querySelector('.gallery')!);
+gallery.showImage(variant.image); // when a shopper chooses a variant
+```
+
+| Attribute | On |
+| :-- | :-- |
+| `data-slate-slide` | Every slide. An image has its `url` as the value. |
+| `data-slate-loops` | A `<video>` that plays by itself. Give it `controls` too, for browsers that don't let it. |
+| `data-slate-embed` | A `<button>` with the cover, and `embed.url` as the value |
+| `data-slate-thumb` | The buttons that choose a slide, in the same order |
+
+The Astro starter's [`Gallery.astro`](../../templates/astro/src/components/Gallery.astro) is a complete example.
+
 Leave `url` out when Slate hosts your site. A failed call throws a `SlateError` with a `status` and, for invalid input, `errors` by field.
 
 ## The cart

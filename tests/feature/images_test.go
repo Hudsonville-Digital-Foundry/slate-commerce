@@ -63,15 +63,15 @@ func upload(client *laraveltest.Client, contents []byte) *webtest.Response {
 func sellWithImage(t testing.TB, client *laraveltest.Client, contents []byte) string {
 	t.Helper()
 
-	stored := upload(signIn(client, models.RoleManager), contents).AssertCreated().JSON[map[string]string]()
+	stored := upload(signIn(client, models.RoleManager), contents).AssertCreated().JSON[catalog.Image]()
 
 	_, err := catalog.Save(client.Context(), catalog.Product{
-		Title: "Mug", Status: models.ProductActive, Images: []catalog.Image{{URL: stored["url"], Alt: "A mug"}},
+		Title: "Mug", Status: models.ProductActive, Images: []catalog.Image{{URL: stored.URL, Alt: "A mug"}},
 		Variants: []catalog.Variant{{Price: 1000}},
 	})
 	must(t, err)
 
-	return stored["url"]
+	return stored.URL
 }
 
 type shownImage struct {

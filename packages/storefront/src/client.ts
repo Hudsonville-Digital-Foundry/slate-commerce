@@ -4,6 +4,7 @@ export type Store = components['schemas']['Store'];
 export type Product = components['schemas']['Product'];
 export type Variant = components['schemas']['Variant'];
 export type Image = components['schemas']['Image'];
+export type Medium = components['schemas']['Medium'];
 export type Collection = components['schemas']['Collection'];
 export type Cart = components['schemas']['Cart'];
 export type CartLine = components['schemas']['Line'];

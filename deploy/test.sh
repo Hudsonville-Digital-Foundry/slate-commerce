@@ -44,6 +44,14 @@ expect "Sign-in page" "$(answers)" 200
 expect "Permissions of .env" "$(stat -c %a .env)" 600
 SLATE_VERSION=v0.0.1 sh "$here/install.sh" < /dev/null && { echo "It installed twice."; exit 1; }
 
+step Convert videos
+files 'nice -n 19 ffmpeg -v error -f lavfi -i testsrc2=d=1 -c:v libx264 -pix_fmt yuv420p -c:a aac /tmp/video.mp4'
+files 'ffmpeg -v error -i /tmp/video.mp4 -c:v libwebp_anim /tmp/video.webp && ffmpeg -v error -i /tmp/video.mp4 -c:v libwebp -frames:v 1 /tmp/cover.webp'
+for part in libwebp_anim zscale tonemap; do
+    files "{ ffmpeg -v error -encoders; ffmpeg -v error -filters; } | grep -qw $part" || { echo "ffmpeg has no $part"; exit 1; }
+done
+expect "Video" "$(files 'ffprobe -v error -show_entries stream=codec_name -of csv=p=0 /tmp/video.mp4')" h264
+
 step Measure within the limits of a container
 printf 'services:\n  slate:\n    mem_limit: 512m\n    cpus: 0.5\n' > compose.override.yaml
 docker compose up -d --wait slate

@@ -120,7 +120,7 @@ func (q *Quote) problem(field, message string) {
 
 func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 	items, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).OrderBy("id").
-		With("variant.product.images.stored_image").Get(ctx)
+		With("variant.product.images.stored_image", "variant.product.images.video.poster").Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -157,8 +157,8 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 			line.VariantTitle = variant.Title
 		}
 
-		if len(product.Images) > 0 {
-			first := slices.MinFunc(product.Images, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
+		if pictures := images.Of(product); len(pictures) > 0 {
+			first := slices.MinFunc(pictures, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
 			line.ImageURL = images.AtLeast(ctx, first, cartImageWidth)
 		}
 		if own := product.ImageOf(variant); own != nil {

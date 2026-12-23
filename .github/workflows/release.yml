@@ -28,7 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - run: docker buildx create --use
+      - name: Build for arm64 too
+        run: docker run --privileged --rm tonistiigi/binfmt --install arm64 && docker buildx create --use
       - name: Publish the image
         run: >
           docker buildx build --push --platform linux/amd64,linux/arm64

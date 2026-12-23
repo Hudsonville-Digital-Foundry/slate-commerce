@@ -34,7 +34,7 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, options, metafields, variants with their price, weight and own image, and `available`, which says whether it can be bought now. The number of units left isn't shown.
+A product has everything its page needs: images, videos, options, metafields, variants with their price, weight and own image, and `available`, which says whether it can be bought now. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
 
@@ -52,6 +52,17 @@ A product has everything its page needs: images, options, metafields, variants w
 ```
 
 `sources` is empty for an image on another website, and `width` and `height` are `null` when Slate doesn't know them. Use the addresses as they are, because they change when the store starts to use [a CDN](images.md).
+
+### Videos
+
+`images` has only pictures, for lists and carts. `media` has the whole gallery, in the order that the staff chose. Each item has an `alt`, and an `image`, which is the cover of a video or `null` when there is none. It is a video when one of these isn't `null`:
+
+| | |
+| :-- | :-- |
+| `video` | A file. `sources` are from small to large, each with its `url`, `type`, `width` and `height`. When `loops` is true, play it by itself, muted and over and over. |
+| `embed` | A video on YouTube or Vimeo. `url` is the address for an `<iframe>`. Load it when the shopper clicks the cover, so that the page is fast and those sites don't follow shoppers who don't watch. |
+
+A video that is still being converted isn't in the list yet. The [SDK](../packages/storefront#galleries) and the Astro starter do all of this for you.
 
 ## From cart to checkout
 
