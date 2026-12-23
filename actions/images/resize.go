@@ -80,9 +80,18 @@ func resize(ctx context.Context, contents []byte) resized {
 // moves tells whether an image is an animation, which would stand still in
 // other sizes. Every GIF counts as one.
 func moves(contents []byte, kind string) bool {
-	start := contents[:min(len(contents), 4096)]
+	switch kind {
+	case "gif":
+		return true
+	case "webp":
+		return len(contents) > 20 && string(contents[12:16]) == "VP8X" && contents[20]&0x02 != 0
+	case "png":
+		beforePicture, _, _ := bytes.Cut(contents, []byte("IDAT"))
 
-	return kind == "gif" || kind == "webp" && bytes.Contains(start, []byte("ANIM")) || kind == "png" && bytes.Contains(start, []byte("acTL"))
+		return bytes.Contains(beforePicture, []byte("acTL"))
+	}
+
+	return false
 }
 
 func makeSizes(contents []byte) (made resized, err error) {

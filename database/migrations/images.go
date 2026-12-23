@@ -44,3 +44,9 @@ func createStoredImagesTable(ctx context.Context) error {
 		table.Index("stored_image_id")
 	})
 }
+
+func addCleanedToStoredImagesTable(ctx context.Context) error {
+	return schema.Alter(ctx, "stored_images", func(table *schema.Blueprint) {
+		table.Boolean("cleaned").Default(false)
+	})
+}

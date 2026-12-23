@@ -6,15 +6,18 @@ Slate makes smaller WebP versions of every product image, so that a phone doesn'
 
 When you upload or import an image, Slate makes versions that are 200, 400, 800, 1200 and 2000 pixels wide, up to the width of the image. It turns photos upright and converts their colors for the web. The Astro starter, the WordPress plugin, the checkout and the admin use these versions.
 
-- The original is kept, and anyone can download it. It still has what the camera wrote in it, which can include the place where the photo was taken. The smaller versions don't.
+- The original is kept, and anyone can download it. Slate removes what the camera wrote in JPEG, PNG and WebP images, such as the place and time of the photo. The picture keeps its quality and colors.
+- Slate doesn't remove such details from GIF and AVIF images. Do that yourself before you upload them.
 - GIF and AVIF images, animations, and images of more than 50 megapixels are shown as they are.
 - Images on other websites have no smaller versions. `./slate images:copy` copies them into your store and makes them.
 
-To make the versions for images that you added before Slate did this, run:
+To do all this for images that you added before Slate did, run:
 
 ```shell
 ./slate images:process
 ```
+
+This changes the originals on your server, so make a [backup](updating.md#backups) first if you want to keep what the camera wrote. Images that no product has anymore stay as they are. If a CDN already kept the old files, clear its cache.
 
 A site that is built ahead of time shows them after you [build it again](hosting.md#showing-new-products). In a storefront of your own, use the [`sources` of each image](storefront-api.md#images).
 

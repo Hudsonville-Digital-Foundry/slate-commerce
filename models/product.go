@@ -86,9 +86,11 @@ type StoredImage struct {
 	// Disk is where the files are: public for the server, or s3 for a bucket.
 	Disk string
 	// Width and Height are zero when Slate can't read the image.
-	Width     int
-	Height    int
-	Widths    db.JSON[[]int]
+	Width  int
+	Height int
+	Widths db.JSON[[]int]
+	// Cleaned is false for an original that may still say where it was taken.
+	Cleaned   bool
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
