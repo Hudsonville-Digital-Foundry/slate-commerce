@@ -1,19 +1,19 @@
 # Installing Slate
 
-Slate is one program and a PostgreSQL database. It does its background work itself, so it needs no queue worker and no cron.
+Slate is one program and a PostgreSQL database. It does its background work itself, so it needs no queue worker. A store runs in Docker containers, on any server from a small VPS up.
 
 ## Installing a release
 
 > [!NOTE]
 > The first release is coming soon, and the command below works once it's out. Until then, [try the demo store](trying-slate.md) or run Slate [from source](#from-source).
 
-You need a server with Docker, and a domain that points at it.
+You need a Linux server and a domain that points at it. If the server doesn't have Docker, the installer offers to install it when you run it as root.
 
 ```shell
 curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/latest/download/install.sh | sh
 ```
 
-It asks for your domain, the store's name and its currency, then downloads Slate into a folder called `slate`, makes its keys and starts it. Answer no to the question about HTTPS when another web server already uses ports 80 and 443, such as on the server of a WordPress site. Then send your domain to `http://127.0.0.1:8000` from that web server, and pass on the `Host` header.
+It asks for your domain, the store's name and its currency, then downloads Slate into a folder called `slate`, makes its keys and starts it. It also asks whether to [install new versions by itself](updating.md#automatic-updates). Answer no to the question about HTTPS when another web server already uses ports 80 and 443, such as on the server of a WordPress site. Then send your domain to `http://127.0.0.1:8000` from that web server, and pass on the `Host` header.
 
 Create your account, then sign in at `/admin`:
 
@@ -26,11 +26,21 @@ Settings are in `.env`. They are explained in [Settings on the server](configura
 
 - [Set up your store](setup.md)
 - [Make backups](updating.md#backups) every night, from the first day
-- [Update](updating.md) with one command when there is a new version
+- [Update](updating.md) with one command when there is a new version, or let Slate do it
+
+## What runs on your server
+
+| Container | |
+| :-- | :-- |
+| `blue` or `green` | Slate. An update starts the new version in the other one, then [switches](updating.md#updating). |
+| `http` or `https` | Caddy, which sends visitors to the live one. With `https` it also gets the certificate. |
+| `db` | PostgreSQL |
+
+`migrate` runs for a moment at the start, to prepare the database. The files are in Docker volumes, so they stay when a container is replaced.
 
 ## From source
 
-To run Slate from the repository with Docker, see [Trying Slate](trying-slate.md). Without Docker:
+This is for working on Slate. Use a release for a real store, because the commands for updates, backups and going back only work there. To run the repository with Docker, see [Trying Slate](trying-slate.md). Without Docker:
 
 ```shell
 npm ci && npm run build
@@ -45,5 +55,5 @@ Run it from a folder that holds `slate`, `public/` and a writable `storage/`, un
 
 ## Limits to know about
 
-- Files live on the server's disk, so run one copy of the web server.
+- Files live on the server's disk, so a store runs on one server.
 - Your static site is served from the same address as the admin. Only deploy sites you trust, because their scripts run next to your admin session.

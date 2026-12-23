@@ -34,6 +34,14 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Migrations and updates
+
+An update runs the old and the new version side by side on one database, and `./slate rollback` puts the old version on the new database (`deploy/slate`). So until the next major version, a migration must leave everything that an earlier release reads or writes working:
+
+- Add tables and columns, with a default or nullable. Never drop, rename or narrow one, and don't change what stored values mean.
+- Stop using a column in the code first, and drop it in the next major version.
+- Background work may run in both versions at once. Take work with a lock or a claim, and let it start over when the server stops halfway.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

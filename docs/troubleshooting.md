@@ -10,6 +10,11 @@ Start with **Home** in the admin. It says when an order or a connection needs so
 | An error about the certificate | It can take a minute the first time. The domain has to point at the server before Slate can get one. |
 | An error from Slate, though it runs | Slate only answers to the address in `APP_URL`. Behind another web server, pass on the `Host` header. |
 | A placeholder instead of your shop | No [site](hosting.md) is live yet |
+| An error 502 | Slate isn't running. See `./slate logs`. |
+
+## An update didn't work
+
+The store keeps running on the version it had. `./slate status` names the version that automatic updates skip, and `updates.log` says why. Try again with `./slate update`, or wait for the next version. If the new version runs but something in it is broken, [go back](updating.md#going-back) with `./slate rollback`.
 
 ## Nobody can sign in
 

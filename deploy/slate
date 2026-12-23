@@ -10,16 +10,94 @@ work=
 
 say() { printf '%s\n' "$*" >&2; }
 fail() { say "$*"; exit 1; }
-setting() { sed -n "s/^$1=//p" "${2:-.env}" | tail -n 1; }
+setting() { sed -n "s/^$1=//p" "${2:-.env}" 2>/dev/null | tail -n 1; }
 clean() { [ -z "$work" ] || rm -rf "$work"; work=; }
 trap clean EXIT
 trap 'exit 1' HUP INT TERM
 
 # set_setting KEY VALUE FILE
 set_setting() {
-    grep -v "^$1=" "$3" > "$3.new" || true
+    grep -v "^$1=" "$3" > "$3.new" 2>/dev/null || true
     printf '%s=%s\n' "$1" "$2" >> "$3.new"
     mv "$3.new" "$3"
+}
+
+profiles() { setting COMPOSE_PROFILES; }
+live() { case ",$(profiles)," in *,green,*) echo green ;; *) echo blue ;; esac; }
+idle() { [ "$(live)" = blue ] && echo green || echo blue; }
+proxy() { case ",$(profiles)," in *,https,*) echo https ;; *) echo http ;; esac; }
+host() { setting APP_URL | sed 's#^[a-z]*://##; s#/.*##'; }
+major() { version=${1#v}; echo "${version%%.*}"; }
+
+# inside SLOT COMMAND...
+inside() {
+    if [ -t 0 ] && [ -t 1 ]; then docker compose exec "$@"; else docker compose exec -T "$@"; fi
+}
+
+# send_visitors_to SLOT
+send_visitors_to() {
+    # A slot that is just restarting gets a few seconds before visitors see an error...
+    upstream="reverse_proxy $1:8000 {
+		lb_try_duration 10s"
+    mkdir -p proxy
+    if [ "$(proxy)" = https ]; then
+        cat <<END
+$(setting SLATE_DOMAIN) {
+	$upstream
+	}
+}
+END
+    else
+        # The web server in front knows who the visitor is, and shoppers see its address...
+        cat <<END
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:8000 {
+	$upstream
+		header_up X-Forwarded-Proto $(setting APP_URL | sed 's#:.*##')
+	}
+}
+END
+    fi > proxy/Caddyfile.new
+    mv proxy/Caddyfile.new proxy/Caddyfile
+
+    if [ -n "$(docker compose ps -q --status running "$(proxy)")" ]; then
+        # It logs every step, which only matters when it fails...
+        output=$(docker compose exec -T "$(proxy)" caddy reload --config /etc/caddy/Caddyfile 2>&1) || { say "$output"; return 1; }
+    fi
+}
+
+# switch_to VERSION starts it in the idle slot and moves visitors there. If it
+# doesn't work, they never notice: the live slot keeps running.
+switch_to() {
+    old=$(live)
+    new=$(idle)
+
+    if ! SLATE_VERSION=$1 docker compose up -d --wait --no-deps --force-recreate "$new" >&2 ||
+        ! docker compose exec -T "$new" wget -q -O /dev/null --header "Host: $(host)" http://127.0.0.1:8000/login >&2 ||
+        ! send_visitors_to "$new"; then
+        docker compose logs --tail 50 "$new" >&2 || true
+        send_visitors_to "$old" || true
+        docker compose rm -sf "$new" >&2 || true
+        return 1
+    fi
+
+    set_setting SLATE_VERSION "$1" .env
+    set_setting COMPOSE_PROFILES "$(proxy),$new" .env
+    # It finishes the requests and the background work it is busy with...
+    docker compose rm -sf "$old" >&2
+}
+
+start() {
+    send_visitors_to "$(live)"
+    docker compose up -d --wait --remove-orphans >&2
+    [ "$(proxy)" = https ] && unused=http || unused=https
+    docker compose rm -sf "$(idle)" "$unused" >&2
 }
 
 usage() {
@@ -28,13 +106,33 @@ Usage: ./slate <command>
 
   status                 What is running, and which version
   update [version]       Back up, then move to the latest or a given version
+  updates on|off         Install new versions by itself every night, or don't
+  rollback               Go back to the version before the last update
   backup [--keep N]      Save everything to backups/, and keep only the newest N
   restore <file>         Replace this store with a backup
   logs                   Follow the log
-  start, stop, restart
+  start, stop
+  restart                Take over changed settings without interrupting the store
+  exec <command>         Run a command inside Slate's container
 
 Anything else is passed on to Slate, such as ./slate staff:create.
 END
+}
+
+# save_to FILE
+save_to() {
+    mkdir -p backups
+    work=$(mktemp -d backups/.work.XXXXXX)
+
+    docker compose up -d --wait --no-recreate db >&2
+    docker compose exec -T db pg_dump -U slate -Fc slate > "$work/database.dump"
+    docker compose run --rm -T --no-deps --entrypoint tar migrate -C /app/storage -cf - app > "$work/files.tar"
+    cp .env "$work/env"
+    cp compose.yaml slate "$work/"
+    tar -C "$work" -czf "$work/backup.tar.gz" database.dump files.tar env compose.yaml slate
+    mv "$work/backup.tar.gz" "$1"
+    clean
+    say "Saved $1. It holds customer details and your keys, so keep a copy somewhere safe."
 }
 
 backup() {
@@ -46,19 +144,7 @@ backup() {
         fail "Use ./slate backup or ./slate backup --keep 14."
     fi
 
-    mkdir -p backups
-    work=$(mktemp -d backups/.work.XXXXXX)
-    file=backups/slate-$(date -u +%Y%m%d-%H%M%S).tar.gz
-
-    docker compose up -d --wait db >&2
-    docker compose exec -T db pg_dump -U slate -Fc slate > "$work/database.dump"
-    docker compose run --rm -T --no-deps --entrypoint tar slate -C /app/storage -cf - app > "$work/files.tar"
-    cp .env "$work/env"
-    cp compose.yaml slate "$work/"
-    tar -C "$work" -czf "$work/backup.tar.gz" database.dump files.tar env compose.yaml slate
-    mv "$work/backup.tar.gz" "$file"
-    clean
-    say "Saved $file. It holds customer details and your keys, so keep a copy somewhere safe."
+    save_to "backups/slate-$(date -u +%Y%m%d-%H%M%S).tar.gz"
 
     if [ -n "$keep" ]; then
         # The names sort by date...
@@ -72,44 +158,115 @@ latest() {
 }
 
 update() {
+    auto=
+    if [ "${1:-}" = --auto ]; then auto=yes; shift; fi
+
     current=$(setting SLATE_VERSION)
     target=${1:-$(latest)}
     case $target in v[0-9]*) ;; *) fail "$target isn't a version. Use one such as v0.1.0." ;; esac
 
     if [ "$target" = "$current" ]; then
-        say "Slate $current is already installed."
+        [ -n "$auto" ] || say "Slate $current is already installed."
         return
     fi
 
-    # Migrations only go forward, so an older version can't read a newer database...
     if [ "$(printf '%s\n%s\n' "$target" "$current" | sort -V | tail -n 1)" != "$target" ]; then
-        fail "$target is older than $current. To go back, restore a backup made with $target."
+        [ -z "$auto" ] || return 0
+        fail "$target is older than $current. To undo the last update, run ./slate rollback. To go back further, restore a backup."
     fi
 
-    backup
-    saved=$file
+    # Until the next major version, migrations leave alone what earlier versions
+    # use. That is why both can run at once, and why going back works.
+    [ "$(major "$target")" = "$(major "$current")" ] && compatible=yes || compatible=
+
+    if [ -n "$auto" ]; then
+        [ "$target" != "$(setting SKIP .updates)" ] || return 0
+        say "== $(date -u '+%Y-%m-%d %H:%M UTC')"
+        if [ -z "$compatible" ]; then
+            say "Slate $target is out. It interrupts the store for a moment, so install it yourself: ./slate update"
+            return
+        fi
+    fi
+
+    saved=backups/before-$target.tar.gz
+    save_to "$saved"
+    ls -t backups/before-*.tar.gz | tail -n +4 | while read -r old; do rm -f "$old"; done
 
     work=$(mktemp -d ./.update.XXXXXX)
     curl -fsSL "$releases/download/$target/compose.yaml" -o "$work/compose.yaml" || fail "Couldn't download $target."
     curl -fsSL "$releases/download/$target/slate" -o "$work/slate" || fail "Couldn't download $target."
     chmod 755 "$work/slate"
+    SLATE_VERSION=$target docker compose pull migrate >&2 || fail "Couldn't download $target."
 
-    # The store keeps running on the old version until the new one is downloaded
-    # and the database is ready for it...
     cp compose.yaml "$work/previous.yaml"
     mv "$work/compose.yaml" compose.yaml
-    if ! SLATE_VERSION=$target docker compose pull >&2 ||
-        ! SLATE_VERSION=$target docker compose run --rm migrate >&2; then
+    [ -n "$compatible" ] || docker compose stop "$(live)" >&2
+
+    if ! SLATE_VERSION=$target docker compose run --rm -T --no-deps migrate >&2 || ! switch_to "$target"; then
         mv "$work/previous.yaml" compose.yaml
+        set_setting SKIP "$target" .updates
+        [ -n "$compatible" ] || fail "The update to $target failed, and the store is stopped. To go back to $current: ./slate restore $saved"
         fail "The update to $target failed, and $current is still running. The backup is $saved."
     fi
 
-    set_setting SLATE_VERSION "$target" .env
+    set_setting SKIP '' .updates
+    set_setting PREVIOUS "${compatible:+$current}" .updates
     mv "$work/slate" slate
     clean
-    docker compose up -d --wait --remove-orphans >&2 ||
-        fail "$target doesn't start. Read ./slate logs. To go back to $current: ./slate restore $saved"
+
+    # The new version's own script finishes the work, because it knows what else changed...
+    ./slate start || fail "$target runs, but something around it doesn't start. See ./slate status."
+    remove_old_images
     say "Slate $target is running."
+}
+
+# Keeps the images of this version and of the one that rollback goes back to.
+remove_old_images() {
+    image=$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q "$(live)")")
+    image=${image%:*}
+    docker image ls --format '{{.Tag}}' "$image" | while read -r tag; do
+        case $tag in
+            "$(setting SLATE_VERSION)" | "$(setting PREVIOUS .updates)" | '<none>') ;;
+            *) docker image rm "$image:$tag" > /dev/null 2>&1 || true ;;
+        esac
+    done
+}
+
+rollback() {
+    current=$(setting SLATE_VERSION)
+    previous=$(setting PREVIOUS .updates)
+    [ -n "$previous" ] || fail "There is no update to undo. To go back further, restore a backup."
+
+    switch_to "$previous" || fail "$previous doesn't start, and $current is still running."
+    set_setting PREVIOUS '' .updates
+    set_setting SKIP "$current" .updates
+    say "Slate $previous is running again, with everything that happened since. Automatic updates skip $current."
+}
+
+updates() {
+    folder=$(pwd)
+    task="'$folder/slate' update --auto"
+
+    case ${1:-} in
+        on | off) command -v crontab > /dev/null || fail "This server has no cron. Install it first, such as with: apt install cron" ;;
+        '')
+            if crontab -l 2>/dev/null | grep -qF "$task"; then say "Automatic updates are on."; else say "Automatic updates are off."; fi
+            return
+            ;;
+        *) fail "Use ./slate updates on or ./slate updates off." ;;
+    esac
+
+    {
+        crontab -l 2>/dev/null | grep -vF "$task" || true
+        # At a different minute for every store, so that they don't all download at once...
+        [ "$1" = off ] || printf '%s\n' "$(($(od -An -N1 -tu1 /dev/urandom) % 60)) 3 * * * PATH='$PATH' $task >> '$folder/updates.log' 2>&1"
+    } | crontab -
+
+    if [ "$1" = on ]; then
+        say "New versions are installed at night, between 3 and 4 on this server's clock. What happened is in updates.log."
+    else
+        say "Automatic updates are off. To update, run ./slate update."
+    fi
 }
 
 restore() {
@@ -118,7 +275,10 @@ restore() {
     work=$(mktemp -d ./.restore.XXXXXX)
     tar -C "$work" -xzf "$1" database.dump files.tar env compose.yaml slate || fail "$1 isn't a complete backup."
 
-    say "This replaces the store in $(pwd) with $1, made with $(setting SLATE_VERSION "$work/env")."
+    replaced=$(setting SLATE_VERSION)
+    restored=$(setting SLATE_VERSION "$work/env")
+
+    say "This replaces the store in $(pwd) with $1, made with $restored."
     say "Everything that changed since that backup is lost."
     if [ "${2:-}" != --yes ]; then
         printf 'Type restore to go on: ' >&2
@@ -129,52 +289,65 @@ restore() {
     # The database on this server keeps the password it was made with...
     set_setting DB_PASSWORD "$(setting DB_PASSWORD)" "$work/env"
 
-    docker compose up -d --wait db >&2
+    docker compose up -d --wait --no-recreate db >&2
     sql() { docker compose exec -T db psql -qU slate -d postgres -v ON_ERROR_STOP=1 "$@"; }
 
     # Read the whole backup before touching what is there...
     sql -c 'drop database if exists slate_restore' -c 'create database slate_restore'
     docker compose exec -T db pg_restore -U slate -d slate_restore --no-owner --exit-on-error < "$work/database.dump" ||
         fail "The database in $1 can't be read. Nothing was changed."
-    SLATE_VERSION=$(setting SLATE_VERSION "$work/env") docker compose -f "$work/compose.yaml" --project-directory . pull >&2 ||
+    SLATE_VERSION=$restored docker compose -f "$work/compose.yaml" --project-directory . pull migrate >&2 ||
         fail "Couldn't download the version of Slate in $1. Nothing was changed."
-    docker compose run --rm -T --no-deps --entrypoint sh slate -c \
+    docker compose run --rm -T --no-deps --entrypoint sh migrate -c \
         'cd /app/storage && rm -rf restore && mkdir restore && tar -C restore -xf -' < "$work/files.tar" ||
         fail "The files in $1 can't be read. Nothing was changed."
 
-    docker compose stop slate >&2
+    docker compose rm -sf blue green >&2
     sql -c 'drop database if exists slate_replaced' -c 'alter database slate rename to slate_replaced' -c 'alter database slate_restore rename to slate'
-    docker compose run --rm -T --no-deps --entrypoint sh slate -c \
+    docker compose run --rm -T --no-deps --entrypoint sh migrate -c \
         'cd /app/storage && rm -rf app && mv restore/app app && rmdir restore'
     mv "$work/env" .env
     mv "$work/compose.yaml" compose.yaml
     mv "$work/slate" slate
     clean
 
-    docker compose up -d --wait --remove-orphans >&2 || fail "The store was restored but doesn't start. Read ./slate logs."
+    # Automatic updates shouldn't bring back the version that this got rid of...
+    set_setting PREVIOUS '' .updates
+    if [ "$replaced" != "$restored" ]; then set_setting SKIP "$replaced" .updates; fi
+
+    ./slate start || fail "The store was restored but doesn't start. Read ./slate logs."
     sql -c 'drop database slate_replaced'
     say "The store is back as it was in $1."
+}
+
+restart() {
+    switch_to "$(setting SLATE_VERSION)" ||
+        fail "Slate doesn't start with the settings in .env, so it is still running with the earlier ones. Correct them and try again."
+    start
 }
 
 command=${1:-help}
 [ $# -eq 0 ] || shift
 
 case $command in
+    update | rollback | restore | restart)
+        # An update at night and one by hand would get in each other's way...
+        if command -v flock > /dev/null; then
+            exec 9> .lock
+            flock -n 9 || fail "An update or a restore is already going on."
+        fi
+        "$command" "$@"
+        ;;
     status)
         say "Slate $(setting SLATE_VERSION) at $(setting APP_URL)"
+        updates
+        [ -z "$(setting SKIP .updates)" ] || say "Automatic updates skip $(setting SKIP .updates), because it didn't work or you went back from it."
         docker compose ps
         ;;
-    update | backup | restore) "$command" "$@" ;;
-    logs) docker compose logs --follow --tail 100 slate ;;
-    start) docker compose up -d --wait ;;
+    backup | start | updates) "$command" "$@" ;;
     stop) docker compose stop ;;
-    restart) docker compose up -d --wait --force-recreate slate ;;
+    logs) docker compose logs --follow --tail 100 "$(live)" ;;
+    exec) inside "$(live)" "$@" ;;
     help | -h | --help) usage ;;
-    *)
-        if [ -t 0 ] && [ -t 1 ]; then
-            docker compose exec slate ./slate "$command" "$@"
-        else
-            docker compose exec -T slate ./slate "$command" "$@"
-        fi
-        ;;
+    *) inside "$(live)" ./slate "$command" "$@" ;;
 esac

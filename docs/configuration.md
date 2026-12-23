@@ -6,6 +6,8 @@ What you change from day to day is in the admin. The settings on this page are i
 ./slate restart
 ```
 
+This starts Slate with the new settings next to the running one, and only switches over when it works.
+
 ## The store
 
 | Setting | |
@@ -33,15 +35,20 @@ See [Emails to customers](emails.md).
 | :-- | :-- |
 | `SLATE_VERSION` | The version that runs. `./slate update` changes it. |
 | `SLATE_DOMAIN` | The domain that Slate gets an HTTPS certificate for |
-| `COMPOSE_PROFILES` | `https` when Slate handles HTTPS. Empty when another web server does. |
+| `COMPOSE_PROFILES` | `https` when Slate handles HTTPS, or `http` when another web server does. After the comma is the running copy, `blue` or `green`, which Slate changes itself. |
 | `SLATE_PORT` | The port on `127.0.0.1` for that other web server. 8000 if you leave it out. |
 | `DB_PASSWORD` | The database's password. It is set when the database is first made, so changing it here alone stops Slate from connecting. |
 | `SESSION_LIFETIME` | After how many quiet minutes staff have to sign in again, unless they chose to stay signed in. 120 if you leave it out. |
 | `LOG_LEVEL` | How much goes to the log: `debug`, `info`, `warn` or `error` |
 
-After changing one of the first four, run `./slate start` instead of `./slate restart`.
+To change how the containers run, put it in a file called `compose.override.yaml`. An update replaces `compose.yaml` but leaves yours alone. Slate runs as `blue` or `green`, so set both. For example, to limit its memory:
 
-To change how the containers run, put it in a file called `compose.override.yaml`. An update replaces `compose.yaml` but leaves yours alone.
+```yaml
+services:
+  blue: &limits
+    mem_limit: 1g
+  green: *limits
+```
 
 If you run Slate [from source](install.md#from-source), you also need `DATABASE_URL`, and `TRUSTED_PROXIES` when a proxy handles HTTPS. [`.env.example`](../.env.example) lists everything.
 
@@ -55,6 +62,6 @@ To change where Slate is reached:
 
 1. Make a [backup](updating.md#backups).
 2. Point the new domain at the server.
-3. In `.env`, change `APP_URL` and `SLATE_DOMAIN`, then run `./slate start`.
+3. In `.env`, change `APP_URL` and `SLATE_DOMAIN`, then run `./slate restart`.
 4. Change the address of the webhooks at [Stripe](stripe.md), [PayPal](paypal.md) and [Square](square.md), and the redirect URI at [Lightspeed](sync.md#lightspeed-r-series).
 5. If your shop is hosted elsewhere, give it the new address and build it again. In the WordPress plugin, it is under **Settings**, **Slate**.
