@@ -1,6 +1,6 @@
 # Moving from WooCommerce
 
-Slate reads your products, customers, orders and coupons straight from your WooCommerce store. It changes nothing there, so you can try this while your store keeps selling.
+Slate reads your products, customers, orders and coupons straight from your WooCommerce store. It changes nothing there, so you can try this while your store keeps selling. Read [Planning your move](moving.md) first for the whole path.
 
 > [!NOTE]
 > The importer follows WooCommerce's documented API, but was only tested against a simulated store. Check the result before you switch.
@@ -40,6 +40,15 @@ The page lists what Slate skipped or couldn't copy exactly, and why.
 Not imported: passwords, reviews, downloadable files, images per variation, weights, shipping rates and tax rates. Set up delivery and tax under **Settings**.
 
 If your prices include tax, change them first: Slate adds tax at the checkout.
+
+## Your shop and its addresses
+
+You have two ways to go on:
+
+- **Keep your WordPress site.** The [Slate plugin](wordpress.md) shows your products there with your own theme, and takes over WooCommerce's product and category addresses.
+- **Build a new site** with a [storefront](storefronts.md). Then open **Redirects**, choose **Coming from another platform?** and WooCommerce, so that [old links keep working](redirects.md).
+
+If a slug had underscores, its address changed. The import's notes list those products, and each needs a redirect of its own.
 
 ## Switching over
 

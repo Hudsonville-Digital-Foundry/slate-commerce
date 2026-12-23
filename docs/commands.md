@@ -1,0 +1,36 @@
+# Commands
+
+Run these in the `slate` folder on your server. If you run Slate [from source](install.md#from-source), only the second table applies.
+
+## Looking after the installation
+
+| Command | |
+| :-- | :-- |
+| `./slate status` | What is running, and which version |
+| `./slate logs` | Follow the log |
+| `./slate start`, `stop`, `restart` | Start, stop, or restart with changed settings |
+| `./slate update` | Back up, then move to the [latest version](updating.md#updating) |
+| `./slate backup` | Save everything to a [file](updating.md#backups) |
+| `./slate restore <file>` | Replace the store with a [backup](updating.md#restoring) |
+
+## Looking after the store
+
+| Command | |
+| :-- | :-- |
+| `./slate staff:create` | Create someone who can sign in. Add `--role manager` or `--role fulfillment` for [another role](staff.md) than owner. |
+| `./slate import:shopify <kind> <file>` | Import a [CSV file](shopify.md). The kind is `products`, `inventory`, `customers`, `orders` or `redirects`. |
+| `./slate import:woocommerce <address>` | Import a [WooCommerce store](woocommerce.md) |
+| `./slate images:copy` | Copy product images from other websites into your store |
+| `./slate site:deploy <folder>` | Make a [static site](hosting.md) live |
+| `./slate list` | Every command there is. Add `--help` to one to read about it. |
+
+## Files on your server
+
+An installed release runs in a container, which can't see the files on your server. Put a file in the container first:
+
+```shell
+docker compose exec -T slate sh -c 'cat > /tmp/products.csv' < products.csv
+./slate import:shopify products /tmp/products.csv
+```
+
+For a file of up to 64 MB it is easier to upload it under **Import** in the admin. For a site, upload a zip under **Site** or [send it with an API key](hosting.md#deploying) instead of using `site:deploy`.

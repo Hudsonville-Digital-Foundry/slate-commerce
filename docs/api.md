@@ -1,28 +1,35 @@
-# APIs and webhooks
+# APIs
 
-Slate has two REST APIs, each with an OpenAPI description that your installation serves:
+Slate has two REST APIs and sends webhooks:
 
-| API | For | Description |
+| | For | Key |
 | :-- | :-- | :-- |
-| Storefront, `/api/storefront` | Shops, in browsers and on servers. Needs no key. | `/api/openapi/storefront.yaml` |
-| Admin, `/api/admin` | Software that manages the store | `/api/openapi/admin.yaml` |
+| [Storefront API](storefront-api.md) at `/api/storefront` | Shops, in browsers and on servers | None |
+| [Admin API](admin-api.md) at `/api/admin` | Software that manages the store | An API key |
+| [Webhooks](webhooks.md) | Being told when something happens | A signing secret |
 
-Amounts are whole numbers in the currency's smallest unit, so `1250` with USD is $12.50. Lists are paged with `page`. Invalid input is answered with status 422 and an `errors` object of messages by field.
+Building a shop in JavaScript? The [SDK](../packages/storefront) wraps the storefront API and keeps the cart for you.
 
-## Admin API keys
+## Reference
 
-Create a key in the admin under **API and webhooks** and pick the scopes it needs. It is shown once. Never put it in a browser.
+Your installation serves an OpenAPI description of each API, with every address, field and answer. Load it into a tool such as Postman, or make a client from it:
 
-```shell
-curl -H "Authorization: Bearer $SLATE_KEY" https://shop.example.com/api/admin/orders
-```
+- `/api/openapi/storefront.yaml`
+- `/api/openapi/admin.yaml`
 
-## Webhooks
+The same files are [in the repository](../openapi).
 
-Under **API and webhooks**, add an address and choose its events: `product.created`, `product.updated`, `product.deleted`, `inventory.changed`, `order.placed`, `order.paid`, `order.canceled`, `order.fulfilled` and `order.refunded`.
+## What both have in common
 
-Slate posts JSON with an `id`, `topic`, `occurred_at` and `data`. Answer with a 2xx status within 10 seconds. Otherwise Slate tries again, seven more times over about 35 hours, and then lists the delivery as failed so that you can retry it.
+- **Amounts** are whole numbers in the currency's smallest unit, so `1250` with USD is $12.50.
+- **Lists** have a `data` array and a `meta` object with `page`, `last_page`, `per_page` and `total`. Ask for more with `?page=2`.
+- **Times** are in UTC, such as `2026-12-22T18:04:11Z`.
+- **Errors** have a `message`. Invalid input is answered with status 422 and an `errors` object of messages by field:
 
-An event can arrive twice or out of order. Use its `id` to skip repeats, and read the current record from the API when the order matters.
+  ```json
+  { "message": "...", "errors": { "quantity": ["..."] } }
+  ```
 
-Requests are signed the [Standard Webhooks](https://www.standardwebhooks.com) way, so its libraries can verify them with the secret shown when you add the address.
+- **Limits** are per caller: 300 requests a minute for the storefront API and 600 for the admin API. Beyond that, Slate answers with status 429. The headers `X-RateLimit-Limit` and `X-RateLimit-Remaining` say where you are.
+
+The APIs can still change between versions while Slate is in early development.

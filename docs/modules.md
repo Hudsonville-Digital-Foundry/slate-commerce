@@ -87,9 +87,9 @@ The package can live in `modules/` or in a Go module of its own.
 | `Payment` | A way to pay. See `payment.Provider`. |
 | `Shipping` | Delivery options at checkout. See `shipping.Provider`. |
 | `Tax` | A tax calculation that replaces the fixed rates. See `tax.Provider`. |
-| `Subscribe` | A handler for [events](api.md#webhooks), such as a paid order or changed stock. |
+| `Subscribe` | A handler for [events](webhooks.md#events), such as a paid order or changed stock. |
 | `Every` | Work that repeats, such as fetching sales from another system. |
-| `Connector` | A system to keep products and stock [in sync](sync.md) with, and to copy orders from. See `connector.Connector`. |
+| `Connector` | A system to keep products and stock [in sync](sync.md) with, and to copy orders from. See [Writing a connector](connectors.md). |
 | `API` | Routes under `/api`, such as for another system's webhooks. |
 | `Web`, `Views` | Pages for browsers, with sessions and CSRF protection. |
 
