@@ -232,8 +232,10 @@ running v0.0.1
 
 step Handle HTTPS
 sed -i 's/^COMPOSE_PROFILES=http,/COMPOSE_PROFILES=https,/; s/shop.example.com/shop.localhost/' .env
+# This machine may already use ports 80 and 443...
+printf 'services:\n  https:\n    ports: !override ["127.0.0.1:8443:443"]\n' > compose.override.yaml
 ./slate restart
-expect "Sign-in page" "$(curl -ksS --retry 10 --retry-all-errors --resolve shop.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shop.localhost/login)" 200
+expect "Sign-in page" "$(curl -ksS --retry 10 --retry-all-errors --connect-to shop.localhost:443:127.0.0.1:8443 -o /dev/null -w '%{http_code}' https://shop.localhost/login)" 200
 expect "Proxies" "$(docker compose --profile '*' ps --services | grep -E '^https?$')" https
 
 step Turn automatic updates off
