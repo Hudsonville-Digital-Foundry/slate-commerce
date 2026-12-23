@@ -108,6 +108,16 @@ func (j *job) order(ctx context.Context, rows []row) error {
 		return &rowProblem{first, "order " + name + " was imported before."}
 	}
 
+	// Sync may have copied it from Shopify...
+	copied, err := model.Query[models.Order]().WhereEq("channel", "shopify").WhereEq("external_number", name).Exists(ctx)
+	if err != nil {
+		return err
+	}
+
+	if copied {
+		return &rowProblem{first, "order " + name + " was copied from Shopify already."}
+	}
+
 	currency := strings.ToUpper(cmp.Or(first.get("currency"), store.From(ctx).Currency))
 
 	var problem error

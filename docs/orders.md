@@ -1,6 +1,6 @@
 # Orders
 
-**Orders** lists what was sold online, [with Square](square.md), and what you imported. Filter by payment, delivery or channel, or search by order number or the customer's full email address.
+**Orders** lists what was sold online, [with Square](square.md) and in [the systems you sync with](sync.md#orders), and what you imported. Each order says where it came from. Filter by payment, delivery or channel, or search by order number or the customer's full email address.
 
 ## Payment
 
@@ -25,7 +25,7 @@ Choose **Refund**, enter an amount up to what is left, and say how many of each 
 
 If the payment provider doesn't answer, the refund shows as still sending. Slate finishes it by itself and never sends it twice.
 
-Orders from Square and imported orders are refunded where they were paid.
+Orders that came from another system, such as Square or one you sync with, are sent and refunded there.
 
 ## Canceling
 

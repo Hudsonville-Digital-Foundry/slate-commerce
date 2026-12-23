@@ -22,6 +22,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Square.** Start with a Square sandbox.
+- **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
@@ -35,7 +36,8 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Imports from WooCommerce
 - Gift cards, subscriptions and wholesale prices
 - Images per variant
-- Marketplaces such as Amazon, and point of sale systems other than Square
+- Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
+- Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Customer accounts. Shoppers order as guests.
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.

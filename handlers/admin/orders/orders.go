@@ -31,7 +31,10 @@ func Index(r *web.Request) *web.Response {
 
 	found, err := model.Query[models.Order]().
 		When(f.Search != "", func(q query) query {
-			return q.WhereGroup(func(q query) query { return q.WhereContains("number", f.Search).OrWhereEq("email", f.Search) })
+			return q.WhereGroup(func(q query) query {
+				return q.WhereContains("number", f.Search).OrWhereEq("email", f.Search).
+					OrWhereGroup(func(q query) query { return q.WhereContains("external_number", f.Search) })
+			})
 		}).
 		WhereEqIf(f.Payment != "", "payment_status", f.Payment).
 		WhereEqIf(f.Fulfillment != "", "fulfillment_status", f.Fulfillment).

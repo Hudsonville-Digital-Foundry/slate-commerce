@@ -122,7 +122,7 @@ paths:
         - { $ref: '#/components/parameters/Page' }
         - { name: payment_status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
         - { name: fulfillment_status, in: query, schema: { $ref: '#/components/schemas/FulfillmentStatus' } }
-        - { name: channel, in: query, schema: { type: string, examples: [online, square, import] } }
+        - { name: channel, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce] } }
       responses:
         '200':
           description: One page of orders
@@ -388,12 +388,16 @@ components:
     Order:
       type: object
       required:
-        [id, number, channel, external_id, customer_id, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, discount_code, shipping_method, shipping_address, payment_status, fulfillment_status, payment_provider, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds]
+        [id, number, channel, external_id, origin, origin_place, external_number, external_url, customer_id, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, discount_code, shipping_method, shipping_address, payment_status, fulfillment_status, payment_provider, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds]
       properties:
         id: { type: integer }
         number: { type: string }
         channel: { type: string }
         external_id: { type: [string, 'null'], description: Its ID in the system it came from }
+        origin: { type: string, description: 'The sync connection it was copied from, or empty' }
+        origin_place: { type: string, description: 'Where it was sold there, such as a shop' }
+        external_number: { type: string, description: What that system calls the order }
+        external_url: { type: string, description: 'Where staff can open it there, or empty' }
         customer_id: { type: [integer, 'null'] }
         email: { type: string }
         currency: { type: string }

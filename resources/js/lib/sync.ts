@@ -1,0 +1,188 @@
+import { formatMoney } from '@/lib/money';
+
+export type State = 'setup' | 'failing' | 'paused' | 'reading' | 'held' | 'watching' | 'live';
+
+export interface SyncConnection {
+    id: number;
+    connector: string;
+    name: string;
+    enabled: boolean;
+    sends: boolean;
+    creates: boolean;
+    held: boolean;
+    first_read_at: string | null;
+    last_read_at: string | null;
+    failures: number;
+    last_error: string;
+    copies_orders: boolean;
+    orders_behind: boolean;
+    orders_error: string;
+}
+
+export interface ConnectionRow extends SyncConnection {
+    system: string;
+    traits: { reads: string[] | null; writes: string[] | null; creates: boolean; orders: boolean };
+    state: State;
+    waiting: { products: number; additions: number; levels: number; pending: number };
+    running: SyncJob | null;
+    products: number;
+    refused: number;
+    unmapped: number;
+    orders: number;
+}
+
+export interface SyncJob {
+    id: number;
+    connection_id: number;
+    kind: 'full' | 'changes' | 'send';
+    status: 'running' | 'succeeded' | 'failed';
+    checked: number;
+    received: number;
+    sent: number;
+    orders: number;
+    failed: number;
+    error: string;
+    started_at: string;
+    finished_at: string | null;
+}
+
+export interface SyncChange {
+    id: number;
+    connection_id: number;
+    product_id: number;
+    variant_id: number | null;
+    place_id: number | null;
+    kind: 'received' | 'sent' | 'conflict' | 'refused';
+    field: string;
+    before: string;
+    after: string;
+    message: string;
+    created_at: string;
+    product?: SyncProduct | null;
+}
+
+export interface SyncRecord {
+    id: number;
+    connection_id: number;
+    variant_id: number | null;
+    external_id: string | null;
+    tracked: boolean;
+    seen: Record<string, string>;
+    waiting: string[];
+    missing: boolean;
+    note: string;
+    error: string;
+    retry_at: string | null;
+}
+
+export interface SyncProduct {
+    id: number;
+    fields: Record<string, string>;
+    options: string[];
+    paused: boolean;
+    updated_at: string;
+    variants?: SyncVariant[];
+    records?: SyncRecord[];
+}
+
+export interface SyncVariant {
+    id: number;
+    fields: Record<string, string>;
+    option_values: string[];
+}
+
+export type Mode = 'off' | 'one_way' | 'two_ways';
+
+export interface Rule {
+    field: string;
+    mode: Mode;
+    connection_id: number | null;
+}
+
+export interface Place {
+    id: number;
+    name: string;
+}
+
+export const fieldLabels: Record<string, string> = {
+    title: 'Title',
+    description: 'Description',
+    vendor: 'Vendor',
+    product_type: 'Product type',
+    tags: 'Tags',
+    images: 'Images',
+    status: 'Status',
+    sku: 'SKU',
+    barcode: 'Barcode',
+    price: 'Price',
+    compare_at_price: 'Compare-at price',
+    cost: 'Cost',
+    stock: 'Stock',
+};
+
+export const productFields = ['title', 'description', 'vendor', 'product_type', 'tags', 'images', 'status'];
+export const variantFields = ['sku', 'barcode', 'price', 'compare_at_price', 'cost'];
+
+const amounts = ['price', 'compare_at_price', 'cost'];
+
+/** Writes the value of a field the way a person would. */
+export function show(field: string, value: string | undefined, currency: string): string {
+    if (value === undefined) {
+        return 'Unknown';
+    }
+
+    if (value === '') {
+        return 'None';
+    }
+
+    if (amounts.includes(field)) {
+        return formatMoney(Number(value), currency);
+    }
+
+    const list = value.split('\n');
+
+    switch (field) {
+        case 'images':
+            return list.length === 1 ? '1 image' : `${list.length} images`;
+        case 'tags':
+            return list.join(', ');
+        case 'status':
+            return value.charAt(0).toUpperCase() + value.slice(1);
+        case 'description':
+            return new DOMParser().parseFromString(value, 'text/html').body.textContent ?? '';
+        default:
+            return value;
+    }
+}
+
+export function count(amount: number, one: string, many = `${one}s`): string {
+    return `${amount.toLocaleString()} ${amount === 1 ? one : many}`;
+}
+
+/** Says how long ago something was, for a page that is reloaded all the time. */
+export function ago(value: string | null): string {
+    if (!value) {
+        return 'never';
+    }
+
+    const seconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000);
+
+    if (seconds < 60) {
+        return 'just now';
+    }
+
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+
+    if (minutes < 60) {
+        return `${count(minutes, 'minute')} ago`;
+    }
+
+    return hours < 48 ? `${count(hours, 'hour')} ago` : `${count(Math.floor(hours / 24), 'day')} ago`;
+}
+
+export const jobKinds: Record<SyncJob['kind'], string> = {
+    full: 'Read everything',
+    changes: 'Read changes',
+    send: 'Sent changes',
+};

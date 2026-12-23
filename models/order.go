@@ -60,11 +60,21 @@ type Customer struct {
 type Order struct {
 	model.Model
 
-	ID                int64             `json:"id"`
-	Number            string            `json:"number"`
-	Token             string            `json:"-"`
-	Channel           string            `json:"channel"`
-	ExternalID        *string           `json:"external_id"`
+	ID         int64   `json:"id"`
+	Number     string  `json:"number"`
+	Token      string  `json:"-"`
+	Channel    string  `json:"channel"`
+	ExternalID *string `json:"external_id"`
+	// Origin names the connection that the order was copied from. The rest says
+	// where it is there.
+	SyncConnectionID *int64 `json:"-"`
+	Origin           string `json:"origin"`
+	OriginPlace      string `json:"origin_place"`
+	ExternalNumber   string `json:"external_number"`
+	ExternalURL      string `json:"external_url"`
+	// ExternalDigest tells whether anything about the original changed.
+	ExternalDigest string `json:"-"`
+
 	CartID            *int64            `json:"-"`
 	CustomerID        *int64            `json:"customer_id"`
 	Email             string            `json:"email"`
@@ -122,6 +132,7 @@ type OrderItem struct {
 	FulfilledQuantity int64     `json:"fulfilled_quantity"`
 	RemovedQuantity   int64     `json:"removed_quantity"`
 	ReturnedQuantity  int64     `json:"returned_quantity"`
+	ExternalVariantID string    `json:"-"`
 	CreatedAt         time.Time `json:"-"`
 	UpdatedAt         time.Time `json:"-"`
 }

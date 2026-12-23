@@ -12,6 +12,7 @@ import {
     Menu,
     Package,
     Puzzle,
+    RefreshCw,
     Settings,
     ShoppingBag,
     Signpost,
@@ -50,6 +51,7 @@ const groups: { name: string; entries: Entry[] }[] = [
         entries: [
             ['/admin/settings', 'Settings', Settings, 'manager'],
             ['/admin/import', 'Import', Upload, 'manager'],
+            ['/admin/sync', 'Sync', RefreshCw, 'manager'],
             ['/admin/redirects', 'Redirects', Signpost, 'manager'],
             ['/admin/modules', 'Modules', Puzzle, 'owner'],
             ['/admin/site', 'Site', Globe, 'owner'],

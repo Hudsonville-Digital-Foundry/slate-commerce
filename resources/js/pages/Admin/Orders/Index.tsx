@@ -2,7 +2,7 @@ import { SearchX, ShoppingBag } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Select } from '@/components/field';
-import { OrdersTable } from '@/components/orders-table';
+import { channels, OrdersTable } from '@/components/orders-table';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Order, Paginated } from '@/types';
 
@@ -44,14 +44,9 @@ export default function Index({ orders, filters }: Props) {
                 />
                 <Select
                     name="channel"
-                    aria-label="Channel"
+                    aria-label="From"
                     defaultValue={filters.channel}
-                    options={[
-                        ['', 'Any channel'],
-                        ['online', 'Online store'],
-                        ['square', 'Square'],
-                        ['import', 'Imported'],
-                    ]}
+                    options={[['', 'From anywhere'], ...Object.entries(channels)]}
                 />
             </Search>
             {orders.data.length > 0 ? (
@@ -64,7 +59,7 @@ export default function Index({ orders, filters }: Props) {
                 <Empty icon={filtered ? SearchX : ShoppingBag} title={filtered ? 'No orders match' : 'No orders yet'}>
                     {filtered
                         ? 'Try another search, or clear the filters.'
-                        : 'When a shopper checks out, their order shows up here.'}
+                        : 'When a shopper checks out, or an order comes in from a system you sync with, it shows up here.'}
                 </Empty>
             )}
             <Pager page={orders} />

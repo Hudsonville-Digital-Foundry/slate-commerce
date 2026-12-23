@@ -17,14 +17,19 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/slate"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
 	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/services"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/webhooks"
 )
 
@@ -34,6 +39,7 @@ func Options() laravel.Options {
 			store.Package{},
 			mails.Package{},
 			webhooks.Package{},
+			syncing.Package{},
 
 			// Modules can be switched on and configured in the admin...
 			module.Install(
@@ -42,6 +48,11 @@ func Options() laravel.Options {
 				paypal.New(),
 				square.New(),
 				googlefeed.New(),
+
+				slate.New(),
+				shopify.New(),
+				lightspeed.New(),
+				woocommerce.New(),
 			),
 		},
 

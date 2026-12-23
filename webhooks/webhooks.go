@@ -63,8 +63,9 @@ func CheckURL(address string) error {
 	return nil
 }
 
-// publicOnly also refuses names that turn out to point inside the network.
-var publicOnly = &http.Transport{
+// PublicOnly only connects to addresses on the internet. Unlike CheckURL, it
+// also refuses names that turn out to point inside the network.
+var PublicOnly = &http.Transport{
 	DialContext: (&net.Dialer{
 		Timeout: 5 * time.Second,
 		Control: func(_, address string, _ syscall.RawConn) error {
@@ -128,7 +129,7 @@ func deliver(ctx context.Context, name string, event outbox.Event) error {
 		return err
 	}
 
-	res, err := httpclient.Transport(publicOnly).Timeout(10*time.Second).
+	res, err := httpclient.Transport(PublicOnly).Timeout(10*time.Second).
 		CheckRedirect(func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }).
 		Header("webhook-id", messageID).
 		Header("webhook-timestamp", timestamp).
