@@ -1,6 +1,6 @@
 # Checkout, delivery and tax
 
-Slate hosts the checkout, whichever storefront you use. The shopper fills in an address, picks a delivery option, enters a discount code if they have one, and continues to the payment page of the [module](stripe.md) they chose. They don't need an account.
+Slate hosts the checkout, whichever storefront you use. The shopper fills in an address, picks a delivery option, enters a discount code if they have one, and continues to the payment page of the service they chose, such as [Stripe](stripe.md) or [PayPal](paypal.md). They don't need an account.
 
 The server works out every price, so the total on the page is the total that is charged.
 
