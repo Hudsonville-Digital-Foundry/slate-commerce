@@ -181,17 +181,17 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
             });
 
             quantity.setAttribute('aria-label', `${messages.quantity}: ${line.title} ${line.variant_title}`.trim());
-            quantity.dataset.slateFocus = `quantity-${line.variant_id}`;
+            quantity.dataset.slateFocus = `quantity-${line.id}`;
             quantity.addEventListener('change', () => {
                 if (quantity.value !== '' && quantity.checkValidity()) {
-                    cart.setQuantity(line.variant_id, quantity.valueAsNumber).catch(ignore);
+                    cart.setQuantity(line.variant_id, quantity.valueAsNumber, line.properties).catch(ignore);
                 } else {
                     quantity.value = String(line.quantity);
                 }
             });
             remove.setAttribute('aria-label', `${messages.remove}: ${line.title} ${line.variant_title}`.trim());
             remove.addEventListener('click', () => {
-                cart.remove(line.variant_id).catch(ignore);
+                cart.remove(line.variant_id, line.properties).catch(ignore);
             });
 
             const address = new URL(itemUrl.replace('SLATE-HANDLE', encodeURIComponent(line.handle)));
@@ -203,6 +203,9 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
                     element('div', {}, [
                         link(address.href, line.title),
                         element('div', { textContent: line.variant_title }),
+                        ...line.properties.map(({ name, value }) =>
+                            element('div', { textContent: `${name}: ${value}` }),
+                        ),
                         remove,
                     ]),
                     element('div', {}, [

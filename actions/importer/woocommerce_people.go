@@ -45,19 +45,26 @@ func (w *wooImport) customers(ctx context.Context) error {
 
 		w.count(false)
 
-		return model.Update(ctx, &customer, db.Values{
+		err = model.Update(ctx, &customer, db.Values{
 			"first_name": cmp.Or(c.FirstName, address.FirstName, customer.FirstName),
 			"last_name":  cmp.Or(c.LastName, address.LastName, customer.LastName),
 			"phone":      cmp.Or(c.Billing.Phone, customer.Phone),
-			"address":    db.NewJSON(address),
 		})
+		if err != nil {
+			return err
+		}
+
+		return checkout.SaveAddress(ctx, customer.ID, address)
 	})
 }
 
 func addCustomer(ctx context.Context, email, first, last, phone string, address models.Address) error {
-	return model.Create(ctx, &models.Customer{
-		Email: &email, FirstName: first, LastName: last, Phone: phone, Address: new(db.NewJSON(address)), Tags: db.NewJSON([]string{}),
-	})
+	customer := models.Customer{Email: &email, FirstName: first, LastName: last, Phone: phone, Tags: db.NewJSON([]string{})}
+	if err := model.Create(ctx, &customer); err != nil {
+		return err
+	}
+
+	return checkout.SaveAddress(ctx, customer.ID, address)
 }
 
 // wooAddress is where to send things, which is the billing address when the
@@ -68,9 +75,15 @@ func wooAddress(shipping, billing woocommerce.Address) models.Address {
 		a = billing
 	}
 
+	a.Phone = cmp.Or(a.Phone, billing.Phone)
+
+	return describeAddress(a)
+}
+
+func describeAddress(a woocommerce.Address) models.Address {
 	return models.Address{
 		FirstName: a.FirstName, LastName: a.LastName, Company: a.Company, Address1: a.Address1, Address2: a.Address2,
-		City: a.City, Region: a.State, PostalCode: a.Postcode, Country: a.Country, Phone: cmp.Or(a.Phone, billing.Phone),
+		City: a.City, Region: a.State, PostalCode: a.Postcode, Country: a.Country, Phone: a.Phone,
 	}
 }
 
@@ -95,7 +108,7 @@ func (w *wooImport) orders(ctx context.Context) error {
 func (w *wooImport) saveOrder(ctx context.Context, o woocommerce.Order) error {
 	order := w.describeOrder(ctx, o)
 
-	before, err := model.Query[models.Order]().WhereEq("channel", models.ChannelImport).WhereEq("external_id", *order.ExternalID).First(ctx)
+	before, err := model.Query[models.Order]().WhereEq("source", models.SourceImport).WhereEq("external_id", *order.ExternalID).First(ctx)
 	if err == nil {
 		w.count(false)
 
@@ -106,7 +119,7 @@ func (w *wooImport) saveOrder(ctx context.Context, o woocommerce.Order) error {
 	}
 
 	// Sync keeps the orders that it copies up to date itself...
-	copied, err := model.Query[models.Order]().WhereEq("channel", "woocommerce").WhereEq("external_number", "#"+order.Number).
+	copied, err := model.Query[models.Order]().WhereEq("source", "woocommerce").WhereEq("external_number", "#"+order.Number).
 		WhereRaw("external_id like ?", fmt.Sprintf("%%:%d", o.ID)).Exists(ctx)
 	if err != nil {
 		return err
@@ -136,6 +149,10 @@ func (w *wooImport) saveOrder(ctx context.Context, o woocommerce.Order) error {
 		return fmt.Errorf("order %s: %w", o.Number, err)
 	}
 
+	if err := saveDiscounts(ctx, order, o); err != nil {
+		return err
+	}
+
 	items := orderItems(o, order)
 	for i := range items {
 		items[i].OrderID = order.ID
@@ -150,11 +167,32 @@ func (w *wooImport) saveOrder(ctx context.Context, o woocommerce.Order) error {
 	return model.InsertMany(ctx, items)
 }
 
+func saveDiscounts(ctx context.Context, order models.Order, o woocommerce.Order) error {
+	for _, coupon := range o.Coupons {
+		code := checkout.NormalizeCode(coupon.Code)
+		err := model.Create(ctx, &models.OrderDiscount{OrderID: order.ID, Code: code, Title: code, Amount: max(amount(coupon.Discount, order.Currency), 0)})
+		if err != nil {
+			return err
+		}
+	}
+
+	for _, fee := range o.Fees {
+		if value := amount(fee.Total, order.Currency); value < 0 {
+			err := model.Create(ctx, &models.OrderDiscount{OrderID: order.ID, Title: cmp.Or(plain(fee.Name), "Fee"), Amount: -value})
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
 // advance brings an order that was imported before up to date, for stores
 // that kept selling in WooCommerce after a first import.
 func advance(ctx context.Context, before, now models.Order) error {
 	changes := db.Values{
-		"payment_status": now.PaymentStatus, "refunded_total": now.RefundedTotal, "paid_at": now.PaidAt, "canceled_at": now.CanceledAt,
+		"status": now.Status, "payment_status": now.PaymentStatus, "refunded_total": now.RefundedTotal, "paid_at": now.PaidAt, "canceled_at": now.CanceledAt,
 	}
 
 	if now.FulfillmentStatus == models.Fulfilled && before.FulfillmentStatus != models.Fulfilled {
@@ -189,7 +227,7 @@ func (w *wooImport) describeOrder(ctx context.Context, o woocommerce.Order) mode
 	order := models.Order{
 		Number:            cmp.Or(o.Number, strconv.FormatInt(o.ID, 10)),
 		Token:             rand.Text(),
-		Channel:           models.ChannelImport,
+		Source:            models.SourceImport,
 		ExternalID:        new(fmt.Sprintf("woocommerce:%d", o.ID)),
 		Email:             strings.ToLower(strings.TrimSpace(o.Billing.Email)),
 		Currency:          currency,
@@ -222,8 +260,8 @@ func (w *wooImport) describeOrder(ctx context.Context, o woocommerce.Order) mode
 		}
 	}
 
-	if len(o.Coupons) > 0 {
-		order.DiscountCode = checkout.NormalizeCode(o.Coupons[0].Code)
+	if billing := describeAddress(o.Billing); !billing.Empty() && billing != order.ShippingAddress.V {
+		order.BillingAddress = new(db.NewJSON(billing))
 	}
 	if len(o.ShippingLines) > 0 {
 		order.ShippingMethod = plain(o.ShippingLines[0].MethodTitle)
@@ -242,7 +280,7 @@ func (w *wooImport) describeOrder(ctx context.Context, o woocommerce.Order) mode
 	case o.Status == "refunded":
 		order.PaymentStatus, order.RefundedTotal = models.PaymentRefunded, order.Total
 	case o.Status == "cancelled" && order.PaidAt == nil:
-		order.PaymentStatus = models.PaymentCanceled
+		order.PaymentStatus = models.PaymentVoided
 	case order.RefundedTotal > 0 && order.RefundedTotal == order.Total:
 		order.PaymentStatus = models.PaymentRefunded
 	case order.RefundedTotal > 0:
@@ -254,6 +292,8 @@ func (w *wooImport) describeOrder(ctx context.Context, o woocommerce.Order) mode
 	if o.Status == "cancelled" {
 		order.CanceledAt = cmp.Or(wooTime(o.DateModifiedGMT), &order.PlacedAt)
 	}
+
+	order.Status = order.StatusElsewhere()
 
 	return order
 }
@@ -269,7 +309,7 @@ func orderItems(o woocommerce.Order, order models.Order) []models.OrderItem {
 
 		subtotal, total := amount(line.Subtotal, order.Currency), amount(line.Total, order.Currency)
 		items = append(items, models.OrderItem{
-			Title: plain(line.Name), SKU: line.SKU, Price: subtotal / quantity, Quantity: quantity, Discount: max(subtotal-total, 0),
+			ExternalID: strconv.FormatInt(line.ID, 10), Title: plain(line.Name), SKU: line.SKU, Price: subtotal / quantity, Quantity: quantity, Discount: max(subtotal-total, 0),
 			Tax: amount(line.TotalTax, order.Currency), Total: total, RequiresShipping: true,
 		})
 	}
@@ -277,7 +317,7 @@ func orderItems(o woocommerce.Order, order models.Order) []models.OrderItem {
 	for _, fee := range o.Fees {
 		if value := amount(fee.Total, order.Currency); value > 0 {
 			items = append(items, models.OrderItem{
-				Title: cmp.Or(plain(fee.Name), "Fee"), Price: value, Quantity: 1, Tax: amount(fee.TotalTax, order.Currency), Total: value,
+				ExternalID: strconv.FormatInt(fee.ID, 10), Title: cmp.Or(plain(fee.Name), "Fee"), Price: value, Quantity: 1, Tax: amount(fee.TotalTax, order.Currency), Total: value,
 			})
 		}
 	}
@@ -302,22 +342,30 @@ func (w *wooImport) coupons(ctx context.Context) error {
 			return nil
 		}
 
-		before, err := model.Query[models.Discount]().WhereEq("code", discount.Code).First(ctx)
-		if db.IsNotFound(err) {
-			w.count(true)
-
-			return model.Create(ctx, &discount)
-		}
-		if err != nil {
+		known, err := model.Query[models.DiscountCode]().With("discount").WhereEq("code", discount.Title).First(ctx)
+		if err != nil && !db.IsNotFound(err) {
 			return err
 		}
+		w.count(err != nil)
 
-		w.count(false)
+		return saveCoupon(ctx, known, discount)
+	})
+}
 
-		return model.Update(ctx, &before, db.Values{
-			"kind": discount.Kind, "value": discount.Value, "minimum_subtotal": discount.MinimumSubtotal, "usage_limit": discount.UsageLimit,
-			"used_count": max(before.UsedCount, discount.UsedCount), "active": discount.Active, "ends_at": discount.EndsAt,
+func saveCoupon(ctx context.Context, known models.DiscountCode, coupon models.Discount) error {
+	if known.ID == 0 {
+		return db.Transaction(ctx, func(ctx context.Context) error {
+			if err := model.Create(ctx, &coupon); err != nil {
+				return err
+			}
+
+			return model.Create(ctx, &models.DiscountCode{DiscountID: coupon.ID, Code: coupon.Title, UsedCount: coupon.UsedCount})
 		})
+	}
+
+	return model.Update(ctx, known.Discount, db.Values{
+		"kind": coupon.Kind, "value": coupon.Value, "minimum_subtotal": coupon.MinimumSubtotal, "usage_limit": coupon.UsageLimit,
+		"used_count": max(known.Discount.UsedCount, coupon.UsedCount), "active": coupon.Active, "ends_at": coupon.EndsAt,
 	})
 }
 
@@ -326,7 +374,7 @@ func (w *wooImport) coupons(ctx context.Context) error {
 func describeCoupon(ctx context.Context, c woocommerce.Coupon) (discount models.Discount, reason string) {
 	currency := store.From(ctx).Currency
 	discount = models.Discount{
-		Code: checkout.NormalizeCode(c.Code), MinimumSubtotal: amount(c.MinimumAmount, currency), UsageLimit: c.UsageLimit,
+		Title: checkout.NormalizeCode(c.Code), MinimumSubtotal: amount(c.MinimumAmount, currency), UsageLimit: c.UsageLimit,
 		UsedCount: c.UsageCount, Active: c.Status == "" || c.Status == "publish", EndsAt: wooTime(c.DateExpiresGMT),
 	}
 
@@ -339,7 +387,7 @@ func describeCoupon(ctx context.Context, c woocommerce.Coupon) (discount models.
 	percentage := amount(c.Amount, "USD")
 
 	switch {
-	case discount.Code == "":
+	case discount.Title == "":
 		return discount, "it has no code."
 	case len(c.ProductIDs)+len(c.ExcludedProductIDs)+len(c.Categories)+len(c.ExcludedCategories) > 0 || c.ExcludeSaleItems || limited(c.LimitUsageToItems) || c.DiscountType == "fixed_product":
 		return discount, "it's only for some products, and Slate's discounts are for the whole order."

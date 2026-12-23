@@ -137,6 +137,7 @@ func slateVariant(t testing.TB, ctx context.Context, sku string) models.Variant 
 func (s *syncTest) sellInSlate(v models.Variant, units int64, key string) {
 	s.t.Helper()
 	must(s.t, inventory.Apply(s.ctx, inventory.Movement{
+		Kind:      models.MovementSold,
 		VariantID: v.ID, LocationID: mainLocation(s.t, s.ctx), OnHand: -units, Reason: "sold", Key: key,
 	}))
 }
@@ -450,7 +451,7 @@ func TestSyncAddsProductsEverywhere(t *testing.T) {
 	price := int64(3000)
 	product, err := catalog.Save(s.ctx, catalog.Product{
 		Title: "Shirt", Status: models.ProductActive, Options: []string{"Size"}, Tags: []string{"summer"},
-		Images: []catalog.Image{{URL: "https://img.example.com/shirt.jpg", Alt: "A shirt"}},
+		Media: []catalog.Medium{{URL: "https://img.example.com/shirt.jpg", Alt: "A shirt"}},
 		Variants: []catalog.Variant{
 			{SKU: "S", Price: 2500, CompareAtPrice: &price, OptionValues: []string{"Small"}, TrackInventory: true},
 			{SKU: "L", Price: 2700, OptionValues: []string{"Large"}, TrackInventory: true},

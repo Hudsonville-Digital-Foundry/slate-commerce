@@ -85,6 +85,8 @@ func TestSyncCopiesOrdersFromShopify(t *testing.T) {
 	s.want("number", orders[0].Number, o.Number)
 	s.want("statuses", orders[0].PaymentStatus+" "+orders[0].FulfillmentStatus, "partially_refunded fulfilled")
 	s.want("refunded", orders[0].RefundedTotal, int64(1000))
+	s.want("status", orders[0].Status, models.OrderCompleted)
+	s.want("the same line", fmt.Sprint(orders[0].Items[0].ID, len(orders[0].Items)), fmt.Sprint(o.Items[0].ID, 1))
 	s.want("what staff wrote", orders[0].Note, "Called about it")
 	s.want("email", orders[0].Email, "ada@example.com")
 
@@ -130,7 +132,7 @@ func TestSyncCopiesSalesFromLightspeed(t *testing.T) {
 	s.run()
 	s.ordersWork()
 	s.want("orders", len(s.orders()), 2)
-	s.want("a voided sale", s.orders()[0].PaymentStatus, "canceled")
+	s.want("a voided sale", s.orders()[0].Status, "canceled")
 }
 
 func TestSyncCopiesOrdersFromWooCommerce(t *testing.T) {
@@ -232,8 +234,8 @@ func TestSyncTakesOverImportedOrders(t *testing.T) {
 	s.shopify.order("#1001", "2026-12-20T11:00:00Z", "28.50", v)
 
 	imported := models.Order{
-		Number: "1001", Token: "token", Channel: models.ChannelImport, ExternalID: new("#1001"), Currency: "USD",
-		PaymentStatus: models.PaymentPaid, FulfillmentStatus: models.Unfulfilled, PlacedAt: time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC),
+		Number: "1001", Token: "token", Source: models.SourceImport, ExternalID: new("#1001"), Currency: "USD",
+		Status: models.OrderOpen, PaymentStatus: models.PaymentPaid, FulfillmentStatus: models.Unfulfilled, PlacedAt: time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC),
 	}
 	must(t, model.Create(s.ctx, &imported))
 	s.connect("shopify")

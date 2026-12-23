@@ -8,6 +8,8 @@ export type Medium = components['schemas']['Medium'];
 export type Collection = components['schemas']['Collection'];
 export type Cart = components['schemas']['Cart'];
 export type CartLine = components['schemas']['Line'];
+/** What a shopper asked for on a line, such as a name to engrave. */
+export type Property = components['schemas']['Property'];
 export type Quote = components['schemas']['Quote'];
 type Redirect = components['schemas']['Redirect'];
 export type Address = components['schemas']['Address'];
@@ -109,10 +111,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
         carts: {
             create: () => call<Cart>('POST', '/carts', {}),
             get: (token: string) => call<Cart>('GET', `/carts/${part(token)}`),
-            add: (token: string, variantId: number, quantity = 1) =>
-                call<Cart>('POST', `/carts/${part(token)}/items`, { variant_id: variantId, quantity }),
-            setQuantity: (token: string, variantId: number, quantity: number) =>
-                call<Cart>('PUT', `/carts/${part(token)}/items`, { variant_id: variantId, quantity }),
+            add: (token: string, variantId: number, quantity = 1, properties: Property[] = []) =>
+                call<Cart>('POST', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),
+            setQuantity: (token: string, variantId: number, quantity: number, properties: Property[] = []) =>
+                call<Cart>('PUT', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),
             setDiscount: (token: string, code: string) => call<Cart>('PUT', `/carts/${part(token)}/discount`, { code }),
             quote: (token: string, to: { address?: Address; shipping_rate_id?: string } = {}) =>
                 call<Quote>('POST', `/carts/${part(token)}/quote`, to),

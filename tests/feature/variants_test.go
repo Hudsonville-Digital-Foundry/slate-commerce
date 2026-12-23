@@ -20,7 +20,7 @@ func sellMugs(t testing.TB, ctx context.Context) (red, blue models.Variant) {
 
 	product, err := catalog.Save(ctx, catalog.Product{
 		Title: "Mug", Status: models.ProductActive, Options: []string{"Color"},
-		Images: []catalog.Image{{URL: "/storage/red.jpg"}, {URL: "/storage/blue.jpg", Alt: "A blue mug"}},
+		Media: []catalog.Medium{{URL: "/storage/red.jpg"}, {URL: "/storage/blue.jpg", Alt: "A blue mug"}},
 		Variants: []catalog.Variant{
 			{SKU: "RED", Price: 1000, OptionValues: []string{"Red"}, RequiresShipping: true, WeightGrams: 400},
 			{SKU: "BLUE", Price: 1000, OptionValues: []string{"Blue"}, RequiresShipping: true, WeightGrams: 600, ImageURL: "/storage/blue.jpg"},
@@ -58,7 +58,7 @@ func TestAVariantCanOnlyShowAnImageOfItsProduct(t *testing.T) {
 	_, blue := sellMugs(t, client.Context())
 	writer := withKey(t, client, apikeys.WriteProducts)
 	product := func(image string, weight int) obj {
-		return obj{"title": "Mug", "images": list{obj{"url": "/storage/red.jpg"}}, "variants": list{obj{"id": blue.ID, "price": 1000, "image_url": image, "weight_grams": weight}}}
+		return obj{"title": "Mug", "media": list{obj{"url": "/storage/red.jpg"}}, "variants": list{obj{"id": blue.ID, "price": 1000, "image_url": image, "weight_grams": weight}}}
 	}
 	path := "/api/admin/products/" + text(blue.ProductID)
 

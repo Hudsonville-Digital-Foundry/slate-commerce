@@ -3,6 +3,7 @@
 package settings
 
 import (
+	"net/http"
 	"strings"
 
 	"go.laravel.com/db"
@@ -17,7 +18,7 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	locations, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(r)
+	locations, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -50,6 +51,9 @@ func SaveLocation(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if location.DeletedAt != nil {
+		return web.Abort(http.StatusNotFound)
+	}
 
 	f, err := r.Validate[locationForm]()
 	if err != nil {
@@ -62,18 +66,18 @@ func SaveLocation(r *web.Request) *web.Response {
 }
 
 func DestroyLocation(r *web.Request) *web.Response {
-	location, err := model.FromRoute[models.Location](r)
+	location, err := models.Kept[models.Location]().FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	stocked, err := model.Query[models.InventoryLevel]().WhereEq("location_id", location.ID).
-		WhereRaw("(on_hand <> 0 or committed <> 0)").Exists(r)
+		WhereRaw("(on_hand <> 0 and variant_id in (select id from variants where deleted_at is null) or committed <> 0)").Exists(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	others, err := model.Query[models.Location]().WhereNe("id", location.ID).Exists(r)
+	others, err := models.Kept[models.Location]().WhereNe("id", location.ID).Exists(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -82,7 +86,7 @@ func DestroyLocation(r *web.Request) *web.Response {
 		return web.Invalid("location", "A location can only be deleted when it has no stock and there is another one.")
 	}
 
-	return respond.Saved(r, model.Delete(r, &location), "Location deleted.")
+	return respond.Saved(r, models.Delete[models.Location](r, location.ID), "Location deleted.")
 }
 
 type shippingForm struct {

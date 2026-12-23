@@ -75,7 +75,7 @@ func (c client) linkLocations(ctx context.Context) (map[string]int64, error) {
 		return nil, err
 	}
 
-	ours, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(ctx)
+	ours, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (c client) connectCatalog(ctx context.Context, locations map[string]int64) 
 		}
 	}
 
-	ids, err := model.Query[models.Product]().WhereEq("status", models.ProductActive).OrderBy("id").Pluck[int64](ctx, "id")
+	ids, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).OrderBy("id").Pluck[int64](ctx, "id")
 	if err != nil {
 		return err
 	}
@@ -189,7 +189,7 @@ func (c client) linkItem(ctx context.Context, it item) error {
 			continue
 		}
 
-		found, err := model.Query[models.Variant]().WhereEq("sku", v.Data.SKU).Limit(2).Get(ctx)
+		found, err := models.Kept[models.Variant]().WhereEq("sku", v.Data.SKU).Limit(2).Get(ctx)
 		if err != nil {
 			return err
 		}
@@ -237,7 +237,7 @@ func importItem(ctx context.Context, it item) error {
 	input := catalog.Product{Title: it.Data.Name, Description: it.Data.Description, Status: models.ProductDraft}
 	input.Handle = catalog.Handle(it.Data.Name)
 
-	taken, err := model.Query[models.Product]().WhereEq("handle", input.Handle).Exists(ctx)
+	taken, err := models.Kept[models.Product]().WhereEq("handle", input.Handle).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -270,7 +270,7 @@ func importItem(ctx context.Context, it item) error {
 			return err
 		}
 
-		ids, err := model.Query[models.Variant]().WhereEq("product_id", product.ID).OrderBy("position").Pluck[int64](ctx, "id")
+		ids, err := models.Kept[models.Variant]().WhereEq("product_id", product.ID).OrderBy("position").Pluck[int64](ctx, "id")
 		if err != nil {
 			return err
 		}
@@ -297,7 +297,7 @@ type object = map[string]any
 // so what Slate doesn't know about, such as its tax settings, is sent back
 // the way Square had it.
 func (c client) pushProduct(ctx context.Context, productID int64) error {
-	product, err := model.Query[models.Product]().Find(ctx, productID)
+	product, err := models.Kept[models.Product]().Find(ctx, productID)
 	if db.IsNotFound(err) || err == nil && product.Status != models.ProductActive {
 		return nil
 	}

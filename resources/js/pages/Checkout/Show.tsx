@@ -2,7 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { type FormEvent, useEffect, useState } from 'react';
 
 import { CheckoutPage, Lines, type Quote, Totals } from '@/components/checkout';
-import { SelectField, TextField } from '@/components/field';
+import { CheckField, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatMoney } from '@/lib/money';
@@ -40,6 +40,7 @@ export default function Show({ cart, quote: initial, payments, countries, store 
     const form = useForm({
         email: '',
         address: { ...emptyAddress, country: countries.length === 1 ? (countries[0] ?? '') : '' },
+        billing_address: null as Address | null,
         shipping_rate_id: '',
         provider: payments[0]?.id ?? '',
         expected_total: initial.total,
@@ -105,22 +106,9 @@ export default function Show({ cart, quote: initial, payments, countries, store 
     };
 
     const money = (amount: number) => formatMoney(amount, quote.currency);
-    const setAddress = (key: keyof Address) => (value: string) =>
-        form.setData('address', { ...data.address, [key]: value });
-    const field = (key: keyof Address, label: string, autoComplete: string, required = true) => (
-        <TextField
-            label={required ? label : `${label} (optional)`}
-            autoComplete={`shipping ${autoComplete}`}
-            required={required}
-            value={data.address[key]}
-            error={errors[`address.${key}`]}
-            onChange={setAddress(key)}
-        />
-    );
-
     const problems = quote.problems.filter((problem) => problem.field !== 'discount_code');
     const codeProblem = quote.problems.find((problem) => problem.field === 'discount_code');
-    const refused = Object.entries(errors).filter(([key]) => key !== 'email' && !key.startsWith('address.'));
+    const refused = Object.entries(errors).filter(([key]) => key !== 'email' && !/^(billing_)?address\./.test(key));
     const known = country.length === 2;
 
     return (
@@ -142,45 +130,43 @@ export default function Show({ cart, quote: initial, payments, countries, store 
                         error={errors.email}
                         onChange={(email) => form.setData('email', email)}
                     />
-                    <fieldset className="grid gap-4 sm:grid-cols-2">
-                        <legend className="mb-4 text-base font-semibold">
-                            {quote.needs_shipping ? 'Delivery address' : 'Your address'}
-                        </legend>
-                        {field('first_name', 'First name', 'given-name')}
-                        {field('last_name', 'Last name', 'family-name')}
-                        <div className="sm:col-span-2">{field('address1', 'Address', 'address-line1')}</div>
-                        <div className="sm:col-span-2">
-                            {field('address2', 'Apartment or suite', 'address-line2', false)}
-                        </div>
-                        {field('city', 'City', 'address-level2')}
-                        {field('region', 'State or province code', 'address-level1', false)}
-                        {field('postal_code', 'Postal code', 'postal-code', false)}
-                        {countries.length > 0 ? (
-                            <SelectField
-                                label="Country"
-                                autoComplete="shipping country"
-                                value={country}
-                                error={errors['address.country']}
-                                options={[
-                                    ['', 'Choose a country'],
-                                    ...countries.map((c): [string, string] => [c, countryNames.of(c) ?? c]),
-                                ]}
-                                onChange={setAddress('country')}
-                            />
-                        ) : (
-                            <TextField
-                                label="Country code"
-                                help="Two letters, such as US."
-                                autoComplete="shipping country"
-                                required
-                                maxLength={2}
-                                value={country}
-                                error={errors['address.country']}
-                                onChange={(value) => setAddress('country')(value.toUpperCase())}
+                    <AddressFields
+                        kind="shipping"
+                        legend={quote.needs_shipping ? 'Delivery address' : 'Your address'}
+                        address={data.address}
+                        countries={countries}
+                        errorOf={(key) => errors[`address.${key}`]}
+                        onChange={(address) => form.setData('address', address)}
+                    />
+                    <div className="grid gap-6">
+                        <CheckField
+                            label="Use another billing address"
+                            checked={data.billing_address !== null}
+                            onChange={(other) =>
+                                form.setData(
+                                    'billing_address',
+                                    other
+                                        ? {
+                                              ...emptyAddress,
+                                              first_name: data.address.first_name,
+                                              last_name: data.address.last_name,
+                                              country,
+                                          }
+                                        : null,
+                                )
+                            }
+                        />
+                        {data.billing_address && (
+                            <AddressFields
+                                kind="billing"
+                                legend="Billing address"
+                                address={data.billing_address}
+                                countries={[]}
+                                errorOf={(key) => errors[`billing_address.${key}`]}
+                                onChange={(address) => form.setData('billing_address', address)}
                             />
                         )}
-                        <div className="sm:col-span-2">{field('phone', 'Phone', 'tel', false)}</div>
-                    </fieldset>
+                    </div>
                     {quote.needs_shipping && (
                         <fieldset className="grid gap-2">
                             <legend className="mb-3 text-base font-semibold">Delivery</legend>
@@ -217,10 +203,7 @@ export default function Show({ cart, quote: initial, payments, countries, store 
                     className="grid gap-5 rounded-xl border bg-canvas p-5 lg:sticky lg:top-6"
                     aria-label="Your order"
                 >
-                    <Lines
-                        currency={quote.currency}
-                        lines={quote.lines.map((line) => ({ ...line, id: line.variant_id }))}
-                    />
+                    <Lines currency={quote.currency} lines={quote.lines} />
                     <div className="grid gap-1.5">
                         <div className="flex gap-2">
                             <Input
@@ -288,6 +271,68 @@ export default function Show({ cart, quote: initial, payments, countries, store 
                 </aside>
             </form>
         </CheckoutPage>
+    );
+}
+
+interface AddressFieldsProps {
+    kind: 'shipping' | 'billing';
+    legend: string;
+    address: Address;
+    /** Empty when any country will do. */
+    countries: string[];
+    errorOf: (key: keyof Address) => string | undefined;
+    onChange: (address: Address) => void;
+}
+
+function AddressFields({ kind, legend, address, countries, errorOf, onChange }: AddressFieldsProps) {
+    const set = (key: keyof Address) => (value: string) => onChange({ ...address, [key]: value });
+    const field = (key: keyof Address, label: string, autoComplete: string, required = true) => (
+        <TextField
+            label={required ? label : `${label} (optional)`}
+            autoComplete={`${kind} ${autoComplete}`}
+            required={required}
+            value={address[key]}
+            error={errorOf(key)}
+            onChange={set(key)}
+        />
+    );
+
+    return (
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className="mb-4 text-base font-semibold">{legend}</legend>
+            {field('first_name', 'First name', 'given-name')}
+            {field('last_name', 'Last name', 'family-name')}
+            <div className="sm:col-span-2">{field('address1', 'Address', 'address-line1')}</div>
+            <div className="sm:col-span-2">{field('address2', 'Apartment or suite', 'address-line2', false)}</div>
+            {field('city', 'City', 'address-level2')}
+            {field('region', 'State or province code', 'address-level1', false)}
+            {field('postal_code', 'Postal code', 'postal-code', false)}
+            {countries.length > 0 ? (
+                <SelectField
+                    label="Country"
+                    autoComplete={`${kind} country`}
+                    value={address.country}
+                    error={errorOf('country')}
+                    options={[
+                        ['', 'Choose a country'],
+                        ...countries.map((c): [string, string] => [c, countryNames.of(c) ?? c]),
+                    ]}
+                    onChange={set('country')}
+                />
+            ) : (
+                <TextField
+                    label="Country code"
+                    help="Two letters, such as US."
+                    autoComplete={`${kind} country`}
+                    required
+                    maxLength={2}
+                    value={address.country}
+                    error={errorOf('country')}
+                    onChange={(value) => set('country')(value.toUpperCase())}
+                />
+            )}
+            <div className="sm:col-span-2">{field('phone', 'Phone', 'tel', false)}</div>
+        </fieldset>
     );
 }
 

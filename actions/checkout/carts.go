@@ -3,7 +3,10 @@ package checkout
 import (
 	"context"
 	"crypto/rand"
+	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -15,6 +18,10 @@ import (
 const (
 	maxLines    = 100
 	maxQuantity = 1000
+
+	maxProperties    = 20
+	maxPropertyName  = 100
+	maxPropertyValue = 1000
 	// Carts that nobody touches are deleted after this long.
 	cartLifetime = 60 * 24 * time.Hour
 )
@@ -39,13 +46,30 @@ func CompletedOrder(ctx context.Context, cart models.Cart) (*models.Order, error
 	return order, nil
 }
 
-// SetQuantity changes how many of a variant are in a cart. Zero removes it.
+// Choice is what tells the lines of a cart apart: a variant, and what the
+// shopper asked for on it, such as a name to engrave.
+type Choice struct {
+	VariantID  int64
+	Properties models.Properties
+}
+
+// SetQuantity changes how many of a choice are in a cart. Zero removes it.
 // With add, the quantity is added to what is already there.
-func SetQuantity(ctx context.Context, cart models.Cart, variantID, quantity int64, add bool) error {
+func SetQuantity(ctx context.Context, cart models.Cart, choice Choice, quantity int64, add bool) error {
+	properties, err := checkProperties(choice.Properties)
+	if err != nil {
+		return err
+	}
+
 	return edit(ctx, cart, func(ctx context.Context) error {
-		item, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).WhereEq("variant_id", variantID).First(ctx)
-		if err != nil && !db.IsNotFound(err) {
+		items, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).WhereEq("variant_id", choice.VariantID).Get(ctx)
+		if err != nil {
 			return err
+		}
+
+		var item models.CartItem
+		if at := slices.IndexFunc(items, func(i models.CartItem) bool { return slices.Equal(i.Properties.V, properties) }); at >= 0 {
+			item = items[at]
 		}
 
 		if add {
@@ -57,25 +81,53 @@ func SetQuantity(ctx context.Context, cart models.Cart, variantID, quantity int6
 		}
 
 		if quantity <= 0 {
-			_, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).WhereEq("variant_id", variantID).Delete(ctx)
+			_, err := model.Query[models.CartItem]().WhereEq("id", item.ID).Delete(ctx)
 
 			return err
 		}
 
 		if item.ID == 0 {
-			if err := checkAddable(ctx, cart, variantID); err != nil {
+			if err := checkAddable(ctx, cart, choice.VariantID); err != nil {
 				return err
 			}
 		}
 
-		item.CartID, item.VariantID, item.Quantity = cart.ID, variantID, quantity
+		item.CartID, item.VariantID, item.Quantity, item.Properties = cart.ID, choice.VariantID, quantity, db.NewJSON(properties)
 
 		return models.Save(ctx, item.ID, &item)
 	})
 }
 
+func checkProperties(given models.Properties) (models.Properties, error) {
+	properties := models.Properties{}
+
+	for _, p := range given {
+		p.Name, p.Value = strings.TrimSpace(p.Name), strings.TrimSpace(p.Value)
+		if p.Value == "" {
+			continue
+		}
+
+		switch {
+		case strings.ContainsRune(p.Name+p.Value, 0):
+			return nil, &Problem{"properties", "Text can't have empty characters in it."}
+		case p.Name == "" || utf8.RuneCountInString(p.Name) > maxPropertyName:
+			return nil, &Problem{"properties", "Give each property a name of up to 100 characters."}
+		case utf8.RuneCountInString(p.Value) > maxPropertyValue:
+			return nil, &Problem{"properties", p.Name + " can have up to 1,000 characters."}
+		}
+
+		properties = append(properties, p)
+	}
+
+	if len(properties) > maxProperties {
+		return nil, &Problem{"properties", "A line can have up to 20 properties."}
+	}
+
+	return properties, nil
+}
+
 func checkAddable(ctx context.Context, cart models.Cart, variantID int64) error {
-	forSale, err := model.Query[models.Variant]().WhereEq("id", variantID).
+	forSale, err := models.Kept[models.Variant]().WhereEq("id", variantID).
 		WhereRelationEq("product", "status", models.ProductActive).Exists(ctx)
 	if err != nil {
 		return err
@@ -127,7 +179,7 @@ func edit(ctx context.Context, cart models.Cart, change func(ctx context.Context
 func PruneCarts(ctx context.Context) error {
 	_, err := db.Exec(ctx, `
 		delete from carts c where c.updated_at < ?
-		and not exists (select 1 from orders o where o.cart_id = c.id and o.payment_status = 'pending')`,
+		and not exists (select 1 from orders o where o.cart_id = c.id and o.status = 'pending')`,
 		date.Now(ctx).Add(-cartLifetime))
 
 	return err

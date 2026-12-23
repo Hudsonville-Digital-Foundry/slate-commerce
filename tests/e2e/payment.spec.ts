@@ -93,7 +93,7 @@ test('a shopper who leaves Stripe can check out again', async ({ page, slate, ru
     await payWithCard(page, cards.works);
     await returnToOrder(page);
 
-    expect(await slate.ordersOf(email)).toMatchObject([{ payment_status: 'canceled' }, { payment_status: 'paid' }]);
+    expect(await slate.ordersOf(email)).toMatchObject([{ status: 'canceled' }, { payment_status: 'paid' }]);
     expect(await slate.stock(product.variants[0]!.id)).toEqual({ onHand: 1, committed: 1 });
 });
 

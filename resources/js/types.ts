@@ -20,7 +20,7 @@ export interface ProductInput {
     metafields: Record<string, string>;
     seo_title: string;
     seo_description: string;
-    images: Medium[];
+    media: Medium[];
     variants: VariantInput[];
     collection_ids: number[];
 }
@@ -84,7 +84,7 @@ export interface Product {
     handle: string;
     status: string;
     vendor: string;
-    images: { url: string; alt: string; thumbnail_url: string }[];
+    media: { url: string; alt: string; thumbnail_url: string }[];
     variants: Variant[];
 }
 
@@ -116,8 +116,15 @@ export interface Address {
     phone: string;
 }
 
+export interface Property {
+    name: string;
+    value: string;
+}
+
 export interface OrderItem {
     id: number;
+    /** What the shopper asked for, such as a name to engrave. */
+    properties: Property[];
     title: string;
     variant_title: string;
     sku: string;
@@ -136,16 +143,19 @@ export interface OrderItem {
 export interface Fulfillment {
     id: number;
     tracking_company: string;
+    service: string;
     tracking_number: string;
     tracking_url: string;
-    items: { order_item_id: number; title: string; quantity: number }[];
+    items: { order_item_id: number; quantity: number }[];
     created_at: string;
+    user?: { name: string } | null;
 }
 
 export interface Order {
     id: number;
     number: string;
-    channel: string;
+    source: string;
+    status: string;
     /** The connection that the order was copied from, or empty. */
     origin: string;
     origin_place: string;
@@ -155,7 +165,9 @@ export interface Order {
     currency: string;
     subtotal: number;
     discount_total: number;
-    discount_code: string;
+    discounts: { code: string; title: string; amount: number }[];
+    tax_lines: { id: number; name: string; amount: number }[];
+    payments: { id: number; provider: string; status: string; amount: number; created_at: string }[];
     shipping_total: number;
     shipping_method: string;
     tax_total: number;
@@ -168,9 +180,19 @@ export interface Order {
     placed_at: string;
     customer_id: number | null;
     shipping_address: Address | null;
+    /** Null when it is the same as the shipping address. */
+    billing_address: Address | null;
     items: OrderItem[];
     fulfillments: Fulfillment[];
-    refunds: { id: number; amount: number; reason: string; status: string; error: string; created_at: string }[];
+    refunds: {
+        id: number;
+        amount: number;
+        reason: string;
+        status: string;
+        error: string;
+        created_at: string;
+        user?: { name: string } | null;
+    }[];
 }
 
 export interface Customer {
@@ -179,7 +201,7 @@ export interface Customer {
     first_name: string;
     last_name: string;
     phone: string;
-    address: Address | null;
+    addresses: (Address & { id: number; is_default: boolean })[];
     accepts_marketing: boolean;
     note: string;
     tags: string[];

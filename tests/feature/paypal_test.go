@@ -245,7 +245,7 @@ func TestACanceledPayPalOrderIsNeverCharged(t *testing.T) {
 
 	client.Travel(time.Hour)
 	must(t, client.Tick("expire-orders"))
-	assertPayment(t, ctx, models.PaymentCanceled)
+	assertPayment(t, ctx, models.PaymentExpired)
 	if _, committed := level(t, ctx, variant.ID); committed != 0 {
 		t.Fatalf("%d committed", committed)
 	}
@@ -256,7 +256,7 @@ func TestACanceledPayPalOrderIsNeverCharged(t *testing.T) {
 	_, err := checkout.Settle(ctx, order)
 	must(t, err)
 	paypalWebhook(client, "genuine", approvedEvent).AssertNoContent()
-	assertPayment(t, ctx, models.PaymentCanceled)
+	assertPayment(t, ctx, models.PaymentExpired)
 	paypal.assertNotCaptured()
 }
 

@@ -234,7 +234,7 @@ func TestSquareSalesAreListedOnce(t *testing.T) {
 
 	client.AssertDatabaseCount("orders", 1)
 	order := onlyOrder(t, ctx)
-	if order.Channel != "square" || order.Total != 1060 || order.Subtotal != 1000 || len(order.Items) != 1 {
+	if order.Source != "square" || order.Total != 1060 || order.Subtotal != 1000 || len(order.Items) != 1 {
 		t.Fatalf("order: %+v", order)
 	}
 }
@@ -296,7 +296,7 @@ func TestProductChangesReachSquare(t *testing.T) {
 	deliverEvents(t, client)
 	square.upserts = nil
 
-	product, err := model.Query[models.Product]().With("variants", "images", "collections").Find(ctx, shirt.ProductID)
+	product, err := model.Query[models.Product]().With("variants", "media", "collections").Find(ctx, shirt.ProductID)
 	must(t, err)
 	input := catalog.Describe(product)
 	input.Variants[0].Price = 1500

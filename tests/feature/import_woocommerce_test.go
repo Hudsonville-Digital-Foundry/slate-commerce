@@ -97,7 +97,7 @@ func newOldShop(client *laraveltest.Client) *oldShop {
 				"billing":    obj{"email": "guest@example.com", "first_name": "Gus", "address_1": "2 Guest St", "city": "Zeeland", "country": "US"},
 				"shipping":   obj{"address_1": ""},
 				"line_items": list{obj{"name": "Mug &amp; saucer", "product_id": 10, "quantity": 2, "sku": "MUG", "subtotal": "20.00", "total": "18.00", "total_tax": "1.20"}},
-				"fee_lines":  list{obj{"name": "Gift wrap", "total": "5.00", "total_tax": "0.00"}}, "coupon_lines": list{obj{"code": "tenoff"}},
+				"fee_lines":  list{obj{"name": "Gift wrap", "total": "5.00", "total_tax": "0.00"}}, "coupon_lines": list{obj{"code": "tenoff", "discount": "1.50"}, obj{"code": "extra", "discount": "0.50"}},
 				"shipping_lines": list{obj{"method_title": "Flat rate"}}, "refunds": list{obj{"id": 1, "total": "-3.00"}}, "date_modified_gmt": "2026-10-02T12:00:00",
 			},
 			obj{"id": 101, "number": "1101", "status": "failed", "currency": "USD", "total": "5.00", "billing": obj{"email": "x@example.com"}},
@@ -178,8 +178,8 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 	if mug.Title != "Mug & saucer" || mug.Description != "<p>Short</p>\n<p>Long</p>" || mug.Vendor != "Acme" || mug.SEOTitle != "Best mug" || mug.SEODescription != "" || mug.Metafields.V["attributes.material"] != "Clay, Glaze" {
 		t.Fatalf("mug: %+v", mug)
 	}
-	if !strings.HasPrefix(mug.Images[0].URL, "/storage/products/") || mug.Images[0].Alt != "A mug" {
-		t.Fatalf("image: %+v", mug.Images)
+	if !strings.HasPrefix(mug.Media[0].URL, "/storage/products/") || mug.Media[0].Alt != "A mug" {
+		t.Fatalf("image: %+v", mug.Media)
 	}
 	// It is also in the category above its own, as in WooCommerce...
 	if len(mug.Collections) != 2 {
@@ -198,7 +198,7 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 	if len(titles) != 3 || titles["S / Red"].SKU != "SHIRT-S-RED" || titles["S / Blue"].SKU != "" || titles["L / Blue"].Price != 3200 || titles["L / Blue"].Taxable || !titles["L / Blue"].TrackInventory {
 		t.Fatalf("shirt: %+v", shirt.Variants)
 	}
-	if titles["S / Red"].WeightGrams != 340 || titles["S / Blue"].WeightGrams != 227 || len(shirt.Images) != 2 {
+	if titles["S / Red"].WeightGrams != 340 || titles["S / Blue"].WeightGrams != 227 || len(shirt.Media) != 2 {
 		t.Fatalf("weights or images: %+v", shirt)
 	}
 	// The image stays the variant's own after it is copied...
@@ -210,14 +210,15 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 		t.Fatalf("idea: %+v", idea)
 	}
 
-	ada, err := model.Query[models.Customer]().WhereEq("email", "ada@example.com").First(ctx)
+	ada, err := model.Query[models.Customer]().With("addresses").WhereEq("email", "ada@example.com").First(ctx)
 	must(t, err)
-	if ada.FirstName != "Ada" || ada.Address.V.Address1 != "1 Bill St" || ada.Address.V.Region != "MI" {
+	if ada.FirstName != "Ada" || len(ada.Addresses) != 1 || !ada.Addresses[0].IsDefault || ada.Addresses[0].Address1 != "1 Bill St" || ada.Addresses[0].Region != "MI" {
 		t.Fatalf("ada: %+v", ada)
 	}
 
-	client.AssertDatabaseHas("discounts", db.Values{"code": "TENOFF", "kind": "percentage", "value": 1000, "minimum_subtotal": 2500, "used_count": 3})
-	client.AssertDatabaseMissing("discounts", db.Values{"code": "MUGS"})
+	client.AssertDatabaseHas("discount_codes", db.Values{"code": "TENOFF", "used_count": 3})
+	client.AssertDatabaseHas("discounts", db.Values{"title": "TENOFF", "kind": "percentage", "value": 1000, "minimum_subtotal": 2500, "used_count": 3})
+	client.AssertDatabaseMissing("discount_codes", db.Values{"code": "MUGS"})
 }
 
 func TestDownloadsAreImportedFromWooCommerce(t *testing.T) {
@@ -265,7 +266,7 @@ func TestWooCommerceOrdersFollowLaterChanges(t *testing.T) {
 	importShop(t, ctx)
 
 	find := func() models.Order {
-		order, err := model.Query[models.Order]().WhereEq("channel", models.ChannelImport).With("items", "customer").First(ctx)
+		order, err := model.Query[models.Order]().WhereEq("source", models.SourceImport).With("items", "customer", "discounts").First(ctx)
 		must(t, err)
 
 		return order
@@ -273,7 +274,7 @@ func TestWooCommerceOrdersFollowLaterChanges(t *testing.T) {
 
 	order := find()
 	if order.Number != "1100" || order.Subtotal != 2500 || order.DiscountTotal != 200 || order.ShippingTotal != 500 || order.TaxTotal != 120 || order.RefundedTotal != 300 ||
-		order.PaymentStatus != models.PaymentPartiallyRefunded || order.FulfillmentStatus != models.Unfulfilled || order.DiscountCode != "TENOFF" || order.ShippingMethod != "Flat rate" {
+		order.PaymentStatus != models.PaymentPartiallyRefunded || order.FulfillmentStatus != models.Unfulfilled || order.Status != models.OrderOpen || len(order.Discounts) != 2 || order.Discounts[0].Code != "TENOFF" || order.Discounts[0].Amount != 150 || order.ShippingMethod != "Flat rate" {
 		t.Fatalf("order: %+v", order)
 	}
 	if len(order.Items) != 2 || order.Items[0].Price != 1000 || order.Items[0].Total != 1800 || order.Items[1].Title != "Gift wrap" {
@@ -323,7 +324,7 @@ func TestWooCommerceOrdersThatSyncCopiedAreSkipped(t *testing.T) {
 
 	// This is how sync takes over an order that was imported...
 	order := onlyOrder(t, ctx)
-	must(t, model.Update(ctx, &order, db.Values{"channel": "woocommerce", "external_id": "https://woo.example.com:100", "external_number": "#1100"}))
+	must(t, model.Update(ctx, &order, db.Values{"source": "woocommerce", "external_id": "https://woo.example.com:100", "external_number": "#1100"}))
 
 	again := importShop(t, ctx)
 	client.AssertDatabaseCount("orders", 1)
@@ -363,7 +364,7 @@ func TestTheServerImportsWooCommerceInTheBackground(t *testing.T) {
 	must(t, client.Tick("import"))
 
 	client.AssertDatabaseHas("imports", db.Values{"status": models.ImportFinished, "created": 1, "credentials": nil, "attempts": 2})
-	client.AssertDatabaseHas("discounts", db.Values{"code": "TENOFF"})
+	client.AssertDatabaseHas("discount_codes", db.Values{"code": "TENOFF"})
 	client.AssertDatabaseCount("products", 0)
 
 	must(t, client.Tick("import"))

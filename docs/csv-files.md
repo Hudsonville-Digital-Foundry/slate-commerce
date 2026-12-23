@@ -66,7 +66,7 @@ Name,Email,Created at,Paid at,Financial status,Fulfillment status,Currency,Subto
 
 Rows with the same name are one order, with an item on each row. `Name` and `Lineitem name` are required.
 
-- `Financial status` is `paid`, `partially_refunded`, `refunded` or `voided`. Anything else is a payment that is still pending.
+- `Financial status` is `paid`, `partially_refunded`, `refunded`, `authorized`, `partially_paid`, `voided` or `expired`. Anything else is a payment that is still pending.
 - `Fulfillment status` is `fulfilled`, `partial` or empty.
 - Dates look like `2026-11-02` or `2026-11-02 14:30:00 -0500`.
 

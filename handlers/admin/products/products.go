@@ -31,7 +31,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	found, err := model.Query[models.Product]().
+	found, err := models.Kept[models.Product]().
 		WhereContainsIf(f.Search != "", "title", f.Search).
 		WhereEqIf(f.Status != "", "status", f.Status).
 		OrderByDesc("id").Paginate(r, r.Page(25))
@@ -60,13 +60,13 @@ func Index(r *web.Request) *web.Response {
 
 func Create(r *web.Request) *web.Response {
 	return edit(r, catalog.Product{
-		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Images: []catalog.Image{}, CollectionIDs: []int64{},
+		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Media: []catalog.Medium{}, CollectionIDs: []int64{},
 		Variants: []catalog.Variant{{OptionValues: []string{}, TrackInventory: true, RequiresShipping: true, Taxable: true}},
 	})
 }
 
 func Edit(r *web.Request) *web.Response {
-	product, err := model.FromRoute[models.Product](r)
+	product, err := models.Kept[models.Product]().FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -101,7 +101,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	product, err := model.FromRoute[models.Product](r)
+	product, err := models.Kept[models.Product]().FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -118,7 +118,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	product, err := model.FromRoute[models.Product](r)
+	product, err := models.Kept[models.Product]().FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -157,9 +157,9 @@ func StoreImage(r *web.Request) *web.Response {
 		return web.Invalid("image", "Slate couldn't store the image. The log says why.")
 	}
 
-	image := models.ProductImage{URL: images.URL(stored), StoredImage: &stored}
+	image := models.ProductMedium{URL: images.URL(stored), StoredImage: &stored}
 
-	return web.Created(catalog.Image{URL: image.URL, Thumbnail: images.Thumbnail(r, image)})
+	return web.Created(catalog.Medium{URL: image.URL, Thumbnail: images.Thumbnail(r, image)})
 }
 
 type download struct {

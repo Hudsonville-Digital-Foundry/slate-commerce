@@ -3,7 +3,6 @@ package discounts
 import (
 	"time"
 
-	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -16,7 +15,7 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.Discount]().OrderByDesc("id").Paginate(r, r.Page(50))
+	found, err := model.Query[models.Discount]().With("codes").OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -25,7 +24,8 @@ func Index(r *web.Request) *web.Response {
 }
 
 type form struct {
-	Code            string     `json:"code"`
+	Title           string     `json:"title"`
+	Codes           []string   `json:"codes"`
 	Kind            string     `json:"kind"`
 	Value           int64      `json:"value"`
 	MinimumSubtotal int64      `json:"minimum_subtotal"`
@@ -42,7 +42,7 @@ func (f *form) Rules() validation.Rules {
 	}
 
 	return validation.For(f,
-		rule.Field(&f.Code, rule.Required, rule.Max(100)),
+		rule.Field(&f.Title, rule.Max(255)),
 		rule.Field(&f.Kind, rule.Required, rule.In(models.DiscountPercentage, models.DiscountFixedAmount, models.DiscountFreeShipping)),
 		rule.Field(&f.Value, rule.Between(int64(0), highest)),
 		rule.Field(&f.MinimumSubtotal, rule.Min(int64(0))),
@@ -67,25 +67,10 @@ func save(r *web.Request, discount models.Discount) *web.Response {
 		return web.Fail(err)
 	}
 
-	values := db.Values{
-		"code": checkout.NormalizeCode(f.Code), "kind": f.Kind, "value": f.Value, "minimum_subtotal": f.MinimumSubtotal,
-		"usage_limit": f.UsageLimit, "active": f.Active, "starts_at": f.StartsAt, "ends_at": f.EndsAt,
-	}
-
-	if discount.ID == 0 {
-		discount = models.Discount{
-			Code: checkout.NormalizeCode(f.Code), Kind: f.Kind, Value: f.Value, MinimumSubtotal: f.MinimumSubtotal,
-			UsageLimit: f.UsageLimit, Active: f.Active, StartsAt: f.StartsAt, EndsAt: f.EndsAt,
-		}
-		err = model.Create(r, &discount)
-	} else {
-		// Checkouts change the use count at any moment, so an edit must not write it...
-		err = model.Update(r, &discount, values)
-	}
-
-	if db.IsUniqueViolation(err) {
-		return web.Invalid("code", "Another discount already has this code.")
-	}
+	_, err = checkout.SaveDiscount(r, models.Discount{
+		ID: discount.ID, Title: f.Title, Kind: f.Kind, Value: f.Value, MinimumSubtotal: f.MinimumSubtotal,
+		UsageLimit: f.UsageLimit, Active: f.Active, StartsAt: f.StartsAt, EndsAt: f.EndsAt,
+	}, f.Codes)
 
 	return respond.Saved(r, err, "Discount saved.")
 }

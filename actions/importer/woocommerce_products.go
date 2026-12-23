@@ -28,7 +28,7 @@ import (
 const maxVariants = 250
 
 func (w *wooImport) products(ctx context.Context) error {
-	location, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").First(ctx)
+	location, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").First(ctx)
 	if err != nil {
 		return err
 	}
@@ -186,9 +186,9 @@ func (w *wooImport) product(
 		input.SEODescription = description
 	}
 
-	pictures := []catalog.Image{}
+	pictures := []catalog.Medium{}
 	for _, image := range p.Images {
-		pictures = append(pictures, catalog.Image{URL: image.Src, Alt: plain(image.Alt)})
+		pictures = append(pictures, catalog.Medium{URL: image.Src, Alt: plain(image.Alt)})
 	}
 	input.SetPictures(pictures)
 
@@ -299,8 +299,8 @@ func (w *wooImport) variants(
 		variant, count, shared := w.variant(ctx, name, p, v)
 		if p.Type == "variable" && v.Image != nil && v.Image.Src != "" {
 			variant.ImageURL = v.Image.Src
-			if !slices.ContainsFunc(input.Images, func(i catalog.Image) bool { return i.URL == v.Image.Src }) {
-				input.Images = append(input.Images, catalog.Image{URL: v.Image.Src, Alt: plain(v.Image.Alt)})
+			if !slices.ContainsFunc(input.Media, func(i catalog.Medium) bool { return i.URL == v.Image.Src }) {
+				input.Media = append(input.Media, catalog.Medium{URL: v.Image.Src, Alt: plain(v.Image.Alt)})
 			}
 		}
 

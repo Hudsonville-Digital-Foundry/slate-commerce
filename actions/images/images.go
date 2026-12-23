@@ -94,7 +94,7 @@ func keep(ctx context.Context, name string, contents []byte) (models.StoredImage
 			return stored, err
 		}
 
-		_, err = model.Query[models.ProductImage]().WhereEq("url", URL(stored)).Update(ctx, db.Values{"stored_image_id": stored.ID})
+		_, err = model.Query[models.ProductMedium]().WhereEq("url", URL(stored)).Update(ctx, db.Values{"stored_image_id": stored.ID})
 		if err != nil {
 			return stored, err
 		}
@@ -150,7 +150,7 @@ func FileAddress(ctx context.Context, disk, name string) string {
 
 // Address is where browsers get a product's image as it was uploaded. The
 // image has to be loaded with its stored image.
-func Address(ctx context.Context, image models.ProductImage) string {
+func Address(ctx context.Context, image models.ProductMedium) string {
 	if image.StoredImage == nil {
 		return store.From(ctx).Absolute(image.URL)
 	}
@@ -161,10 +161,10 @@ func Address(ctx context.Context, image models.ProductImage) string {
 // Of returns the images of a product without its videos. When it only has
 // videos, their covers take the place of images. The product has to be loaded
 // with them.
-func Of(p models.Product) []models.ProductImage {
-	pictures, covers := []models.ProductImage{}, []models.ProductImage{}
+func Of(p models.Product) []models.ProductMedium {
+	pictures, covers := []models.ProductMedium{}, []models.ProductMedium{}
 
-	for _, image := range p.Images {
+	for _, image := range p.Media {
 		if image.VideoID == nil {
 			pictures = append(pictures, image)
 		} else if cover := Cover(image); cover != nil {
@@ -181,7 +181,7 @@ func Of(p models.Product) []models.ProductImage {
 
 // Cover is the image that stands for a video until it plays: the one that
 // staff chose, or else one from the video. It is nil when there is none yet.
-func Cover(video models.ProductImage) *models.ProductImage {
+func Cover(video models.ProductMedium) *models.ProductMedium {
 	stored := video.StoredImage
 	if stored == nil && video.Video != nil {
 		stored = video.Video.Poster
@@ -190,7 +190,7 @@ func Cover(video models.ProductImage) *models.ProductImage {
 		return nil
 	}
 
-	return &models.ProductImage{
+	return &models.ProductMedium{
 		ID: video.ID, ProductID: video.ProductID, URL: URL(*stored), Alt: video.Alt, Position: video.Position,
 		StoredImageID: &stored.ID, StoredImage: stored,
 	}
@@ -204,7 +204,7 @@ type Source struct {
 
 // Sources are the sizes that browsers can choose from, smallest first. An
 // image on another website, or one that can't be resized, has none.
-func Sources(ctx context.Context, image models.ProductImage) []Source {
+func Sources(ctx context.Context, image models.ProductMedium) []Source {
 	sources := []Source{}
 
 	if stored := image.StoredImage; stored != nil {
@@ -218,7 +218,7 @@ func Sources(ctx context.Context, image models.ProductImage) []Source {
 
 // AtLeast is the address of the smallest size that is this wide, or of the
 // largest one when none is.
-func AtLeast(ctx context.Context, image models.ProductImage, width int) string {
+func AtLeast(ctx context.Context, image models.ProductMedium, width int) string {
 	sources := Sources(ctx, image)
 	if len(sources) == 0 {
 		return Address(ctx, image)
@@ -233,7 +233,7 @@ func AtLeast(ctx context.Context, image models.ProductImage, width int) string {
 }
 
 // Thumbnail is an address for the small pictures in lists.
-func Thumbnail(ctx context.Context, image models.ProductImage) string {
+func Thumbnail(ctx context.Context, image models.ProductMedium) string {
 	return AtLeast(ctx, image, 200)
 }
 

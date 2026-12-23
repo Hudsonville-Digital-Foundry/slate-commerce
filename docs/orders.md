@@ -1,21 +1,23 @@
 # Orders
 
-**Orders** lists what was sold online, [with Square](square.md) and in [the systems you sync with](sync-rules.md#orders), and what you imported. Each order says where it came from. Filter by payment, delivery or channel, or search by order number or the customer's full email address.
+**Orders** lists what was sold online, [with Square](square.md) and in [the systems you sync with](sync-rules.md#orders), and what you imported. Each order says where it came from. Filter by status, payment, delivery or where it came from, or search by order number or the customer's full email address.
 
-## Payment
+## Status
 
 | Status | Meaning |
 | :-- | :-- |
-| Payment pending | The shopper is paying. The stock is held for 35 minutes, and then the order is canceled. |
-| Paid | The payment provider confirmed the payment. The order is ready to send. |
-| Partly refunded, Refunded | Some or all of the money went back. |
-| Canceled | It wasn't paid, and its stock is for sale again. |
+| Waiting for payment | The shopper is paying. The stock is held for 35 minutes, and then the order is canceled. |
+| Open | It was paid, and something still has to be sent. |
+| Completed | It was paid, and everything was sent or refunded. |
+| Canceled | Nothing was sent, and its stock is for sale again. |
+
+Next to it, each order says what became of the payment (**Paid**, **Partly refunded**, **Refunded**, **Not charged**, **Not paid in time**) and of the delivery.
 
 Slate always asks the payment provider whether an order was paid. Neither the shopper's browser nor a webhook can say so by itself.
 
 ## Sending an order
 
-Open the order and choose **Send items**. Lower the quantities to send part of it, and send the rest later. Add the carrier, tracking number and tracking link if you have them.
+Open the order and choose **Send items**. Lower the quantities to send part of it, and send the rest later. Add the carrier, its service, the tracking number and the tracking link if you have them.
 
 The customer gets an email, and the page where they follow the order shows the tracking.
 
@@ -31,7 +33,13 @@ Orders that came from another system, such as Square or one you sync with, are s
 
 ## Canceling
 
-An order can be canceled until it is paid. After that, refund it.
+Choose **Cancel order** while nothing has been sent. The items go back on sale. If the order was paid, the customer gets the rest of their money back, the way they paid it.
+
+Once a part was sent, refund what the customer doesn't get instead.
+
+## Requests on an item
+
+A storefront can let shoppers add something to an item, such as a name to engrave. The order shows it under the item, and so do the emails.
 
 ## Orders that need a look
 

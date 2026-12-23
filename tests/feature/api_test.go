@@ -65,7 +65,7 @@ func TestAPIKeysOnlyDoWhatTheirScopesAllow(t *testing.T) {
 
 	writer := withKey(t, client, apikeys.WriteProducts, apikeys.WriteInventory)
 	writer.PostJSON("/api/admin/products", productForm()).AssertCreated().
-		AssertJSONPath("handle", "linen-shirt").AssertJSONPath("images.0.url", "http://localhost:8000/storage/a.jpg")
+		AssertJSONPath("handle", "linen-shirt").AssertJSONPath("media.0.url", "http://localhost:8000/storage/a.jpg")
 	writer.PostJSON("/api/admin/products", obj{"title": ""}).AssertInvalid("title")
 
 	// The same key changes stock once...
@@ -140,7 +140,7 @@ func TestTheGoogleFeedHoldsStockBack(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 	_, err := catalog.Save(ctx, catalog.Product{
-		Title: "Cup & saucer", Status: models.ProductActive, Images: []catalog.Image{{URL: "/storage/cup.jpg"}},
+		Title: "Cup & saucer", Status: models.ProductActive, Media: []catalog.Medium{{URL: "/storage/cup.jpg"}},
 		Variants: []catalog.Variant{{Price: 1250, SKU: "CUP", Barcode: "012345678905", TrackInventory: true}},
 	})
 	must(t, err)

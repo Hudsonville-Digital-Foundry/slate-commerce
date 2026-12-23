@@ -63,10 +63,10 @@ func upload(client *laraveltest.Client, contents []byte) *webtest.Response {
 func sellWithImage(t testing.TB, client *laraveltest.Client, contents []byte) string {
 	t.Helper()
 
-	stored := upload(signIn(client, models.RoleManager), contents).AssertCreated().JSON[catalog.Image]()
+	stored := upload(signIn(client, models.RoleManager), contents).AssertCreated().JSON[catalog.Medium]()
 
 	_, err := catalog.Save(client.Context(), catalog.Product{
-		Title: "Mug", Status: models.ProductActive, Images: []catalog.Image{{URL: stored.URL, Alt: "A mug"}},
+		Title: "Mug", Status: models.ProductActive, Media: []catalog.Medium{{URL: stored.URL, Alt: "A mug"}},
 		Variants: []catalog.Variant{{Price: 1000}},
 	})
 	must(t, err)
@@ -118,7 +118,7 @@ func TestUploadsGetSmallerSizes(t *testing.T) {
 	must(t, err)
 	client.GetJSON("/api/storefront/carts/"+newCart(t, client, variant.ID, 1)).AssertJSONPath("lines.0.image_url", want[1].URL)
 	withKey(t, client, apikeys.ReadProducts).GetJSON("/api/admin/products/"+text(variant.ProductID)).
-		AssertJSONPath("images.0.url", got.URL).AssertJSONPath("images.0.thumbnail_url", want[0].URL)
+		AssertJSONPath("media.0.url", got.URL).AssertJSONPath("media.0.thumbnail_url", want[0].URL)
 	client.Get("/storage/products/missing.jpg").AssertNotFound()
 }
 
@@ -175,7 +175,7 @@ func TestImagesThatCantBeResizedAreKept(t *testing.T) {
 	stored, err := images.Keep(client.Context(), []byte("not really a picture"), "avif")
 	must(t, err)
 
-	picture := models.ProductImage{URL: images.URL(stored), StoredImage: &stored}
+	picture := models.ProductMedium{URL: images.URL(stored), StoredImage: &stored}
 	if got := images.Sources(client.Context(), picture); len(got) != 0 {
 		t.Fatalf("sources: %+v", got)
 	}
@@ -286,11 +286,11 @@ func TestImagesGoToTheBucket(t *testing.T) {
 	// Saving a product with the addresses that the API gave out changes nothing...
 	product := productByHandle(t, client.Context(), "mug")
 	withKey(t, client, apikeys.WriteProducts).PutJSON("/api/admin/products/"+text(product.ID), obj{
-		"title": "Mug", "status": "active", "images": []obj{{"url": got.URL}}, "variants": []obj{{"price": 1000, "image_url": got.URL}},
+		"title": "Mug", "status": "active", "media": []obj{{"url": got.URL}}, "variants": []obj{{"price": 1000, "image_url": got.URL}},
 	}).AssertOK()
 
 	product = productByHandle(t, client.Context(), "mug")
-	if product.Images[0].URL != address || product.Images[0].StoredImageID == nil || product.Variants[0].ImageID == nil {
+	if product.Media[0].URL != address || product.Media[0].StoredImageID == nil || product.Variants[0].ImageID == nil {
 		t.Fatalf("product: %+v", product)
 	}
 
@@ -320,7 +320,7 @@ func TestImagesFromBeforeMoveToTheBucket(t *testing.T) {
 	must(t, client.Disk("public").Put(ctx, "products/old.jpg", slices.Concat(old[:2], []byte("\xff\xfe\x00\x0cin Holland"), old[2:])))
 	product, err := catalog.Save(ctx, catalog.Product{
 		Title: "Mug", Status: models.ProductActive, Variants: []catalog.Variant{{Price: 1000}},
-		Images: []catalog.Image{{URL: "/storage/products/old.jpg"}, {URL: "/storage/products/gone.jpg"}, {URL: "https://example.com/a.jpg"}},
+		Media: []catalog.Medium{{URL: "/storage/products/old.jpg"}, {URL: "/storage/products/gone.jpg"}, {URL: "https://example.com/a.jpg"}},
 	})
 	must(t, err)
 
@@ -352,5 +352,5 @@ func TestImagesFromBeforeMoveToTheBucket(t *testing.T) {
 	}
 
 	client.Command("images:process").AssertSuccessful().AssertErrorOutputContains("Processed 0 images.")
-	client.AssertDatabaseHas("product_images", db.Values{"product_id": product.ID, "url": "https://example.com/a.jpg"})
+	client.AssertDatabaseHas("product_media", db.Values{"product_id": product.ID, "url": "https://example.com/a.jpg"})
 }

@@ -43,7 +43,11 @@ export function PageHeader({ title, description, back, children }: PageHeaderPro
 
 const labels: Record<string, string> = {
     pending: 'Payment pending',
+    authorized: 'Payment authorized',
+    partially_paid: 'Partly paid',
     partially_refunded: 'Partly refunded',
+    voided: 'Not charged',
+    expired: 'Not paid in time',
     partial: 'Partly sent',
     unfulfilled: 'Not sent',
     fulfilled: 'Sent',
@@ -60,6 +64,8 @@ const tones: Record<string, Tone> = {
     pending: 'waiting',
     partial: 'waiting',
     unfulfilled: 'waiting',
+    authorized: 'waiting',
+    partially_paid: 'waiting',
     partially_refunded: 'waiting',
     failed: 'bad',
 };

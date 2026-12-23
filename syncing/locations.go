@@ -122,12 +122,13 @@ func (e *engine) offerPlaces(ctx context.Context) error {
 
 	// Slate's own stock may be the same units that the other system counts, so
 	// adding them up would double it...
-	stocked, err := db.SelectOne[bool](ctx, "select exists (select 1 from inventory_levels where on_hand <> 0)")
+	stocked, err := db.SelectOne[bool](ctx, `
+		select exists (select 1 from inventory_levels l join variants v on v.id = l.variant_id where l.on_hand <> 0 and v.deleted_at is null)`)
 	if err != nil || stocked || len(places) == 0 {
 		return err
 	}
 
-	locations, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(ctx)
+	locations, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(ctx)
 	if err != nil {
 		return err
 	}

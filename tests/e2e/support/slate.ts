@@ -20,6 +20,7 @@ export interface Order {
     id: number;
     number: string;
     email: string;
+    status: string;
     subtotal: number;
     discount_total: number;
     shipping_total: number;
@@ -27,7 +28,7 @@ export interface Order {
     total: number;
     refunded_total: number;
     payment_status: string;
-    payment_provider: string;
+    payments: { provider: string; status: string }[];
     fulfillment_status: string;
     attention: string;
 }
@@ -97,7 +98,7 @@ export class Slate {
 
     /** The orders someone placed, oldest first. Each test shops with its own address. */
     async ordersOf(email: string): Promise<Order[]> {
-        const list = (page: number) => this.admin<List<Order>>('GET', `/orders?channel=online&page=${page}`);
+        const list = (page: number) => this.admin<List<Order>>('GET', `/orders?source=online&page=${page}`);
         const first = await list(1);
         const last = first.meta.last_page;
         // The newest orders are on the last page, and may have just started a new one...

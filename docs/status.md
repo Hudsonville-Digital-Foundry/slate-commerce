@@ -9,7 +9,8 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Smaller versions of images](images.md) for phones
 - Selling downloads, such as e-books and patterns
 - Stock at several locations, held while a shopper pays
-- Checkout with delivery rates by order size, country and weight, fixed tax rates and discount codes
+- Checkout with delivery rates by order size, country and weight, fixed tax rates, discount codes and a separate billing address
+- Personalized items, such as a name to engrave, for storefronts that ask for one
 - Orders: sending in one or more parcels, refunds, cancellation and emails
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)

@@ -1,4 +1,4 @@
-import { type Cart, type Client, SlateError } from './client.js';
+import { type Cart, type Client, type Property, SlateError } from './client.js';
 
 export interface CartState {
     /** Null until the shopper adds something. */
@@ -15,9 +15,11 @@ export interface CartStore {
     subscribe: (listener: () => void) => () => void;
     /** Reads the cart from an earlier visit. Call it once in the browser. */
     load: () => Promise<void>;
-    add: (variantId: number, quantity?: number) => Promise<void>;
-    setQuantity: (variantId: number, quantity: number) => Promise<void>;
-    remove: (variantId: number) => Promise<void>;
+    /** Lines of the same variant with other properties stay apart. */
+    add: (variantId: number, quantity?: number, properties?: Property[]) => Promise<void>;
+    /** Pass the properties of the line, if it has any. */
+    setQuantity: (variantId: number, quantity: number, properties?: Property[]) => Promise<void>;
+    remove: (variantId: number, properties?: Property[]) => Promise<void>;
     setDiscount: (code: string) => Promise<void>;
 }
 
@@ -116,9 +118,11 @@ export function createCart(client: Client, { storage, key = 'slate-cart' }: Cart
                     throw error;
                 }
             }),
-        add: (variantId, quantity = 1) => change((token) => client.carts.add(token, variantId, quantity)),
-        setQuantity: (variantId, quantity) => change((token) => client.carts.setQuantity(token, variantId, quantity)),
-        remove: (variantId) => change((token) => client.carts.setQuantity(token, variantId, 0)),
+        add: (variantId, quantity = 1, properties) =>
+            change((token) => client.carts.add(token, variantId, quantity, properties)),
+        setQuantity: (variantId, quantity, properties) =>
+            change((token) => client.carts.setQuantity(token, variantId, quantity, properties)),
+        remove: (variantId, properties) => change((token) => client.carts.setQuantity(token, variantId, 0, properties)),
         setDiscount: (code) => change((token) => client.carts.setDiscount(token, code)),
     };
 }

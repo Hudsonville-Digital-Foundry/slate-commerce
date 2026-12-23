@@ -56,6 +56,7 @@ type address struct {
 }
 
 type saleLine struct {
+	ID           string  `json:"saleLineID"`
 	ItemID       string  `json:"itemID"`
 	Quantity     number  `json:"unitQuantity"`
 	Price        decimal `json:"unitPrice"`
@@ -142,7 +143,7 @@ func (c *client) describeSale(s sale, shop string) connector.Order {
 	for _, l := range first(s.SaleLines).SaleLine {
 		product := first(l.Item)
 		item := connector.OrderItem{
-			Title: cmp.Or(product.Description, "Item without a product"), SKU: c.sku(product),
+			ID: l.ID, Title: cmp.Or(product.Description, "Item without a product"), SKU: c.sku(product),
 			Price: in(l.Price), Quantity: int64(l.Quantity), Discount: in(l.LineDiscount, l.SaleDiscount), Tax: in(l.Tax1, l.Tax2),
 		}
 		if l.ItemID != "0" {

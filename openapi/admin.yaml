@@ -101,7 +101,7 @@ paths:
       summary: Upload a video, or add one from YouTube or Vimeo
       description: |
         Needs the write_products scope. Then save the url of the answer among the
-        images of a product. Slate converts a file in the background, and shoppers
+        media of a product. Slate converts a file in the background, and shoppers
         see it when its status is ready.
       requestBody:
         required: true
@@ -183,7 +183,8 @@ paths:
         - { $ref: '#/components/parameters/Page' }
         - { name: payment_status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
         - { name: fulfillment_status, in: query, schema: { $ref: '#/components/schemas/FulfillmentStatus' } }
-        - { name: channel, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce] } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
+        - { name: source, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce] } }
       responses:
         '200':
           description: One page of orders
@@ -223,6 +224,7 @@ paths:
               type: object
               properties:
                 tracking_company: { type: string, maxLength: 100 }
+                service: { type: string, maxLength: 100, description: 'What the carrier calls the kind of delivery, such as Express' }
                 tracking_number: { type: string, maxLength: 100 }
                 tracking_url: { type: string }
                 quantities:
@@ -311,7 +313,7 @@ components:
       type: object
       required: [url, alt, loops, cover_url, thumbnail_url, video]
       properties:
-        url: { type: string, description: What to save among the images of a product }
+        url: { type: string, description: What to save among the media of a product }
         alt: { type: string }
         loops: { type: boolean }
         cover_url: { type: string }
@@ -325,7 +327,13 @@ components:
         last_page: { type: integer }
         per_page: { type: integer }
         total: { type: integer }
-    PaymentStatus: { type: string, enum: [pending, paid, partially_refunded, refunded, canceled] }
+    OrderStatus:
+      type: string
+      enum: [pending, open, completed, canceled]
+      description: |
+        A pending order waits for the shopper to pay. An open one has something
+        left to do, and a completed one was paid and sent.
+    PaymentStatus: { type: string, enum: [pending, authorized, partially_paid, paid, partially_refunded, refunded, voided, expired] }
     FulfillmentStatus: { type: string, enum: [unfulfilled, partial, fulfilled] }
     ProductInput:
       type: object
@@ -342,7 +350,7 @@ components:
         metafields: { type: object, additionalProperties: { type: string } }
         seo_title: { type: string }
         seo_description: { type: string }
-        images:
+        media:
           type: array
           items:
             type: object
@@ -370,7 +378,7 @@ components:
               requires_shipping: { type: boolean, default: false }
               taxable: { type: boolean, default: false }
               weight_grams: { type: integer, minimum: 0, default: 0 }
-              image_url: { type: string, description: The url of the one of the product's images that shows this variant }
+              image_url: { type: string, description: The url of the one of the product's media that shows this variant }
               downloads:
                 type: array
                 description: The files that shoppers get when they buy this. Leave it out to keep the files.
@@ -383,7 +391,7 @@ components:
                     file: { type: string, description: What the upload answered. Leave it out to keep the file. }
     Product:
       type: object
-      required: [id, title, handle, description, status, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, variants, created_at, updated_at]
+      required: [id, title, handle, description, status, vendor, product_type, tags, options, metafields, seo_title, seo_description, media, variants, created_at, updated_at]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -404,7 +412,7 @@ components:
         metafields: { type: object, additionalProperties: { type: string } }
         seo_title: { type: string }
         seo_description: { type: string }
-        images:
+        media:
           type: array
           items:
             type: object
@@ -440,7 +448,7 @@ components:
               requires_shipping: { type: boolean }
               taxable: { type: boolean }
               weight_grams: { type: integer, description: Zero when nobody entered it }
-              image_id: { type: [integer, 'null'], description: The one of the product's images that shows this variant }
+              image_id: { type: [integer, 'null'], description: The one of the product's media that shows this variant }
               downloads:
                 type: array
                 description: The files that shoppers get when they buy this
@@ -482,32 +490,42 @@ components:
         postal_code: { type: string }
         country: { type: string }
         phone: { type: string }
+    Property:
+      type: object
+      required: [name, value]
+      properties:
+        name: { type: string, maxLength: 100 }
+        value: { type: string, maxLength: 1000 }
     Fulfillment:
       type: object
-      required: [id, tracking_company, tracking_number, tracking_url, items, created_at]
+      required: [id, status, location_id, user_id, service, tracking_company, tracking_number, tracking_url, items, created_at]
       properties:
         id: { type: integer }
+        status: { type: string, enum: [pending, sent, delivered, canceled] }
+        location_id: { type: [integer, 'null'], description: 'Where it left from, or null when that was more than one location or nobody knows' }
+        user_id: { type: [integer, 'null'], description: The member of staff who recorded it }
         tracking_company: { type: string }
+        service: { type: string }
         tracking_number: { type: string }
         tracking_url: { type: string }
         items:
           type: array
           items:
             type: object
-            required: [order_item_id, title, quantity]
+            required: [order_item_id, quantity]
             properties:
               order_item_id: { type: integer }
-              title: { type: string }
               quantity: { type: integer }
         created_at: { type: string, format: date-time }
     Order:
       type: object
       required:
-        [id, number, channel, external_id, origin, origin_place, external_number, external_url, customer_id, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, discount_code, shipping_method, shipping_address, payment_status, fulfillment_status, payment_provider, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds]
+        [id, number, source, status, external_id, origin, origin_place, external_number, external_url, customer_id, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
       properties:
         id: { type: integer }
         number: { type: string }
-        channel: { type: string }
+        source: { type: string, description: 'online for this store, or the system that the order came from' }
+        status: { $ref: '#/components/schemas/OrderStatus' }
         external_id: { type: [string, 'null'], description: Its ID in the system it came from }
         origin: { type: string, description: 'The sync connection it was copied from, or empty' }
         origin_place: { type: string, description: 'Where it was sold there, such as a shop' }
@@ -522,12 +540,15 @@ components:
         tax_total: { type: integer }
         total: { type: integer }
         refunded_total: { type: integer }
-        discount_code: { type: string }
+        taxes_included: { type: boolean, description: Whether the prices already have the tax in them }
         shipping_method: { type: string }
+        shipping_rate_id: { type: string }
         shipping_address: { oneOf: [{ $ref: '#/components/schemas/Address' }, { type: 'null' }] }
+        billing_address:
+          description: Null when it is the same as the shipping address
+          oneOf: [{ $ref: '#/components/schemas/Address' }, { type: 'null' }]
         payment_status: { $ref: '#/components/schemas/PaymentStatus' }
         fulfillment_status: { $ref: '#/components/schemas/FulfillmentStatus' }
-        payment_provider: { type: string }
         attention: { type: string, description: 'Why a person has to look at this order, or empty' }
         note: { type: string }
         placed_at: { type: string, format: date-time }
@@ -538,10 +559,13 @@ components:
           type: array
           items:
             type: object
-            required: [id, variant_id, title, variant_title, sku, price, quantity, discount, tax, total, requires_shipping, weight_grams, fulfilled_quantity, removed_quantity, returned_quantity]
+            required: [id, product_id, variant_id, options, properties, title, variant_title, sku, price, quantity, discount, tax, total, requires_shipping, weight_grams, fulfilled_quantity, removed_quantity, returned_quantity]
             properties:
               id: { type: integer }
+              product_id: { type: [integer, 'null'] }
               variant_id: { type: [integer, 'null'] }
+              options: { type: array, description: 'What the variant was when it was ordered, such as Size and Small', items: { $ref: '#/components/schemas/Property' } }
+              properties: { type: array, description: 'What the shopper asked for, such as a name to engrave', items: { $ref: '#/components/schemas/Property' } }
               title: { type: string }
               variant_title: { type: string }
               sku: { type: string }
@@ -560,11 +584,59 @@ components:
           type: array
           items:
             type: object
-            required: [id, amount, reason, status, error, created_at]
+            required: [id, payment_id, user_id, amount, reason, status, error, items, created_at]
             properties:
               id: { type: integer }
+              payment_id: { type: [integer, 'null'] }
+              user_id: { type: [integer, 'null'], description: The member of staff who sent it }
               amount: { type: integer }
               reason: { type: string }
               status: { type: string, enum: [pending, succeeded, failed] }
               error: { type: string }
+              items:
+                description: What it put back on sale
+                type: array
+                items:
+                  type: object
+                  required: [order_item_id, quantity]
+                  properties:
+                    order_item_id: { type: integer }
+                    quantity: { type: integer }
               created_at: { type: string, format: date-time }
+        payments:
+          type: array
+          items:
+            type: object
+            required: [id, provider, status, amount, currency, paid_at, created_at]
+            properties:
+              id: { type: integer }
+              provider: { type: string, examples: [stripe, paypal] }
+              status: { type: string, enum: [pending, authorized, paid, failed, canceled] }
+              amount: { type: integer }
+              currency: { type: string }
+              paid_at: { type: [string, 'null'], format: date-time }
+              created_at: { type: string, format: date-time }
+        tax_lines:
+          description: What each tax came to. Orders from other systems only have the total.
+          type: array
+          items:
+            type: object
+            required: [id, order_item_id, name, jurisdiction, rate_ppm, amount]
+            properties:
+              id: { type: integer }
+              order_item_id: { type: [integer, 'null'], description: Null for the tax on the delivery }
+              name: { type: string }
+              jurisdiction: { type: string, examples: [US-MI] }
+              rate_ppm: { type: [integer, 'null'], description: 'The rate in millionths, so 60000 is 6%' }
+              amount: { type: integer }
+        discounts:
+          type: array
+          items:
+            type: object
+            required: [id, discount_id, code, title, amount]
+            properties:
+              id: { type: integer }
+              discount_id: { type: [integer, 'null'] }
+              code: { type: string, description: Empty for a discount without a code }
+              title: { type: string }
+              amount: { type: integer }

@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -46,16 +47,19 @@ func (j *job) customers(ctx context.Context, rows []row) error {
 			Phone:      r.get("default address phone"),
 		}
 
-		_, created, err := model.UpdateOrCreate[models.Customer](ctx, db.Values{"email": email}, db.Values{
+		customer, created, err := model.UpdateOrCreate[models.Customer](ctx, db.Values{"email": email}, db.Values{
 			"first_name":        address.FirstName,
 			"last_name":         address.LastName,
 			"phone":             strings.TrimPrefix(cmp.Or(r.get("phone"), address.Phone), "'"),
-			"address":           db.NewJSON(address),
 			"accepts_marketing": yes(r.get("accepts email marketing", "accepts marketing")),
 			"note":              r.get("note"),
 			"tags":              db.NewJSON(list(r.get("tags"))),
 		})
 		if err != nil {
+			return err
+		}
+
+		if err := checkout.SaveAddress(ctx, customer.ID, address); err != nil {
 			return err
 		}
 
@@ -103,7 +107,7 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	first := rows[0]
 	name := first.get("name")
 
-	exists, err := model.Query[models.Order]().WhereEq("channel", models.ChannelImport).WhereEq("external_id", name).Exists(ctx)
+	exists, err := model.Query[models.Order]().WhereEq("source", models.SourceImport).WhereEq("external_id", name).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -113,7 +117,7 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	}
 
 	// Sync may have copied it from Shopify...
-	copied, err := model.Query[models.Order]().WhereEq("channel", "shopify").WhereEq("external_number", name).Exists(ctx)
+	copied, err := model.Query[models.Order]().WhereEq("source", "shopify").WhereEq("external_number", name).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -150,7 +154,7 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	order := models.Order{
 		Number:            number,
 		Token:             rand.Text(),
-		Channel:           models.ChannelImport,
+		Source:            models.SourceImport,
 		ExternalID:        &name,
 		Email:             email,
 		Currency:          currency,
@@ -159,15 +163,19 @@ func (j *job) order(ctx context.Context, rows []row) error {
 		ShippingTotal:     amount(first, "shipping"),
 		TaxTotal:          amount(first, "taxes"),
 		Total:             amount(first, "total"),
-		DiscountCode:      first.get("discount code"),
 		ShippingMethod:    first.get("shipping method"),
-		ShippingAddress:   new(db.NewJSON(shippingAddress(first))),
+		ShippingAddress:   new(db.NewJSON(orderAddress(first, "shipping"))),
 		PaymentStatus:     paymentStatus(first.get("financial status")),
 		FulfillmentStatus: cmp.Or(map[string]string{"fulfilled": models.Fulfilled, "partial": models.PartiallyFulfilled}[first.get("fulfillment status")], models.Unfulfilled),
 		Note:              first.get("notes"),
 		PlacedAt:          date.Now(ctx),
 		PaidAt:            when("paid at"),
 		CanceledAt:        cmp.Or(when("cancelled at"), when("canceled at")),
+	}
+
+	order.Status = order.StatusElsewhere()
+	if billing := orderAddress(first, "billing"); !billing.Empty() && billing != order.ShippingAddress.V {
+		order.BillingAddress = new(db.NewJSON(billing))
 	}
 
 	// Shopify's subtotal already has the discount taken off...
@@ -223,6 +231,13 @@ func (j *job) order(ctx context.Context, rows []row) error {
 		items[i].OrderID = order.ID
 	}
 
+	if code := first.get("discount code"); code != "" {
+		err := model.Create(ctx, &models.OrderDiscount{OrderID: order.ID, Code: code, Title: code, Amount: order.DiscountTotal})
+		if err != nil {
+			return err
+		}
+	}
+
 	j.Created++
 
 	return model.InsertMany(ctx, items)
@@ -236,27 +251,34 @@ func paymentStatus(shopify string) string {
 		return models.PaymentPartiallyRefunded
 	case "refunded":
 		return models.PaymentRefunded
-	case "voided", "expired":
-		return models.PaymentCanceled
+	case "voided":
+		return models.PaymentVoided
+	case "expired":
+		return models.PaymentExpired
+	case "authorized":
+		return models.PaymentAuthorized
+	case "partially_paid":
+		return models.PaymentPartiallyPaid
 	}
 
 	return models.PaymentPending
 }
 
-func shippingAddress(r row) models.Address {
-	first, last, _ := strings.Cut(r.get("shipping name"), " ")
+// orderAddress reads the shipping or the billing address of an order.
+func orderAddress(r row, kind string) models.Address {
+	first, last, _ := strings.Cut(r.get(kind+" name"), " ")
 
 	return models.Address{
 		FirstName:  first,
 		LastName:   last,
-		Company:    r.get("shipping company"),
-		Address1:   cmp.Or(r.get("shipping address1"), r.get("shipping street")),
-		Address2:   r.get("shipping address2"),
-		City:       r.get("shipping city"),
-		Region:     r.get("shipping province"),
-		PostalCode: strings.TrimPrefix(r.get("shipping zip"), "'"),
-		Country:    r.get("shipping country"),
-		Phone:      r.get("shipping phone"),
+		Company:    r.get(kind + " company"),
+		Address1:   cmp.Or(r.get(kind+" address1"), r.get(kind+" street")),
+		Address2:   r.get(kind + " address2"),
+		City:       r.get(kind + " city"),
+		Region:     r.get(kind + " province"),
+		PostalCode: strings.TrimPrefix(r.get(kind+" zip"), "'"),
+		Country:    r.get(kind + " country"),
+		Phone:      r.get(kind + " phone"),
 	}
 }
 

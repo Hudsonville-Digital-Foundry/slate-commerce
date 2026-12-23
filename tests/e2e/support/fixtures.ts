@@ -72,7 +72,7 @@ export const test = base.extend<Fixtures>({
 
         // A product can't be deleted while an order waits for it, so send what was paid...
         for (const order of await slate.ordersOf(email)) {
-            if (order.payment_status !== 'pending' && order.payment_status !== 'canceled') {
+            if (order.status === 'open') {
                 await slate.adminResponse('POST', `/orders/${order.id}/fulfillments`, {});
             }
         }

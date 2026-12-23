@@ -47,7 +47,7 @@ func uploadBook(client *laraveltest.Client, t testing.TB, content string) string
 
 func bookNow(t testing.TB, ctx context.Context, id int64) models.Product {
 	t.Helper()
-	book, err := model.Query[models.Product]().With("images", "variants.downloads", "collections").Find(ctx, id)
+	book, err := model.Query[models.Product]().With("media", "variants.downloads", "collections").Find(ctx, id)
 	must(t, err)
 
 	return book

@@ -158,7 +158,7 @@ export interface paths {
         get?: never;
         /**
          * Set how many units of a variant the cart has
-         * @description A quantity of 0 removes the variant.
+         * @description A quantity of 0 removes the line.
          */
         put: operations["setItem"];
         /** Add units of a variant to what the cart already has */
@@ -350,7 +350,14 @@ export interface components {
             name: string;
             amount: number;
         };
+        Property: {
+            name: string;
+            value: string;
+        };
         Line: {
+            id: number;
+            /** @description What the shopper asked for on this line */
+            properties: components["schemas"]["Property"][];
             variant_id: number;
             product_id: number;
             handle: string;
@@ -431,6 +438,12 @@ export interface components {
                 "application/json": {
                     variant_id: number;
                     quantity: number;
+                    /**
+                     * @description What the shopper asked for, such as a name to engrave. The same
+                     *     variant with other properties is another line, so send the
+                     *     properties of a line again to change it. Empty values are left out.
+                     */
+                    properties?: components["schemas"]["Property"][];
                 };
             };
         };

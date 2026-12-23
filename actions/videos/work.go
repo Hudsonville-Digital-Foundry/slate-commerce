@@ -77,7 +77,7 @@ func Work(ctx context.Context) error {
 func Backlog(ctx context.Context) (monitor.Counts, error) {
 	counts, err := db.SelectOne[monitor.Counts](ctx, `
 		select count(*) filter (where status = ?) as waiting, count(*) filter (where status = ?) as running,
-			count(*) filter (where status = ? and exists (select 1 from product_images p where p.video_id = c.video_id)) as failed,
+			count(*) filter (where status = ? and exists (select 1 from product_media p where p.video_id = c.video_id)) as failed,
 			min(updated_at) filter (where status = ?) as oldest
 		from conversions c`,
 		models.ConversionWaiting, models.ConversionRunning, models.ConversionFailed, models.ConversionWaiting)

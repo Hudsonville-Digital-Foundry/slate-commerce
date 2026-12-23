@@ -10,7 +10,7 @@
     <table style="width: 100%; border-collapse: collapse;">
         {{range .Order.Items}}
         <tr>
-            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7;">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7;">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}{{range .Properties.V}}<br><span style="color: #71717a;">{{.Name}}: {{.Value}}</span>{{end}}</td>
             <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7; text-align: right;">{{$.Money .Total}}</td>
         </tr>
         {{end}}

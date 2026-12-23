@@ -192,7 +192,7 @@ function Orders({ connection, path }: { connection: ConnectionRow; path: string 
             <div className="flex flex-wrap gap-2">
                 {orders > 0 && (
                     <Button variant="outline" asChild>
-                        <Link href={`/admin/orders?channel=${connection.connector}`}>See its orders</Link>
+                        <Link href={`/admin/orders?source=${connection.connector}`}>See its orders</Link>
                     </Button>
                 )}
                 <Button

@@ -26,9 +26,27 @@ type Line struct {
 	Taxable   bool
 }
 
-// Result holds the tax on each line, in the order of Sale.Lines, and the tax
-// on shipping.
+// Result holds the taxes on each line, in the order of Sale.Lines, and the
+// taxes on shipping. Orders keep all of them, for tax reports.
 type Result struct {
-	Lines    []int64
-	Shipping int64
+	Lines    [][]Tax
+	Shipping []Tax
+}
+
+type Tax struct {
+	Name string
+	// Jurisdiction is who the tax is for, such as US-MI. It may be empty.
+	Jurisdiction string
+	// RatePPM is in millionths, so 6% is 60000. Nil means that it isn't known.
+	RatePPM *int64
+	Amount  int64
+}
+
+// Sum adds taxes up.
+func Sum(taxes []Tax) (total int64) {
+	for _, t := range taxes {
+		total += t.Amount
+	}
+
+	return total
 }

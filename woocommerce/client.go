@@ -166,6 +166,7 @@ type Order struct {
 	Shipping        Address     `json:"shipping"`
 	Items           []OrderLine `json:"line_items"`
 	Fees            []struct {
+		ID       int64  `json:"id"`
 		Name     string `json:"name"`
 		Total    string `json:"total"`
 		TotalTax string `json:"total_tax"`
@@ -174,7 +175,8 @@ type Order struct {
 		MethodTitle string `json:"method_title"`
 	} `json:"shipping_lines"`
 	Coupons []struct {
-		Code string `json:"code"`
+		Code     string `json:"code"`
+		Discount string `json:"discount"`
 	} `json:"coupon_lines"`
 	// Refunds have negative totals.
 	Refunds []struct {
@@ -185,6 +187,7 @@ type Order struct {
 // OrderLine is one product in an order. Subtotal is before discounts and
 // Total is after them, both for all units and without tax.
 type OrderLine struct {
+	ID          int64    `json:"id"`
 	Name        string   `json:"name"`
 	ProductID   int64    `json:"product_id"`
 	VariationID int64    `json:"variation_id"`

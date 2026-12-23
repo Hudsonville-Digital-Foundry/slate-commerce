@@ -18,7 +18,7 @@ interface Props {
 
 export default function Edit({ product, collections }: Props) {
     const { currency } = useMoney();
-    const form = useForm<ProductInput>({ ...product, options: product.options ?? [], images: product.images ?? [] });
+    const form = useForm<ProductInput>({ ...product, options: product.options ?? [], media: product.media ?? [] });
     const errors = form.errors as Record<string, string | undefined>;
     const { data } = form;
 
@@ -41,11 +41,11 @@ export default function Edit({ product, collections }: Props) {
     // A variant can't show an image that the product doesn't have anymore...
     const setImages = (change: (images: Medium[]) => Medium[]) =>
         form.setData((now) => {
-            const images = change(now.images);
+            const images = change(now.media);
 
             return {
                 ...now,
-                images,
+                media: images,
                 variants: now.variants.map((v) =>
                     images.some((image) => image.url === v.image_url) ? v : { ...v, image_url: '' },
                 ),
@@ -125,8 +125,8 @@ export default function Edit({ product, collections }: Props) {
                         </CardContent>
                     </Card>
                     <Gallery
-                        media={data.images}
-                        error={Object.entries(errors).find(([field]) => field.startsWith('images.'))?.[1]}
+                        media={data.media}
+                        error={Object.entries(errors).find(([field]) => field.startsWith('media.'))?.[1]}
                         onChange={setImages}
                     />
                     <Card>
@@ -175,7 +175,7 @@ export default function Edit({ product, collections }: Props) {
                                     key={variant.id || `new-${index}`}
                                     variant={variant}
                                     options={data.options}
-                                    images={data.images.filter((image) => !image.video)}
+                                    images={data.media.filter((image) => !image.video)}
                                     currency={currency}
                                     errors={errors}
                                     prefix={`variants.${index}`}

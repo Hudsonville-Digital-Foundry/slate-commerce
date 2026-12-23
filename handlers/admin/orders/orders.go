@@ -16,9 +16,10 @@ import (
 
 type filters struct {
 	Search      string `json:"search"`
+	Status      string `json:"status"`
 	Payment     string `json:"payment"`
 	Fulfillment string `json:"fulfillment"`
-	Channel     string `json:"channel"`
+	Source      string `json:"source"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -36,9 +37,10 @@ func Index(r *web.Request) *web.Response {
 					OrWhereGroup(func(q query) query { return q.WhereContains("external_number", f.Search) })
 			})
 		}).
+		WhereEqIf(f.Status != "", "status", f.Status).
 		WhereEqIf(f.Payment != "", "payment_status", f.Payment).
 		WhereEqIf(f.Fulfillment != "", "fulfillment_status", f.Fulfillment).
-		WhereEqIf(f.Channel != "", "channel", f.Channel).
+		WhereEqIf(f.Source != "", "source", f.Source).
 		OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
@@ -48,7 +50,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().With("items", "fulfillments", "refunds", "customer").FromRoute(r)
+	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments", "tax_lines", "discounts", "customer").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -86,6 +88,7 @@ func Update(r *web.Request) *web.Response {
 
 type shipment struct {
 	TrackingCompany string            `json:"tracking_company"`
+	Service         string            `json:"service"`
 	TrackingNumber  string            `json:"tracking_number"`
 	TrackingURL     string            `json:"tracking_url"`
 	Quantities      orders.Quantities `json:"quantities"`
@@ -94,6 +97,7 @@ type shipment struct {
 func (f *shipment) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.TrackingCompany, rule.Max(100)),
+		rule.Field(&f.Service, rule.Max(100)),
 		rule.Field(&f.TrackingNumber, rule.Max(100)),
 		rule.Field(&f.TrackingURL, rule.URLSchemes("http", "https")),
 	)
@@ -110,7 +114,7 @@ func StoreFulfillment(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = orders.Fulfill(r, order.ID, orders.Shipment(f))
+	_, err = orders.Fulfill(r, order.ID, orders.Shipment(f), &models.CurrentUser(r).ID)
 
 	return respond.Saved(r, err, "Marked as sent. The customer gets an email.")
 }
@@ -137,7 +141,9 @@ func StoreRefund(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	refund, err := orders.Refund(r, order.ID, orders.RefundRequest{Key: f.Key, Amount: f.Amount, Reason: f.Reason, Restock: f.Restock})
+	refund, err := orders.Refund(r, order.ID, orders.RefundRequest{
+		Key: f.Key, Amount: f.Amount, Reason: f.Reason, Restock: f.Restock, UserID: &models.CurrentUser(r).ID,
+	})
 	if err != nil {
 		return problems.Fail(err)
 	}
@@ -149,16 +155,23 @@ func StoreRefund(r *web.Request) *web.Response {
 	return respond.Saved(r, nil, "Refund sent.")
 }
 
-// Cancel stops an order that hasn't been paid.
+// Cancel stops an order. When it was paid, the money goes back.
 func Cancel(r *web.Request) *web.Response {
 	order, err := model.FromRoute[models.Order](r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	order, err = checkout.CancelPending(r, order)
-	if err == nil && order.Collected() {
-		return respond.Saved(r, nil, "The customer paid just now, so the order wasn't canceled.")
+	if order.Status == models.OrderPending {
+		order, err = checkout.CancelPending(r, order)
+		if err == nil && order.Collected() {
+			return respond.Saved(r, nil, "The customer paid just now, so the order wasn't canceled.")
+		}
+	} else {
+		order, err = orders.Cancel(r, order.ID, &models.CurrentUser(r).ID)
+		if err == nil && order.Status != models.OrderCanceled {
+			return respond.Saved(r, nil, "The payment provider didn't answer. Slate will keep trying to send the refund, and cancels the order then.")
+		}
 	}
 
 	return respond.Saved(r, err, "Order canceled.")

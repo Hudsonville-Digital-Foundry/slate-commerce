@@ -41,6 +41,8 @@ An update runs the old and the new version side by side on one database, and `./
 - Add tables and columns, with a default or nullable. Never drop, rename or narrow one, and don't change what stored values mean.
 - Stop using a column in the code first, and drop it in the next major version.
 - `database/compatibility/check.sh` compares with the last release in CI, and before a release is published. It can't see a new kind of value in an old column, such as another status, so think of that yourself. `check.sh` explains what to do before a major version, and when a problem it reports is harmless.
+- Give new tables `TimestampsTZ()`, and new moments `TimestampTZ()`.
+- Never delete a row of `products`, `variants` or `locations`: orders and the stock ledger refer to them. Use `models.Delete`, and start queries with `models.Kept` to leave out what was deleted.
 - Background work may run in both versions at once. Take work with a lock or a claim, and let it start over when the server stops halfway.
 
 ## Skills

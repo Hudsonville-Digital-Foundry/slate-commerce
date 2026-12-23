@@ -95,7 +95,7 @@ func (c *client) describeOrder(o woocommerce.Order, site string, changed time.Ti
 		ID: id, Number: "#" + cmp.Or(o.Number, id), URL: site + "/wp-admin/post.php?action=edit&post=" + id,
 		Attempt: o.Status == "failed", Updated: changed, Placed: changed, PaidAt: moment(o.DatePaidGMT),
 		Currency: currency, Discount: in(o.DiscountTotal), Shipping: in(o.ShippingTotal), Tax: in(o.TotalTax), Total: in(o.Total),
-		Email: o.Billing.Email, Address: ship(o), Note: o.CustomerNote, ImportedAs: "woocommerce:" + id,
+		Email: o.Billing.Email, Address: ship(o), Billing: bill(o), Note: o.CustomerNote, ImportedAs: "woocommerce:" + id,
 	}
 
 	if placed := moment(o.DateCreatedGMT); placed != nil {
@@ -106,8 +106,8 @@ func (c *client) describeOrder(o woocommerce.Order, site string, changed time.Ti
 	if len(o.ShippingLines) > 0 {
 		described.ShippingMethod = plain(o.ShippingLines[0].MethodTitle)
 	}
-	if len(o.Coupons) > 0 {
-		described.DiscountCode = o.Coupons[0].Code
+	for _, coupon := range o.Coupons {
+		described.Discounts = append(described.Discounts, connector.Discount{Code: coupon.Code, Amount: in(coupon.Discount)})
 	}
 
 	for _, refund := range o.Refunds {
@@ -132,7 +132,7 @@ func (c *client) describeOrder(o woocommerce.Order, site string, changed time.Ti
 
 		before, after := in(l.Subtotal), in(l.Total)
 		described.Items = append(described.Items, connector.OrderItem{
-			VariantID: strconv.FormatInt(cmp.Or(l.VariationID, l.ProductID), 10), Title: plain(l.Name), SKU: l.SKU, Shippable: true,
+			ID: strconv.FormatInt(l.ID, 10), VariantID: strconv.FormatInt(cmp.Or(l.VariationID, l.ProductID), 10), Title: plain(l.Name), SKU: l.SKU, Shippable: true,
 			Price: before / quantity, Quantity: quantity, Discount: before - after, Tax: in(l.TotalTax), Total: after,
 		})
 	}
@@ -143,12 +143,13 @@ func (c *client) describeOrder(o woocommerce.Order, site string, changed time.Ti
 		amount := in(fee.Total)
 		if amount < 0 {
 			described.Discount -= amount
+			described.Discounts = append(described.Discounts, connector.Discount{Title: cmp.Or(plain(fee.Name), "Fee"), Amount: -amount})
 
 			continue
 		}
 
 		described.Items = append(described.Items, connector.OrderItem{
-			Title: cmp.Or(plain(fee.Name), "Fee"), Price: amount, Quantity: 1, Tax: in(fee.TotalTax), Total: amount,
+			ID: strconv.FormatInt(fee.ID, 10), Title: cmp.Or(plain(fee.Name), "Fee"), Price: amount, Quantity: 1, Tax: in(fee.TotalTax), Total: amount,
 		})
 	}
 
@@ -169,8 +170,23 @@ func ship(o woocommerce.Order) connector.Address {
 		a = o.Billing
 	}
 
+	a.Phone = cmp.Or(a.Phone, o.Billing.Phone)
+
+	return describeAddress(a)
+}
+
+// bill is empty when the order goes to the same address.
+func bill(o woocommerce.Order) connector.Address {
+	if billing := describeAddress(o.Billing); billing != ship(o) {
+		return billing
+	}
+
+	return connector.Address{}
+}
+
+func describeAddress(a woocommerce.Address) connector.Address {
 	return connector.Address{
 		FirstName: a.FirstName, LastName: a.LastName, Company: a.Company, Address1: a.Address1, Address2: a.Address2,
-		City: a.City, Region: a.State, PostalCode: a.Postcode, Country: a.Country, Phone: cmp.Or(a.Phone, o.Billing.Phone),
+		City: a.City, Region: a.State, PostalCode: a.Postcode, Country: a.Country, Phone: a.Phone,
 	}
 }

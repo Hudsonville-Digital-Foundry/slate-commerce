@@ -61,7 +61,7 @@ func (client) Check(ctx context.Context) (connector.Profile, error) {
 }
 
 func (client) Locations(ctx context.Context) ([]connector.Location, error) {
-	found, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(ctx)
+	found, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(ctx)
 
 	locations := make([]connector.Location, len(found))
 	for i, l := range found {
@@ -75,7 +75,7 @@ const pageSize = 100
 
 func (client) Read(ctx context.Context, since time.Time, yield func(connector.Batch) error) error {
 	for last := int64(0); ; {
-		products, err := model.Query[models.Product]().WhereGt("id", last).WhereGe("updated_at", since).OrderBy("id").Limit(pageSize).Get(ctx)
+		products, err := models.Kept[models.Product]().WhereGt("id", last).WhereGe("updated_at", since).OrderBy("id").Limit(pageSize).Get(ctx)
 		if err != nil {
 			return err
 		}
@@ -100,8 +100,8 @@ func (client) Read(ctx context.Context, since time.Time, yield func(connector.Ba
 
 	for last := int64(0); ; {
 		levels, err := db.Select[models.InventoryLevel](ctx, `
-			select l.* from inventory_levels l join variants v on v.id = l.variant_id
-			where v.track_inventory and l.id > ? and l.updated_at >= ? order by l.id limit ?`, last, since, pageSize)
+			select l.* from inventory_levels l join variants v on v.id = l.variant_id join locations o on o.id = l.location_id
+			where v.track_inventory and v.deleted_at is null and o.deleted_at is null and l.id > ? and l.updated_at >= ? order by l.id limit ?`, last, since, pageSize)
 		if err != nil || len(levels) == 0 {
 			return err
 		}
@@ -128,7 +128,7 @@ func describe(ctx context.Context, p models.Product) connector.Product {
 
 	described := connector.Product{ID: text(p.ID), Options: d.Options, Fields: connector.Fields{
 		connector.Title: d.Title, connector.Description: d.Description, connector.Vendor: d.Vendor, connector.ProductType: d.ProductType,
-		connector.Tags: connector.TagList(d.Tags), connector.Images: connector.List(images), connector.Videos: connector.List(origins(ctx, p.Images)), connector.Status: d.Status,
+		connector.Tags: connector.TagList(d.Tags), connector.Images: connector.List(images), connector.Videos: connector.List(origins(ctx, p.Media)), connector.Status: d.Status,
 	}}
 
 	for _, v := range d.Variants {
@@ -149,7 +149,7 @@ func describe(ctx context.Context, p models.Product) connector.Product {
 
 // origins are the addresses that a product's videos come from. A connection
 // that Slate copied a video from still knows it by that.
-func origins(ctx context.Context, images []models.ProductImage) []string {
+func origins(ctx context.Context, images []models.ProductMedium) []string {
 	found := []string{}
 	for _, image := range images {
 		if image.Video != nil {
@@ -162,10 +162,10 @@ func origins(ctx context.Context, images []models.ProductImage) []string {
 
 func (client) Save(ctx context.Context, change connector.ProductChange) (connector.Product, error) {
 	saved, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Product, error) {
-		product, existing := catalog.Product{Options: change.Options}, []models.ProductImage{}
+		product, existing := catalog.Product{Options: change.Options}, []models.ProductMedium{}
 
 		if change.ID != "" {
-			found, err := model.Query[models.Product]().LockForUpdate().Find(ctx, change.ID)
+			found, err := models.Kept[models.Product]().LockForUpdate().Find(ctx, change.ID)
 			if db.IsNotFound(err) {
 				return found, &connector.Problem{Message: "Slate doesn't have this product anymore."}
 			}
@@ -173,12 +173,12 @@ func (client) Save(ctx context.Context, change connector.ProductChange) (connect
 				return found, err
 			}
 
-			if err := model.Load(ctx, &found, "images.stored_image", "images.video", "variants", "collections"); err != nil {
+			if err := model.Load(ctx, &found, "media.stored_image", "media.video", "variants", "collections"); err != nil {
 				return found, err
 			}
 
 			product = catalog.Describe(found)
-			existing = found.Images
+			existing = found.Media
 		}
 
 		apply(ctx, &product, existing, change.Fields)
@@ -224,7 +224,7 @@ func (client) Save(ctx context.Context, change connector.ProductChange) (connect
 	return describe(ctx, products[0]), nil
 }
 
-func apply(ctx context.Context, product *catalog.Product, existing []models.ProductImage, fields connector.Fields) {
+func apply(ctx context.Context, product *catalog.Product, existing []models.ProductMedium, fields connector.Fields) {
 	for field, target := range map[connector.Field]*string{
 		connector.Title: &product.Title, connector.Description: &product.Description, connector.Vendor: &product.Vendor,
 		connector.ProductType: &product.ProductType, connector.Status: &product.Status,
@@ -239,16 +239,16 @@ func apply(ctx context.Context, product *catalog.Product, existing []models.Prod
 	}
 
 	// What stays keeps its description...
-	known := map[string]catalog.Image{}
-	for i, image := range product.Images {
+	known := map[string]catalog.Medium{}
+	for i, image := range product.Media {
 		known[store.From(ctx).Absolute(image.URL)] = image
 		if video := existing[i].Video; video != nil {
 			known[store.From(ctx).Absolute(videos.Origin(*video))] = image
 		}
 	}
 
-	named := func(addresses string) []catalog.Image {
-		images := []catalog.Image{}
+	named := func(addresses string) []catalog.Medium {
+		images := []catalog.Medium{}
 		for _, address := range connector.Split(addresses) {
 			image, ok := known[address]
 			if !ok {
@@ -266,7 +266,7 @@ func apply(ctx context.Context, product *catalog.Product, existing []models.Prod
 	}
 
 	if addresses, ok := fields[connector.Videos]; ok {
-		product.SetVideos(slices.DeleteFunc(named(addresses), func(i catalog.Image) bool { return !videos.Is(i.URL) }))
+		product.SetVideos(slices.DeleteFunc(named(addresses), func(i catalog.Medium) bool { return !videos.Is(i.URL) }))
 	}
 }
 
@@ -299,7 +299,7 @@ func freeHandle(ctx context.Context, title string) (string, error) {
 			handle += "-" + strconv.Itoa(n)
 		}
 
-		taken, err := model.Query[models.Product]().WhereEq("handle", handle).Exists(ctx)
+		taken, err := models.Kept[models.Product]().WhereEq("handle", handle).Exists(ctx)
 		if err != nil || !taken {
 			return handle, err
 		}
@@ -343,7 +343,7 @@ func setStock(ctx context.Context, change connector.StockChange) (connector.Stoc
 		return connector.StockResult{Quantity: *now}, nil
 	}
 
-	exists, err := model.Query[models.Variant]().WhereEq("id", variantID).Exists(ctx)
+	exists, err := models.Kept[models.Variant]().WhereEq("id", variantID).Exists(ctx)
 	if err != nil {
 		return connector.StockResult{}, err
 	}
@@ -351,7 +351,9 @@ func setStock(ctx context.Context, change connector.StockChange) (connector.Stoc
 		return connector.StockResult{Err: &connector.Problem{Message: "Slate doesn't have this variant anymore."}}, nil
 	}
 
-	err = inventory.SetAvailable(ctx, variantID, locationID, change.To, "synced", stockSource, "sync:"+rand.Text())
+	err = inventory.SetAvailable(ctx, change.To, inventory.Movement{
+		VariantID: variantID, LocationID: locationID, Reason: "synced", Source: stockSource, Key: "sync:" + rand.Text(),
+	})
 
 	return connector.StockResult{Quantity: change.To}, err
 }
