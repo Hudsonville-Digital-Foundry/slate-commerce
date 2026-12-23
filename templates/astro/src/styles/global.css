@@ -626,6 +626,10 @@ s {
     background: var(--soft);
 }
 
+.thumbs .picture {
+    width: 100%;
+}
+
 .thumbs button[aria-pressed='true'] {
     border-color: var(--ink);
 }
