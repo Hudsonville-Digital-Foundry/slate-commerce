@@ -22,6 +22,12 @@ medium && formatMoney(medium.price, currency); // "$28.00"
 
 For a page that your site doesn't have, `slate.redirects.find('/old/address')` returns where it leads now, or `null`.
 
+`srcset(image)` lists the smaller versions of an image, so that browsers download only what they need:
+
+```tsx
+<img src={image.url} srcSet={srcset(image)} sizes="(min-width: 40rem) 20rem, 100vw" alt={image.alt} />
+```
+
 Leave `url` out when Slate hosts your site. A failed call throws a `SlateError` with a `status` and, for invalid input, `errors` by field.
 
 ## The cart

@@ -20,7 +20,7 @@ This makes a backup first and downloads the new version while the store keeps ru
 ./slate backup --keep 14    # and deletes all but the newest 14
 ```
 
-A backup is one file with the database, product images, the files you sell, your site, the settings and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server.
+A backup is one file with the database, product images, the files you sell, your site, the settings and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server. Images in a [bucket](images.md#backups) aren't part of it.
 
 To make one every night at 2, add this line with `crontab -e`:
 

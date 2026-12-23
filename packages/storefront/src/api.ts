@@ -229,8 +229,17 @@ export interface components {
             currency: string;
         };
         Image: {
+            /** @description The image as it was uploaded */
             url: string;
             alt: string;
+            /** @description In pixels, or null when Slate does not know it */
+            width: number | null;
+            height: number | null;
+            /** @description Smaller WebP versions, from narrow to wide, for a srcset. Empty for an image on another website. */
+            sources: {
+                url: string;
+                width: number;
+            }[];
         };
         Product: {
             id: number;

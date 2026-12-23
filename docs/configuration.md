@@ -45,6 +45,10 @@ To change how the containers run, put it in a file called `compose.override.yaml
 
 If you run Slate [from source](install.md#from-source), you also need `DATABASE_URL`, and `TRUSTED_PROXIES` when a proxy handles HTTPS. [`.env.example`](../.env.example) lists everything.
 
+## Images
+
+`AWS_BUCKET`, `AWS_URL` and the other `AWS_` settings put product images in a storage bucket with a CDN. See [Product images and CDNs](images.md#using-a-bucket-and-a-cdn).
+
 ## Changing the address
 
 To change where Slate is reached:

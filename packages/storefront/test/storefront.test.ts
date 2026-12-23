@@ -10,6 +10,7 @@ import {
     formatMoney,
     type Product,
     SlateError,
+    srcset,
 } from '../src/index.js';
 import { useCart } from '../src/react.js';
 
@@ -199,4 +200,17 @@ it('finds the variant for a choice', () => {
 
     expect(findVariant(product, { Size: 'L' })?.id).toBe(2);
     expect(findVariant(product, {})).toBeUndefined();
+});
+
+describe('srcset', () => {
+    it('lists the sizes of an image, if it has any', () => {
+        const sources = [
+            { url: 'https://cdn.test/a-200.webp', width: 200 },
+            { url: 'https://cdn.test/a-400.webp', width: 400 },
+        ];
+
+        expect(srcset({ sources })).toBe('https://cdn.test/a-200.webp 200w, https://cdn.test/a-400.webp 400w');
+        expect(srcset({ sources: [] })).toBeUndefined();
+        expect(srcset({})).toBeUndefined();
+    });
 });

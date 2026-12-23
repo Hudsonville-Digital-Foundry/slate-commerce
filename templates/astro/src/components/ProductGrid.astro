@@ -1,5 +1,5 @@
 ---
-import { formatMoney, type Product } from '@slate-commerce/storefront';
+import { formatMoney, srcset, type Product } from '@slate-commerce/storefront';
 
 interface Props {
     products: Product[];
@@ -24,6 +24,8 @@ const before = (product: Product) => {
                             <img
                                 class="picture"
                                 src={product.images[0].url}
+                                srcset={srcset(product.images[0])}
+                                sizes="(min-width: 40rem) 17rem, 50vw"
                                 alt={product.images[0].alt}
                                 loading="lazy"
                                 width="600"

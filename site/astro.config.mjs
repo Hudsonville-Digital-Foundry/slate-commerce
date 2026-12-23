@@ -85,7 +85,13 @@ export default defineConfig({
                 },
                 {
                     label: 'Looking after the server',
-                    items: ['docs/updating', 'docs/configuration', 'docs/commands', 'docs/troubleshooting'],
+                    items: [
+                        'docs/updating',
+                        'docs/configuration',
+                        'docs/images',
+                        'docs/commands',
+                        'docs/troubleshooting',
+                    ],
                 },
                 {
                     label: 'Developers',

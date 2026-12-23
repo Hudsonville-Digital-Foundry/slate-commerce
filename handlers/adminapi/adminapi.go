@@ -13,12 +13,12 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
-	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type page[T any] struct {
@@ -126,7 +126,7 @@ func load(ctx context.Context, products []models.Product) error {
 
 	for _, p := range products {
 		for i := range p.Images {
-			p.Images[i].URL = store.From(ctx).Absolute(p.Images[i].URL)
+			p.Images[i].URL = images.Address(ctx, p.Images[i])
 		}
 	}
 

@@ -38,6 +38,21 @@ A product has everything its page needs: images, options, metafields, variants w
 
 `description_html` is HTML that your staff wrote.
 
+### Images
+
+`url` is the image as it was uploaded, which can be large. `sources` has smaller WebP versions of it, each with its `width`, for the browser to choose from:
+
+```html
+<img
+    src="https://shop.example.com/storage/products/mug.jpg"
+    srcset="https://shop.example.com/storage/products/mug-400.webp 400w, https://shop.example.com/storage/products/mug-800.webp 800w"
+    sizes="(min-width: 40rem) 20rem, 100vw"
+    alt="A mug"
+/>
+```
+
+`sources` is empty for an image on another website, and `width` and `height` are `null` when Slate doesn't know them. Use the addresses as they are, because they change when the store starts to use [a CDN](images.md).
+
 ## From cart to checkout
 
 1. Start a cart, and keep its `token` in the browser.

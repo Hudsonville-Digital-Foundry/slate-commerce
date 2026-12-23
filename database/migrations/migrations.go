@@ -22,4 +22,5 @@ var All = []db.Migration{
 	{Name: "2026_12_23_000001_add_image_to_variants_table", Run: addImageToVariantsTable},
 	{Name: "2026_12_23_000002_add_weights", Run: addWeights},
 	{Name: "2026_12_23_000003_create_download_tables", Run: createDownloadTables},
+	{Name: "2026_12_23_000004_create_stored_images_table", Run: createStoredImagesTable},
 }

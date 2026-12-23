@@ -90,21 +90,29 @@ function card( array $product ): string {
 	return sprintf(
 		'<li class="slate-card"><a href="%s">%s<span class="slate-card__title">%s</span></a><span class="slate-price">%s</span>%s</li>',
 		esc_url( item_url( 'product', $product['handle'] ) ),
-		image( $product['images'][0] ?? null ),
+		image( $product['images'][0] ?? null, '(min-width: 48rem) 20rem, 50vw' ),
 		esc_html( $product['title'] ),
 		esc_html( $price ),
 		$product['available'] ? '' : '<span class="slate-sold-out">' . esc_html__( 'Sold out', 'slate-commerce' ) . '</span>'
 	);
 }
 
-function image( ?array $image, bool $lazy = true ): string {
+/** The sizes say how wide the image is on the page, as in HTML. */
+function image( ?array $image, string $sizes, bool $lazy = true ): string {
 	if ( ! $image ) {
 		return '<span class="slate-image" aria-hidden="true"></span>';
 	}
 
+	$sources = array();
+
+	foreach ( $image['sources'] ?? array() as $source ) {
+		$sources[] = esc_url( $source['url'] ) . ' ' . (int) $source['width'] . 'w';
+	}
+
 	return sprintf(
-		'<img class="slate-image" src="%s" alt="%s" %s />',
+		'<img class="slate-image" src="%s"%s alt="%s" %s />',
 		esc_url( $image['url'] ),
+		$sources ? ' srcset="' . esc_attr( implode( ', ', $sources ) ) . '" sizes="' . esc_attr( $sizes ) . '"' : '',
 		esc_attr( $image['alt'] ?? '' ),
 		$lazy ? 'loading="lazy" decoding="async"' : 'loading="eager" fetchpriority="high"'
 	);
@@ -215,7 +223,7 @@ function render_product( array $options ): string {
 }
 
 function gallery( array $images ): string {
-	$html = '<div class="slate-gallery" data-slate-gallery>' . image( $images[0] ?? null, false );
+	$html = '<div class="slate-gallery" data-slate-gallery>' . image( $images[0] ?? null, '(min-width: 48rem) 40rem, 100vw', false );
 
 	if ( count( $images ) > 1 ) {
 		$html .= '<div class="slate-gallery__more">';
@@ -226,7 +234,7 @@ function gallery( array $images ): string {
 				/* translators: %d: the number of a picture */
 				esc_attr( sprintf( __( 'Show picture %d', 'slate-commerce' ), $index + 1 ) ),
 				0 === $index ? 'true' : 'false',
-				image( $image )
+				image( $image, '6rem' )
 			);
 		}
 

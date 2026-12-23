@@ -349,12 +349,13 @@ components:
           type: array
           items:
             type: object
-            required: [id, url, alt, position]
+            required: [id, url, alt, position, thumbnail_url]
             properties:
               id: { type: integer }
               product_id: { type: integer }
               url: { type: string }
               alt: { type: string }
+              thumbnail_url: { type: string, description: 'A small version for lists, or the image itself when there is none' }
               position: { type: integer }
         variants:
           type: array
