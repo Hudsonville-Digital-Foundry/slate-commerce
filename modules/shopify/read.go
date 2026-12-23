@@ -19,7 +19,7 @@ type product struct {
 	Options                                                 []struct{ Name string }
 	Media                                                   struct {
 		PageInfo page
-		Nodes    []image
+		Nodes    []media
 	}
 	Variants struct {
 		PageInfo page
@@ -27,9 +27,19 @@ type product struct {
 	}
 }
 
-type image struct {
-	Status string
-	Image  *struct{ URL string }
+// media is an image, a video, or something that Slate doesn't have, such as a
+// 3D model.
+type media struct {
+	ID, MediaContentType, Status string
+	Image                        *struct{ URL string }
+	Sources                      []videoSource
+	OriginalSource               *videoSource
+	OriginURL                    string
+}
+
+type videoSource struct {
+	URL, MimeType string
+	Height        int
 }
 
 type variant struct {
@@ -50,8 +60,11 @@ const (
 	productFields = `
 		id title descriptionHtml vendor productType tags status
 		options { name }
-		media(first: 8) { pageInfo { hasNextPage endCursor } nodes { ... on MediaImage { status image { url } } } }
+		media(first: 8) { pageInfo { hasNextPage endCursor } nodes {` + mediaFields + `} }
 		variants(first: 20) { pageInfo { hasNextPage endCursor } nodes {` + variantFields + `} }`
+	mediaFields = `
+		id mediaContentType status ... on MediaImage { image { url } }
+		... on Video { sources { url mimeType height } originalSource { url mimeType height } } ... on ExternalVideo { originUrl }`
 	variantFields = `
 		id sku price compareAtPrice barcode selectedOptions { name value } inventoryItem { id tracked unitCost { amount } }`
 )
@@ -196,7 +209,7 @@ func (c *client) complete(ctx context.Context, p product) (product, error) {
 
 		err := c.query(ctx, `
 			query ($id: ID!, $after: String) {
-				product(id: $id) { media(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { ... on MediaImage { status image { url } } } } }
+				product(id: $id) { media(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes {`+mediaFields+`} } }
 			}`, vars{"id": p.ID, "after": p.Media.PageInfo.EndCursor}, &more)
 		if err != nil || more.Product == nil {
 			return p, err
@@ -218,20 +231,11 @@ func (c *client) describe(p product) connector.Product {
 		},
 	}
 
-	// Shopify copies new images in the background, and their addresses aren't
-	// known until then...
-	images, ready := []string{}, true
-	for _, m := range p.Media.Nodes {
-		switch {
-		case m.Status == "PROCESSING" || m.Status == "UPLOADED":
-			ready = false
-		case m.Image != nil:
-			address, _, _ := strings.Cut(m.Image.URL, "?")
-			images = append(images, address)
-		}
-	}
-	if ready {
+	if images, ready := addresses(p.Media.Nodes, true); ready {
 		described.Fields[connector.Images] = connector.List(images)
+	}
+	if videos, ready := addresses(p.Media.Nodes, false); ready {
+		described.Fields[connector.Videos] = connector.List(videos)
 	}
 
 	plain := len(p.Options) == 1 && p.Options[0].Name == "Title" && len(p.Variants.Nodes) == 1
@@ -262,6 +266,53 @@ func (c *client) describe(p product) connector.Product {
 	}
 
 	return described
+}
+
+// addresses lists a product's images, or else its videos. Shopify copies new
+// ones in the background, and their addresses aren't known until then.
+func addresses(all []media, images bool) (found []string, ready bool) {
+	found = []string{}
+
+	for _, m := range all {
+		if images != (m.MediaContentType == "IMAGE") {
+			continue
+		}
+		if m.Status == "PROCESSING" || m.Status == "UPLOADED" {
+			return nil, false
+		}
+
+		if address := m.address(); address != "" {
+			found = append(found, address)
+		}
+	}
+
+	return found, true
+}
+
+func (m media) address() string {
+	if m.Image != nil {
+		address, _, _ := strings.Cut(m.Image.URL, "?")
+
+		return address
+	}
+
+	if m.OriginURL != "" {
+		return m.OriginURL
+	}
+
+	// The original can be in a format that browsers don't play, and very large...
+	best := videoSource{}
+	for _, source := range m.Sources {
+		if source.MimeType == "video/mp4" && source.Height > best.Height {
+			best = source
+		}
+	}
+	if best.URL == "" && m.OriginalSource != nil {
+		best = *m.OriginalSource
+	}
+	address, _, _ := strings.Cut(best.URL, "?")
+
+	return address
 }
 
 func text(value *string) string {

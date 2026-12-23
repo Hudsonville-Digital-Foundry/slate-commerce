@@ -241,6 +241,39 @@ export interface components {
                 width: number;
             }[];
         };
+        /** @description One thing in a product's gallery. It has a video, an embed, or only an image. */
+        Medium: {
+            /** @description What it shows */
+            alt: string;
+            /** @description The image, or the cover of a video. Null for a video that has no cover yet. */
+            image: components["schemas"]["Image"] | null;
+            /** @description A video that the store has itself */
+            video: components["schemas"]["Video"] | null;
+            /** @description A video on YouTube or Vimeo */
+            embed: components["schemas"]["Embed"] | null;
+        };
+        Video: {
+            /** @description Versions of the video, from small to large. The last is always there. */
+            sources: {
+                url: string;
+                /** @example video/mp4 */
+                type: string;
+                width: number;
+                height: number;
+            }[];
+            width: number;
+            height: number;
+            /** @description How long it is */
+            seconds: number;
+            /** @description Whether to play it by itself, over and over and without sound */
+            loops: boolean;
+        };
+        Embed: {
+            /** @enum {string} */
+            provider: "youtube" | "vimeo";
+            /** @description For an iframe. It starts right away, so load it when a shopper clicks on the cover. */
+            url: string;
+        };
         Product: {
             id: number;
             handle: string;
@@ -259,7 +292,10 @@ export interface components {
             };
             seo_title: string;
             seo_description: string;
+            /** @description The product's images without its videos. When it only has videos, their covers. */
             images: components["schemas"]["Image"][];
+            /** @description Images and videos, in the order that staff chose */
+            media: components["schemas"]["Medium"][];
             variants: components["schemas"]["Variant"][];
             currency: string;
             price_min: number;

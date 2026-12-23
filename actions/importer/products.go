@@ -132,7 +132,7 @@ func (j *job) stock(ctx context.Context, productID int64, counts []*int64, locat
 // existing describes the product as it is now, so that columns the file
 // doesn't have stay as they are.
 func existing(ctx context.Context, handle string) (catalog.Product, error) {
-	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("images", "variants.downloads", "collections").First(ctx)
+	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("images.stored_image", "variants.downloads", "collections").First(ctx)
 	if db.IsNotFound(err) {
 		return catalog.Product{Handle: handle, Status: models.ProductActive, Metafields: map[string]string{}, CollectionIDs: []int64{}}, nil
 	}
@@ -334,10 +334,11 @@ func images(input *catalog.Product, rows []row) {
 
 	slices.SortStableFunc(found, func(a, b placed) int { return cmp.Compare(a.position, b.position) })
 
-	input.Images = nil
+	pictures := []catalog.Image{}
 	for _, p := range found {
-		input.Images = append(input.Images, p.Image)
+		pictures = append(pictures, p.Image)
 	}
+	input.SetPictures(pictures)
 }
 
 // variantImages gives variants the images that the file names for them, and

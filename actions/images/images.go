@@ -37,8 +37,8 @@ func configured(ctx context.Context, disk string) bool {
 	return ok
 }
 
-// current is the name of the disk that new images go to.
-func current(ctx context.Context) string {
+// CurrentDisk is the name of the disk that new images and videos go to.
+func CurrentDisk(ctx context.Context) string {
 	if configured(ctx, bucket) {
 		return bucket
 	}
@@ -61,7 +61,7 @@ func Keep(ctx context.Context, contents []byte, extension string) (models.Stored
 	name := fmt.Sprintf("%s%x.%s", folder, sha256.Sum256(contents), extension)
 
 	stored, err := model.Query[models.StoredImage]().WhereEq("path", name).First(ctx)
-	if err == nil && stored.Disk == current(ctx) && stored.Cleaned {
+	if err == nil && stored.Disk == CurrentDisk(ctx) && stored.Cleaned {
 		return stored, nil
 	}
 	if err != nil && !db.IsNotFound(err) {
@@ -73,7 +73,7 @@ func Keep(ctx context.Context, contents []byte, extension string) (models.Stored
 
 // keep stores an image that was cleaned.
 func keep(ctx context.Context, name string, contents []byte) (models.StoredImage, error) {
-	disk := current(ctx)
+	disk := CurrentDisk(ctx)
 	made := resize(ctx, contents)
 
 	if err := storage.Use(disk).Put(ctx, name, contents); err != nil {
@@ -95,8 +95,11 @@ func keep(ctx context.Context, name string, contents []byte) (models.StoredImage
 		}
 
 		_, err = model.Query[models.ProductImage]().WhereEq("url", URL(stored)).Update(ctx, db.Values{"stored_image_id": stored.ID})
+		if err != nil {
+			return stored, err
+		}
 
-		return stored, err
+		return stored, queueAnimation(ctx, stored)
 	})
 }
 
@@ -107,12 +110,20 @@ func resizedPath(name string, width int) string {
 // URL is what products name a stored image by.
 func URL(stored models.StoredImage) string { return mount + stored.Path }
 
-// Find looks up a stored image by any address that Slate gives out for it.
-func Find(ctx context.Context, address string) (*models.StoredImage, error) {
+// Name is what the disks call a file, by any address that Slate gives out for
+// it.
+func Name(ctx context.Context, address string) (string, bool) {
 	name, ok := strings.CutPrefix(store.From(ctx).Relative(address), mount)
 	if !ok && configured(ctx, bucket) {
-		name, ok = strings.CutPrefix(address, strings.TrimSuffix(fileAddress(ctx, bucket, folder+"x"), folder+"x"))
+		name, ok = strings.CutPrefix(address, strings.TrimSuffix(FileAddress(ctx, bucket, folder+"x"), folder+"x"))
 	}
+
+	return name, ok
+}
+
+// Find looks up a stored image by any address that Slate gives out for it.
+func Find(ctx context.Context, address string) (*models.StoredImage, error) {
+	name, ok := Name(ctx, address)
 	if !ok {
 		return nil, nil
 	}
@@ -125,8 +136,8 @@ func Find(ctx context.Context, address string) (*models.StoredImage, error) {
 	return &stored, err
 }
 
-// fileAddress is where browsers get a file.
-func fileAddress(ctx context.Context, disk, name string) string {
+// FileAddress is where browsers get a file.
+func FileAddress(ctx context.Context, disk, name string) string {
 	// The address of a local disk follows the request, and a store has only one...
 	if _, local := config.From(ctx).Filesystems.Disks[disk].(config.LocalDisk); !local && configured(ctx, disk) {
 		if address, err := storage.Use(disk).URL(ctx, name); err == nil {
@@ -144,7 +155,45 @@ func Address(ctx context.Context, image models.ProductImage) string {
 		return store.From(ctx).Absolute(image.URL)
 	}
 
-	return fileAddress(ctx, image.StoredImage.Disk, image.StoredImage.Path)
+	return FileAddress(ctx, image.StoredImage.Disk, image.StoredImage.Path)
+}
+
+// Of returns the images of a product without its videos. When it only has
+// videos, their covers take the place of images. The product has to be loaded
+// with them.
+func Of(p models.Product) []models.ProductImage {
+	pictures, covers := []models.ProductImage{}, []models.ProductImage{}
+
+	for _, image := range p.Images {
+		if image.VideoID == nil {
+			pictures = append(pictures, image)
+		} else if cover := Cover(image); cover != nil {
+			covers = append(covers, *cover)
+		}
+	}
+
+	if len(pictures) == 0 {
+		return covers
+	}
+
+	return pictures
+}
+
+// Cover is the image that stands for a video until it plays: the one that
+// staff chose, or else one from the video. It is nil when there is none yet.
+func Cover(video models.ProductImage) *models.ProductImage {
+	stored := video.StoredImage
+	if stored == nil && video.Video != nil {
+		stored = video.Video.Poster
+	}
+	if stored == nil {
+		return nil
+	}
+
+	return &models.ProductImage{
+		ID: video.ID, ProductID: video.ProductID, URL: URL(*stored), Alt: video.Alt, Position: video.Position,
+		StoredImageID: &stored.ID, StoredImage: stored,
+	}
 }
 
 // Source is one size of an image.
@@ -160,7 +209,7 @@ func Sources(ctx context.Context, image models.ProductImage) []Source {
 
 	if stored := image.StoredImage; stored != nil {
 		for _, width := range stored.Widths.V {
-			sources = append(sources, Source{fileAddress(ctx, stored.Disk, resizedPath(stored.Path, width)), width})
+			sources = append(sources, Source{FileAddress(ctx, stored.Disk, resizedPath(stored.Path, width)), width})
 		}
 	}
 
@@ -192,7 +241,7 @@ func Thumbnail(ctx context.Context, image models.ProductImage) string {
 func Holder(ctx context.Context, name string) (disk *storage.Disk, file string, err error) {
 	file = folder + name
 
-	if current(ctx) == bucket {
+	if CurrentDisk(ctx) == bucket {
 		there, err := storage.Use(server).Exists(ctx, file)
 		if err != nil {
 			return nil, "", err

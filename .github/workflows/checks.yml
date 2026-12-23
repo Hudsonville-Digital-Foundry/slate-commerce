@@ -35,6 +35,8 @@ jobs:
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
       - run: go mod tidy -diff
       - run: go vet ./...
+      - name: The tests convert videos
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends ffmpeg
       - run: go test ./...
 
   admin:

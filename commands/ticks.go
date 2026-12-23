@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
@@ -22,6 +23,7 @@ var Ticks = []laravel.Tick{
 	{Name: "expire-orders", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: checkout.ExpireOverdue},
 	{Name: "retry-refunds", Every: 5 * time.Minute, Jitter: 30 * time.Second, When: server, Run: orders.RetryRefunds},
 	{Name: "import", Every: 3 * time.Second, Jitter: time.Second, When: server, Run: importer.Work},
+	{Name: "convert", Every: 2 * time.Second, Jitter: time.Second, When: server, Run: videos.Work},
 	{Name: "prune", Every: 6 * time.Hour, Jitter: time.Hour, When: server, Run: prune},
 }
 
@@ -43,6 +45,10 @@ func prune(ctx context.Context) error {
 	}
 
 	if err := catalog.PruneDownloads(ctx); err != nil {
+		return err
+	}
+
+	if err := videos.Prune(ctx); err != nil {
 		return err
 	}
 

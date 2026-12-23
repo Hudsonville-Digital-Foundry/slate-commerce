@@ -24,6 +24,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
@@ -72,6 +73,9 @@ func managers(route *routing.Router) {
 	route.Post("/products", products.Store).Limits(productLimits)
 	route.Post("/products/images", products.StoreImage)
 	route.Post("/products/downloads", products.StoreDownload).Limits(downloadLimits).Timeout(downloadTimeout)
+	route.Post("/videos", videos.Store).Limits(videoLimits).Timeout(downloadTimeout)
+	route.Get("/videos/{video}", videos.Show)
+	route.Post("/videos/{video}/conversions", videos.StoreConversion)
 	route.Get("/products/{product}", products.Edit)
 	route.Put("/products/{product}", products.Update).Limits(productLimits)
 	route.Delete("/products/{product}", products.Destroy)

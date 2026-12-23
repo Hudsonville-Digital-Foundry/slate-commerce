@@ -108,6 +108,40 @@
     margin-top: 0;
 }
 
+.slate-gallery [hidden] {
+    display: none;
+}
+
+.slate-gallery > .slate-image {
+    width: 100%;
+    padding: 0;
+    border: 0;
+}
+
+.slate-gallery > video.slate-image:not([data-slate-loops]) {
+    object-fit: contain;
+}
+
+/* A video that hasn't started, with a triangle on its cover. */
+.slate-film {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.slate-film::after {
+    position: absolute;
+    inset: 0;
+    width: min(4rem, 45%);
+    aspect-ratio: 1;
+    margin: auto;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.65)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 7v10l8-5z'/%3E%3C/svg%3E")
+        center / 80% no-repeat;
+    content: '';
+}
+
 .slate-gallery__more {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));

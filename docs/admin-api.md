@@ -18,6 +18,8 @@ Never put a key in a browser or in code that others can read. If one leaks, dele
 | `POST /products` | `write_products` | Create a product |
 | `PUT /products/{id}` | `write_products` | Replace a product |
 | `DELETE /products/{id}` | `write_products` | Delete a product |
+| `POST /videos` | `write_products` | Upload a video, or add one from YouTube or Vimeo |
+| `GET /videos/{id}` | `read_products` | How far a video is |
 | `GET /inventory` | `read_inventory` | Stock by variant and location. Filter by `variant_id` or `location_id`. |
 | `POST /inventory/adjustments` | `write_inventory` | Change stock by an amount |
 | `GET /orders`, `GET /orders/{id}` | `read_orders` | Orders, oldest first. Filter by `payment_status`, `fulfillment_status` or `channel`. |
@@ -33,6 +35,16 @@ All of them start with `/api/admin`. Customers, discounts, settings and refunds 
 - Send each variant's `id`. It then keeps its stock and its links to other systems. **Variants that you leave out are deleted.**
 - `options` is a list of names when you send it, such as `["Size"]`. When you read a product, each option also lists its values.
 - Leave `collection_ids` out to keep the collections.
+
+## Adding a video
+
+Send the file, then put the `url` of the answer in the product's `images`, where the gallery has pictures and videos alike:
+
+```shell
+curl -H "Authorization: Bearer $SLATE_KEY" -F video=@mug.mp4 https://shop.example.com/api/admin/videos
+```
+
+For YouTube or Vimeo, send `link` instead of `video`. Slate [converts the file in the background](images.md#videos-and-animations), and shoppers see it when its `status` is `ready`. You don't have to wait for that to save the product. Set `loops` on it to make it play by itself.
 
 ## Changing stock
 

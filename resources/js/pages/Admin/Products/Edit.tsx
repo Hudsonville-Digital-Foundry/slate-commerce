@@ -1,14 +1,15 @@
 import { useForm, useHttp } from '@inertiajs/react';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { type FormEvent, useId, useRef } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
+import { FileButton, Gallery } from '@/components/gallery';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
 import { formatBytes } from '@/lib/units';
-import type { Download, ProductInput, VariantInput } from '@/types';
+import type { Download, Medium, ProductInput, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
@@ -38,14 +39,18 @@ export default function Edit({ product, collections }: Props) {
         );
 
     // A variant can't show an image that the product doesn't have anymore...
-    const setImages = (images: Images) =>
-        form.setData((now) => ({
-            ...now,
-            images,
-            variants: now.variants.map((v) =>
-                images.some((image) => image.url === v.image_url) ? v : { ...v, image_url: '' },
-            ),
-        }));
+    const setImages = (change: (images: Medium[]) => Medium[]) =>
+        form.setData((now) => {
+            const images = change(now.images);
+
+            return {
+                ...now,
+                images,
+                variants: now.variants.map((v) =>
+                    images.some((image) => image.url === v.image_url) ? v : { ...v, image_url: '' },
+                ),
+            };
+        });
 
     // Every variant keeps one value for each option...
     const addOption = () =>
@@ -119,7 +124,11 @@ export default function Edit({ product, collections }: Props) {
                             />
                         </CardContent>
                     </Card>
-                    <Images images={data.images} onChange={setImages} />
+                    <Gallery
+                        media={data.images}
+                        error={Object.entries(errors).find(([field]) => field.startsWith('images.'))?.[1]}
+                        onChange={setImages}
+                    />
                     <Card>
                         <CardHeader>
                             <CardTitle>
@@ -166,7 +175,7 @@ export default function Edit({ product, collections }: Props) {
                                     key={variant.id || `new-${index}`}
                                     variant={variant}
                                     options={data.options}
-                                    images={data.images}
+                                    images={data.images.filter((image) => !image.video)}
                                     currency={currency}
                                     errors={errors}
                                     prefix={`variants.${index}`}
@@ -287,7 +296,7 @@ export default function Edit({ product, collections }: Props) {
 interface VariantFieldsProps {
     variant: VariantInput;
     options: string[];
-    images: Images;
+    images: Medium[];
     currency: string;
     errors: Record<string, string | undefined>;
     prefix: string;
@@ -376,7 +385,15 @@ function VariantFields({ variant, options, images, currency, errors, prefix, onC
     );
 }
 
-function VariantImage({ images, value, onChange }: { images: Images; value: string; onChange: (url: string) => void }) {
+function VariantImage({
+    images,
+    value,
+    onChange,
+}: {
+    images: Medium[];
+    value: string;
+    onChange: (url: string) => void;
+}) {
     const name = useId();
 
     return (
@@ -491,34 +508,6 @@ function Downloads({
     );
 }
 
-function FileButton({
-    label,
-    accept,
-    busy,
-    onChoose,
-}: {
-    label: string;
-    accept?: string;
-    busy: boolean;
-    onChoose: (file: File | undefined) => void;
-}) {
-    return (
-        <label className="w-fit cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent">
-            {label}
-            <input
-                type="file"
-                accept={accept}
-                className="sr-only"
-                disabled={busy}
-                onChange={(event) => {
-                    onChoose(event.target.files?.[0]);
-                    event.target.value = '';
-                }}
-            />
-        </label>
-    );
-}
-
 function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
     return (
         <TextField
@@ -528,74 +517,5 @@ function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string
             value={tags.join(',')}
             onChange={(text) => onChange(text === '' ? [] : text.split(',').map((tag) => tag.trimStart()))}
         />
-    );
-}
-
-type Images = ProductInput['images'];
-
-function Images({ images, onChange }: { images: Images; onChange: (images: Images) => void }) {
-    const upload = useHttp<{ image: File | null }, Images[number]>({ image: null });
-
-    const add = (file: File | undefined) => {
-        if (file) {
-            upload.transform(() => ({ image: file }));
-            void upload.post('/admin/products/images', {
-                onSuccess: (image) => onChange([...images, image]),
-            });
-        }
-    };
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>
-                    <h2>Images</h2>
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-                {images.map((image, index) => (
-                    <div key={image.url} className="flex items-end gap-3">
-                        <img src={image.thumbnail_url} alt="" className="size-16 rounded border object-cover" />
-                        <TextField
-                            className="flex-1"
-                            label="What the image shows"
-                            value={image.alt}
-                            onChange={(alt) => onChange(images.map((i) => (i === image ? { ...i, alt } : i)))}
-                        />
-                        {index > 0 && (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Make this the first image"
-                                onClick={() => onChange([image, ...images.filter((i) => i !== image)])}
-                            >
-                                <ArrowLeft />
-                            </Button>
-                        )}
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Remove image"
-                            onClick={() => onChange(images.filter((i) => i !== image))}
-                        >
-                            <Trash2 />
-                        </Button>
-                    </div>
-                ))}
-                <FileButton
-                    label={upload.processing ? 'Uploading' : 'Add image'}
-                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                    busy={upload.processing}
-                    onChoose={add}
-                />
-                {upload.errors.image && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {upload.errors.image}
-                    </p>
-                )}
-            </CardContent>
-        </Card>
     );
 }

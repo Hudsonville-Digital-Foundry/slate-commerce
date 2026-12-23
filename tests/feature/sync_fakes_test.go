@@ -62,6 +62,7 @@ type fakeShopify struct {
 type shopifyProduct struct {
 	id, title, description, vendor, kind, status string
 	tags, images, options                        []string
+	videos                                       []obj
 	variants                                     []*shopifyVariant
 }
 
@@ -123,8 +124,9 @@ func (p *shopifyProduct) node() obj {
 		options = append(options, obj{"name": name})
 	}
 	for _, address := range p.images {
-		media = append(media, obj{"status": "READY", "image": obj{"url": address + "?v=1"}})
+		media = append(media, obj{"id": "media:" + address, "mediaContentType": "IMAGE", "status": "READY", "image": obj{"url": address + "?v=1"}})
 	}
+	media = append(media, p.videos...)
 
 	for _, v := range p.variants {
 		chosen := []obj{}
@@ -326,7 +328,14 @@ func (p *shopifyProduct) change(input obj) {
 
 	if files, ok := input["files"].([]any); ok {
 		p.images = nil
-		for i := range files {
+		p.videos = slices.DeleteFunc(p.videos, func(video obj) bool {
+			return !slices.ContainsFunc(files, func(file any) bool { return file.(obj)["id"] == video["id"] })
+		})
+		for i, file := range files {
+			if file.(obj)["id"] != nil {
+				continue
+			}
+
 			// Shopify keeps its own copy, with an address of its own...
 			p.images = append(p.images, fmt.Sprintf("https://cdn.shopify.com/%s-%d.jpg", p.id[len(p.id)-1:], i))
 		}

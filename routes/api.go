@@ -9,9 +9,11 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	converting "github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/apikeys"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/adminapi"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/payments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/storefront"
@@ -48,6 +50,9 @@ func API(route *routing.Router, cfg *config.Config) {
 	admin.Delete("/products/{product}", adminapi.DestroyProduct).Middleware(apikeys.Require(apikeys.WriteProducts))
 	admin.Post("/downloads", products.StoreDownload).Middleware(apikeys.Require(apikeys.WriteProducts)).
 		Limits(downloadLimits).Timeout(downloadTimeout)
+	admin.Post("/videos", videos.Store).Middleware(apikeys.Require(apikeys.WriteProducts)).
+		Limits(videoLimits).Timeout(downloadTimeout)
+	admin.Get("/videos/{video}", videos.Show).Middleware(apikeys.Require(apikeys.ReadProducts))
 	admin.Get("/inventory", adminapi.IndexInventory).Middleware(apikeys.Require(apikeys.ReadInventory))
 	admin.Post("/inventory/adjustments", adminapi.StoreAdjustment).Middleware(apikeys.Require(apikeys.WriteInventory))
 	admin.Get("/orders", adminapi.IndexOrders).Middleware(apikeys.Require(apikeys.ReadOrders))
@@ -62,5 +67,7 @@ var productLimits = web.Limits{Fields: 20_000}
 
 // downloadLimits leaves room for the form around the largest file.
 var downloadLimits = web.Limits{Uploads: catalog.LargestDownload + 1<<20}
+
+var videoLimits = web.Limits{Uploads: converting.Largest + 1<<20}
 
 const downloadTimeout = time.Hour

@@ -1,6 +1,6 @@
-# Product images and CDNs
+# Product images, videos and CDNs
 
-Slate makes smaller WebP versions of every product image, so that a phone doesn't download a photo made for a large screen. The images are on your server, or in a storage bucket with a CDN in front of it.
+Slate makes smaller WebP versions of every product image, so that a phone doesn't download a photo made for a large screen. It also converts videos and animations to files that play everywhere. The files are on your server, or in a storage bucket with a CDN in front of it.
 
 ## Sizes
 
@@ -8,7 +8,7 @@ When you upload or import an image, Slate makes versions that are 200, 400, 800,
 
 - The original is kept, and anyone can download it. Slate removes what the camera wrote in JPEG, PNG and WebP images, such as the place and time of the photo. The picture keeps its quality and colors.
 - Slate doesn't remove such details from GIF and AVIF images. Do that yourself before you upload them.
-- GIF and AVIF images, animations, and images of more than 50 megapixels are shown as they are.
+- GIFs that move get [smaller versions in the background](#videos-and-animations). Other GIFs, AVIF images, animated PNG and WebP images, and images of more than 50 megapixels are shown as they are.
 - Images on other websites have no smaller versions. `./slate images:copy` copies them into your store and makes them.
 
 To do all this for images that you added before Slate did, run:
@@ -17,9 +17,21 @@ To do all this for images that you added before Slate did, run:
 ./slate images:process
 ```
 
-This changes the originals on your server, so make a [backup](updating.md#backups) first if you want to keep what the camera wrote. Images that no product has anymore stay as they are. If a CDN already kept the old files, clear its cache.
+GIFs that move take longer, and are converted in the background after that. The command changes the originals on your server, so make a [backup](updating.md#backups) first if you want to keep what the camera wrote. Images that no product has anymore stay as they are. If a CDN already kept the old files, clear its cache.
 
 A site that is built ahead of time shows them after you [build it again](hosting.md#showing-new-products). In a storefront of your own, use the [`sources` of each image](storefront-api.md#images).
+
+## Videos and animations
+
+Converting a video takes a lot of work, so Slate does it in the background, one file at a time, on half of the processor and after everything else. The product's page in the admin shows how far it is. If Slate restarts halfway, it starts that file again.
+
+- **Videos** become MP4 files that are 1080 and 720 pixels on the shorter side, or less if the video is smaller. Phones get the small one. Nothing downloads until a shopper plays it, unless the video plays by itself.
+- **GIFs** get smaller versions that still move, as WebP. The original is kept.
+- The video that you uploaded is deleted once it is converted, so keep your own copy. What the camera wrote in it, such as the place, isn't in the converted files.
+- A video that no product has had for 30 days is deleted.
+- If a video fails, the product's page says why. **Try again** starts over.
+
+Slate uses [ffmpeg](https://ffmpeg.org) for this. The Docker image has it. If you run Slate [without Docker](install.md#from-source), install it yourself.
 
 ## Using a bucket and a CDN
 
@@ -56,12 +68,14 @@ You don't need this to start. It takes the work of sending images off your serve
 
 6. Build your shop again, so that its pages use the CDN.
 
-New images go to the bucket from then on. The old addresses of images keep working, because Slate gets the files from the bucket.
+`images:process` moves videos too. New images and videos go to the bucket from then on, and a video waits on your server until it is converted. The old addresses of images keep working, because Slate gets the files from the bucket.
+
+Let the CDN pass on requests for a part of a file, which most do by themselves. Safari needs that to play videos.
 
 Files never change once they are stored, so let the CDN and browsers keep them for as long as they can, such as a year. Slate doesn't set this on the files. Set it at the CDN.
 
 > [!NOTE]
-> Only product images go to the bucket. The [files that you sell](products.md#selling-downloads) and your site stay on your server.
+> Only product images and videos go to the bucket. The [files that you sell](products.md#selling-downloads) and your site stay on your server.
 
 ## Backups
 

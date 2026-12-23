@@ -42,7 +42,10 @@ func (m Module) Register(app *module.Registrar) error {
 func (Module) Traits() connector.Traits {
 	fields := slices.Concat(connector.ProductFields, connector.VariantFields, []connector.Field{connector.Stock})
 
-	return connector.Traits{Reads: fields, Writes: fields, Creates: true, Orders: true, Every: time.Minute}
+	// Shopify only takes videos that are uploaded to it, not their addresses...
+	writes := slices.DeleteFunc(slices.Clone(fields), func(f connector.Field) bool { return f == connector.Videos })
+
+	return connector.Traits{Reads: fields, Writes: writes, Creates: true, Orders: true, Every: time.Minute}
 }
 
 func (Module) Open(account *connector.Account) connector.Client { return &client{account: account} }

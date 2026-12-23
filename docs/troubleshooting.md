@@ -38,6 +38,10 @@ Slate asks the payment provider before it calls an order paid. The webhook makes
 
 If you use a [bucket](images.md#using-a-bucket-and-a-cdn), run `./slate images:process`. It says whether Slate can't write to the bucket or shoppers can't read from it.
 
+## A video isn't in the shop
+
+Open the product. It says whether the video is waiting, being converted or failed, and why. A long video can take many minutes on a small server. After that, a static site has to be [built again](hosting.md#showing-new-products). If it says that ffmpeg is missing, Slate runs [without Docker](install.md#from-source), so install ffmpeg there.
+
 ## Customers get no email
 
 A new store only writes them to the log. See [Emails to customers](emails.md).

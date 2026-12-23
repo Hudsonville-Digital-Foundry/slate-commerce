@@ -97,7 +97,7 @@ export default function Index({ products, available, filters }: Props) {
                                                 href={`/admin/products/${product.id}`}
                                                 className="flex items-center gap-3 underline-offset-4 hover:underline"
                                             >
-                                                {product.images[0] ? (
+                                                {product.images[0]?.thumbnail_url ? (
                                                     <img
                                                         src={product.images[0].thumbnail_url}
                                                         alt=""

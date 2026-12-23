@@ -94,6 +94,21 @@ func moves(contents []byte, kind string) bool {
 	return false
 }
 
+// targets are the widths to make of an image that is this wide.
+func targets(width int) []int {
+	made := []int{}
+	for _, smaller := range widths {
+		if smaller < width {
+			made = append(made, smaller)
+		}
+	}
+	if width <= widths[len(widths)-1] {
+		made = append(made, width)
+	}
+
+	return made
+}
+
 func makeSizes(contents []byte) (made resized, err error) {
 	defer func() {
 		if problem := recover(); problem != nil {
@@ -110,16 +125,7 @@ func makeSizes(contents []byte) (made resized, err error) {
 
 	made.width, made.height = picture.Bounds().Dx(), picture.Bounds().Dy()
 
-	targets := []int{}
-	for _, width := range widths {
-		if width < made.width {
-			targets = append(targets, width)
-		}
-	}
-	if made.width <= widths[len(widths)-1] {
-		targets = append(targets, made.width)
-	}
-
+	targets := targets(made.width)
 	made.files = make([]resizedFile, len(targets))
 
 	// Each size is made from the one above it, which is much faster...
