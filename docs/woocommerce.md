@@ -1,0 +1,52 @@
+# Moving from WooCommerce
+
+Slate reads your products, customers, orders and coupons straight from your WooCommerce store. It changes nothing there, so you can try this while your store keeps selling.
+
+> [!NOTE]
+> The importer follows WooCommerce's documented API, but was only tested against a simulated store. Check the result before you switch.
+
+## Importing
+
+Your WooCommerce store has to use HTTPS and the same currency as Slate.
+
+1. In WordPress, open **WooCommerce**, **Settings**, **Advanced**, **REST API**, and add a key with **Read** permission for an administrator.
+2. In Slate's admin, open **Import** and enter the store's address, the key and its secret.
+3. Choose what to import and start. It runs on the server, so you can leave the page. Slate forgets the key when it's done.
+
+Or on the server:
+
+```shell
+./slate import:woocommerce https://www.example.com
+./slate import:woocommerce --only=customers,orders https://www.example.com
+```
+
+The page lists what Slate skipped or couldn't copy exactly, and why.
+
+## What to expect
+
+| In WooCommerce | In Slate |
+| :-- | :-- |
+| Simple and variable products | Products with variants. Other types, such as grouped products, bundles and subscriptions, are skipped. |
+| Categories and brands | Collections and vendors. A product is also in the collections of the categories above its own. |
+| Slugs | Handles, so with the [WordPress plugin](wordpress.md) addresses stay the same. Underscores become hyphens. |
+| Sale prices | The price, with the regular price as the compare-at price. End dates aren't kept. |
+| Stock | Stock at your first location. Products that can be backordered are sold without counting. |
+| Images | Copied into Slate as the last step |
+| Drafts, private and hidden products | Drafts |
+| Orders | Orders for reference. They can't be refunded from Slate and don't change stock. Failed payments are left out. |
+| Guests | Customers, made from their orders |
+| Coupons | Discount codes. Those for some products or customers only are skipped, because Slate can't check that yet. |
+
+Not imported: passwords, reviews, downloadable files, images per variation, weights, shipping rates and tax rates. Set up delivery and tax under **Settings**.
+
+If your prices include tax, change them first: Slate adds tax at the checkout.
+
+## Switching over
+
+You can import more than once. That brings products, stock and order statuses up to date with WooCommerce, and replaces changes you made to the same products in Slate. So:
+
+1. Import everything and set up your store in Slate.
+2. When you're ready, stop taking orders in WooCommerce and import once more.
+3. Send shoppers to Slate.
+
+To run both for longer, use [sync](sync.md) instead of importing again. It matches products by SKU and also copies new orders. The importer skips orders that sync already copied.

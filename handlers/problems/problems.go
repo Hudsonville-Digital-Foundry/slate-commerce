@@ -43,6 +43,10 @@ func Fail(err error) *web.Response {
 		return web.Invalid(p.Field, p.Message)
 	}
 
+	if p, ok := errors.AsType[*importer.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
 	if p, ok := errors.AsType[*redirects.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
 	}

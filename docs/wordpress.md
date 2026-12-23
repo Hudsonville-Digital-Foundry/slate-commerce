@@ -46,8 +46,7 @@ For other addresses that changed, such as a product with a new name, add [redire
 
 Activate WooCommerce again to go back.
 
-> [!NOTE]
-> Slate can't import from WooCommerce yet, so for now you add the products yourself or [with a CSV file](shopify.md).
+Slate can [import your products from WooCommerce](woocommerce.md), and keeps their slugs as handles.
 
 ## Changes and downtime
 

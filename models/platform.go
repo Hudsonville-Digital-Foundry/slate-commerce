@@ -116,16 +116,35 @@ type SiteRelease struct {
 	UpdatedAt time.Time `json:"-"`
 }
 
+const (
+	ImportWaiting  = "waiting"
+	ImportRunning  = "running"
+	ImportFinished = "finished"
+	ImportFailed   = "failed"
+)
+
+// Import is a file from Shopify, or everything that was asked for from a
+// WooCommerce store. Filename is the store's address then.
 type Import struct {
 	model.Model
 
-	ID        int64             `json:"id"`
-	Kind      string            `json:"kind"`
-	Filename  string            `json:"filename"`
-	Created   int               `json:"created"`
-	Updated   int               `json:"updated"`
-	Skipped   int               `json:"skipped"`
-	Problems  db.JSON[[]string] `json:"problems"`
-	CreatedAt time.Time         `json:"created_at"`
-	UpdatedAt time.Time         `json:"-"`
+	ID       int64             `json:"id"`
+	Kind     string            `json:"kind"`
+	Filename string            `json:"filename"`
+	Created  int               `json:"created"`
+	Updated  int               `json:"updated"`
+	Skipped  int               `json:"skipped"`
+	Problems db.JSON[[]string] `json:"problems"`
+	Status   string            `json:"status"`
+	// Step says what is being imported now, and Error why it stopped.
+	Step  string            `json:"step"`
+	Error string            `json:"error"`
+	Parts db.JSON[[]string] `json:"parts"`
+	// Credentials are forgotten as soon as the import ends.
+	Credentials *crypt.Encrypted[map[string]string] `json:"-"`
+	Attempts    int                                 `json:"-"`
+	// SeenAt is when the server that runs the import was last heard of.
+	SeenAt    *time.Time `json:"-"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"-"`
 }

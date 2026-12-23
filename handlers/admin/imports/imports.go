@@ -18,7 +18,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Import", inertia.Props{"imports": found, "kinds": importer.Kinds})
+	return inertia.Render("Admin/Import", inertia.Props{"imports": found, "kinds": importer.Kinds, "parts": importer.WooCommerceParts})
 }
 
 type form struct {
@@ -45,4 +45,31 @@ func Store(r *web.Request) *web.Response {
 	_, err = importer.Run(r, f.Kind, f.File.Name, file)
 
 	return respond.Saved(r, err, "Import finished. See below for what it did.")
+}
+
+type wooCommerceForm struct {
+	Site   string   `json:"site"`
+	Key    string   `json:"key"`
+	Secret string   `json:"secret"`
+	Parts  []string `json:"parts"`
+}
+
+func (f *wooCommerceForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Site, rule.Required, rule.Max(255)),
+		rule.Field(&f.Key, rule.Required, rule.Max(255)),
+		rule.Field(&f.Secret, rule.Required, rule.Max(255)),
+		rule.Field(&f.Parts, rule.Required, rule.Each(rule.In(importer.WooCommerceParts...))),
+	)
+}
+
+func StoreWooCommerce(r *web.Request) *web.Response {
+	f, err := r.Validate[wooCommerceForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	_, err = importer.Queue(r, importer.Source{Site: f.Site, Key: f.Key, Secret: f.Secret, Parts: f.Parts})
+
+	return respond.Saved(r, err, "The import has started. You can leave this page.")
 }
