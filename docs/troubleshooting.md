@@ -10,7 +10,7 @@ Start with **Home** in the admin. It says when an order or a connection needs so
 | An error about the certificate | It can take a minute the first time. The domain has to point at the server before Slate can get one. |
 | An error from Slate, though it runs | Slate only answers to the address in `APP_URL`. Behind another web server, pass on the `Host` header. |
 | A placeholder instead of your shop | No [site](hosting.md) is live yet |
-| An error 502 | Slate isn't running. See `./slate logs`. |
+| "Back in a moment" | A [new major version](updating.md#new-major-versions) is being installed, or Slate isn't running. See `./slate status` and `./slate logs`. |
 
 ## An update didn't work
 
@@ -46,6 +46,10 @@ Slate asks the payment provider before it calls an order paid. The webhook makes
 ## Images don't upload or don't show
 
 If you use a [bucket](images.md#using-a-bucket-and-a-cdn), run `./slate images:process`. It says whether Slate can't write to the bucket or shoppers can't read from it.
+
+## A video isn't in the shop
+
+Open the product. It says whether the video is waiting, being converted or failed, and why. A long video can take many minutes on a small server. After that, a static site has to be [built again](hosting.md#showing-new-products). If it says that ffmpeg is missing, Slate runs [without Docker](install.md#from-source), so install ffmpeg there.
 
 ## Customers get no email
 

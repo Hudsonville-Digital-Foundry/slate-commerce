@@ -20,9 +20,32 @@ export interface ProductInput {
     metafields: Record<string, string>;
     seo_title: string;
     seo_description: string;
-    images: { url: string; alt: string; thumbnail_url: string }[];
+    images: Medium[];
     variants: VariantInput[];
     collection_ids: number[];
+}
+
+/** An image or a video of a product. */
+export interface Medium {
+    url: string;
+    alt: string;
+    /** Whether a video plays by itself, over and over and without sound. */
+    loops: boolean;
+    /** The cover that someone chose for a video, or empty. */
+    cover_url: string;
+    /** Empty for a video that has no cover yet. */
+    thumbnail_url: string;
+    /** Null for an image. */
+    video: VideoState | null;
+}
+
+export interface VideoState {
+    id: number;
+    status: 'waiting' | 'running' | 'failed' | 'ready';
+    progress: number;
+    problem: string;
+    provider: '' | 'youtube' | 'vimeo';
+    seconds: number;
 }
 
 export interface VariantInput {

@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -124,10 +125,10 @@ func TestImagesOutliveTheAddressOfTheStore(t *testing.T) {
 	manager := signIn(client, models.RoleManager)
 
 	stored := manager.Upload("/admin/products/images", nil, webtest.FakeImage("image", "a.png", 10, 10)).AssertCreated().
-		JSON[map[string]string]()
+		JSON[catalog.Image]()
 
 	form := productForm()
-	form["images"] = []obj{{"url": stored["url"], "alt": ""}, {"url": "https://cdn.example.com/b.png", "alt": ""}}
+	form["images"] = []obj{{"url": stored.URL, "alt": ""}, {"url": "https://cdn.example.com/b.png", "alt": ""}}
 	manager.PostJSON("/admin/products", form).AssertInertia("Admin/Products/Edit")
 
 	images := productByHandle(t, client.Context(), "linen-shirt").Images

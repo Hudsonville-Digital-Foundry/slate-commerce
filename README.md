@@ -7,7 +7,7 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 
 ## What it does today
 
-- **Products and stock**: variants, collections, images, several locations, and stock that can't be sold twice.
+- **Products and stock**: variants, collections, images, videos, several locations, and stock that can't be sold twice.
 - **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes, Stripe and PayPal.
 - **Orders**: fulfillment, refunds, cancellation and emails.
 - **Selling in person**: products, stock and sales stay in step with [Square](docs/square.md).
@@ -96,7 +96,7 @@ Looking after the server:
 
 - [Updates and backups](docs/updating.md)
 - [Settings on the server](docs/configuration.md)
-- [Product images and CDNs](docs/images.md)
+- [Product images, videos and CDNs](docs/images.md)
 - [Commands](docs/commands.md)
 - [Watching your server](docs/monitor.md)
 - [When something is wrong](docs/troubleshooting.md)

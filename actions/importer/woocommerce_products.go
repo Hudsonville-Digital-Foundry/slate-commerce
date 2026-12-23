@@ -186,10 +186,11 @@ func (w *wooImport) product(
 		input.SEODescription = description
 	}
 
-	input.Images = nil
+	pictures := []catalog.Image{}
 	for _, image := range p.Images {
-		input.Images = append(input.Images, catalog.Image{URL: image.Src, Alt: plain(image.Alt)})
+		pictures = append(pictures, catalog.Image{URL: image.Src, Alt: plain(image.Alt)})
 	}
+	input.SetPictures(pictures)
 
 	for _, category := range p.Categories {
 		for _, id := range collections[category.ID] {

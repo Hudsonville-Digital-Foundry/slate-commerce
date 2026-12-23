@@ -215,33 +215,91 @@ function render_product( array $options ): string {
 
 	return sprintf(
 		'<div class="slate-product">%s<div class="slate-product__info">%s%s%s</div></div>',
-		gallery( $product['images'] ),
+		gallery( media( $product ) ),
 		$title,
 		buy_form( $product ),
 		rich_text( $product['description_html'], 'slate-product__description' )
 	);
 }
 
-function gallery( array $images ): string {
-	$html = '<div class="slate-gallery" data-slate-gallery>' . image( $images[0] ?? null, '(min-width: 48rem) 40rem, 100vw', false );
+/** The images and videos of a product. A Slate from before it had videos only sends images. */
+function media( array $product ): array {
+	return $product['media'] ?? array_map(
+		static fn( $image ) => array( 'alt' => $image['alt'], 'image' => $image, 'video' => null, 'embed' => null ),
+		$product['images']
+	);
+}
 
-	if ( count( $images ) > 1 ) {
-		$html .= '<div class="slate-gallery__more">';
-
-		foreach ( $images as $index => $image ) {
-			$html .= sprintf(
-				'<button type="button" aria-label="%s" aria-pressed="%s">%s</button>',
-				/* translators: %d: the number of a picture */
-				esc_attr( sprintf( __( 'Show picture %d', 'slate-commerce' ), $index + 1 ) ),
-				0 === $index ? 'true' : 'false',
-				image( $image, '6rem' )
-			);
-		}
-
-		$html .= '</div>';
+function gallery( array $media ): string {
+	if ( ! $media ) {
+		return '<div class="slate-gallery" data-slate-gallery>' . image( null, '' ) . '</div>';
 	}
 
-	return $html . '</div>';
+	$html   = '<div class="slate-gallery" data-slate-gallery>';
+	$thumbs = '';
+
+	foreach ( $media as $index => $medium ) {
+		$html .= slide( $medium, $index > 0 );
+		$film  = $medium['video'] || $medium['embed'];
+
+		$thumbs .= sprintf(
+			'<button type="button"%s data-slate-thumb aria-label="%s" aria-pressed="%s">%s</button>',
+			$film ? ' class="slate-film"' : '',
+			/* translators: %d: the number of a video or picture */
+			esc_attr( sprintf( $film ? __( 'Show video %d', 'slate-commerce' ) : __( 'Show picture %d', 'slate-commerce' ), $index + 1 ) ),
+			0 === $index ? 'true' : 'false',
+			image( $medium['image'], '6rem' )
+		);
+	}
+
+	return $html . ( count( $media ) > 1 ? '<div class="slate-gallery__more">' . $thumbs . '</div>' : '' ) . '</div>';
+}
+
+/** Something in the gallery at full size. The script shows one of them at a time. */
+function slide( array $medium, bool $hidden ): string {
+	$sizes  = '(min-width: 48rem) 40rem, 100vw';
+	$cover  = $medium['image'];
+	$hidden = $hidden ? ' hidden' : '';
+
+	if ( $medium['embed'] ) {
+		$label = __( 'Play video', 'slate-commerce' ) . ( $medium['alt'] ? ': ' . $medium['alt'] : '' );
+
+		return sprintf(
+			'<button type="button" class="slate-image slate-film" data-slate-slide data-slate-embed="%s" aria-label="%s"%s>%s</button>',
+			esc_url( $medium['embed']['url'] ),
+			esc_attr( $label ),
+			$hidden,
+			$cover ? image( $cover, $sizes ) : ''
+		);
+	}
+
+	if ( ! $medium['video'] ) {
+		$attributes = ' data-slate-slide="' . esc_url( $cover['url'] ) . '"' . $hidden;
+
+		return str_replace( ' class="slate-image"', ' class="slate-image"' . $attributes, image( $cover, $sizes, '' !== $hidden ) );
+	}
+
+	$video   = $medium['video'];
+	$last    = count( $video['sources'] ) - 1;
+	$sources = '';
+
+	foreach ( $video['sources'] as $index => $source ) {
+		$sources .= sprintf(
+			'<source src="%s" type="%s"%s />',
+			esc_url( $source['url'] ),
+			esc_attr( $source['type'] ),
+			$index < $last ? ' media="(max-width: 48rem)"' : ''
+		);
+	}
+
+	return sprintf(
+		'<video class="slate-image" data-slate-slide%s controls playsinline preload="none"%s aria-label="%s"%s>%s</video>',
+		$video['loops'] ? ' data-slate-loops muted loop' : '',
+		$cover ? ' poster="' . esc_url( $cover['url'] ) . '"' : '',
+		esc_attr( $medium['alt'] ? $medium['alt'] : __( 'Video', 'slate-commerce' ) ),
+		$hidden,
+		$sources
+	);
 }
 
 function buy_form( array $product ): string {

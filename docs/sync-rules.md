@@ -4,7 +4,7 @@
 
 ## Choosing a rule
 
-Each of these has a rule of its own: stock, SKU, barcode, price, compare-at price, cost, title, description, vendor, product type, tags, images and status.
+Each of these has a rule of its own: stock, SKU, barcode, price, compare-at price, cost, title, description, vendor, product type, tags, images, videos and status.
 
 - **One way**: the source of truth decides. A change anywhere else is put back.
 - **Both ways**: a change anywhere goes everywhere. If two systems change the same field at the same time, the source of truth wins.
@@ -18,8 +18,10 @@ Not every system has every field. The **Rules** page shows where each one is sen
 
 | | Slate | Shopify | Lightspeed | WooCommerce |
 | :-- | :-- | :-- | :-- | :-- |
-| Read and written | Everything except cost | Everything | Title, vendor, SKU, barcode, price, cost, stock | Everything except cost and product type |
-| Only read | | | Product type, tags, images | Product type |
+| Read and written | Everything except cost | Everything except videos | Title, vendor, SKU, barcode, price, cost, stock | Everything except cost and product type |
+| Only read | | Videos | Product type, tags, images | Product type |
+
+Videos are only copied from Shopify to Slate, including those that Shopify shows from YouTube and Vimeo. Slate copies the files and converts them. Videos that you add in Slate stay there. If you connected Shopify before Slate had videos, choose a rule for them under **Rules**.
 
 ## Stock
 

@@ -1,0 +1,111 @@
+---
+import { srcset, type Medium } from '@slate-commerce/storefront';
+
+interface Props {
+    media: Medium[];
+}
+
+const { media } = Astro.props;
+const sizes = '(min-width: 46rem) 34rem, 100vw';
+const label = ({ alt }: Medium) => (alt ? `Play video: ${alt}` : 'Play video');
+---
+
+<div class="gallery">
+    {media.length === 0 && <div class="picture" />}
+    {
+        media.map((each, index) => {
+            const hidden = index > 0;
+            const { image, video, embed } = each;
+
+            if (video) {
+                return (
+                    <video
+                        class="picture"
+                        data-slate-slide=""
+                        data-slate-loops={video.loops ? '' : undefined}
+                        controls
+                        playsinline
+                        muted={video.loops}
+                        loop={video.loops}
+                        preload="none"
+                        poster={image?.sources.at(-1)?.url ?? image?.url}
+                        aria-label={each.alt || 'Video'}
+                        hidden={hidden}
+                        width="900"
+                        height="900"
+                    >
+                        {video.sources.map((source, i) => (
+                            <source
+                                src={source.url}
+                                type={source.type}
+                                media={i < video.sources.length - 1 ? '(max-width: 46rem)' : undefined}
+                            />
+                        ))}
+                    </video>
+                );
+            }
+
+            if (embed) {
+                return (
+                    <button
+                        type="button"
+                        class="picture film"
+                        data-slate-slide=""
+                        data-slate-embed={embed.url}
+                        aria-label={label(each)}
+                        hidden={hidden}
+                    >
+                        {image && <img src={image.url} srcset={srcset(image)} sizes={sizes} alt="" loading="lazy" />}
+                    </button>
+                );
+            }
+
+            return (
+                image && (
+                    <img
+                        class="picture"
+                        data-slate-slide={image.url}
+                        src={image.url}
+                        srcset={srcset(image)}
+                        sizes={sizes}
+                        alt={image.alt}
+                        loading={hidden ? 'lazy' : 'eager'}
+                        hidden={hidden}
+                        width="900"
+                        height="900"
+                    />
+                )
+            );
+        })
+    }
+    {
+        media.length > 1 && (
+            <div class="thumbs">
+                {media.map((each, index) => (
+                    <button
+                        type="button"
+                        class:list={[(each.video || each.embed) && 'film']}
+                        data-slate-thumb
+                        aria-pressed={index === 0 ? 'true' : 'false'}
+                        aria-label={`Show ${each.video || each.embed ? 'video' : 'picture'} ${index + 1}`}
+                    >
+                        {each.image ? (
+                            <img
+                                class="picture"
+                                src={each.image.url}
+                                srcset={srcset(each.image)}
+                                sizes="4.5rem"
+                                alt=""
+                                loading="lazy"
+                                width="120"
+                                height="120"
+                            />
+                        ) : (
+                            <span class="picture" />
+                        )}
+                    </button>
+                ))}
+            </div>
+        )
+    }
+</div>

@@ -5,6 +5,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 ## Works today
 
 - Products with variants, collections and images, also for each variant
+- [Galleries](products.md#images-and-videos) that mix images, animations, videos, and links to YouTube and Vimeo
 - [Smaller versions of images](images.md) for phones
 - Selling downloads, such as e-books and patterns
 - Stock at several locations, held while a shopper pays
@@ -27,7 +28,8 @@ These parts were tested against simulated versions of the services they talk to,
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
-- **Images in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2 or a real CDN.
+- **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2 or a real CDN.
+- **YouTube and Vimeo.** Links, their covers and their players were tried without reaching the real sites.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.

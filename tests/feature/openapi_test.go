@@ -9,9 +9,15 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/apikeys"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
 
@@ -67,7 +73,7 @@ func TestEveryAPIRouteIsDescribed(t *testing.T) {
 }
 
 func TestAPIAnswersMatchTheirDescriptions(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t, laraveltest.FakeDisk("public"))
 	order, shirt := paidOrder(t, client, 5, 2)
 	reader := withKey(t, client, apikeys.ReadProducts, apikeys.ReadInventory, apikeys.ReadOrders, apikeys.WriteOrders)
 	path := "/api/admin/orders/" + strconv.FormatInt(order.ID, 10)
@@ -83,6 +89,16 @@ func TestAPIAnswersMatchTheirDescriptions(t *testing.T) {
 	storefront.check(t, "PageMeta", client.GetJSON("/api/storefront/products").JSON[obj]()["meta"])
 	admin.check(t, "Order", reader.GetJSON(path).JSON[any]())
 	admin.check(t, "Product", reader.GetJSON("/api/admin/products?sku=shirt").JSON[obj]()["data"].([]any)[0])
+	picture, err := images.Keep(client.Context(), photo(t, 30, 30, 0), "jpg")
+	must(t, err)
+	tour := models.Video{
+		Path: "products/tour.mp4", Disk: "public", PosterID: &picture.ID, Sizes: db.NewJSON([]models.VideoSize{{Width: 640, Height: 360}}),
+	}
+	must(t, model.Create(client.Context(), &tour))
+	mug := showMug(t, client.Context(), catalog.Image{URL: images.URL(picture)}, catalog.Image{URL: "/storage/products/tour.mp4"}, catalog.Image{URL: "https://vimeo.com/1"})
+	storefront.check(t, "Product", client.GetJSON("/api/storefront/products/mug").JSON[any]())
+	admin.check(t, "Product", reader.GetJSON("/api/admin/products/" + text(mug.ID)).JSON[any]())
+	admin.check(t, "Video", reader.GetJSON("/api/admin/videos/" + text(tour.ID)).JSON[any]())
 	admin.check(t, "InventoryLevel", reader.GetJSON("/api/admin/inventory").JSON[obj]()["data"].([]any)[0])
 }
 

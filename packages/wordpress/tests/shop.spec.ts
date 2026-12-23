@@ -114,7 +114,7 @@ test('choosing a variant shows its own picture', async ({ page }) => {
     }
 
     await page.goto('/product/everyday-tee/');
-    const picture = page.locator('[data-slate-gallery] > img');
+    const picture = page.locator('[data-slate-gallery] > img:not([hidden])');
     await expect(picture).toHaveAttribute('alt', 'Everyday tee');
     // The page may come from a cache, so this waits for what Slate says now...
     await expect(async () => {

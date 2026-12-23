@@ -47,7 +47,7 @@ visited() {
     rm "$work/visiting"
     wait
     expect "Visits that failed" "$(grep -vcE "^(200${1:+|$1})\$" "$work/visits" || true)" 0
-    echo "$(wc -l < "$work/visits") visits, and all of them worked."
+    echo "$(wc -l < "$work/visits") visits, and all of them saw the store${1:+ or the page that says it is closed}."
 }
 
 mkdir -p "$work/bin" "$work/releases/download"
@@ -95,6 +95,14 @@ running v0.0.1
 expect "Permissions of .env" "$(stat -c %a .env)" 600
 expect "Automatic updates" "$(grep -c "'$work/store/slate' update --auto" "$work/crontab")" 1
 SLATE_VERSION=v0.0.1 sh "$here/install.sh" < /dev/null && { echo "It installed twice."; exit 1; }
+
+step Convert videos
+files 'nice -n 19 ffmpeg -v error -f lavfi -i testsrc2=d=1 -c:v libx264 -pix_fmt yuv420p -c:a aac /tmp/video.mp4'
+files 'ffmpeg -v error -i /tmp/video.mp4 -c:v libwebp_anim /tmp/video.webp && ffmpeg -v error -i /tmp/video.mp4 -c:v libwebp -frames:v 1 /tmp/cover.webp'
+for part in libwebp_anim zscale tonemap; do
+    files "{ ffmpeg -v error -encoders; ffmpeg -v error -filters; } | grep -qw $part" || { echo "ffmpeg has no $part"; exit 1; }
+done
+expect "Video" "$(files 'ffprobe -v error -show_entries stream=codec_name -of csv=p=0 /tmp/video.mp4')" h264
 
 step Measure within the limits of a container
 printf 'services:\n  blue: &limits\n    mem_limit: 512m\n    cpus: 0.5\n  green: *limits\n' > compose.override.yaml
@@ -185,7 +193,7 @@ done &
 visited 503
 running v1.0.0
 expect "Visits while the store was closed" "$(grep -c '^503$' "$work/visits" | sed 's/^[1-9][0-9]*$/some/')" some
-expect "Message to storefronts" "$(tail -n 1 "$work/closed" | cut -c 1-44)" '{"message":"The store is closed for a moment.'
+expect "Message to storefronts" "$(tail -n 1 "$work/closed" | cut -c 1-45)" '{"message":"The store is closed for a moment.'
 expect "Who may read it" "$(grep -ic '^access-control-allow-origin: \*' "$work/closed")" 1
 expect "Answer to the browser's question before a change" "$(head -n 1 "$work/preflight" | grep -o 204)" 204
 expect "Page" "$(grep -c '<h1>Back in a moment</h1>' "$work/page")" 1

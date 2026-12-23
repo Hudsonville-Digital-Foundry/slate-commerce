@@ -22,7 +22,7 @@ This works in Docker, on Kubernetes, as a systemd service and directly on a Linu
 | :-- | :-- |
 | Waiting | Will start by itself. That includes emails and webhooks that failed and will be tried again. |
 | Running | Going on now |
-| Failed | Needs a person. Select the name to see what went wrong. A failed import is counted for a day, and a connection that doesn't work until it does. |
+| Failed | Needs a person. Select the name to see what went wrong. A failed import is counted for a day, and a connection that doesn't work until it does. A video that failed is counted while a product has it: open the product to try again. |
 
 ## When it warns you
 
@@ -30,7 +30,7 @@ This works in Docker, on Kubernetes, as a systemd service and directly on a Linu
 | :-- | :-- |
 | The disk is almost full | Remove old backups and unused Docker images, or get a bigger disk. Do this first: the database stops when the disk is full. |
 | Memory is almost used up | Raise the container's limit, or get a server with more memory |
-| The CPU has been busy for five minutes | Check **Background work**. A large import or sync passes by itself. If it is always busy, get a faster server. |
+| The CPU has been busy for five minutes | Check **Background work**. A large import, sync or video passes by itself. If it is always busy, get a faster server. |
 | The database is almost out of connections | Raise `max_connections` in Postgres, or find what else uses the database |
 | The first in line should have started a while ago | Look at `./slate logs`, then restart Slate |
 

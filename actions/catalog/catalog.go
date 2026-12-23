@@ -4,16 +4,19 @@ package catalog
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -40,11 +43,57 @@ type Product struct {
 	CollectionIDs []int64 `json:"collection_ids"`
 }
 
+// Image is a picture or a video. The address says which: a file such as
+// tour.mp4, or a page on YouTube or Vimeo, is a video.
 type Image struct {
 	URL string `json:"url"`
 	Alt string `json:"alt"`
-	// Thumbnail is only for showing. Saving ignores it.
-	Thumbnail string `json:"thumbnail_url"`
+	// Loops makes a video play by itself, over and over and without sound.
+	Loops bool `json:"loops"`
+	// CoverURL is an image to show until a video plays. Without one, Slate takes
+	// a picture from the video.
+	CoverURL string `json:"cover_url"`
+	// Thumbnail and Video are only for showing. Saving ignores them.
+	Thumbnail string             `json:"thumbnail_url"`
+	Video     *models.VideoState `json:"video"`
+}
+
+func (i Image) isVideo() bool { return videos.Is(i.URL) }
+
+// Pictures are the product's images without its videos.
+func (p *Product) Pictures() []Image {
+	return slices.DeleteFunc(slices.Clone(p.Images), Image.isVideo)
+}
+
+// Videos are the videos among the product's images.
+func (p *Product) Videos() []Image {
+	return slices.DeleteFunc(slices.Clone(p.Images), func(i Image) bool { return !i.isVideo() })
+}
+
+// SetPictures replaces the images and keeps the videos. Variants lose images
+// that the product doesn't have anymore.
+func (p *Product) SetPictures(pictures []Image) {
+	p.Images = mix(p.Images, pictures, func(i Image) bool { return !i.isVideo() })
+	p.KeepImages()
+}
+
+// SetVideos replaces the videos and keeps the images.
+func (p *Product) SetVideos(videos []Image) { p.Images = mix(p.Images, videos, Image.isVideo) }
+
+// mix puts the new images where the old ones of their kind were, and the ones
+// that are left at the end.
+func mix(old, replacements []Image, replaced func(Image) bool) []Image {
+	mixed := []Image{}
+
+	for _, image := range old {
+		if !replaced(image) {
+			mixed = append(mixed, image)
+		} else if len(replacements) > 0 {
+			mixed, replacements = append(mixed, replacements[0]), replacements[1:]
+		}
+	}
+
+	return append(mixed, replacements...)
 }
 
 // KeepImages takes images away from variants when the product doesn't have
@@ -58,7 +107,7 @@ func (p *Product) KeepImages() {
 }
 
 func (p *Product) hasImage(url string) bool {
-	return slices.ContainsFunc(p.Images, func(i Image) bool { return i.URL == url })
+	return slices.ContainsFunc(p.Images, func(i Image) bool { return i.URL == url && !i.isVideo() })
 }
 
 type Variant struct {
@@ -171,7 +220,7 @@ func options(input Product) []models.Option {
 func shortenAddresses(s *store.Store, input *Product) {
 	input.Images = slices.Clone(input.Images)
 	for i, image := range input.Images {
-		input.Images[i].URL = s.Relative(image.URL)
+		input.Images[i].URL, input.Images[i].CoverURL = s.Relative(image.URL), s.Relative(image.CoverURL)
 	}
 
 	input.Variants = slices.Clone(input.Variants)
@@ -247,6 +296,10 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 
 // saveImages returns the ID of each image by its address.
 func saveImages(ctx context.Context, productID int64, inputs []Image) (map[string]int64, error) {
+	if err := markVideos(ctx, productID); err != nil {
+		return nil, err
+	}
+
 	if _, err := model.Query[models.ProductImage]().WhereEq("product_id", productID).Delete(ctx); err != nil {
 		return nil, err
 	}
@@ -254,6 +307,14 @@ func saveImages(ctx context.Context, productID int64, inputs []Image) (map[strin
 	ids := map[string]int64{}
 	for i, image := range inputs {
 		row := models.ProductImage{ProductID: productID, URL: image.URL, Alt: image.Alt, Position: i}
+
+		if image.isVideo() {
+			if err := saveVideo(ctx, &row, image, "images."+strconv.Itoa(i)); err != nil {
+				return nil, err
+			}
+
+			continue
+		}
 
 		stored, err := images.Find(ctx, image.URL)
 		if err != nil {
@@ -273,6 +334,39 @@ func saveImages(ctx context.Context, productID int64, inputs []Image) (map[strin
 	}
 
 	return ids, nil
+}
+
+func saveVideo(ctx context.Context, row *models.ProductImage, input Image, field string) error {
+	video, err := videos.Find(ctx, input.URL)
+	if refused, ok := errors.AsType[*videos.Problem](err); ok {
+		return &Problem{field, refused.Message}
+	}
+	if err != nil {
+		return err
+	}
+
+	row.URL, row.VideoID, row.Loops = videos.URL(*video), &video.ID, input.Loops && video.Provider == ""
+
+	if input.CoverURL != "" {
+		cover, err := images.Find(ctx, input.CoverURL)
+		if err != nil {
+			return err
+		}
+		if cover == nil {
+			return &Problem{field, "Upload the cover of the video again. Slate doesn't have it."}
+		}
+		row.StoredImageID = &cover.ID
+	}
+
+	return model.Create(ctx, row)
+}
+
+// markVideos notes that a product had its videos until now.
+func markVideos(ctx context.Context, productID int64) error {
+	_, err := db.Exec(ctx, "update videos set used_at = ? where id in (select video_id from product_images where product_id = ?)",
+		date.Now(ctx), productID)
+
+	return err
 }
 
 func saveVariants(ctx context.Context, productID int64, variants []Variant, imageIDs map[string]int64) error {
@@ -364,6 +458,10 @@ func Delete(ctx context.Context, product models.Product) error {
 			return err
 		}
 
+		if err := markVideos(ctx, product.ID); err != nil {
+			return err
+		}
+
 		if err := model.Delete(ctx, &product); err != nil {
 			return err
 		}
@@ -376,20 +474,59 @@ func Delete(ctx context.Context, product models.Product) error {
 
 // Load fills in what a page about products shows, in the order staff chose.
 func Load(ctx context.Context, products []models.Product, relations ...string) error {
-	if err := model.LoadMany(ctx, products, append([]string{"images.stored_image", "variants"}, relations...)...); err != nil {
+	if err := model.LoadMany(ctx, products, append([]string{"images.stored_image", "images.video.poster", "images.video.conversion", "variants"}, relations...)...); err != nil {
 		return err
 	}
 
 	for _, p := range products {
 		slices.SortFunc(p.Images, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
 		for i := range p.Images {
-			p.Images[i].Thumbnail = images.Thumbnail(ctx, p.Images[i])
+			show(ctx, &p.Images[i])
 		}
 
 		slices.SortFunc(p.Variants, func(a, b models.Variant) int { return cmp.Compare(a.Position, b.Position) })
 	}
 
 	return nil
+}
+
+func show(ctx context.Context, image *models.ProductImage) {
+	if image.Video == nil {
+		image.Thumbnail = images.Thumbnail(ctx, *image)
+
+		return
+	}
+
+	image.VideoState = videos.Describe(*image.Video)
+	image.CoverURL = coverURL(*image)
+
+	if cover := images.Cover(*image); cover != nil {
+		image.Thumbnail = images.Thumbnail(ctx, *cover)
+	}
+}
+
+// coverURL names the cover that staff chose for a video.
+func coverURL(image models.ProductImage) string {
+	if image.VideoID == nil || image.StoredImage == nil {
+		return ""
+	}
+
+	return images.URL(*image.StoredImage)
+}
+
+// DescribeVideo is what the product form shows and saves for a video. It has
+// to be loaded with its poster and conversion.
+func DescribeVideo(ctx context.Context, video models.Video) Image {
+	image := models.ProductImage{URL: videos.URL(video), VideoID: &video.ID, Video: &video}
+	show(ctx, &image)
+
+	return describeImage(image)
+}
+
+func describeImage(image models.ProductImage) Image {
+	return Image{
+		URL: image.URL, Alt: image.Alt, Loops: image.Loops, CoverURL: coverURL(image), Thumbnail: image.Thumbnail, Video: image.VideoState,
+	}
 }
 
 // Collection finds a collection by title, creating it when there is none.
@@ -401,7 +538,7 @@ func Collection(ctx context.Context, title string) (models.Collection, error) {
 }
 
 // Describe is the opposite of Save: it turns a product loaded with its
-// images, variants and collections back into a description.
+// images.stored_image, variants and collections back into a description.
 func Describe(p models.Product) Product {
 	slices.SortFunc(p.Images, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
 	slices.SortFunc(p.Variants, func(a, b models.Variant) int { return cmp.Compare(a.Position, b.Position) })
@@ -417,7 +554,7 @@ func Describe(p models.Product) Product {
 	}
 
 	for _, image := range p.Images {
-		d.Images = append(d.Images, Image{image.URL, image.Alt, image.Thumbnail})
+		d.Images = append(d.Images, describeImage(image))
 	}
 
 	for _, v := range p.Variants {

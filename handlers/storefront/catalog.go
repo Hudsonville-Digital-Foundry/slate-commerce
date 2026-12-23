@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -37,6 +38,7 @@ type product struct {
 	SEOTitle       string            `json:"seo_title"`
 	SEODescription string            `json:"seo_description"`
 	Images         []image           `json:"images"`
+	Media          []medium          `json:"media"`
 	Variants       []variant         `json:"variants"`
 	Currency       string            `json:"currency"`
 	PriceMin       int64             `json:"price_min"`
@@ -59,6 +61,51 @@ func describeImage(ctx context.Context, i models.ProductImage) image {
 	if stored := i.StoredImage; stored != nil && stored.Width > 0 {
 		described.Width, described.Height = &stored.Width, &stored.Height
 	}
+
+	return described
+}
+
+// medium is one thing in a product's gallery. Exactly one of Video and Embed is
+// set for a video, and neither for an image.
+type medium struct {
+	Alt string `json:"alt"`
+	// Image is the image itself, or the cover of a video if it has one.
+	Image *image `json:"image"`
+	Video *video `json:"video"`
+	Embed *embed `json:"embed"`
+}
+
+type video struct {
+	Sources []videos.Source `json:"sources"`
+	Width   int             `json:"width"`
+	Height  int             `json:"height"`
+	Seconds float64         `json:"seconds"`
+	Loops   bool            `json:"loops"`
+}
+
+type embed struct {
+	Provider string `json:"provider"`
+	URL      string `json:"url"`
+}
+
+func describeMedium(ctx context.Context, i models.ProductImage) medium {
+	if i.Video == nil {
+		return medium{Alt: i.Alt, Image: new(describeImage(ctx, i))}
+	}
+
+	described := medium{Alt: i.Alt}
+	if cover := images.Cover(i); cover != nil {
+		described.Image = new(describeImage(ctx, *cover))
+	}
+
+	if i.Video.Provider != "" {
+		described.Embed = &embed{i.Video.Provider, videos.Player(*i.Video)}
+
+		return described
+	}
+
+	largest := i.Video.Sizes.V[len(i.Video.Sizes.V)-1]
+	described.Video = &video{videos.Sources(ctx, *i.Video), largest.Width, largest.Height, i.Video.Seconds, i.Loops}
 
 	return described
 }
@@ -194,11 +241,17 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 	d := product{
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
-		Images: []image{}, Variants: []variant{}, Currency: store.From(ctx).Currency,
+		Images: []image{}, Media: []medium{}, Variants: []variant{}, Currency: store.From(ctx).Currency,
+	}
+
+	for _, i := range images.Of(p) {
+		d.Images = append(d.Images, describeImage(ctx, i))
 	}
 
 	for _, i := range p.Images {
-		d.Images = append(d.Images, describeImage(ctx, i))
+		if i.Video == nil || i.Video.Ready() {
+			d.Media = append(d.Media, describeMedium(ctx, i))
+		}
 	}
 
 	for i, v := range p.Variants {

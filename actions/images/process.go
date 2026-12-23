@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"iter"
 	"strings"
 	"time"
 
@@ -19,7 +20,7 @@ import (
 // Check finds out whether browsers can see what Slate puts in the bucket. It
 // has nothing to check when images are on the server.
 func Check(ctx context.Context) error {
-	if current(ctx) != bucket {
+	if CurrentDisk(ctx) != bucket {
 		return nil
 	}
 
@@ -29,7 +30,7 @@ func Check(ctx context.Context) error {
 		return fmt.Errorf("Slate can't write to the bucket: %w", err)
 	}
 
-	address := fileAddress(ctx, bucket, name)
+	address := FileAddress(ctx, bucket, name)
 	res, seen := httpclient.Timeout(30*time.Second).Get(ctx, address)
 
 	if err := disk.Delete(ctx, name); err != nil {
@@ -53,18 +54,12 @@ func Check(ctx context.Context) error {
 // lose what the camera wrote in them too. After each image it reports how
 // many were done so far, and why this one wasn't.
 func Process(ctx context.Context, report func(done int, address string, failure error) error) (int, error) {
-	done, seen := 0, map[string]bool{}
+	done := 0
 
-	for image, err := range model.Query[models.ProductImage]().LazyByID(ctx, 100) {
+	for name, err := range names(ctx) {
 		if err != nil {
 			return done, err
 		}
-
-		name, own := strings.CutPrefix(image.URL, mount)
-		if !own || !strings.HasPrefix(name, folder) || seen[name] {
-			continue
-		}
-		seen[name] = true
 
 		changed, failure := process(ctx, name)
 		if ctx.Err() != nil {
@@ -77,7 +72,7 @@ func Process(ctx context.Context, report func(done int, address string, failure 
 			done++
 		}
 
-		if err := report(done, image.URL, failure); err != nil {
+		if err := report(done, mount+name, failure); err != nil {
 			return done, err
 		}
 	}
@@ -85,13 +80,43 @@ func Process(ctx context.Context, report func(done int, address string, failure 
 	return done, nil
 }
 
+// names lists each image of a product once, and then the ones that aren't a
+// product's own, such as the covers of videos.
+func names(ctx context.Context) iter.Seq2[string, error] {
+	return func(yield func(string, error) bool) {
+		seen := map[string]bool{}
+
+		for image, err := range model.Query[models.ProductImage]().WhereNull("video_id").LazyByID(ctx, 100) {
+			name, own := strings.CutPrefix(image.URL, mount)
+			if err == nil && (!own || !strings.HasPrefix(name, folder) || seen[name]) {
+				continue
+			}
+			seen[name] = true
+
+			if !yield(name, err) || err != nil {
+				return
+			}
+		}
+
+		for stored, err := range model.Query[models.StoredImage]().LazyByID(ctx, 100) {
+			if err == nil && seen[stored.Path] {
+				continue
+			}
+
+			if !yield(stored.Path, err) || err != nil {
+				return
+			}
+		}
+	}
+}
+
 func process(ctx context.Context, name string) (changed bool, err error) {
 	stored, err := model.Query[models.StoredImage]().WhereEq("path", name).First(ctx)
 	if err != nil && !db.IsNotFound(err) {
 		return false, err
 	}
-	if err == nil && stored.Disk == current(ctx) && stored.Cleaned {
-		return false, nil
+	if err == nil && stored.Disk == CurrentDisk(ctx) && stored.Cleaned {
+		return retryAnimation(ctx, stored)
 	}
 
 	contents, err := read(ctx, name, server, bucket)
@@ -113,7 +138,7 @@ func process(ctx context.Context, name string) (changed bool, err error) {
 // cleanLeftover replaces the file that stays on the server when an image moves
 // to the bucket, because its address still works.
 func cleanLeftover(ctx context.Context, name string, cleaned []byte) error {
-	if current(ctx) == server {
+	if CurrentDisk(ctx) == server {
 		return nil
 	}
 

@@ -16,10 +16,11 @@ ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /slate . && mkdir -p /storage/app/private /storage/app/public /storage/app/sites /storage/framework /storage/logs
 
 FROM alpine:3.23
+# Converts product videos and animations.
+RUN apk add --no-cache ffmpeg
 WORKDIR /app
 COPY --from=binary /slate ./slate
 COPY --from=assets /src/public public
-# Nothing runs in this stage, so that it can be built for other processors too.
 COPY --from=binary --chown=1000:1000 /storage storage
 USER 1000
 ENV SERVER_HOST=0.0.0.0 SERVER_PORT=8000 LOG_CHANNEL=stderr

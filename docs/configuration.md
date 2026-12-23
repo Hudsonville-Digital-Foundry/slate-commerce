@@ -54,7 +54,7 @@ If you run Slate [from source](install.md#from-source), you also need `DATABASE_
 
 ## Images
 
-`AWS_BUCKET`, `AWS_URL` and the other `AWS_` settings put product images in a storage bucket with a CDN. See [Product images and CDNs](images.md#using-a-bucket-and-a-cdn).
+`AWS_BUCKET`, `AWS_URL` and the other `AWS_` settings put product images and videos in a storage bucket with a CDN. See [Product images, videos and CDNs](images.md#using-a-bucket-and-a-cdn).
 
 ## Changing the address
 

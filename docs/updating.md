@@ -18,9 +18,17 @@ Your store stays open during an update:
 
 When the new version doesn't work, visitors never see it and the old one keeps running. The server needs enough memory to run Slate twice for a moment.
 
-Two kinds of updates do interrupt the store. A new major version, such as from v1 to v2, stops it while the database is updated. A version that brings a newer Postgres or Caddy restarts those, which takes a few seconds.
+A version that brings a newer Postgres or Caddy restarts those, which interrupts the store for a few seconds.
 
 `./slate status` shows the version you have. What changed is on the [releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases).
+
+### New major versions
+
+A new major version, such as from v1 to v2, closes the store for a few minutes, because the old version can't work with the new database. Slate only installs one when you run `./slate update` yourself, so pick a quiet hour.
+
+Until it is done, visitors see a page that says the store is back in a moment. It opens the store again by itself. Storefronts on other websites stay up, and shoppers there are told to try again in a few minutes when they change their cart or check out. Search engines and payment providers are told to come back later.
+
+The backup is made after the store closes, so it has every order. If the new version doesn't work, Slate puts the old one back from it and opens the store again.
 
 ### Automatic updates
 
