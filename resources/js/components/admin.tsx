@@ -229,6 +229,8 @@ interface ConfirmProps {
 
 /** A button for something that can't be undone. */
 export function Confirm({ label, question, method = 'delete', href }: ConfirmProps) {
+    const [refused, setRefused] = useState('');
+
     return (
         <EditDialog
             title={question}
@@ -239,14 +241,26 @@ export function Confirm({ label, question, method = 'delete', href }: ConfirmPro
             }
         >
             {(close) => (
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
+                    {refused && (
+                        <p role="alert" className="w-full text-sm text-destructive">
+                            {refused}
+                        </p>
+                    )}
                     <Button type="button" variant="outline" onClick={close}>
                         Keep it
                     </Button>
                     <Button
                         type="button"
                         variant="destructive"
-                        onClick={() => router.visit(href, { method, preserveScroll: true, onFinish: close })}
+                        onClick={() =>
+                            router.visit(href, {
+                                method,
+                                preserveScroll: true,
+                                onSuccess: close,
+                                onError: (errors) => setRefused(Object.values(errors).join(' ')),
+                            })
+                        }
                     >
                         {label}
                     </Button>

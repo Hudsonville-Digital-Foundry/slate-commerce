@@ -42,6 +42,8 @@ You can set up Slate while WooCommerce keeps selling. Slate's product and collec
 
 When you deactivate WooCommerce, Slate takes over its addresses. `/product/stoneware-mug/` then shows the product with the handle `stoneware-mug` from Slate, so links and search results keep working for products and collections whose handles match WooCommerce's slugs. The plugin copies the product and category addresses that you set in WooCommerce. WooCommerce's shop, cart and checkout pages lead to Slate's.
 
+For other addresses that changed, such as a product with a new name, add [redirects](redirects.md) in Slate. They work on your WordPress site for pages that don't exist there.
+
 Activate WooCommerce again to go back.
 
 Slate can [import your products from WooCommerce](woocommerce.md), and keeps their slugs as handles.

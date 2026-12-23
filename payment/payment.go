@@ -7,6 +7,8 @@ import (
 	"errors"
 	"net/http"
 	"time"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
 var (
@@ -37,7 +39,8 @@ type Provider interface {
 	// Start creates a payment and returns where to send the shopper. Repeating
 	// a call with the same Request.Key must not create a second payment.
 	Start(ctx context.Context, req Request) (Session, error)
-	// Lookup reports a payment's current state.
+	// Lookup reports a payment's current state. Where a payment that the
+	// shopper approved still has to be collected, it collects it first.
 	Lookup(ctx context.Context, ref string) (Payment, error)
 	// Cancel stops a pending payment from being paid and reports the state it
 	// ended in, which is Paid when the shopper paid first.
@@ -65,6 +68,8 @@ type Request struct {
 	Currency  string
 	Amount    int64
 	Items     []Item
+	// ShipTo is nil when there is nothing to deliver.
+	ShipTo    *models.Address
 	ExpiresAt time.Time
 	ReturnURL string
 	CancelURL string

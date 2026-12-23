@@ -40,7 +40,7 @@ function read( string $path, array $query = array() ) {
 
 	$version = (int) get_option( CACHE_OPTION );
 	$key     = 'slate_' . md5( "$version $url $path" );
-	$down    = 'slate_down_' . md5( "$version $url" );
+	$down    = down_key( $url );
 	$kept    = get_transient( $key );
 
 	if ( is_array( $kept ) && $kept['until'] > time() ) {
@@ -69,6 +69,11 @@ function read( string $path, array $query = array() ) {
 	set_transient( $down, 1, RETRY_AFTER );
 
 	return is_array( $kept ) ? $kept['answer'] : $answer;
+}
+
+/** The name of the note that a store didn't answer. */
+function down_key( string $url ): string {
+	return 'slate_down_' . md5( (int) get_option( CACHE_OPTION ) . " $url" );
 }
 
 /** @return array|WP_Error */

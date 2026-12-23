@@ -35,6 +35,9 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
 	shop.Post("/carts/{cart}/quote", storefront.Quote)
 
+	// Sites ask this for every missing page, which mustn't use up what they need to show products...
+	route.Get("/storefront/redirects", storefront.ShowRedirect).Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront-redirects"))
+
 	admin := route.Prefix("/admin").Middleware(middleware.ThrottlePerMinute(600).WithBucket("admin-api"))
 	admin.Get("/products", adminapi.IndexProducts).Middleware(apikeys.Require(apikeys.ReadProducts))
 	admin.Get("/products/{product}", adminapi.ShowProduct).Middleware(apikeys.Require(apikeys.ReadProducts))

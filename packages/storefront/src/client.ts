@@ -7,6 +7,7 @@ export type Collection = components['schemas']['Collection'];
 export type Cart = components['schemas']['Cart'];
 export type CartLine = components['schemas']['Line'];
 export type Quote = components['schemas']['Quote'];
+type Redirect = components['schemas']['Redirect'];
 export type Address = components['schemas']['Address'];
 export type ProductQuery = NonNullable<operations['listProducts']['parameters']['query']>;
 
@@ -88,6 +89,20 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             list: listCollections,
             get: (handle: string) => call<Collection>('GET', `/collections/${part(handle)}`),
             all: () => every((page) => listCollections({ page })),
+        },
+        redirects: {
+            /** Where an old address leads now, or null. Ask for pages that your site doesn't have. */
+            find: async (path: string): Promise<string | null> => {
+                try {
+                    return (await call<Redirect>('GET', `/redirects${query({ path })}`)).to;
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
         },
         carts: {
             create: () => call<Cart>('POST', '/carts', {}),

@@ -10,6 +10,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Orders: sending in one or more parcels, refunds, cancellation and emails
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
+- [Redirects](redirects.md) from your old store's addresses
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
 - [Selling on a WordPress site](wordpress.md) with your own theme
 - Staff roles, and modules that you switch on in the admin
@@ -20,6 +21,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 These parts were tested against simulated versions of the services they talk to, not real accounts:
 
 - **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
+- **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.

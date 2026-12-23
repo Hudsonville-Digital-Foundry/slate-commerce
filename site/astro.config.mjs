@@ -38,11 +38,25 @@ export default defineConfig({
                 },
                 {
                     label: 'Running your store',
-                    items: ['docs/products', 'docs/inventory', 'docs/checkout', 'docs/orders', 'docs/staff'],
+                    items: [
+                        'docs/products',
+                        'docs/inventory',
+                        'docs/checkout',
+                        'docs/orders',
+                        'docs/staff',
+                        'docs/redirects',
+                    ],
                 },
                 {
                     label: 'Payments and channels',
-                    items: ['docs/stripe', 'docs/square', 'docs/sync', 'docs/google-shopping', 'docs/wordpress'],
+                    items: [
+                        'docs/stripe',
+                        'docs/paypal',
+                        'docs/square',
+                        'docs/sync',
+                        'docs/google-shopping',
+                        'docs/wordpress',
+                    ],
                 },
                 {
                     label: 'Developers',

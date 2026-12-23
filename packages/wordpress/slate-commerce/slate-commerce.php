@@ -24,6 +24,7 @@ require __DIR__ . '/includes/settings.php';
 require __DIR__ . '/includes/api.php';
 require __DIR__ . '/includes/money.php';
 require __DIR__ . '/includes/pages.php';
+require __DIR__ . '/includes/redirects.php';
 require __DIR__ . '/includes/seo.php';
 require __DIR__ . '/includes/render.php';
 require __DIR__ . '/includes/blocks.php';
