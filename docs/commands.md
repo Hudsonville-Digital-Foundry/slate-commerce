@@ -8,10 +8,14 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 | :-- | :-- |
 | `./slate status` | What is running, and which version |
 | `./slate logs` | Follow the log |
-| `./slate start`, `stop`, `restart` | Start, stop, or restart with changed settings |
+| `./slate start`, `stop` | Start or stop the store |
+| `./slate restart` | Take over [changed settings](configuration.md) without interrupting the store |
 | `./slate update` | Back up, then move to the [latest version](updating.md#updating) |
+| `./slate updates on`, `off` | Install new versions [by itself](updating.md#automatic-updates), or don't |
+| `./slate rollback` | [Undo](updating.md#going-back) the last update |
 | `./slate backup` | Save everything to a [file](updating.md#backups) |
 | `./slate restore <file>` | Replace the store with a [backup](updating.md#restoring) |
+| `./slate exec <command>` | Run any command inside Slate's container |
 
 ## Looking after the store
 
@@ -30,7 +34,7 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 An installed release runs in a container, which can't see the files on your server. Put a file in the container first:
 
 ```shell
-docker compose exec -T slate sh -c 'cat > /tmp/products.csv' < products.csv
+./slate exec sh -c 'cat > /tmp/products.csv' < products.csv
 ./slate import:shopify products /tmp/products.csv
 ```
 

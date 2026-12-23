@@ -1,6 +1,7 @@
 #!/bin/sh
-# Installs a store from a local registry, then backs it up, updates it, breaks
-# it and restores it. Needs Docker and an image called slate:
+# Installs a store from a local registry, then updates it while visitors keep
+# loading pages, breaks it, goes back and restores it. Needs Docker and an image
+# called slate:
 #   docker build -t slate . && deploy/test.sh
 set -eu
 
@@ -8,14 +9,15 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 image=localhost:5555/slate
 
-export SLATE_IMAGE=$image SLATE_RELEASES="file://$work/releases" SLATE_DIR="$work/store" SLATE_PORT=8123
-export SLATE_DOMAIN=shop.example.com SLATE_STORE_NAME="Robin's Shop" SLATE_CURRENCY=usd SLATE_HTTPS=no
+export SLATE_IMAGE=$image SLATE_RELEASES=http://127.0.0.1:8124 SLATE_DIR="$work/store" SLATE_PORT=8123
+export SLATE_DOMAIN=shop.example.com SLATE_STORE_NAME="Robin's Shop" SLATE_CURRENCY=usd SLATE_HTTPS=no SLATE_AUTO_UPDATES=yes
 
 finish() {
     code=$?
-    [ "$code" = 0 ] || (cd "$work/store" 2>/dev/null && docker compose logs --tail 40) || true
-    (cd "$work/store" 2>/dev/null && docker compose down --volumes > /dev/null 2>&1) || true
-    docker rm -f slate-test-registry > /dev/null 2>&1 || true
+    rm -f "$work/visiting"
+    [ "$code" = 0 ] || (cd "$work/store" 2>/dev/null && docker compose --profile '*' logs --tail 40) || true
+    (cd "$work/store" 2>/dev/null && docker compose --profile '*' down --volumes > /dev/null 2>&1) || true
+    docker rm -f slate-test-registry slate-test-releases > /dev/null 2>&1 || true
     rm -rf "$work"
     [ "$code" = 0 ] && echo "The installer works." || echo "Failed."
     exit "$code"
@@ -25,23 +27,73 @@ trap finish EXIT
 step() { printf '\n== %s\n' "$*"; }
 expect() { [ "$2" = "$3" ] || { echo "$1: expected \"$3\", got \"$2\""; exit 1; }; }
 sql() { (cd "$work/store" && docker compose exec -T db psql -qAtU slate -c "$1"); }
-files() { (cd "$work/store" && docker compose exec -T slate sh -c "$1"); }
-answers() { curl -fsS -o /dev/null -w '%{http_code}' -H 'Host: shop.example.com' http://127.0.0.1:8123/login; }
+files() { (cd "$work/store" && ./slate exec sh -c "$1"); }
+answers() { curl -sS -o /dev/null -w '%{http_code}' -H 'Host: shop.example.com' http://127.0.0.1:8123/login 2>&1 || true; }
+# running VERSION: it is the only one, and visitors reach it.
+running() {
+    expect "Version" "$(grep ^SLATE_VERSION= .env)" "SLATE_VERSION=$1"
+    # shellcheck disable=SC2016
+    expect "Version that runs" "$(files 'echo $RELEASE')" "$1"
+    expect "Slots that run" "$(docker compose --profile '*' ps --services | grep -cE '^(blue|green)$')" 1
+    expect "Sign-in page" "$(answers)" 200
+}
+visit() {
+    : > "$work/visits"
+    touch "$work/visiting"
+    while [ -e "$work/visiting" ]; do answers >> "$work/visits"; echo >> "$work/visits"; done &
+}
+# Everyone who came since visit saw the store, or what else is given.
+visited() {
+    rm "$work/visiting"
+    wait
+    expect "Visits that failed" "$(grep -vcE "^(200${1:+|$1})\$" "$work/visits" || true)" 0
+    echo "$(wc -l < "$work/visits") visits, and all of them saw the store${1:+ or the page that says it is closed}."
+}
 
+mkdir -p "$work/bin" "$work/releases/download"
+# Leaves the real crontab alone.
+cat > "$work/bin/crontab" <<END
+#!/bin/sh
+if [ "\$1" = -l ]; then cat "$work/crontab"; else cat > "$work/crontab"; fi
+END
+chmod 755 "$work/bin/crontab"
+PATH=$work/bin:$PATH
+
+cat > "$work/releases/Caddyfile" <<END
+:8124 {
+    root * /releases
+    redir /latest /tag/{file./releases/latest}
+    respond /tag/* released
+    file_server
+}
+END
+echo v0.0.2 > "$work/releases/latest"
+chmod -R a+rX "$work"
+docker run -d --name slate-test-releases -p 127.0.0.1:8124:8124 -v "$work/releases:/releases:ro" \
+    caddy:2.11.9-alpine caddy run --config /releases/Caddyfile > /dev/null
 docker run -d --name slate-test-registry -p 127.0.0.1:5555:5000 registry:2 > /dev/null
-printf 'FROM slate\nENTRYPOINT ["false"]\n' | docker build -q -t "$image:v0.0.3" - > /dev/null
-for version in v0.0.1 v0.0.2 v0.0.3; do
-    [ "$version" = v0.0.3 ] || docker tag slate "$image:$version"
+
+# v0.0.3 and v2.0.0 can't update the database, and v0.0.4 never answers.
+for version in v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
+    # shellcheck disable=SC2016
+    case $version in
+        v0.0.3 | v2.0.0) entrypoint='ENTRYPOINT ["false"]' ;;
+        v0.0.4) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != migrate ] || exec ./slate migrate --force; sleep 600", "sh"]' ;;
+        *) entrypoint= ;;
+    esac
+    printf 'FROM slate\nENV RELEASE=%s\n%s\n' "$version" "$entrypoint" | docker build -q -t "$image:$version" - > /dev/null
     docker push -q "$image:$version" > /dev/null
     mkdir -p "$work/releases/download/$version"
     cp "$here/compose.yaml" "$here/slate" "$work/releases/download/$version/"
+    echo "# $version" >> "$work/releases/download/$version/compose.yaml"
 done
 
 step Install
 SLATE_VERSION=v0.0.1 sh "$here/install.sh" < /dev/null
 cd "$work/store"
-expect "Sign-in page" "$(answers)" 200
+running v0.0.1
 expect "Permissions of .env" "$(stat -c %a .env)" 600
+expect "Automatic updates" "$(grep -c "'$work/store/slate' update --auto" "$work/crontab")" 1
 SLATE_VERSION=v0.0.1 sh "$here/install.sh" < /dev/null && { echo "It installed twice."; exit 1; }
 
 step Convert videos
@@ -53,8 +105,8 @@ done
 expect "Video" "$(files 'ffprobe -v error -show_entries stream=codec_name -of csv=p=0 /tmp/video.mp4')" h264
 
 step Measure within the limits of a container
-printf 'services:\n  slate:\n    mem_limit: 512m\n    cpus: 0.5\n' > compose.override.yaml
-docker compose up -d --wait slate
+printf 'services:\n  blue: &limits\n    mem_limit: 512m\n    cpus: 0.5\n  green: *limits\n' > compose.override.yaml
+./slate restart
 tries=0
 until [ "$(sql "select count(*) from system_samples where own_cpu >= 0 and own_memory > 0 and memory_limit = 536870912 and cpu_limit = 0.5")" != 0 ]; do
     tries=$((tries + 1))
@@ -62,7 +114,7 @@ until [ "$(sql "select count(*) from system_samples where own_cpu >= 0 and own_m
     sleep 2
 done
 rm compose.override.yaml
-docker compose up -d --wait slate
+./slate restart
 
 step Back up
 sql "insert into collections (title, handle, description, created_at, updated_at) values ('Kept', 'kept', '', now(), now())"
@@ -72,18 +124,97 @@ key=$(grep ^APP_KEY= .env)
 backup=$(ls backups/slate-*.tar.gz)
 expect "Permissions of the backup" "$(stat -c %a "$backup")" 600
 
-step Update
-sleep 1
-./slate update v0.0.2
-expect "Version" "$(grep ^SLATE_VERSION= .env)" SLATE_VERSION=v0.0.2
-expect "Sign-in page" "$(answers)" 200
+step Update at night while visitors keep coming
+visit
+./slate update --auto > "$work/output" 2>&1
+visited
+running v0.0.2
+expect "Times that the new container was replaced" "$(grep -c 'green-1 *Recreate' "$work/output" || true)" 0
+expect "compose.yaml" "$(tail -n 1 compose.yaml)" "# v0.0.2"
+container=$(docker compose ps -q green)
+docker compose up -d --wait
+expect "Container after another start" "$(docker compose ps -q green)" "$container"
 ./slate update v0.0.1 && { echo "It went back to an older version."; exit 1; }
 
-step Update to a version that fails
-sleep 1
-./slate update v0.0.3 && { echo "A broken version was installed."; exit 1; }
-expect "Version" "$(grep ^SLATE_VERSION= .env)" SLATE_VERSION=v0.0.2
-expect "Sign-in page" "$(answers)" 200
+step Change a setting while visitors keep coming
+sed -i 's/^APP_NAME=.*/APP_NAME=Renamed/' .env
+visit
+./slate restart > "$work/output" 2>&1
+visited
+expect "Times that the new container was replaced" "$(grep -c 'blue-1 *Recreate' "$work/output" || true)" 0
+running v0.0.2
+# shellcheck disable=SC2016
+expect "Setting" "$(files 'echo $APP_NAME')" Renamed
+
+step Update to versions that fail while visitors keep coming
+visit
+for version in v0.0.3 v0.0.4; do
+    ./slate update $version && { echo "A broken version was installed."; exit 1; }
+    running v0.0.2
+    expect "compose.yaml" "$(tail -n 1 compose.yaml)" "# v0.0.2"
+done
+echo v0.0.4 > "$work/releases/latest"
+expect "What an automatic update does with a version that failed" "$(./slate update --auto 2>&1)" ""
+visited
+
+step Go back while visitors keep coming
+sql "insert into collections (title, handle, description, created_at, updated_at) values ('Since', 'since', '', now(), now())"
+# A migration that the older version doesn't know...
+sql "insert into migrations (migration, batch) values ('2099_01_01_000000_newer', 99)"
+visit
+./slate rollback
+visited
+running v0.0.1
+expect "What came since the update" "$(sql "select count(*) from collections where handle = 'since'")" 1
+./slate start
+./slate rollback && { echo "It went back twice."; exit 1; }
+echo v0.0.2 > "$work/releases/latest"
+./slate update --auto
+running v0.0.1
+./slate update
+running v0.0.2
+
+step Leave a new major version to the owner
+echo v1.0.0 > "$work/releases/latest"
+./slate update --auto
+running v0.0.2
+visit
+# What a storefront on another website sees while the store is closed...
+while [ -e "$work/visiting" ]; do
+    curl -si -H 'Host: shop.example.com' http://127.0.0.1:8123/api/storefront/store > "$work/answer" || true
+    if grep -q ' 503' "$work/answer"; then
+        mv "$work/answer" "$work/closed"
+        curl -s -X POST -H 'Host: shop.example.com' http://127.0.0.1:8123/login > "$work/page" || true
+        curl -si -X OPTIONS -H 'Host: shop.example.com' http://127.0.0.1:8123/api/storefront/carts > "$work/preflight" || true
+        break
+    fi
+done &
+./slate update
+visited 503
+running v1.0.0
+expect "Visits while the store was closed" "$(grep -c '^503$' "$work/visits" | sed 's/^[1-9][0-9]*$/some/')" some
+expect "Message to storefronts" "$(tail -n 1 "$work/closed" | cut -c 1-45)" '{"message":"The store is closed for a moment.'
+expect "Who may read it" "$(grep -ic '^access-control-allow-origin: \*' "$work/closed")" 1
+expect "Answer to the browser's question before a change" "$(head -n 1 "$work/preflight" | grep -o 204)" 204
+expect "Page" "$(grep -c '<h1>Back in a moment</h1>' "$work/page")" 1
+./slate rollback && { echo "It went back to another major version."; exit 1; }
+expect "Images" "$(docker image ls --format '{{.Tag}}' "$image")" v1.0.0
+
+step Put everything back when a new major version fails
+sql "insert into collections (title, handle, description, created_at, updated_at) values ('Last', 'last', '', now(), now())"
+visit
+./slate update v2.0.0 && { echo "A broken version was installed."; exit 1; }
+visited 503
+running v1.0.0
+expect "What came just before the update" "$(sql "select count(*) from collections where handle = 'last'")" 1
+echo v2.0.0 > "$work/releases/latest"
+expect "What an automatic update does with it" "$(./slate update --auto 2>&1)" ""
+
+step Show the page when Slate is down
+docker compose stop "$(docker compose ps --services | grep -E '^(blue|green)$')"
+expect "Status" "$(answers)" 503
+./slate start
+running v1.0.0
 
 step Restore
 echo broken > "$work/broken.tar.gz"
@@ -92,11 +223,24 @@ sql "delete from collections"
 files 'rm storage/app/public/kept.txt'
 sed -i 's/^APP_KEY=.*/APP_KEY=lost/' .env
 ./slate restore "$backup" --yes
-expect "Version" "$(grep ^SLATE_VERSION= .env)" SLATE_VERSION=v0.0.1
+running v0.0.1
 expect "Key" "$(grep ^APP_KEY= .env)" "$key"
 expect "Collection" "$(sql 'select title from collections')" Kept
 expect "File" "$(files 'cat storage/app/public/kept.txt')" kept
-expect "Sign-in page" "$(answers)" 200
+./slate update --auto
+running v0.0.1
+
+step Handle HTTPS
+sed -i 's/^COMPOSE_PROFILES=http,/COMPOSE_PROFILES=https,/; s/shop.example.com/shop.localhost/' .env
+# This machine may already use ports 80 and 443...
+printf 'services:\n  https:\n    ports: !override ["127.0.0.1:8443:443"]\n' > compose.override.yaml
+./slate restart
+expect "Sign-in page" "$(curl -ksS --retry 10 --retry-all-errors --connect-to shop.localhost:443:127.0.0.1:8443 -o /dev/null -w '%{http_code}' https://shop.localhost/login)" 200
+expect "Proxies" "$(docker compose --profile '*' ps --services | grep -E '^https?$')" https
+
+step Turn automatic updates off
+./slate updates off
+expect "Automatic updates" "$(cat "$work/crontab")" ""
 
 step Keep the newest backup
 sleep 1

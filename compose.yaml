@@ -1,5 +1,43 @@
 # Runs Slate from this repository. See docs/trying-slate.md. To run a store,
 # install a release instead: docs/install.md.
-include:
-  - path: [deploy/compose.yaml, deploy/build.yaml]
-    project_directory: .
+x-slate: &slate
+  build: .
+  image: slate
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://slate:slate@db/slate
+    TRUSTED_PROXIES: "*"
+  volumes:
+    - storage:/app/storage
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: slate
+      POSTGRES_PASSWORD: slate
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "slate", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *slate
+    command: ["migrate", "--force"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  slate:
+    <<: *slate
+    ports:
+      - "127.0.0.1:${SLATE_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db:
+  storage:

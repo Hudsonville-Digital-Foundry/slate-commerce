@@ -9,9 +9,45 @@ These commands work in the `slate` folder of an [installed release](install.md#i
 ./slate update v0.2.0     # to this one
 ```
 
-This makes a backup first and downloads the new version while the store keeps running. When the database can't be updated, the store stays on the old version. You can't update to an older version. Restore a backup instead.
+Your store stays open during an update:
+
+1. Slate makes a backup, `backups/before-v0.2.0.tar.gz`. It keeps the last three of these.
+2. It downloads the new version and updates the database.
+3. The new version starts next to the old one, and has to show the sign-in page.
+4. New visitors go to the new version. The old one finishes what it is busy with, for up to 30 seconds, and stops. An import or a sync that is cut off goes on in the new version.
+
+When the new version doesn't work, visitors never see it and the old one keeps running. The server needs enough memory to run Slate twice for a moment.
+
+A version that brings a newer Postgres or Caddy restarts those, which interrupts the store for a few seconds.
 
 `./slate status` shows the version you have. What changed is on the [releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases).
+
+### New major versions
+
+A new major version, such as from v1 to v2, closes the store for a few minutes, because the old version can't work with the new database. Slate only installs one when you run `./slate update` yourself, so pick a quiet hour.
+
+Until it is done, visitors see a page that says the store is back in a moment. It opens the store again by itself. Storefronts on other websites stay up, and shoppers there are told to try again in a few minutes when they change their cart or check out. Search engines and payment providers are told to come back later.
+
+The backup is made after the store closes, so it has every order. If the new version doesn't work, Slate puts the old one back from it and opens the store again.
+
+### Automatic updates
+
+```shell
+./slate updates on
+./slate updates off
+```
+
+The installer asks whether you want these. When they are on, the server's cron looks for a new version every night between 3 and 4, and installs it in the same way. What happened is in `updates.log`.
+
+Major versions wait until you install them yourself. So does a version that didn't work, or that you went back from: automatic updates skip it and wait for the next one.
+
+### Going back
+
+```shell
+./slate rollback
+```
+
+This undoes the last update, also without interrupting the store. Orders and changes since the update stay. You can go back one version, and not from a new major version. To go back further, [restore a backup](#restoring), which loses what came after it.
 
 ## Backups
 
@@ -34,7 +70,7 @@ To make one every night at 2, add this line with `crontab -e`:
 ./slate restore backups/slate-20270101-020000.tar.gz
 ```
 
-This replaces the whole store with the backup, including the version of Slate it was made with. Orders placed since then are lost, so make a new backup first if the store still works.
+This replaces the whole store with the backup, including the version of Slate it was made with. Automatic updates then skip the version you had. Orders placed since then are lost, so make a new backup first if the store still works.
 
 Try a restore on another machine once, before you need it.
 

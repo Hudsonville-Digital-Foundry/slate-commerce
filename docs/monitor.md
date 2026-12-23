@@ -4,7 +4,7 @@
 
 ## What it measures
 
-Every running copy of Slate measures itself every 15 seconds and appears as its own card. One that hasn't been heard from for a minute disappears.
+Every running copy of Slate measures itself every 15 seconds and appears as its own card. One that hasn't been heard from for a minute disappears, so you see two for a moment after an [update](updating.md#updating).
 
 | | |
 | :-- | :-- |

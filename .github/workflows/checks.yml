@@ -39,6 +39,30 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends ffmpeg
       - run: go test ./...
 
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The check compares with the last release...
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: shellcheck database/compatibility/*.sh
+      - run: database/compatibility/test.sh
+      - name: The migrations leave what the last release uses working
+        run: database/compatibility/check.sh ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
   admin:
     runs-on: ubuntu-latest
     steps:

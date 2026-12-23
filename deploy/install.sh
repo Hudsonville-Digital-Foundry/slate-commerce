@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Slate in ./slate, or in the folder named by SLATE_DIR. It asks for
 # what it needs, or takes it from SLATE_DOMAIN, SLATE_STORE_NAME,
-# SLATE_CURRENCY and SLATE_HTTPS (yes or no).
+# SLATE_CURRENCY, SLATE_HTTPS and SLATE_AUTO_UPDATES (yes or no).
 set -eu
 umask 077
 
@@ -14,7 +14,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 
 # The script itself may come in through standard input, so ask the terminal...
 ask() {
-    printf '%s' "$1" > /dev/tty 2>/dev/null || fail "There is no terminal to ask questions in. Set SLATE_DOMAIN, SLATE_STORE_NAME, SLATE_CURRENCY and SLATE_HTTPS."
+    printf '%s' "$1" > /dev/tty 2>/dev/null || fail "There is no terminal to ask questions in. Set SLATE_DOMAIN, SLATE_STORE_NAME, SLATE_CURRENCY, SLATE_HTTPS and SLATE_AUTO_UPDATES."
     read -r answer < /dev/tty
     printf '%s' "${answer:-$2}"
 }
@@ -23,6 +23,11 @@ random() { head -c 32 /dev/urandom | base64 | tr -d '\n'; }
 
 main() {
     command -v curl > /dev/null || fail "Install curl first."
+    if ! command -v docker > /dev/null && [ "$(uname -s)" = Linux ] && [ "$(id -u)" = 0 ] && ( : > /dev/tty ) 2> /dev/null; then
+        case $(ask 'Slate runs in Docker, which this server doesn'"'"'t have. Install it now? [yes]: ' yes) in
+            [Yy]*) curl -fsSL https://get.docker.com | sh || fail "Docker couldn't be installed. See https://docs.docker.com/engine/install/" ;;
+        esac
+    fi
     docker compose version > /dev/null 2>&1 || fail "Install Docker with Compose first: https://docs.docker.com/engine/install/"
     docker info > /dev/null 2>&1 || fail "Docker isn't running, or you aren't allowed to use it. Try again with sudo."
     [ "$version" != unreleased ] || fail "Use install.sh from a release, or set SLATE_VERSION."
@@ -44,10 +49,12 @@ main() {
     esac
     https=${SLATE_HTTPS:-$(ask 'Should Slate handle HTTPS? Answer no if a web server already uses ports 80 and 443 [yes]: ' yes)}
     case $https in
-        [Yy]*) profile=https ;;
-        [Nn]*) profile= ;;
+        [Yy]*) proxy=https ;;
+        [Nn]*) proxy=http ;;
         *) fail "Answer yes or no." ;;
     esac
+
+    updates=${SLATE_AUTO_UPDATES:-$(ask 'Install new versions of Slate by itself, at night? [yes]: ' yes)}
 
     mkdir -p "$folder"
     cd "$folder"
@@ -59,7 +66,7 @@ main() {
 # Settings of this installation. After a change, run ./slate restart.
 SLATE_VERSION=$version
 SLATE_DOMAIN=$domain
-COMPOSE_PROFILES=$profile
+COMPOSE_PROFILES=$proxy,blue
 APP_NAME="$name"
 APP_ENV=production
 APP_DEBUG=false
@@ -78,7 +85,8 @@ MAIL_FROM_NAME="$name"
 END
 
     docker compose pull
-    docker compose up -d --wait
+    ./slate start
+    case $updates in [Yy]*) ./slate updates on || true ;; esac
 
     cat <<END
 
@@ -87,7 +95,7 @@ Slate $version is running in $(pwd).
   1. Create your account:  cd $(pwd) && ./slate staff:create
   2. Sign in at            https://$domain/admin
 END
-    if [ -z "$profile" ]; then
+    if [ "$proxy" = http ]; then
         printf '\nPoint your web server for %s at http://127.0.0.1:8000, and pass on the Host header.\n' "$domain"
     fi
 }
