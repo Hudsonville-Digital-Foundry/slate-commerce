@@ -99,6 +99,10 @@ nothing,Nothing,Size,Large,NO,Warehouse,3,
 func TestCustomersAndPastOrdersAreImported(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
+	// Sequences keep counting when a test is rolled back...
+	_, err := db.Exec(ctx, "select setval('order_numbers', 1100)")
+	must(t, err)
+
 	importCSV(t, ctx, importer.Customers, `First Name,Last Name,Email,Accepts Email Marketing,Default Address City,Default Address Zip,Default Address Country Code,Phone,Tags
 Ada,Lund,ADA@example.com,yes,Holland,'49423,US,'+15551234567,vip
 No,Email,,no,,,,,
