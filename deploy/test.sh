@@ -42,11 +42,11 @@ visit() {
     touch "$work/visiting"
     while [ -e "$work/visiting" ]; do answers >> "$work/visits"; echo >> "$work/visits"; done &
 }
-# Everyone who came since visit saw the store.
+# Everyone who came since visit saw the store, or what else is given.
 visited() {
     rm "$work/visiting"
     wait
-    expect "Visits that failed" "$(grep -vc '^200$' "$work/visits" || true)" 0
+    expect "Visits that failed" "$(grep -vcE "^(200${1:+|$1})\$" "$work/visits" || true)" 0
     echo "$(wc -l < "$work/visits") visits, and all of them worked."
 }
 
@@ -73,11 +73,11 @@ docker run -d --name slate-test-releases -p 127.0.0.1:8124:8124 -v "$work/releas
     caddy:2.11.9-alpine caddy run --config /releases/Caddyfile > /dev/null
 docker run -d --name slate-test-registry -p 127.0.0.1:5555:5000 registry:2 > /dev/null
 
-# v0.0.3 can't update the database, and v0.0.4 never answers.
-for version in v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0; do
+# v0.0.3 and v2.0.0 can't update the database, and v0.0.4 never answers.
+for version in v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
     # shellcheck disable=SC2016
     case $version in
-        v0.0.3) entrypoint='ENTRYPOINT ["false"]' ;;
+        v0.0.3 | v2.0.0) entrypoint='ENTRYPOINT ["false"]' ;;
         v0.0.4) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != migrate ] || exec ./slate migrate --force; sleep 600", "sh"]' ;;
         *) entrypoint= ;;
     esac
@@ -170,10 +170,43 @@ step Leave a new major version to the owner
 echo v1.0.0 > "$work/releases/latest"
 ./slate update --auto
 running v0.0.2
+visit
+# What a storefront on another website sees while the store is closed...
+while [ -e "$work/visiting" ]; do
+    curl -si -H 'Host: shop.example.com' http://127.0.0.1:8123/api/storefront/store > "$work/answer" || true
+    if grep -q ' 503' "$work/answer"; then
+        mv "$work/answer" "$work/closed"
+        curl -s -X POST -H 'Host: shop.example.com' http://127.0.0.1:8123/login > "$work/page" || true
+        curl -si -X OPTIONS -H 'Host: shop.example.com' http://127.0.0.1:8123/api/storefront/carts > "$work/preflight" || true
+        break
+    fi
+done &
 ./slate update
+visited 503
 running v1.0.0
+expect "Visits while the store was closed" "$(grep -c '^503$' "$work/visits" | sed 's/^[1-9][0-9]*$/some/')" some
+expect "Message to storefronts" "$(tail -n 1 "$work/closed" | cut -c 1-44)" '{"message":"The store is closed for a moment.'
+expect "Who may read it" "$(grep -ic '^access-control-allow-origin: \*' "$work/closed")" 1
+expect "Answer to the browser's question before a change" "$(head -n 1 "$work/preflight" | grep -o 204)" 204
+expect "Page" "$(grep -c '<h1>Back in a moment</h1>' "$work/page")" 1
 ./slate rollback && { echo "It went back to another major version."; exit 1; }
 expect "Images" "$(docker image ls --format '{{.Tag}}' "$image")" v1.0.0
+
+step Put everything back when a new major version fails
+sql "insert into collections (title, handle, description, created_at, updated_at) values ('Last', 'last', '', now(), now())"
+visit
+./slate update v2.0.0 && { echo "A broken version was installed."; exit 1; }
+visited 503
+running v1.0.0
+expect "What came just before the update" "$(sql "select count(*) from collections where handle = 'last'")" 1
+echo v2.0.0 > "$work/releases/latest"
+expect "What an automatic update does with it" "$(./slate update --auto 2>&1)" ""
+
+step Show the page when Slate is down
+docker compose stop "$(docker compose ps --services | grep -E '^(blue|green)$')"
+expect "Status" "$(answers)" 503
+./slate start
+running v1.0.0
 
 step Restore
 echo broken > "$work/broken.tar.gz"

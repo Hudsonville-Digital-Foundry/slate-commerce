@@ -40,6 +40,7 @@ An update runs the old and the new version side by side on one database, and `./
 
 - Add tables and columns, with a default or nullable. Never drop, rename or narrow one, and don't change what stored values mean.
 - Stop using a column in the code first, and drop it in the next major version.
+- `database/compatibility/check.sh` compares with the last release in CI, and before a release is published. It can't see a new kind of value in an old column, such as another status, so think of that yourself. `check.sh` explains what to do before a major version, and when a problem it reports is harmless.
 - Background work may run in both versions at once. Take work with a lock or a claim, and let it start over when the server stops halfway.
 
 ## Skills

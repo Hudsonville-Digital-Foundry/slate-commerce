@@ -7,12 +7,23 @@ umask 077
 
 releases=${SLATE_RELEASES:-https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases}
 work=
+partial=
+closed=
 
 say() { printf '%s\n' "$*" >&2; }
 fail() { say "$*"; exit 1; }
 setting() { sed -n "s/^$1=//p" "${2:-.env}" 2>/dev/null | tail -n 1; }
 clean() { [ -z "$work" ] || rm -rf "$work"; work=; }
-trap clean EXIT
+finish() {
+    clean
+    [ -z "$partial" ] || rm -rf "$partial"
+    # Nothing was changed yet, so the store can open again as it was...
+    if [ "$closed" = briefly ]; then
+        docker compose start "$(live)" >&2
+        send_visitors_to "$(live)"
+    fi
+}
+trap finish EXIT
 trap 'exit 1' HUP INT TERM
 
 # set_setting KEY VALUE FILE
@@ -34,42 +45,117 @@ inside() {
     if [ -t 0 ] && [ -t 1 ]; then docker compose exec "$@"; else docker compose exec -T "$@"; fi
 }
 
-# send_visitors_to SLOT
+# send_visitors_to SLOT, or to the page that says the store is closed for a
+# moment. Visitors also get that page when Slate doesn't run.
 send_visitors_to() {
-    # A slot that is just restarting gets a few seconds before visitors see an error...
-    upstream="reverse_proxy $1:8000 {
-		lb_try_duration 10s"
-    mkdir -p proxy
-    if [ "$(proxy)" = https ]; then
-        cat <<END
-$(setting SLATE_DOMAIN) {
-	$upstream
-	}
-}
-END
+    if [ "$1" = closed ]; then
+        upstream='import closed'
     else
         # The web server in front knows who the visitor is, and shoppers see its address...
-        cat <<END
-{
+        [ "$(proxy)" = https ] || scheme="
+		header_up X-Forwarded-Proto $(setting APP_URL | sed 's#:.*##')"
+        # A slot that is just restarting gets a few seconds...
+        upstream="reverse_proxy $1:8000 {
+		lb_try_duration 10s${scheme:-}
+	}
+	handle_errors 502 503 504 {
+		import closed
+	}"
+    fi
+
+    mkdir -p proxy
+    closed_page > proxy/closed.html
+    if [ "$(proxy)" = https ]; then
+        address=$(setting SLATE_DOMAIN)
+        options=
+    else
+        address=:8000
+        options='{
 	auto_https off
 	servers {
 		trusted_proxies static private_ranges
 	}
 }
-
-:8000 {
-	$upstream
-		header_up X-Forwarded-Proto $(setting APP_URL | sed 's#:.*##')
+'
+    fi
+    cat > proxy/Caddyfile.new <<END
+$options
+# Storefronts on other websites show the message, so browsers have to let them read it.
+(closed) {
+	header Cache-Control no-store
+	header Retry-After 60
+	@asking {
+		method OPTIONS
+		path /api/*
+	}
+	handle @asking {
+		header Access-Control-Allow-Origin *
+		header Access-Control-Allow-Methods *
+		header Access-Control-Allow-Headers *
+		respond 204
+	}
+	handle /api/* {
+		header Access-Control-Allow-Origin *
+		header Content-Type application/json
+		respond \`{"message":"The store is closed for a moment. Please try again in a few minutes."}\` 503
+	}
+	handle {
+		root * /etc/caddy
+		method GET
+		rewrite * /closed.html
+		file_server {
+			status 503
+		}
 	}
 }
+
+$address {
+	$upstream
+}
 END
-    fi > proxy/Caddyfile.new
     mv proxy/Caddyfile.new proxy/Caddyfile
 
     if [ -n "$(docker compose ps -q --status running "$(proxy)")" ]; then
         # It logs every step, which only matters when it fails...
         output=$(docker compose exec -T "$(proxy)" caddy reload --config /etc/caddy/Caddyfile 2>&1) || { say "$output"; return 1; }
     fi
+}
+
+closed_page() {
+    name=$(setting APP_NAME | sed 's/^"//; s/"$//; s/&/\&amp;/g; s/</\&lt;/g')
+    cat <<END
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="20">
+<title>Back in a moment | $name</title>
+<style>
+:root { color-scheme: light dark; --canvas: #f6f7f5; --text: #1f292e; --quiet: #55626a; }
+@media (prefers-color-scheme: dark) { :root { --canvas: #14191c; --text: #f0f3f1; --quiet: #a9b5b9; } }
+body { display: grid; place-content: center; min-height: 100vh; margin: 0; padding: 1.5rem; box-sizing: border-box; text-align: center; font: 1rem/1.5 system-ui, sans-serif; background: var(--canvas); color: var(--text); }
+h1 { margin: .25rem 0; font-size: 1.5rem; letter-spacing: -.02em; }
+p { max-width: 24rem; margin: 0 auto; color: var(--quiet); }
+</style>
+</head>
+<body>
+<main>
+<p>$name</p>
+<h1>Back in a moment</h1>
+<p>We're working on the store. This page opens it again by itself, usually within a few minutes.</p>
+</main>
+</body>
+</html>
+END
+}
+
+# close_store lets visitors see that the store is closed, and stops Slate once
+# it finished what they had already asked for.
+close_store() {
+    send_visitors_to closed
+    docker compose stop blue green >&2
 }
 
 # switch_to VERSION starts it in the idle slot and moves visitors there. If it
@@ -82,7 +168,7 @@ switch_to() {
         ! docker compose exec -T "$new" wget -q -O /dev/null --header "Host: $(host)" http://127.0.0.1:8000/login >&2 ||
         ! send_visitors_to "$new"; then
         docker compose logs --tail 50 "$new" >&2 || true
-        send_visitors_to "$old" || true
+        [ -n "$closed" ] || send_visitors_to "$old" || true
         docker compose rm -sf "$new" >&2 || true
         return 1
     fi
@@ -122,16 +208,17 @@ END
 # save_to FILE
 save_to() {
     mkdir -p backups
-    work=$(mktemp -d backups/.work.XXXXXX)
+    partial=$(mktemp -d backups/.work.XXXXXX)
 
     docker compose up -d --wait --no-recreate db >&2
-    docker compose exec -T db pg_dump -U slate -Fc slate > "$work/database.dump"
-    docker compose run --rm -T --no-deps --entrypoint tar migrate -C /app/storage -cf - app > "$work/files.tar"
-    cp .env "$work/env"
-    cp compose.yaml slate "$work/"
-    tar -C "$work" -czf "$work/backup.tar.gz" database.dump files.tar env compose.yaml slate
-    mv "$work/backup.tar.gz" "$1"
-    clean
+    docker compose exec -T db pg_dump -U slate -Fc slate > "$partial/database.dump"
+    docker compose run --rm -T --no-deps --entrypoint tar migrate -C /app/storage -cf - app > "$partial/files.tar"
+    cp .env "$partial/env"
+    cp compose.yaml slate "$partial/"
+    tar -C "$partial" -czf "$partial/backup.tar.gz" database.dump files.tar env compose.yaml slate
+    mv "$partial/backup.tar.gz" "$1"
+    rm -rf "$partial"
+    partial=
     say "Saved $1. It holds customer details and your keys, so keep a copy somewhere safe."
 }
 
@@ -183,14 +270,10 @@ update() {
         [ "$target" != "$(setting SKIP .updates)" ] || return 0
         say "== $(date -u '+%Y-%m-%d %H:%M UTC')"
         if [ -z "$compatible" ]; then
-            say "Slate $target is out. It interrupts the store for a moment, so install it yourself: ./slate update"
+            say "Slate $target is out. It closes the store for a few minutes, so install it yourself: ./slate update"
             return
         fi
     fi
-
-    saved=backups/before-$target.tar.gz
-    save_to "$saved"
-    ls -t backups/before-*.tar.gz | tail -n +4 | while read -r old; do rm -f "$old"; done
 
     work=$(mktemp -d ./.update.XXXXXX)
     curl -fsSL "$releases/download/$target/compose.yaml" -o "$work/compose.yaml" || fail "Couldn't download $target."
@@ -198,14 +281,30 @@ update() {
     chmod 755 "$work/slate"
     SLATE_VERSION=$target docker compose pull migrate >&2 || fail "Couldn't download $target."
 
+    # Nothing may change after the backup when a major version might need it back...
+    if [ -z "$compatible" ]; then
+        say "Closing the store. Visitors see that it's back in a moment."
+        closed=briefly
+        close_store
+    fi
+
+    saved=backups/before-$target.tar.gz
+    save_to "$saved"
+    ls -t backups/before-*.tar.gz | tail -n +4 | while read -r old; do rm -f "$old"; done
+
     cp compose.yaml "$work/previous.yaml"
     mv "$work/compose.yaml" compose.yaml
-    [ -n "$compatible" ] || docker compose stop "$(live)" >&2
+    [ -z "$closed" ] || closed=yes
 
     if ! SLATE_VERSION=$target docker compose run --rm -T --no-deps migrate >&2 || ! switch_to "$target"; then
         mv "$work/previous.yaml" compose.yaml
+        if [ -n "$closed" ]; then
+            say "The update to $target failed. Putting $current back."
+            # The restore takes the lock itself...
+            exec 9>&-
+            ./slate restore "$saved" --yes || fail "$current couldn't be put back either, so the store is still closed. Try again: ./slate restore $saved"
+        fi
         set_setting SKIP "$target" .updates
-        [ -n "$compatible" ] || fail "The update to $target failed, and the store is stopped. To go back to $current: ./slate restore $saved"
         fail "The update to $target failed, and $current is still running. The backup is $saved."
     fi
 
@@ -302,6 +401,7 @@ restore() {
         'cd /app/storage && rm -rf restore && mkdir restore && tar -C restore -xf -' < "$work/files.tar" ||
         fail "The files in $1 can't be read. Nothing was changed."
 
+    close_store
     docker compose rm -sf blue green >&2
     sql -c 'drop database if exists slate_replaced' -c 'alter database slate rename to slate_replaced' -c 'alter database slate_restore rename to slate'
     docker compose run --rm -T --no-deps --entrypoint sh migrate -c \
