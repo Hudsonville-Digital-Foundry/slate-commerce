@@ -9,6 +9,7 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -18,6 +19,18 @@ func Show(r *web.Request) *web.Response {
 	file, found, err := sites.Find(r, r.URL.Path)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if !found || file.NotFound {
+		to, moved, err := redirects.Find(r, r.URL.RequestURI())
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		if moved {
+			// Browsers would otherwise remember this for good, also after it is corrected...
+			return web.Redirect(to).WithStatus(http.StatusMovedPermanently).WithHeader("Cache-Control", "public, max-age=3600")
+		}
 	}
 
 	if !found {

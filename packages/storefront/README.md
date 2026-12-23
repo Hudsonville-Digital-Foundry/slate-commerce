@@ -20,6 +20,8 @@ const medium = findVariant(tee, { Size: 'Medium' });
 medium && formatMoney(medium.price, currency); // "$28.00"
 ```
 
+For a page that your site doesn't have, `slate.redirects.find('/old/address')` returns where it leads now, or `null`.
+
 Leave `url` out when Slate hosts your site. A failed call throws a `SlateError` with a `status` and, for invalid input, `errors` by field.
 
 ## The cart

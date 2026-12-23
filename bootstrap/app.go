@@ -18,6 +18,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/slate"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
@@ -44,6 +45,7 @@ func Options() laravel.Options {
 			module.Install(
 				testpayments.New(),
 				stripe.New(),
+				paypal.New(),
 				square.New(),
 				googlefeed.New(),
 

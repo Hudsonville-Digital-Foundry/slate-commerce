@@ -18,7 +18,7 @@ func (*Import) Description() string { return "Import a CSV file exported from Sh
 
 func (*Import) Arguments() []laravel.Argument {
 	return []laravel.Argument{
-		{Name: "kind", Description: "products, inventory, customers or orders", Required: true},
+		{Name: "kind", Description: "products, inventory, customers, orders or redirects", Required: true},
 		{Name: "file", Description: "The CSV file", Required: true},
 	}
 }

@@ -33,3 +33,14 @@ Set `STOREFRONT_URL` in Slate's environment to the site's address, so that links
 ```ts
 createClient({ url: 'https://shop.example.com' });
 ```
+
+[Redirects](redirects.md) from old addresses need your site's help. When it has no page for an address, ask Slate where it leads now. In Next.js, for example, a catch-all page can do it:
+
+```ts
+const to = await slate.redirects.find('/product/stoneware-mug');
+
+if (to) permanentRedirect(to);
+notFound();
+```
+
+Do this on the server if you can, because search engines may not follow a redirect that runs in the browser. The Astro starter is a static site, so when you host it elsewhere its 404 page asks in the browser.

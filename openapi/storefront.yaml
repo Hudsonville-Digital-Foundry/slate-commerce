@@ -88,6 +88,25 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Collection' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /redirects:
+    get:
+      operationId: findRedirect
+      summary: Where an old address leads now
+      description: For pages that a storefront doesn't have. Answers with 404 when the address has no redirect.
+      parameters:
+        - name: path
+          in: query
+          required: true
+          description: The address without its domain. Its query is kept in the answer.
+          schema: { type: string }
+          example: /product/stoneware-mug/?ref=newsletter
+      responses:
+        '200':
+          description: The redirect
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Redirect' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /carts:
     post:
       operationId: createCart
@@ -274,6 +293,11 @@ components:
         handle: { type: string }
         title: { type: string }
         description_html: { type: string }
+    Redirect:
+      type: object
+      required: [to]
+      properties:
+        to: { type: string, description: 'A path on the same site, or a full address', example: /products/stoneware-mug }
     Address:
       type: object
       properties:

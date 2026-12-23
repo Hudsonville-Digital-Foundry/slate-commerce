@@ -27,6 +27,7 @@ var adminPages = map[string]string{
 	"/admin/customers":               models.RoleManager,
 	"/admin/discounts":               models.RoleManager,
 	"/admin/import":                  models.RoleManager,
+	"/admin/redirects":               models.RoleManager,
 	"/admin/settings":                models.RoleManager,
 	"/admin/sync":                    models.RoleManager,
 	"/admin/sync/products":           models.RoleManager,

@@ -92,6 +92,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/redirects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where an old address leads now
+         * @description For pages that a storefront doesn't have. Answers with 404 when the address has no redirect.
+         */
+        get: operations["findRedirect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/carts": {
         parameters: {
             query?: never;
@@ -254,6 +274,13 @@ export interface components {
             handle: string;
             title: string;
             description_html: string;
+        };
+        Redirect: {
+            /**
+             * @description A path on the same site, or a full address
+             * @example /products/stoneware-mug
+             */
+            to: string;
         };
         Address: {
             first_name?: string;
@@ -482,6 +509,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Collection"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    findRedirect: {
+        parameters: {
+            query: {
+                /**
+                 * @description The address without its domain. Its query is kept in the answer.
+                 * @example /product/stoneware-mug/?ref=newsletter
+                 */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The redirect */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Redirect"];
                 };
             };
             404: components["responses"]["NotFound"];

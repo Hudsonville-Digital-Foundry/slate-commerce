@@ -284,6 +284,10 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 		CancelURL: orderURL + "?canceled=1",
 	}
 
+	if order.ShippingAddress != nil && slices.ContainsFunc(items, func(i models.OrderItem) bool { return i.RequiresShipping }) {
+		req.ShipTo = &order.ShippingAddress.V
+	}
+
 	for _, item := range items {
 		if amount := item.Total - item.Tax; amount > 0 {
 			req.Items = append(req.Items, payment.Item{Name: fmt.Sprintf("%s × %d", item.Title, item.Quantity), Amount: amount})
@@ -383,7 +387,7 @@ func CancelPending(ctx context.Context, order models.Order) (models.Order, error
 	}
 
 	if ended.Status == payment.Pending {
-		return order, fmt.Errorf("the payment for order %s could not be stopped", order.Number)
+		return order, &Problem{"cart", "The payment for order " + order.Number + " is still being processed, so it can't be canceled yet. Try again later."}
 	}
 
 	return record(ctx, order.ID, ended)
