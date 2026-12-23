@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -42,6 +43,8 @@ type Product struct {
 type Image struct {
 	URL string `json:"url"`
 	Alt string `json:"alt"`
+	// Thumbnail is only for showing. Saving ignores it.
+	Thumbnail string `json:"thumbnail_url"`
 }
 
 // KeepImages takes images away from variants when the product doesn't have
@@ -216,12 +219,12 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 			return product, err
 		}
 
-		images, err := saveImages(ctx, product.ID, input.Images)
+		imageIDs, err := saveImages(ctx, product.ID, input.Images)
 		if err != nil {
 			return product, err
 		}
 
-		if err := saveVariants(ctx, product.ID, input.Variants, images); err != nil {
+		if err := saveVariants(ctx, product.ID, input.Variants, imageIDs); err != nil {
 			return product, err
 		}
 
@@ -243,27 +246,36 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 }
 
 // saveImages returns the ID of each image by its address.
-func saveImages(ctx context.Context, productID int64, images []Image) (map[string]int64, error) {
+func saveImages(ctx context.Context, productID int64, inputs []Image) (map[string]int64, error) {
 	if _, err := model.Query[models.ProductImage]().WhereEq("product_id", productID).Delete(ctx); err != nil {
 		return nil, err
 	}
 
 	ids := map[string]int64{}
-	for i, image := range images {
+	for i, image := range inputs {
 		row := models.ProductImage{ProductID: productID, URL: image.URL, Alt: image.Alt, Position: i}
+
+		stored, err := images.Find(ctx, image.URL)
+		if err != nil {
+			return nil, err
+		}
+		if stored != nil {
+			row.URL, row.StoredImageID = images.URL(*stored), &stored.ID
+		}
+
 		if err := model.Create(ctx, &row); err != nil {
 			return nil, err
 		}
 
-		if _, ok := ids[row.URL]; !ok {
-			ids[row.URL] = row.ID
+		if _, ok := ids[image.URL]; !ok {
+			ids[image.URL] = row.ID
 		}
 	}
 
 	return ids, nil
 }
 
-func saveVariants(ctx context.Context, productID int64, variants []Variant, images map[string]int64) error {
+func saveVariants(ctx context.Context, productID int64, variants []Variant, imageIDs map[string]int64) error {
 	existing, err := model.Query[models.Variant]().WhereEq("product_id", productID).Get(ctx)
 	if err != nil {
 		return err
@@ -298,7 +310,7 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 		variant.WeightGrams = input.WeightGrams
 
 		variant.ImageID = nil
-		if imageID, ok := images[input.ImageURL]; ok {
+		if imageID, ok := imageIDs[input.ImageURL]; ok {
 			variant.ImageID = &imageID
 		}
 
@@ -364,12 +376,16 @@ func Delete(ctx context.Context, product models.Product) error {
 
 // Load fills in what a page about products shows, in the order staff chose.
 func Load(ctx context.Context, products []models.Product, relations ...string) error {
-	if err := model.LoadMany(ctx, products, append([]string{"images", "variants"}, relations...)...); err != nil {
+	if err := model.LoadMany(ctx, products, append([]string{"images.stored_image", "variants"}, relations...)...); err != nil {
 		return err
 	}
 
 	for _, p := range products {
 		slices.SortFunc(p.Images, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
+		for i := range p.Images {
+			p.Images[i].Thumbnail = images.Thumbnail(ctx, p.Images[i])
+		}
+
 		slices.SortFunc(p.Variants, func(a, b models.Variant) int { return cmp.Compare(a.Position, b.Position) })
 	}
 
@@ -401,7 +417,7 @@ func Describe(p models.Product) Product {
 	}
 
 	for _, image := range p.Images {
-		d.Images = append(d.Images, Image{image.URL, image.Alt})
+		d.Images = append(d.Images, Image{image.URL, image.Alt, image.Thumbnail})
 	}
 
 	for _, v := range p.Variants {

@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"time"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -35,6 +37,8 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Configure: configure,
+
 		Packages: []laravel.Package{
 			store.Package{},
 			mails.Package{},
@@ -59,6 +63,7 @@ func Options() laravel.Options {
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
+			Bare:     routes.Bare,
 			Channels: routes.Channels,
 			Health:   "/up",
 		},
@@ -82,6 +87,14 @@ func Options() laravel.Options {
 		Ticks:    commands.Ticks,
 
 		Services: laravel.BuildServices(services.New),
+	}
+}
+
+func configure(cfg *config.Config, _ *config.Env) {
+	// A bucket that doesn't answer would otherwise hold up an upload forever...
+	if disk, ok := cfg.Filesystems.Disks["s3"].(config.S3Disk); ok {
+		disk.ConnectTimeout, disk.Timeout = 10*time.Second, time.Minute
+		cfg.Filesystems.Disks["s3"] = disk
 	}
 }
 

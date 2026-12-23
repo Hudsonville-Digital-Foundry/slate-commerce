@@ -8,4 +8,5 @@ var All = []laravel.Command{
 	&Import{},
 	&ImportWooCommerce{},
 	&CopyImages{},
+	&ProcessImages{},
 }

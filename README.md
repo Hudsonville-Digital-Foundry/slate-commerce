@@ -96,6 +96,7 @@ Looking after the server:
 
 - [Updates and backups](docs/updating.md)
 - [Settings on the server](docs/configuration.md)
+- [Product images and CDNs](docs/images.md)
 - [Commands](docs/commands.md)
 - [When something is wrong](docs/troubleshooting.md)
 

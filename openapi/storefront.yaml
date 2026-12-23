@@ -241,10 +241,21 @@ components:
         currency: { type: string, examples: [USD] }
     Image:
       type: object
-      required: [url, alt]
+      required: [url, alt, width, height, sources]
       properties:
-        url: { type: string }
+        url: { type: string, description: The image as it was uploaded }
         alt: { type: string }
+        width: { type: [integer, 'null'], description: 'In pixels, or null when Slate does not know it' }
+        height: { type: [integer, 'null'] }
+        sources:
+          type: array
+          description: Smaller WebP versions, from narrow to wide, for a srcset. Empty for an image on another website.
+          items:
+            type: object
+            required: [url, width]
+            properties:
+              url: { type: string }
+              width: { type: integer }
     Product:
       type: object
       required:

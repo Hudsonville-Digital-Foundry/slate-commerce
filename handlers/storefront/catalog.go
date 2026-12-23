@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -46,6 +47,20 @@ type product struct {
 type image struct {
 	URL string `json:"url"`
 	Alt string `json:"alt"`
+	// Width and Height are null when Slate doesn't know them.
+	Width   *int            `json:"width"`
+	Height  *int            `json:"height"`
+	Sources []images.Source `json:"sources"`
+}
+
+func describeImage(ctx context.Context, i models.ProductImage) image {
+	described := image{URL: images.Address(ctx, i), Alt: i.Alt, Sources: images.Sources(ctx, i)}
+
+	if stored := i.StoredImage; stored != nil && stored.Width > 0 {
+		described.Width, described.Height = &stored.Width, &stored.Height
+	}
+
+	return described
 }
 
 type variant struct {
@@ -169,21 +184,21 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 
 	described := make([]product, len(products))
 	for i, p := range products {
-		described[i] = describeProduct(p, stock, store.From(ctx))
+		described[i] = describeProduct(ctx, p, stock)
 	}
 
 	return described, nil
 }
 
-func describeProduct(p models.Product, stock map[int64]int64, s *store.Store) product {
+func describeProduct(ctx context.Context, p models.Product, stock map[int64]int64) product {
 	d := product{
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
-		Images: []image{}, Variants: []variant{}, Currency: s.Currency,
+		Images: []image{}, Variants: []variant{}, Currency: store.From(ctx).Currency,
 	}
 
 	for _, i := range p.Images {
-		d.Images = append(d.Images, image{s.Absolute(i.URL), i.Alt})
+		d.Images = append(d.Images, describeImage(ctx, i))
 	}
 
 	for i, v := range p.Variants {
@@ -195,7 +210,8 @@ func describeProduct(p models.Product, stock map[int64]int64, s *store.Store) pr
 			OptionValues: v.OptionValues.V, Available: available, WeightGrams: v.WeightGrams,
 		}
 		if own := p.ImageOf(v); own != nil {
-			described.Image = &image{s.Absolute(own.URL), own.Alt}
+			picture := describeImage(ctx, *own)
+			described.Image = &picture
 		}
 
 		d.Variants = append(d.Variants, described)

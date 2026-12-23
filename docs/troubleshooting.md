@@ -34,6 +34,10 @@ Slate asks the payment provider before it calls an order paid. The webhook makes
 - The shop is a static site that hasn't been [built again](hosting.md#showing-new-products).
 - On WordPress, changes show within five minutes. **Refresh products now** in the plugin's settings shows them at once.
 
+## Images don't upload or don't show
+
+If you use a [bucket](images.md#using-a-bucket-and-a-cdn), run `./slate images:process`. It says whether Slate can't write to the bucket or shoppers can't read from it.
+
 ## Customers get no email
 
 A new store only writes them to the log. See [Emails to customers](emails.md).

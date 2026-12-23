@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -175,7 +176,7 @@ func describe(ctx context.Context, p models.Product, stock map[int64]int64, hold
 			Title:        cut(p.Title, 150),
 			Description:  cut(plain(p.Description, p.Title), 5000),
 			Link:         absolute(s.SiteURL, strings.ReplaceAll(path, "{handle}", url.PathEscape(p.Handle))),
-			ImageLink:    s.Absolute(p.Images[0].URL),
+			ImageLink:    images.Address(ctx, p.Images[0]),
 			Availability: "in_stock",
 			Price:        money.Format(v.Price, s.Currency),
 			Brand:        cut(p.Vendor, 70),
@@ -188,11 +189,11 @@ func describe(ctx context.Context, p models.Product, stock map[int64]int64, hold
 		}
 
 		if own := p.ImageOf(v); own != nil {
-			e.ImageLink = s.Absolute(own.URL)
+			e.ImageLink = images.Address(ctx, *own)
 		}
 
 		for _, image := range p.Images {
-			if address := s.Absolute(image.URL); address != e.ImageLink && len(e.MoreImages) < 10 {
+			if address := images.Address(ctx, image); address != e.ImageLink && len(e.MoreImages) < 10 {
 				e.MoreImages = append(e.MoreImages, address)
 			}
 		}

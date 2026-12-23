@@ -8,7 +8,7 @@ Add products in the admin under **Products**, bring them in from [the system you
 | :-- | :-- |
 | Status | Shoppers only see **Active** products. **Draft** is for products you are still working on, and **Archived** for ones you have stopped selling. |
 | Description | Shown on the product's page. HTML is allowed. |
-| Images | JPEG, PNG, WebP, GIF or AVIF, up to 10 MB each. The first is the main one. Describe what each shows, for shoppers who use a screen reader. |
+| Images | JPEG, PNG, WebP, GIF or AVIF, up to 10 MB each. The first is the main one. Describe what each shows, for shoppers who use a screen reader. Slate makes [smaller versions](images.md) for phones. |
 | Vendor, type and tags | For your storefront to sort and filter by. Google Shopping uses the vendor as the brand. |
 | Handle | The last part of the product's address. |
 | Search title and description | What a search engine shows, when it should differ from the product's own. |

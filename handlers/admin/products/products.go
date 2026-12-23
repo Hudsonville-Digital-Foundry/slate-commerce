@@ -1,17 +1,19 @@
 package products
 
 import (
+	"log/slog"
+	"os"
 	"path"
 	"strconv"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
-	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -63,12 +65,17 @@ func Create(r *web.Request) *web.Response {
 }
 
 func Edit(r *web.Request) *web.Response {
-	product, err := model.Query[models.Product]().With("images", "variants.downloads", "collections").FromRoute(r)
+	product, err := model.FromRoute[models.Product](r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return edit(r, catalog.Describe(product))
+	found := []models.Product{product}
+	if err := catalog.Load(r, found, "variants.downloads", "collections"); err != nil {
+		return web.Fail(err)
+	}
+
+	return edit(r, catalog.Describe(found[0]))
 }
 
 func edit(r *web.Request, product catalog.Product) *web.Response {
@@ -134,19 +141,21 @@ func StoreImage(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	disk := storage.Use("public")
-
-	path, err := form.Image.Store(r, disk, "products")
+	contents, err := os.ReadFile(form.Image.Path())
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	url, err := catalog.ImageAddress(r, disk, path)
+	stored, err := images.Keep(r, contents, form.Image.Extension())
 	if err != nil {
-		return web.Fail(err)
+		slog.ErrorContext(r, "an image could not be stored", "error", err)
+
+		return web.Invalid("image", "Slate couldn't store the image. The log says why.")
 	}
 
-	return web.Created(map[string]string{"url": url})
+	image := models.ProductImage{URL: images.URL(stored), StoredImage: &stored}
+
+	return web.Created(catalog.Image{URL: image.URL, Thumbnail: images.Thumbnail(r, image)})
 }
 
 type download struct {

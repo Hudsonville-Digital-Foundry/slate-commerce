@@ -68,6 +68,29 @@ type ProductImage struct {
 	Position  int       `json:"position"`
 	CreatedAt time.Time `json:"-"`
 	UpdatedAt time.Time `json:"-"`
+
+	// StoredImage is empty for an image on another website.
+	StoredImageID *int64       `json:"-"`
+	StoredImage   *StoredImage `json:"-" model:"belongs_to"`
+
+	// Thumbnail is a small version for lists, which catalog.Load fills in.
+	Thumbnail string `json:"thumbnail_url" db:"-"`
+}
+
+// StoredImage is an image file that Slate keeps, with smaller sizes of it.
+type StoredImage struct {
+	model.Model
+
+	ID   int64
+	Path string
+	// Disk is where the files are: public for the server, or s3 for a bucket.
+	Disk string
+	// Width and Height are zero when Slate can't read the image.
+	Width     int
+	Height    int
+	Widths    db.JSON[[]int]
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Variant struct {

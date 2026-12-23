@@ -99,7 +99,7 @@ export default function Index({ products, available, filters }: Props) {
                                             >
                                                 {product.images[0] ? (
                                                     <img
-                                                        src={product.images[0].url}
+                                                        src={product.images[0].thumbnail_url}
                                                         alt=""
                                                         className="size-10 rounded border object-cover"
                                                     />

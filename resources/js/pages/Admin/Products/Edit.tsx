@@ -383,7 +383,7 @@ function VariantImage({ images, value, onChange }: { images: Images; value: stri
         <fieldset className="sm:col-span-2">
             <legend className="mb-1.5 text-sm font-medium">Image</legend>
             <div className="flex flex-wrap gap-2">
-                {[{ url: '', alt: '' }, ...images].map((image, index) => (
+                {[{ url: '', alt: '', thumbnail_url: '' }, ...images].map((image, index) => (
                     <label
                         key={image.url}
                         className="grid size-14 cursor-pointer place-items-center overflow-hidden rounded-md border text-xs text-muted-foreground has-checked:border-brand-strong has-checked:ring-1 has-checked:ring-brand-strong has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
@@ -396,7 +396,11 @@ function VariantImage({ images, value, onChange }: { images: Images; value: stri
                             checked={value === image.url}
                             onChange={() => onChange(image.url)}
                         />
-                        {index === 0 ? 'None' : <img src={image.url} alt="" className="size-full object-cover" />}
+                        {index === 0 ? (
+                            'None'
+                        ) : (
+                            <img src={image.thumbnail_url} alt="" className="size-full object-cover" />
+                        )}
                     </label>
                 ))}
             </div>
@@ -530,13 +534,13 @@ function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string
 type Images = ProductInput['images'];
 
 function Images({ images, onChange }: { images: Images; onChange: (images: Images) => void }) {
-    const upload = useHttp<{ image: File | null }, { url: string }>({ image: null });
+    const upload = useHttp<{ image: File | null }, Images[number]>({ image: null });
 
     const add = (file: File | undefined) => {
         if (file) {
             upload.transform(() => ({ image: file }));
             void upload.post('/admin/products/images', {
-                onSuccess: ({ url }) => onChange([...images, { url, alt: '' }]),
+                onSuccess: (image) => onChange([...images, image]),
             });
         }
     };
@@ -551,7 +555,7 @@ function Images({ images, onChange }: { images: Images; onChange: (images: Image
             <CardContent className="grid gap-4">
                 {images.map((image, index) => (
                     <div key={image.url} className="flex items-end gap-3">
-                        <img src={image.url} alt="" className="size-16 rounded border object-cover" />
+                        <img src={image.thumbnail_url} alt="" className="size-16 rounded border object-cover" />
                         <TextField
                             className="flex-1"
                             label="What the image shows"

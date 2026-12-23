@@ -2,6 +2,7 @@ import {
     createCart,
     createClient,
     findVariant,
+    srcset,
     formatMoney,
     type Product,
     SlateError,
@@ -86,7 +87,7 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
             const gallery = form.closest('.slate-product')?.querySelector('[data-slate-gallery]');
 
             if (image && gallery) {
-                showPicture(gallery, image.url, image.alt);
+                showPicture(gallery, image.url, srcset(image) ?? '', image.alt);
             }
         };
 
@@ -139,13 +140,14 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
         }, ignore);
     }
 
-    function showPicture(gallery: Element, url: string, alt: string) {
+    function showPicture(gallery: Element, url: string, sources: string, alt: string) {
         const picture = gallery.querySelector('img');
 
         if (!picture) {
             return;
         }
 
+        picture.srcset = sources;
         picture.src = url;
         picture.alt = alt;
         gallery.querySelectorAll('button').forEach((button) => {
@@ -157,7 +159,7 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
         gallery.querySelectorAll('button').forEach((button) => {
             button.addEventListener('click', () => {
                 const small = button.querySelector('img')!;
-                showPicture(gallery, small.src, small.alt);
+                showPicture(gallery, small.src, small.srcset, small.alt);
             });
         });
     }

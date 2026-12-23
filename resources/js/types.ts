@@ -20,7 +20,7 @@ export interface ProductInput {
     metafields: Record<string, string>;
     seo_title: string;
     seo_description: string;
-    images: { url: string; alt: string }[];
+    images: { url: string; alt: string; thumbnail_url: string }[];
     variants: VariantInput[];
     collection_ids: number[];
 }
@@ -61,7 +61,7 @@ export interface Product {
     handle: string;
     status: string;
     vendor: string;
-    images: { url: string; alt: string }[];
+    images: { url: string; alt: string; thumbnail_url: string }[];
     variants: Variant[];
 }
 

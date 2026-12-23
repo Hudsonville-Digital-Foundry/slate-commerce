@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
@@ -21,6 +22,9 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
 )
+
+// The pictures of what is in the cart are small, also on a sharp screen.
+const cartImageWidth = 400
 
 // Quote is what a cart costs, delivered to an address. Prices don't include
 // tax; it is added on top.
@@ -116,7 +120,7 @@ func (q *Quote) problem(field, message string) {
 
 func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 	items, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).OrderBy("id").
-		With("variant.product.images").Get(ctx)
+		With("variant.product.images.stored_image").Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -155,10 +159,10 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 
 		if len(product.Images) > 0 {
 			first := slices.MinFunc(product.Images, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
-			line.ImageURL = store.From(ctx).Absolute(first.URL)
+			line.ImageURL = images.AtLeast(ctx, first, cartImageWidth)
 		}
 		if own := product.ImageOf(variant); own != nil {
-			line.ImageURL = store.From(ctx).Absolute(own.URL)
+			line.ImageURL = images.AtLeast(ctx, *own, cartImageWidth)
 		}
 
 		left, tracked := available[variant.ID]
