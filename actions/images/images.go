@@ -46,17 +46,22 @@ func current(ctx context.Context) string {
 	return server
 }
 
-// Keep stores an image and its smaller sizes. An image that is already there
-// isn't stored twice.
+// Keep stores an image and its smaller sizes, without what the camera wrote in
+// it. An image that is already there isn't stored twice.
 func Keep(ctx context.Context, contents []byte, extension string) (models.StoredImage, error) {
 	if extension == "jpeg" {
 		extension = "jpg"
 	}
 
+	contents, err := clean(contents)
+	if err != nil {
+		return models.StoredImage{}, err
+	}
+
 	name := fmt.Sprintf("%s%x.%s", folder, sha256.Sum256(contents), extension)
 
 	stored, err := model.Query[models.StoredImage]().WhereEq("path", name).First(ctx)
-	if err == nil && stored.Disk == current(ctx) {
+	if err == nil && stored.Disk == current(ctx) && stored.Cleaned {
 		return stored, nil
 	}
 	if err != nil && !db.IsNotFound(err) {
@@ -66,6 +71,7 @@ func Keep(ctx context.Context, contents []byte, extension string) (models.Stored
 	return keep(ctx, name, contents)
 }
 
+// keep stores an image that was cleaned.
 func keep(ctx context.Context, name string, contents []byte) (models.StoredImage, error) {
 	disk := current(ctx)
 	made := resize(ctx, contents)
@@ -82,7 +88,7 @@ func keep(ctx context.Context, name string, contents []byte) (models.StoredImage
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.StoredImage, error) {
 		stored, _, err := model.UpdateOrCreate[models.StoredImage](ctx, db.Values{"path": name}, db.Values{
-			"disk": disk, "width": made.width, "height": made.height, "widths": db.NewJSON(made.widths()),
+			"disk": disk, "width": made.width, "height": made.height, "widths": db.NewJSON(made.widths()), "cleaned": true,
 		})
 		if err != nil {
 			return stored, err

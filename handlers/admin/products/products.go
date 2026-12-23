@@ -1,6 +1,7 @@
 package products
 
 import (
+	"errors"
 	"log/slog"
 	"os"
 	"path"
@@ -147,6 +148,9 @@ func StoreImage(r *web.Request) *web.Response {
 	}
 
 	stored, err := images.Keep(r, contents, form.Image.Extension())
+	if errors.Is(err, images.ErrDamaged) {
+		return web.Invalid("image", "This image is damaged. Save it again in an image editor, then upload that.")
+	}
 	if err != nil {
 		slog.ErrorContext(r, "an image could not be stored", "error", err)
 
