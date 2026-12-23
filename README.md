@@ -43,35 +43,70 @@ To run a store on your server, see [Installing Slate](docs/install.md). The firs
 
 The same pages are at <https://slate.hudsonvilledigital.com/docs/>, with search.
 
+Start here:
+
 - [What's ready](docs/status.md)
 - [Trying Slate](docs/trying-slate.md)
 - [Installing Slate](docs/install.md)
+- [Setting up your store](docs/setup.md)
+
+Moving to Slate:
+
+- [Planning your move](docs/moving.md)
 - [Moving from Shopify](docs/shopify.md)
 - [Moving from WooCommerce](docs/woocommerce.md)
+- [Moving from Lightspeed](docs/lightspeed.md)
+- [Moving from Square](docs/moving-from-square.md)
+- [Importing from other systems](docs/csv-files.md)
+- [Keeping old links working](docs/redirects.md)
 
 Running your store:
 
 - [Products and collections](docs/products.md)
 - [Stock and locations](docs/inventory.md)
-- [Checkout, delivery and tax](docs/checkout.md)
 - [Orders](docs/orders.md)
+- [Customers](docs/customers.md)
+- [Checkout, delivery and tax](docs/checkout.md)
+- [Discount codes](docs/discounts.md)
+- [Emails to customers](docs/emails.md)
 - [Staff and roles](docs/staff.md)
-- [Keeping old links working](docs/redirects.md)
 
-Payments and channels:
+Payments:
 
 - [Taking payments with Stripe](docs/stripe.md)
 - [Taking payments with PayPal](docs/paypal.md)
+
+Selling in more places:
+
 - [Selling with Square](docs/square.md)
-- [Keeping other systems in sync](docs/sync.md)
 - [Listing products on Google](docs/google-shopping.md)
+- [Setting up sync](docs/sync.md)
+- [Rules, stock and orders](docs/sync-rules.md)
+- [Following your syncs](docs/sync-monitoring.md)
+
+Your shop:
+
+- [Building a storefront](docs/storefronts.md)
+- [Hosting your storefront](docs/hosting.md)
+- [Astro starter for Slate](templates/astro)
+- [Slate storefront SDK](packages/storefront)
 - [Selling on WordPress](docs/wordpress.md)
+
+Looking after the server:
+
+- [Updates and backups](docs/updating.md)
+- [Settings on the server](docs/configuration.md)
+- [Commands](docs/commands.md)
+- [When something is wrong](docs/troubleshooting.md)
 
 Developers:
 
-- [Building a storefront](docs/storefronts.md)
-- [APIs and webhooks](docs/api.md)
+- [APIs](docs/api.md)
+- [The storefront API](docs/storefront-api.md)
+- [The admin API](docs/admin-api.md)
+- [Webhooks](docs/webhooks.md)
 - [Writing a module](docs/modules.md)
+- [Writing a connector](docs/connectors.md)
 - [Testing a deployed store](docs/e2e.md)
 
 ## Working on Slate
@@ -97,7 +132,7 @@ npm test --prefix packages/storefront
 
 `go test` uses the database in `DATABASE_URL` and undoes its changes. If you change `openapi/storefront.yaml`, run `npm run generate --prefix packages/storefront` too. The [WordPress plugin](packages/wordpress) has its own tests.
 
-The website in `site/` shows these docs and has its own `package.json`. Run it with `npm install` and `npm run dev` in that folder. Every page in `docs/` needs a place in the sidebar in `site/astro.config.mjs`.
+The website in `site/` shows these docs and has its own `package.json`. Run it with `npm install` and `npm run dev` in that folder. Every page in `docs/` needs a place in the sidebar in `site/astro.config.mjs`. `npm run build` checks that, and that every link between the pages leads somewhere.
 
 ## License
 

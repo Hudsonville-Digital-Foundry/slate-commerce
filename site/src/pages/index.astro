@@ -170,6 +170,11 @@ const files = [
                     to expect before you start.
                 </p>
                 <a class="more" href={url('docs/shopify/')}>Moving from Shopify</a>
+                <p>
+                    Coming from <a href={url('docs/woocommerce/')}>WooCommerce</a>, <a href={url('docs/lightspeed/')}
+                        >Lightspeed</a
+                    > or <a href={url('docs/moving-from-square/')}>Square</a>? There are guides for those too.
+                </p>
             </div>
             <ul class="files">
                 {
@@ -268,7 +273,7 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
             <details>
                 <summary>Can I sell with it today?</summary>
                 <p>
-                    Not yet. Slate refuses live Stripe keys on purpose, its connections have only been tested against
+                    Not yet. Slate has never taken a real payment, its connections have only been tested against
                     simulated services, and it is built on Laravel Go, which is still in beta. <a
                         href={url('docs/status/')}>What's ready</a
                     > has the details.

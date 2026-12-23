@@ -37,10 +37,12 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Live delivery rates from carriers, and shipping labels
 - Gift cards, subscriptions and wholesale prices
 - Images per variant
+- Discounts without a code, or for some products or customers only
 - Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Customer accounts. Shoppers order as guests.
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.
+- Editing or deleting customers in the admin, and changing many products at once
 
 To ask for something or report a problem, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues).

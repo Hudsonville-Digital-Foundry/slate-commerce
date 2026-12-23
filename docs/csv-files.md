@@ -1,0 +1,84 @@
+# Importing from other systems
+
+The files that Slate imports from Shopify are plain CSV, so you can make them from any system: export what you have, rename the columns in a spreadsheet, and import them under **Import**, in the part for Shopify.
+
+The names of the columns count, not their order or capitals. Other columns are ignored. Save the file as CSV with UTF-8, and import the kinds in the order of this page. On the server, use `./slate import:shopify products products.csv`, and so on.
+
+> [!TIP]
+> Try a file with five rows first. Importing it again updates what is there, except for orders.
+
+## Products
+
+```csv
+Handle,Title,Description,Vendor,Type,Tags,Status,Collection,Option1 name,Option1 value,Price,Compare-at price,SKU,Barcode,Inventory tracker,Inventory quantity,Product image URL,Image alt text
+enamel-mug,Enamel mug,<p>For camping.</p>,Slate Goods,Mugs,"camping, kitchen",draft,Kitchen,Color,Blue,18.00,,MUG-BLUE,,slate,12,https://example.com/mug.jpg,A blue enamel mug
+enamel-mug,,,,,,,,,White,18.00,24.00,MUG-WHITE,,slate,5,,
+gift-wrap,Gift wrap,,,,,draft,,,,4.00,,WRAP,,,,,
+```
+
+Rows with the same handle are one product, with a variant on each row. The first row describes the product.
+
+| Column | |
+| :-- | :-- |
+| `Title` | Required, in the first row of a product |
+| `Handle` | The last part of its address. Made from the title if you leave it out. |
+| `Status` | `active`, `draft` or `archived`. Without it, new products are active. |
+| `Option1 name`, `Option1 value` | Up to `Option3`. Name the options in the first row. |
+| `Price`, `Compare-at price` | Such as `18.00`. The second is the price before a sale. |
+| `Inventory tracker` | Anything here makes Slate count the variant's stock. Leave it empty for things that never run out. |
+| `Inventory quantity` | Stock at your first location |
+| `Collection` | One collection, which is created if it doesn't exist |
+| `Requires shipping`, `Charge tax` | `true` or `false`. Both are true if you leave them out. |
+| `Product image URL`, `Image position`, `Image alt text` | One image on each row. A row with only a handle and an image adds one more. |
+| `SEO title`, `SEO description` | What search engines show |
+
+Run `./slate images:copy` afterwards to copy the images to your own server.
+
+## Stock
+
+For stock at more than one location:
+
+```csv
+SKU,Location,On hand
+MUG-BLUE,Main street,12
+MUG-BLUE,Back room,7
+```
+
+Slate creates locations it doesn't have. Instead of `SKU` you can use `Handle`, with `Option1 value` and so on.
+
+## Customers
+
+```csv
+Email,First name,Last name,Phone,Default address address1,Default address city,Default address province code,Default address zip,Default address country code,Accepts email marketing,Tags,Note
+sam@example.com,Sam,Rivera,555-0100,1 Main St,Hudsonville,MI,49426,US,yes,"vip, local",Prefers pickup
+```
+
+Only `Email` is required, and Slate knows customers by it. Rows without one are skipped. Write `yes` under `Accepts email marketing` only for people who agreed to that.
+
+## Orders
+
+```csv
+Name,Email,Created at,Paid at,Financial status,Fulfillment status,Currency,Subtotal,Shipping,Taxes,Total,Lineitem name,Lineitem quantity,Lineitem price,Lineitem sku
+#2001,sam@example.com,2026-11-02,2026-11-02,paid,fulfilled,USD,36.00,6.00,2.16,44.16,Enamel mug,2,18.00,MUG-BLUE
+```
+
+Rows with the same name are one order, with an item on each row. `Name` and `Lineitem name` are required.
+
+- `Financial status` is `paid`, `partially_refunded`, `refunded` or `voided`. Anything else is a payment that is still pending.
+- `Fulfillment status` is `fulfilled`, `partial` or empty.
+- Dates look like `2026-11-02` or `2026-11-02 14:30:00 -0500`.
+
+Imported orders are for reference. They don't change stock and can't be refunded from Slate, and each is imported once.
+
+## Redirects
+
+```csv
+Redirect from,Redirect to
+/old-mug,/products/enamel-mug
+```
+
+See [Keeping old links working](redirects.md) for what you can write here.
+
+## When there are thousands, or they change every day
+
+Write a script for the [admin API](admin-api.md), which can create and change products and stock. To keep another system connected for good, write a [connector](connectors.md).
