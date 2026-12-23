@@ -23,5 +23,6 @@ var All = []db.Migration{
 	{Name: "2026_12_23_000002_add_weights", Run: addWeights},
 	{Name: "2026_12_23_000003_create_download_tables", Run: createDownloadTables},
 	{Name: "2026_12_23_000004_create_stored_images_table", Run: createStoredImagesTable},
-	{Name: "2026_12_23_000005_create_system_tables", Run: createSystemTables},
+	{Name: "2026_12_23_000005_add_cleaned_to_stored_images_table", Run: addCleanedToStoredImagesTable},
+	{Name: "2026_12_23_000007_create_system_tables", Run: createSystemTables},
 }

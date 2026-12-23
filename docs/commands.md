@@ -21,7 +21,7 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 | `./slate import:shopify <kind> <file>` | Import a [CSV file](shopify.md). The kind is `products`, `inventory`, `customers`, `orders` or `redirects`. |
 | `./slate import:woocommerce <address>` | Import a [WooCommerce store](woocommerce.md) |
 | `./slate images:copy` | Copy product images from other websites into your store |
-| `./slate images:process` | Make [smaller versions](images.md) of the images you have, and move them to your bucket if you use one |
+| `./slate images:process` | Make [smaller versions](images.md) of the images you have, remove camera data such as location, and move them to your bucket if you use one |
 | `./slate site:deploy <folder>` | Make a [static site](hosting.md) live |
 | `./slate list` | Every command there is. Add `--help` to one to read about it. |
 

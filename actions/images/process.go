@@ -49,8 +49,9 @@ func Check(ctx context.Context) error {
 }
 
 // Process makes the smaller sizes of images that don't have them, and moves
-// images to the bucket. The files that were on the server stay there. After
-// each image it reports how many were done so far, and why this one wasn't.
+// images to the bucket. The files that were on the server stay there, but
+// lose what the camera wrote in them too. After each image it reports how
+// many were done so far, and why this one wasn't.
 func Process(ctx context.Context, report func(done int, address string, failure error) error) (int, error) {
 	done, seen := 0, map[string]bool{}
 
@@ -89,7 +90,7 @@ func process(ctx context.Context, name string) (changed bool, err error) {
 	if err != nil && !db.IsNotFound(err) {
 		return false, err
 	}
-	if err == nil && stored.Disk == current(ctx) {
+	if err == nil && stored.Disk == current(ctx) && stored.Cleaned {
 		return false, nil
 	}
 
@@ -98,7 +99,28 @@ func process(ctx context.Context, name string) (changed bool, err error) {
 		return false, errors.Join(errors.New("the file can't be read"), err)
 	}
 
-	_, err = keep(ctx, name, contents)
+	if contents, err = clean(contents); err != nil {
+		return false, err
+	}
 
-	return err == nil, err
+	if _, err := keep(ctx, name, contents); err != nil {
+		return false, err
+	}
+
+	return true, cleanLeftover(ctx, name, contents)
+}
+
+// cleanLeftover replaces the file that stays on the server when an image moves
+// to the bucket, because its address still works.
+func cleanLeftover(ctx context.Context, name string, cleaned []byte) error {
+	if current(ctx) == server {
+		return nil
+	}
+
+	there, err := storage.Use(server).Exists(ctx, name)
+	if err != nil || !there {
+		return err
+	}
+
+	return storage.Use(server).Put(ctx, name, cleaned)
 }
