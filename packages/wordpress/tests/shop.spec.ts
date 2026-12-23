@@ -97,6 +97,43 @@ test('unknown products are missing, and the page behind them stays hidden', asyn
     await expect(page.getByRole('link', { name: 'Product', exact: true })).toHaveCount(0);
 });
 
+test('old addresses lead to the new ones that Slate knows', async ({ page, request }) => {
+    await page.goto(`${slate}/login`);
+    await page.getByLabel('Email').fill('owner@example.com');
+    await page.getByLabel('Password').fill('password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('link', { name: 'Redirects' }).click();
+
+    for (const [from, to] of [
+        ['/old-mug', '/product/stoneware-mug/'],
+        ['/product/old-tee', 'https://example.com/tee'],
+    ] as const) {
+        // A store that was tested before has them already...
+        if ((await page.getByRole('cell', { name: from, exact: true }).count()) > 0) {
+            continue;
+        }
+
+        await page.getByRole('button', { name: 'Add redirect' }).click();
+        await page.getByLabel('Old address').fill(from);
+        await page.getByLabel('New address').fill(to);
+        await page.getByRole('button', { name: 'Save' }).click();
+        await expect(page.getByRole('cell', { name: from, exact: true })).toBeVisible();
+    }
+
+    const answer = async (path: string) => {
+        const response = await request.get(path, { maxRedirects: 0 });
+
+        return [response.status(), response.headers().location];
+    };
+
+    expect(await answer('/old-mug/?ref=mail')).toEqual([301, 'http://localhost:8080/product/stoneware-mug/?ref=mail']);
+    // Also below the address of products, where the plugin finds out itself that there is none...
+    expect(await answer('/product/old-tee/')).toEqual([301, 'https://example.com/tee']);
+    expect(await answer('/nothing-here/')).toEqual([404, undefined]);
+    // A page that exists wins...
+    expect((await answer('/cart/'))[0]).toBe(200);
+});
+
 test('a shopper fills a cart and goes to the checkout', async ({ page }) => {
     await page.goto('/product/everyday-tee/');
     await expect(page.locator('[data-slate-price]')).toHaveText('$28.00');

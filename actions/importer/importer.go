@@ -22,11 +22,12 @@ const (
 	Inventory = "inventory"
 	Customers = "customers"
 	Orders    = "orders"
+	Redirects = "redirects"
 
 	maxProblems = 200
 )
 
-var Kinds = []string{Products, Inventory, Customers, Orders}
+var Kinds = []string{Products, Inventory, Customers, Orders, Redirects}
 
 // ErrFile means that the file as a whole can't be read.
 var ErrFile = errors.New("this file can't be imported")
@@ -95,6 +96,8 @@ func Run(ctx context.Context, kind, filename string, file io.Reader) (models.Imp
 		err = j.customers(ctx, rows)
 	case Orders:
 		err = j.orders(ctx, rows)
+	case Redirects:
+		err = j.redirects(ctx, rows)
 	default:
 		err = fmt.Errorf("%w: choose one of %s", ErrFile, strings.Join(Kinds, ", "))
 	}

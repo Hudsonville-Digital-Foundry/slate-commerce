@@ -53,6 +53,7 @@ Running your store:
 - [Checkout, delivery and tax](docs/checkout.md)
 - [Orders](docs/orders.md)
 - [Staff and roles](docs/staff.md)
+- [Keeping old links working](docs/redirects.md)
 
 Payments and channels:
 

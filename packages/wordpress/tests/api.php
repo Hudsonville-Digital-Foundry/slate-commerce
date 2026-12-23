@@ -65,6 +65,19 @@ $expect( 'a deleted product goes away', MISSING, product( 'mug' )->get_error_cod
 $expect( 'and its old answer too', UNAVAILABLE, product( 'mug' )->get_error_code() );
 
 forget_answers();
+$answers = array( $answer( 200, array( 'to' => '/new/' ) ), $answer( 404, array( 'message' => 'Not Found' ) ) );
+$expect( 'an old address', home_url( '/new/' ), redirect_for( '/old/' ) );
+$expect( 'an address without a redirect', '', redirect_for( '/unknown/' ) );
+$answers = array( $answer( 429, array( 'message' => 'Too many' ) ), $answer( 200, $mug ) );
+$expect( 'too many missing pages', '', redirect_for( '/scan/' ) );
+$expect( 'do not take the shop down', $mug, product( 'mug' ) );
+$before  = $asked;
+$answers = array( new \WP_Error( 'down', 'Timed out' ) );
+redirect_for( '/old/' );
+$expect( 'no redirects while Slate is down', '', redirect_for( '/old/' ) );
+$expect( 'and nobody waits for them', $before + 1, $asked );
+
+forget_answers();
 $answers = array( $answer( 200, array( 'title' => 'New mug' ) ) );
 $expect( 'a refresh asks again', array( 'title' => 'New mug' ), product( 'mug' ) );
 

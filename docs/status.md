@@ -9,6 +9,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Checkout with flat delivery rates, fixed tax rates and discount codes
 - Orders: sending in one or more parcels, refunds, cancellation and emails
 - Imports of Shopify's CSV exports
+- [Redirects](redirects.md) from your old store's addresses
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
 - [Selling on a WordPress site](wordpress.md) with your own theme
 - Staff roles, and modules that you switch on in the admin

@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
@@ -88,6 +89,12 @@ func managers(route *routing.Router) {
 
 	route.Get("/import", imports.Index)
 	route.Post("/import", imports.Store).Limits(web.Limits{Uploads: 64 << 20}).Timeout(15 * time.Minute)
+
+	route.Get("/redirects", redirects.Index)
+	route.Post("/redirects", redirects.Store)
+	route.Post("/redirects/usual", redirects.StoreUsual)
+	route.Put("/redirects/{redirect}", redirects.Update)
+	route.Delete("/redirects/{redirect}", redirects.Destroy)
 
 	route.Get("/settings", settings.Index)
 	route.Post("/settings/locations", settings.SaveLocation)
