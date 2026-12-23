@@ -1,6 +1,7 @@
 package products
 
 import (
+	"path"
 	"strconv"
 
 	"go.laravel.com/inertia"
@@ -62,7 +63,7 @@ func Create(r *web.Request) *web.Response {
 }
 
 func Edit(r *web.Request) *web.Response {
-	product, err := model.Query[models.Product]().With("images", "variants", "collections").FromRoute(r)
+	product, err := model.Query[models.Product]().With("images", "variants.downloads", "collections").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -146,4 +147,30 @@ func StoreImage(r *web.Request) *web.Response {
 	}
 
 	return web.Created(map[string]string{"url": url})
+}
+
+type download struct {
+	File *web.Upload `json:"file"`
+}
+
+func (d *download) Rules() validation.Rules {
+	return validation.For(d, rule.Field(&d.File, rule.Required, rule.Max(catalog.LargestDownload/1024)))
+}
+
+// StoreDownload keeps a file that shoppers will buy, and answers with what to
+// save it with on a variant.
+func StoreDownload(r *web.Request) *web.Response {
+	form, err := r.Validate[download]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	folder, name := path.Split(catalog.NewDownloadPath(form.File.Name))
+
+	file, err := form.File.StoreAs(r, catalog.DownloadDisk(), folder, name)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Created(catalog.Download{Name: form.File.Name, File: file, Size: form.File.Size})
 }

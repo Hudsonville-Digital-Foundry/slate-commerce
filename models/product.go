@@ -42,6 +42,22 @@ type Product struct {
 	Collections []Collection   `json:"collections,omitzero" model:"belongs_to_many"`
 }
 
+// ImageOf returns the image that shows a variant, if it has one of its own.
+// The product has to be loaded with its images.
+func (p Product) ImageOf(v Variant) *ProductImage {
+	if v.ImageID == nil {
+		return nil
+	}
+
+	for i := range p.Images {
+		if p.Images[i].ID == *v.ImageID {
+			return &p.Images[i]
+		}
+	}
+
+	return nil
+}
+
 type ProductImage struct {
 	model.Model
 
@@ -66,14 +82,17 @@ type Variant struct {
 	CompareAtPrice   *int64            `json:"compare_at_price"`
 	OptionValues     db.JSON[[]string] `json:"option_values"`
 	Position         int               `json:"position"`
+	ImageID          *int64            `json:"image_id"`
 	TrackInventory   bool              `json:"track_inventory"`
 	RequiresShipping bool              `json:"requires_shipping"`
 	Taxable          bool              `json:"taxable"`
+	WeightGrams      int64             `json:"weight_grams"`
 	CreatedAt        time.Time         `json:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at"`
 
-	Product *Product         `json:"product,omitzero" model:"belongs_to"`
-	Levels  []InventoryLevel `json:"levels,omitzero" model:"has_many"`
+	Product   *Product         `json:"product,omitzero" model:"belongs_to"`
+	Levels    []InventoryLevel `json:"levels,omitzero" model:"has_many"`
+	Downloads []Download       `json:"downloads,omitzero" model:"has_many"`
 }
 
 type Collection struct {

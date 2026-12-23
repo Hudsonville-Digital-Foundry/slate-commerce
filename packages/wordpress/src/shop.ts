@@ -81,15 +81,29 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
             }
         };
 
+        const showOwnPicture = () => {
+            const image = chosen()?.image;
+            const gallery = form.closest('.slate-product')?.querySelector('[data-slate-gallery]');
+
+            if (image && gallery) {
+                showPicture(gallery, image.url, image.alt);
+            }
+        };
+
         const asked = Number(new URLSearchParams(location.search).get('variant'));
         const wanted = product.variants.find((variant) => variant.id === asked);
         wanted?.option_values.forEach((value, index) => {
             selects[index]!.value = value;
         });
 
-        form.addEventListener('change', () => {
+        form.addEventListener('change', (event) => {
             message.replaceChildren();
             show();
+
+            // Changing the quantity shouldn't take away a picture that someone picked...
+            if (event.target instanceof HTMLSelectElement) {
+                showOwnPicture();
+            }
         });
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -114,6 +128,10 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
         });
         show();
 
+        if (wanted) {
+            showOwnPicture();
+        }
+
         // The page can come from a cache, so prices and stock come from Slate now...
         slate.products.get(product.handle).then((latest) => {
             product = latest;
@@ -121,16 +139,25 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
         }, ignore);
     }
 
-    function showGallery(gallery: Element) {
+    function showPicture(gallery: Element, url: string, alt: string) {
         const picture = gallery.querySelector('img');
-        const buttons = [...gallery.querySelectorAll('button')];
 
-        buttons.forEach((button) => {
+        if (!picture) {
+            return;
+        }
+
+        picture.src = url;
+        picture.alt = alt;
+        gallery.querySelectorAll('button').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.querySelector('img')!.src === picture.src));
+        });
+    }
+
+    function showGallery(gallery: Element) {
+        gallery.querySelectorAll('button').forEach((button) => {
             button.addEventListener('click', () => {
                 const small = button.querySelector('img')!;
-                picture!.src = small.src;
-                picture!.alt = small.alt;
-                buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+                showPicture(gallery, small.src, small.alt);
             });
         });
     }

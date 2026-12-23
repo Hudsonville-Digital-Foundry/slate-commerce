@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -80,6 +81,7 @@ func (j *job) product(ctx context.Context, rows []row, location models.Location)
 	}
 
 	images(&input, rows)
+	variantImages(&input, rows)
 
 	if title := first.get("collection"); title != "" {
 		collection, err := catalog.Collection(ctx, title)
@@ -130,7 +132,7 @@ func (j *job) stock(ctx context.Context, productID int64, counts []*int64, locat
 // existing describes the product as it is now, so that columns the file
 // doesn't have stay as they are.
 func existing(ctx context.Context, handle string) (catalog.Product, error) {
-	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("images", "variants", "collections").First(ctx)
+	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("images", "variants.downloads", "collections").First(ctx)
 	if db.IsNotFound(err) {
 		return catalog.Product{Handle: handle, Status: models.ProductActive, Metafields: map[string]string{}, CollectionIDs: []int64{}}, nil
 	}
@@ -253,6 +255,15 @@ func variantRow(ctx context.Context, v *catalog.Variant, r row, j *job) (count *
 		v.SKU = strings.TrimPrefix(sku, "'")
 	}
 
+	if text := r.get("weight value (grams)", "variant grams"); text != "" {
+		grams, err := strconv.ParseFloat(text, 64)
+		if err != nil {
+			return nil, &rowProblem{r, fmt.Sprintf("the weight %q isn't a number.", text)}
+		}
+
+		v.WeightGrams = int64(math.Round(grams))
+	}
+
 	if barcode, ok := r.find("barcodes", "barcode", "variant barcode"); ok {
 		v.Barcode = firstBarcode(barcode)
 	}
@@ -327,6 +338,35 @@ func images(input *catalog.Product, rows []row) {
 	for _, p := range found {
 		input.Images = append(input.Images, p.Image)
 	}
+}
+
+// variantImages gives variants the images that the file names for them, and
+// adds those to the product's own when they are missing there.
+func variantImages(input *catalog.Product, rows []row) {
+	for _, r := range rows {
+		url, ok := r.find("variant image url", "variant image")
+		if !ok {
+			break
+		}
+
+		values := []string{}
+		for n := range input.Options {
+			values = append(values, r.get(fmt.Sprintf("option%d value", n+1)))
+		}
+
+		at := slices.IndexFunc(input.Variants, func(v catalog.Variant) bool { return slices.Equal(v.OptionValues, values) })
+		// The other rows of a product without options only add images...
+		if at < 0 || len(values) == 0 && r.line != rows[0].line {
+			continue
+		}
+
+		input.Variants[at].ImageURL = url
+		if url != "" && !slices.ContainsFunc(input.Images, func(i catalog.Image) bool { return i.URL == url }) {
+			input.Images = append(input.Images, catalog.Image{URL: url})
+		}
+	}
+
+	input.KeepImages()
 }
 
 func (j *job) inventory(ctx context.Context, rows []row) error {

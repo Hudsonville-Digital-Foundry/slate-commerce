@@ -18,4 +18,7 @@ var All = []db.Migration{
 	{Name: "2026_12_22_000008_create_sync_tables", Run: createSyncTables},
 	{Name: "2026_12_22_000009_add_progress_to_imports_table", Run: addProgressToImportsTable},
 	{Name: "2026_12_22_000010_create_redirects_table", Run: createRedirectsTable},
+	{Name: "2026_12_23_000000_add_image_to_variants_table", Run: addImageToVariantsTable},
+	{Name: "2026_12_23_000001_add_weights", Run: addWeights},
+	{Name: "2026_12_23_000002_create_download_tables", Run: createDownloadTables},
 }

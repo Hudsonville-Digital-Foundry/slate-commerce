@@ -5,12 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -24,6 +26,7 @@ type Order struct {
 	Order       models.Order
 	Fulfillment *models.Fulfillment
 	Refunded    string
+	Downloads   []models.Download
 
 	subject string
 	view    string
@@ -36,6 +39,16 @@ func (m Order) Build() mail.Message {
 // Money writes an amount in the order's currency.
 func (m Order) Money(amount int64) string {
 	return money.Format(amount, m.Order.Currency)
+}
+
+// DownloadURL is where the customer gets one of the files.
+func (m Order) DownloadURL(download models.Download) string {
+	return checkout.DownloadURL(m.URL, download)
+}
+
+// Ships reports whether anything in the order has to be delivered.
+func (m Order) Ships() bool {
+	return slices.ContainsFunc(m.Order.Items, func(i models.OrderItem) bool { return i.RequiresShipping })
 }
 
 // Package sends emails when something happens to an order.
@@ -76,6 +89,10 @@ func send(ctx context.Context, event outbox.Event) error {
 
 	switch event.Topic {
 	case outbox.OrderPaid:
+		if message.Downloads, err = orders.Downloads(ctx, order); err != nil {
+			return err
+		}
+
 		message.subject, message.view = fmt.Sprintf("Order %s is confirmed", order.Number), "mails.order-paid"
 	case outbox.OrderFulfilled:
 		fulfillment, err := model.Find[models.Fulfillment](ctx, data.FulfillmentID)

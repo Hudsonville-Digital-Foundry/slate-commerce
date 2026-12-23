@@ -26,6 +26,8 @@ type Item struct {
 	VariantID int64
 	SKU       string
 	Quantity  int64
+	// WeightGrams is the weight of one unit. Zero means that nobody entered it.
+	WeightGrams int64
 }
 
 type Rate struct {

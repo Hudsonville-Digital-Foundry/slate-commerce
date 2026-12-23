@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
@@ -51,7 +52,8 @@ func newOldShop(client *laraveltest.Client) *oldShop {
 				"meta_data":  list{obj{"key": "_yoast_wpseo_title", "value": "Best mug"}, obj{"key": "_yoast_wpseo_metadesc", "value": "%%excerpt%%"}, obj{"key": "x", "value": obj{"a": 1}}},
 			},
 			obj{
-				"id": 11, "name": "Shirt", "slug": "shirt", "type": "variable", "status": "publish", "sku": "SHIRT", "manage_stock": false, "tax_status": "taxable",
+				"id": 11, "name": "Shirt", "slug": "big_shirt", "permalink": "https://woo.example.com/product/big_shirt/", "type": "variable", "status": "publish", "sku": "SHIRT", "manage_stock": false, "tax_status": "taxable",
+				"weight": "0.5", "images": list{obj{"id": 2, "src": "https://woo.example.com/shirt.jpg"}},
 				"attributes": list{
 					obj{"id": 1, "name": "Size", "options": list{"S", "L"}, "variation": true},
 					obj{"id": 2, "name": "Color", "options": list{"Red", "Blue"}, "variation": true},
@@ -59,11 +61,20 @@ func newOldShop(client *laraveltest.Client) *oldShop {
 			},
 			obj{"id": 12, "name": "Tickets", "slug": "tickets", "type": "grouped", "status": "publish"},
 			obj{"id": 13, "name": "Idea", "slug": "", "type": "simple", "status": "draft", "regular_price": "", "manage_stock": false, "stock_status": "instock"},
+			obj{
+				"id": 14, "name": "Pattern", "slug": "pattern", "type": "simple", "status": "publish", "regular_price": "5", "virtual": true, "downloadable": true, "download_limit": 3,
+				"downloads": list{
+					obj{"id": "a", "name": "Pattern", "file": "https://woo.example.com/files/pattern.pdf"},
+					obj{"id": "b", "name": "Extra", "file": "https://woo.example.com/files/protected.pdf"},
+					obj{"id": "c", "name": "Video", "file": "[s3 file=video.mp4]"},
+				},
+			},
 		},
 		variations: list{
 			obj{
 				"id": 20, "status": "publish", "sku": "SHIRT-S-RED", "regular_price": "30", "manage_stock": true, "stock_quantity": 2, "backorders": "no",
 				"attributes": list{obj{"name": "Size", "option": "s"}, obj{"name": "Color", "option": "Red"}}, "tax_status": "taxable",
+				"weight": "0.75", "image": obj{"id": 3, "src": "https://woo.example.com/red.jpg", "alt": "In red"},
 			},
 			// Any size in blue...
 			obj{
@@ -112,6 +123,7 @@ func (s *oldShop) answer(req *httpclienttest.Request) httpclienttest.Answer {
 	answers := map[string]any{
 		"/settings/general/woocommerce_currency":       obj{"value": s.currency},
 		"/settings/tax/woocommerce_prices_include_tax": obj{"value": "yes"},
+		"/settings/products/woocommerce_weight_unit":   obj{"value": "lbs"},
 		"/products/categories":                         s.categories,
 		"/products":                                    s.products,
 		"/products/11/variations":                      s.variations,
@@ -120,8 +132,13 @@ func (s *oldShop) answer(req *httpclienttest.Request) httpclienttest.Answer {
 		"/coupons":                                     s.coupons,
 	}
 
-	if path == "/mug.jpg" {
-		return httpclienttest.Text("a picture").WithHeader("Content-Type", "image/jpeg")
+	switch {
+	case strings.HasSuffix(path, ".jpg"):
+		return httpclienttest.Text("a picture of "+path).WithHeader("Content-Type", "image/jpeg")
+	case path == "/files/pattern.pdf":
+		return httpclienttest.Text("a pattern").WithHeader("Content-Type", "application/pdf")
+	case path == "/files/protected.pdf":
+		return httpclienttest.Status(http.StatusForbidden)
 	}
 
 	answer, ok := answers[strings.TrimPrefix(path, "/wp-json/wc/v3")]
@@ -173,7 +190,7 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 	client.AssertDatabaseHas("variants", db.Values{"sku": "MUG", "barcode": "012345678905", "price": 1550, "compare_at_price": 2000})
 	client.AssertDatabaseHas("inventory_levels", db.Values{"variant_id": mug.Variants[0].ID, "on_hand": 7})
 
-	shirt := productByHandle(t, ctx, "shirt")
+	shirt := productByHandle(t, ctx, "big-shirt")
 	titles := map[string]models.Variant{}
 	for _, v := range shirt.Variants {
 		titles[v.Title] = v
@@ -181,6 +198,14 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 	if len(titles) != 3 || titles["S / Red"].SKU != "SHIRT-S-RED" || titles["S / Blue"].SKU != "" || titles["L / Blue"].Price != 3200 || titles["L / Blue"].Taxable || !titles["L / Blue"].TrackInventory {
 		t.Fatalf("shirt: %+v", shirt.Variants)
 	}
+	if titles["S / Red"].WeightGrams != 340 || titles["S / Blue"].WeightGrams != 227 || len(shirt.Images) != 2 {
+		t.Fatalf("weights or images: %+v", shirt)
+	}
+	// The image stays the variant's own after it is copied...
+	if own := shirt.ImageOf(titles["S / Red"]); own == nil || own.Alt != "In red" || strings.Contains(own.URL, "woo.example.com") {
+		t.Fatalf("image: %+v", own)
+	}
+	client.AssertDatabaseHas("redirects", db.Values{"path": "/product/big_shirt", "target": "/product/big-shirt"})
 	if idea := productByHandle(t, ctx, "idea-13"); idea.Status != models.ProductDraft {
 		t.Fatalf("idea: %+v", idea)
 	}
@@ -193,6 +218,44 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 
 	client.AssertDatabaseHas("discounts", db.Values{"code": "TENOFF", "kind": "percentage", "value": 1000, "minimum_subtotal": 2500, "used_count": 3})
 	client.AssertDatabaseMissing("discounts", db.Values{"code": "MUGS"})
+}
+
+func TestDownloadsAreImportedFromWooCommerce(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_BASE_PATH": t.TempDir()}))
+	ctx := client.Context()
+	newOldShop(client)
+
+	result := importShop(t, ctx)
+	for _, part := range []string{"These limit how often", "Some files that customers download aren't at", "Some files that customers download couldn't be copied"} {
+		if !slices.ContainsFunc(result.Problems.V, func(p string) bool { return strings.HasPrefix(p, part) }) {
+			t.Fatalf("no %q in %q", part, result.Problems.V)
+		}
+	}
+
+	variant := productByHandle(t, ctx, "pattern").Variants[0]
+	files := func() []models.Download {
+		found, err := model.Query[models.Download]().WhereEq("variant_id", variant.ID).OrderBy("position").Get(ctx)
+		must(t, err)
+
+		return found
+	}
+
+	first := files()
+	if variant.RequiresShipping || len(first) != 2 || first[0].Size != 9 || !strings.HasSuffix(first[0].Path, ".pdf") || first[1].Path != "" {
+		t.Fatalf("files: %+v", first)
+	}
+
+	// What staff did about it stays when they import again...
+	contents := "downloads/by-hand.pdf"
+	must(t, catalog.DownloadDisk().Put(ctx, contents, []byte("by hand")))
+	must(t, model.Update(ctx, &first[1], db.Values{"path": contents, "size": 7}))
+	must(t, model.Create(ctx, &models.Download{VariantID: &variant.ID, Name: "Video", Path: contents, Position: 2}))
+	importShop(t, ctx)
+
+	again := files()
+	if len(again) != 3 || again[0].ID != first[0].ID || again[0].Path != first[0].Path || again[1].Path != contents || again[2].Name != "Video" {
+		t.Fatalf("files: %+v", again)
+	}
 }
 
 func TestWooCommerceOrdersFollowLaterChanges(t *testing.T) {
@@ -222,7 +285,7 @@ func TestWooCommerceOrdersFollowLaterChanges(t *testing.T) {
 	}
 	client.AssertDatabaseCount("orders", 1)
 
-	before := productByHandle(t, ctx, "shirt")
+	before := productByHandle(t, ctx, "big-shirt")
 	shop.orders[0].(obj)["status"] = "completed"
 	shop.products[0].(obj)["stock_quantity"] = 4
 	shop.products[0].(obj)["on_sale"] = false
@@ -237,9 +300,19 @@ func TestWooCommerceOrdersFollowLaterChanges(t *testing.T) {
 	client.AssertDatabaseCount("orders", 1)
 	client.AssertDatabaseHas("variants", db.Values{"sku": "MUG", "price": 2000, "compare_at_price": nil})
 	client.AssertDatabaseHas("inventory_levels", db.Values{"on_hand": 4})
-	if after := productByHandle(t, ctx, "shirt"); after.Variants[0].ID != before.Variants[0].ID {
+	if after := productByHandle(t, ctx, "big-shirt"); !slices.Equal(variantIDs(after), variantIDs(before)) {
 		t.Fatal("the variants were replaced, so carts and links to them break")
 	}
+}
+
+func variantIDs(product models.Product) []int64 {
+	ids := make([]int64, len(product.Variants))
+	for i, v := range product.Variants {
+		ids[i] = v.ID
+	}
+	slices.Sort(ids)
+
+	return ids
 }
 
 func TestWooCommerceOrdersThatSyncCopiedAreSkipped(t *testing.T) {

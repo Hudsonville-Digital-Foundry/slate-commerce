@@ -70,9 +70,17 @@ type Product struct {
 	DateModifiedGMT  string      `json:"date_modified_gmt"`
 	ShortDescription string      `json:"short_description"`
 	// Slug names the product in its address, percent-encoded.
-	Slug              string `json:"slug"`
-	Virtual           bool   `json:"virtual"`
-	Downloadable      bool   `json:"downloadable"`
+	Slug         string `json:"slug"`
+	Permalink    string `json:"permalink"`
+	Virtual      bool   `json:"virtual"`
+	Downloadable bool   `json:"downloadable"`
+	Downloads    []File `json:"downloads"`
+	// These are -1 for no limit.
+	DownloadLimit  int    `json:"download_limit"`
+	DownloadExpiry int    `json:"download_expiry"`
+	Weight         string `json:"weight"`
+	// Image is a variation's own, or its product's when it has none.
+	Image             *Image `json:"image"`
 	TaxStatus         string `json:"tax_status"`
 	TaxClass          string `json:"tax_class"`
 	StockStatus       string `json:"stock_status"`
@@ -112,6 +120,12 @@ type Image struct {
 	ID  int64  `json:"id,omitempty"`
 	Src string `json:"src,omitempty"`
 	Alt string `json:"alt,omitempty"`
+}
+
+// File is something that customers download after they paid.
+type File struct {
+	Name string `json:"name"`
+	URL  string `json:"file"`
 }
 
 type Term struct {

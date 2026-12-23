@@ -14,9 +14,9 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
 
-const newProducts = `Title,URL handle,Description,Vendor,Type,Tags,Published on online store,Status,SKU,Barcode,Option1 name,Option1 value,Price,Compare-at price,Charge tax,Inventory tracker,Inventory quantity,Continue selling when out of stock,Requires shipping,Product image URL,Image position,Collection
-Linen shirt,linen-shirt,<p>Soft</p>,Acme,Shirts,"summer, linen",TRUE,Active,LS-S,012345678905,Size,Small,29.00,35.00,TRUE,shopify,4,DENY,TRUE,https://cdn.example.com/2.jpg,2,Summer
-,linen-shirt,,,,,,,LS-L,,,Large,31.00,,TRUE,shopify,6,DENY,TRUE,https://cdn.example.com/1.jpg,1,
+const newProducts = `Title,URL handle,Description,Vendor,Type,Tags,Published on online store,Status,SKU,Barcode,Option1 name,Option1 value,Price,Compare-at price,Charge tax,Inventory tracker,Inventory quantity,Continue selling when out of stock,Requires shipping,Product image URL,Image position,Collection,Weight value (grams),Variant image URL
+Linen shirt,linen-shirt,<p>Soft</p>,Acme,Shirts,"summer, linen",TRUE,Active,LS-S,012345678905,Size,Small,29.00,35.00,TRUE,shopify,4,DENY,TRUE,https://cdn.example.com/2.jpg,2,Summer,250,https://cdn.example.com/2.jpg
+,linen-shirt,,,,,,,LS-L,,,Large,31.00,,TRUE,shopify,6,DENY,TRUE,https://cdn.example.com/1.jpg,1,,300,https://cdn.example.com/large.jpg
 Gift card,gift-card,,,,,FALSE,,GC,,Title,Default Title,10.00,,FALSE,,,DENY,FALSE,,,
 Broken,broken,,,,,TRUE,Active,B,,Title,Default Title,ten,,TRUE,,,DENY,TRUE,,,
 `
@@ -55,6 +55,9 @@ func TestProductsAreImportedFromShopify(t *testing.T) {
 		t.Fatalf("shirt: %+v", shirt)
 	}
 	client.AssertDatabaseHas("variants", db.Values{"sku": "LS-S", "price": 2900, "compare_at_price": 3500, "barcode": "012345678905", "title": "Small"})
+	if own := shirt.ImageOf(shirt.Variants[1]); shirt.Variants[0].WeightGrams != 250 || own == nil || own.URL != "https://cdn.example.com/large.jpg" || len(shirt.Images) != 3 {
+		t.Fatalf("weights or images: %+v", shirt)
+	}
 	client.AssertDatabaseHas("inventory_levels", db.Values{"on_hand": 6})
 	if card := productByHandle(t, ctx, "gift-card"); card.Status != models.ProductDraft || card.Variants[0].RequiresShipping || card.Variants[0].TrackInventory {
 		t.Fatalf("card: %+v", card)

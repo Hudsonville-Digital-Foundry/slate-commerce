@@ -246,7 +246,7 @@ function buy_form( array $product ): string {
 		}
 	}
 
-	$fields = array_flip( array( 'id', 'price', 'compare_at_price', 'option_values', 'available' ) );
+	$fields = array_flip( array( 'id', 'price', 'compare_at_price', 'option_values', 'available', 'image' ) );
 	$data   = array(
 		'handle'   => $product['handle'],
 		'currency' => $product['currency'],

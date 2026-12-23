@@ -276,7 +276,7 @@ components:
         available: { type: boolean, description: Whether any variant can be bought now }
     Variant:
       type: object
-      required: [id, title, sku, price, compare_at_price, option_values, available]
+      required: [id, title, sku, price, compare_at_price, option_values, available, weight_grams, image]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -285,6 +285,10 @@ components:
         compare_at_price: { type: [integer, 'null'], description: The price before a sale }
         option_values: { type: array, description: One value for each of the product's options, items: { type: string } }
         available: { type: boolean }
+        weight_grams: { type: integer, description: Zero when nobody entered it }
+        image:
+          description: The one of the product's images that shows this variant
+          oneOf: [{ $ref: '#/components/schemas/Image' }, { type: 'null' }]
     Collection:
       type: object
       required: [id, handle, title, description_html]

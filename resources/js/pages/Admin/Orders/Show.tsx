@@ -8,6 +8,7 @@ import { originOf } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
+import { fromGrams, usePreferredWeightUnit } from '@/lib/units';
 import type { Address, Order, OrderItem } from '@/types';
 
 export default function Show({ order }: { order: Order }) {
@@ -15,6 +16,11 @@ export default function Show({ order }: { order: Order }) {
     const manages = usePage().props.auth?.role !== 'fulfillment';
     const amount = (value: number) => money(value, order.currency);
     const collected = ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status);
+    const [unit] = usePreferredWeightUnit();
+    const weight = order.items.reduce(
+        (sum, item) => sum + (item.requires_shipping ? item.weight_grams * left(item) : 0),
+        0,
+    );
     const toSend = order.items.some((item) => left(item) > 0);
 
     return (
@@ -160,6 +166,11 @@ export default function Show({ order }: { order: Order }) {
                                 </p>
                             )}
                             {order.shipping_address && <AddressLines address={order.shipping_address} />}
+                            {weight > 0 && (
+                                <p className="text-muted-foreground">
+                                    {fromGrams(weight, unit)} {unit} to send
+                                </p>
+                            )}
                         </CardContent>
                     </Card>
                     <Note order={order} />

@@ -1,13 +1,15 @@
 import { Head } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { Check, Download } from 'lucide-react';
 
 import { CheckoutPage, Lines, Totals } from '@/components/checkout';
 import { Button } from '@/components/ui/button';
 import { formatMoney } from '@/lib/money';
+import { formatBytes } from '@/lib/units';
 import type { Order as FullOrder } from '@/types';
 
 interface Props {
     order: Omit<FullOrder, 'id' | 'note' | 'attention' | 'refunds' | 'shipping_address' | 'customer_id'>;
+    downloads: { name: string; size: number; url: string }[];
     cart_url: string;
     payment_url: string;
     store: { name: string; url: string };
@@ -35,7 +37,7 @@ function headline(status: string): [title: string, text: string] {
     }
 }
 
-export default function Order({ order, cart_url: cartURL, payment_url: paymentURL, store }: Props) {
+export default function Order({ order, downloads, cart_url: cartURL, payment_url: paymentURL, store }: Props) {
     const money = (amount: number) => formatMoney(amount, order.currency);
     const [title, text] = headline(order.payment_status);
     const collected = !['pending', 'canceled', 'refunded'].includes(order.payment_status);
@@ -45,7 +47,11 @@ export default function Order({ order, cart_url: cartURL, payment_url: paymentUR
         rows.push([`Discount ${order.discount_code}`, money(-order.discount_total)]);
     }
 
-    rows.push([order.shipping_method || 'Delivery', money(order.shipping_total)], ['Tax', money(order.tax_total)]);
+    const ships = order.items.some((item) => item.requires_shipping);
+    if (ships) {
+        rows.push([order.shipping_method || 'Delivery', money(order.shipping_total)]);
+    }
+    rows.push(['Tax', money(order.tax_total)]);
 
     if (order.refunded_total > 0) {
         rows.push(['Refunded', money(order.refunded_total)]);
@@ -65,10 +71,34 @@ export default function Order({ order, cart_url: cartURL, payment_url: paymentUR
                     <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
                     <p>
                         {collected
-                            ? `We sent a receipt to ${order.email}. ${delivery[order.fulfillment_status] ?? ''}`
+                            ? `We sent a receipt to ${order.email}. ${ships ? (delivery[order.fulfillment_status] ?? '') : ''}`
                             : text}
                     </p>
                 </div>
+                {downloads.length > 0 && (
+                    <section className="grid gap-3 rounded-xl border p-5" aria-labelledby="files">
+                        <h2 id="files" className="font-semibold">
+                            Your files
+                        </h2>
+                        <ul className="grid gap-2">
+                            {downloads.map((file) => (
+                                <li key={file.url} className="flex items-center justify-between gap-3">
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-medium">{file.name}</span>
+                                        <span className="text-muted-foreground">{formatBytes(file.size)}</span>
+                                    </span>
+                                    <Button asChild variant="outline" size="sm">
+                                        <a href={file.url} aria-label={`Download ${file.name}`}>
+                                            <Download aria-hidden />
+                                            Download
+                                        </a>
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="text-muted-foreground">Keep this page's address to download them again later.</p>
+                    </section>
+                )}
                 {order.fulfillments
                     .filter((f) => f.tracking_number || f.tracking_url)
                     .map((f) => (

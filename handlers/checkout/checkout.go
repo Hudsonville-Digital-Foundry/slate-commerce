@@ -3,6 +3,7 @@ package checkout
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/db"
@@ -12,7 +13,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -163,12 +166,50 @@ func ShowOrder(r *web.Request) *web.Response {
 		}
 	}
 
+	downloads, err := orders.Downloads(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	files := []file{}
+	for _, d := range downloads {
+		files = append(files, file{d.Filename(), d.Size, checkout.DownloadURL(checkout.OrderURL(r, order), d)})
+	}
+
 	return private(inertia.Render("Checkout/Order", inertia.Props{
+		"downloads":   files,
 		"order":       describe(order),
 		"cart_url":    cartURL,
 		"payment_url": pendingURL(order),
 		"store":       storeProps(r),
 	}))
+}
+
+type file struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	URL  string `json:"url"`
+}
+
+// ShowDownload sends a file to whoever has the address of an order it came with.
+func ShowDownload(r *web.Request) *web.Response {
+	order, err := model.Query[models.Order]().FromRouteBy(r, "order", "token")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	downloads, err := orders.Downloads(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	for _, d := range downloads {
+		if strconv.FormatInt(d.ID, 10) == r.PathValue("download") {
+			return private(web.DiskDownload(catalog.DownloadDisk(), d.Path, d.Filename()))
+		}
+	}
+
+	return web.Abort(http.StatusNotFound)
 }
 
 // describe leaves out what only staff should see.

@@ -136,12 +136,16 @@ const [image] = product.images;
     const picture = document.querySelector<HTMLImageElement>('#main-picture');
     const thumbs = [...document.querySelectorAll<HTMLButtonElement>('.thumbs button')];
 
+    const showPicture = (url: string, alt: string) => {
+        if (picture) {
+            picture.src = url;
+            picture.alt = alt;
+            thumbs.forEach((each) => each.setAttribute('aria-pressed', String(each.dataset.url === url)));
+        }
+    };
+
     thumbs.forEach((thumb) =>
-        thumb.addEventListener('click', () => {
-            picture!.src = thumb.dataset.url!;
-            picture!.alt = thumb.dataset.alt!;
-            thumbs.forEach((each) => each.setAttribute('aria-pressed', String(each === thumb)));
-        }),
+        thumb.addEventListener('click', () => showPicture(thumb.dataset.url!, thumb.dataset.alt!)),
     );
 
     const wanted = () => Math.min(1000, Math.max(1, Math.round(Number(quantity.value)) || 1));
@@ -198,7 +202,22 @@ const [image] = product.images;
             });
         };
 
-        form.addEventListener('change', show);
+        const showOwnPicture = () => {
+            const image = chosen()?.image;
+
+            if (image) {
+                showPicture(image.url, image.alt);
+            }
+        };
+
+        form.addEventListener('change', (event) => {
+            show();
+
+            // Changing the quantity shouldn't take away a picture that someone picked.
+            if ((event.target as HTMLInputElement).type === 'radio') {
+                showOwnPicture();
+            }
+        });
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             const variant = chosen();
@@ -221,6 +240,10 @@ const [image] = product.images;
             show();
         });
         show();
+
+        if (asked) {
+            showOwnPicture();
+        }
     };
 
     start().catch(() => say("We can't reach the store right now. Try again in a moment.", true));

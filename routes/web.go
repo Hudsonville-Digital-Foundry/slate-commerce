@@ -32,6 +32,7 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/checkout/orders/{order}", checkout.ShowOrder)
+	route.Get("/checkout/orders/{order}/downloads/{download}", checkout.ShowDownload)
 	route.Get("/checkout/{cart}", checkout.Show)
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
 
@@ -70,6 +71,7 @@ func managers(route *routing.Router) {
 	route.Get("/products/create", products.Create)
 	route.Post("/products", products.Store).Limits(productLimits)
 	route.Post("/products/images", products.StoreImage)
+	route.Post("/products/downloads", products.StoreDownload).Limits(downloadLimits).Timeout(downloadTimeout)
 	route.Get("/products/{product}", products.Edit)
 	route.Put("/products/{product}", products.Update).Limits(productLimits)
 	route.Delete("/products/{product}", products.Destroy)

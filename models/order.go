@@ -129,6 +129,7 @@ type OrderItem struct {
 	Tax               int64     `json:"tax"`
 	Total             int64     `json:"total"`
 	RequiresShipping  bool      `json:"requires_shipping"`
+	WeightGrams       int64     `json:"weight_grams"`
 	FulfilledQuantity int64     `json:"fulfilled_quantity"`
 	RemovedQuantity   int64     `json:"removed_quantity"`
 	ReturnedQuantity  int64     `json:"returned_quantity"`

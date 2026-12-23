@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
@@ -73,6 +74,11 @@ func Place(ctx context.Context, cart models.Cart, details Details) (string, erro
 // OrderURL is the page where a shopper follows their order.
 func OrderURL(ctx context.Context, order models.Order) string {
 	return store.From(ctx).URL + "/checkout/orders/" + order.Token
+}
+
+// DownloadURL is where a shopper gets a file that came with their order.
+func DownloadURL(orderURL string, download models.Download) string {
+	return orderURL + "/downloads/" + strconv.FormatInt(download.ID, 10)
 }
 
 func openOrder(ctx context.Context, cartID int64) (*models.Order, error) {
@@ -240,6 +246,7 @@ func createItems(ctx context.Context, order models.Order, quote Quote) ([]models
 			Tax:              line.Tax,
 			Total:            line.Total,
 			RequiresShipping: line.variant.RequiresShipping,
+			WeightGrams:      line.variant.WeightGrams,
 		}
 
 		if err := model.Create(ctx, &items[i]); err != nil {
@@ -247,7 +254,7 @@ func createItems(ctx context.Context, order models.Order, quote Quote) ([]models
 		}
 	}
 
-	return items, nil
+	return items, orders.RememberDownloads(ctx, order.ID)
 }
 
 func useDiscount(ctx context.Context, code string) error {
@@ -453,6 +460,10 @@ func markPaid(ctx context.Context, order *models.Order) error {
 		"payment_status": models.PaymentPaid, "paid_at": date.Now(ctx), "expires_at": nil,
 	})
 	if err != nil {
+		return err
+	}
+
+	if err := orders.Deliver(ctx, order); err != nil {
 		return err
 	}
 

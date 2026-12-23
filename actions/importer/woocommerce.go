@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -212,6 +213,8 @@ type wooImport struct {
 	// notes has the names of what each of the remarks is about.
 	notes   map[string][]string
 	remarks []string
+	// grams is what one unit of the store's weights is.
+	grams float64
 }
 
 func (w *wooImport) run(ctx context.Context) error {
@@ -223,8 +226,8 @@ func (w *wooImport) run(ctx context.Context) error {
 		run  func(context.Context) error
 	}{
 		{Products, w.products}, {Customers, w.customers}, {Orders, w.orders}, {Coupons, w.coupons},
-		// The images come last, because everything else works without them...
-		{Products, w.images},
+		// The files come last, because everything else works without them...
+		{Products, w.images}, {Products, w.downloads},
 	} {
 		if !slices.Contains(w.Parts.V, part.name) {
 			continue
@@ -332,6 +335,43 @@ func (w *wooImport) images(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("after %d images: %w", copied, err)
 	}
+
+	return nil
+}
+
+func (w *wooImport) downloads(ctx context.Context) error {
+	const step = "Copying files that customers download"
+	if err := w.progress(ctx, step, 0); err != nil {
+		return err
+	}
+
+	copied, err := catalog.CopyDownloads(ctx, func(copied int, name string, failure error) error {
+		if failure != nil {
+			w.note("Some files that customers download couldn't be copied, because WooCommerce usually protects them. Open the product in Slate and upload them.", name)
+		}
+
+		return w.progress(ctx, step, copied)
+	})
+	if err != nil {
+		return fmt.Errorf("after %d files: %w", copied, err)
+	}
+
+	return nil
+}
+
+// moved redirects an address of the old store when Slate's differs.
+func (w *wooImport) moved(ctx context.Context, from, to, name string) error {
+	_, err := redirects.Put(ctx, redirects.Rule{From: from, To: to})
+	if _, ok := errors.AsType[*redirects.Problem](err); ok {
+		w.note("Slate's addresses only have letters, numbers and hyphens, so these addresses changed. Add a redirect for them.", name)
+
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	w.note("Slate's addresses only have letters, numbers and hyphens, so these addresses changed. Slate has redirects for them.", name)
 
 	return nil
 }

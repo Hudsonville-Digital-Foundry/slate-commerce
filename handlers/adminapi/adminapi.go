@@ -58,7 +58,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := catalog.Load(r, found.Items()); err != nil {
+	if err := catalog.Load(r, found.Items(), "variants.downloads"); err != nil {
 		return web.Fail(err)
 	}
 
@@ -107,7 +107,7 @@ func showProduct(r *web.Request, status int, find func() (models.Product, error)
 	}
 
 	products := []models.Product{product}
-	if err := catalog.Load(r, products); err != nil {
+	if err := catalog.Load(r, products, "variants.downloads"); err != nil {
 		return web.Fail(err)
 	}
 
