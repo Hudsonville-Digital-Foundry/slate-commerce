@@ -56,31 +56,43 @@ func (j *job) skip(r row, format string, args ...any) {
 	j.problem(r, format, args...)
 }
 
-func (j *job) openBalance(ctx context.Context, r row, balance int64, seen map[int64]bool) error {
-	first, last := r.get("first name"), r.get("last name")
+// whose finds the customer of a row, or adds them. It returns nil after it
+// skipped a row that can't be used.
+func (j *job) whose(ctx context.Context, r row, seen map[int64]bool) (*models.Customer, error) {
+	first, last := r.get("first name", "firstname"), r.get("last name", "lastname")
 	if first+last == "" {
-		first, last, _ = strings.Cut(strings.TrimSpace(r.get("name")), " ")
+		first, last, _ = strings.Cut(strings.TrimSpace(r.get("name", "customer name", "full name")), " ")
 	}
 
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		customer, _, err := accounts.Match(ctx, accounts.Person{
-			FirstName: first, LastName: last, Email: r.get("email"), Phone: strings.TrimPrefix(r.get("phone"), "'"),
-		})
-		if p, ok := errors.AsType[*accounts.Problem](err); ok {
-			j.skip(r, "%s", p.Message)
+	customer, _, err := accounts.Match(ctx, accounts.Person{
+		FirstName: first, LastName: last, Email: r.get("email", "email address"),
+		Phone: strings.TrimPrefix(r.get("phone", "phone number", "mobile", "mobile number", "mobile phone"), "'"),
+	})
+	if p, ok := errors.AsType[*accounts.Problem](err); ok {
+		j.skip(r, "%s", p.Message)
 
-			return nil
-		}
-		if err != nil {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if seen[customer.ID] {
+		j.skip(r, "an earlier row is about the same customer. Put their whole balance on one row.")
+
+		return nil, nil
+	}
+	seen[customer.ID] = true
+
+	return &customer, nil
+}
+
+func (j *job) openBalance(ctx context.Context, r row, balance int64, seen map[int64]bool) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		customer, err := j.whose(ctx, r, seen)
+		if err != nil || customer == nil {
 			return err
 		}
-
-		if seen[customer.ID] {
-			j.skip(r, "an earlier row is about the same customer. Put their whole balance on one row.")
-
-			return nil
-		}
-		seen[customer.ID] = true
 
 		key := "opening:" + strconv.FormatInt(customer.ID, 10)
 

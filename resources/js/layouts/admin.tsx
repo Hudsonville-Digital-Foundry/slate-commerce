@@ -4,6 +4,7 @@ import {
     Boxes,
     CircleCheck,
     ExternalLink,
+    Gift,
     Globe,
     HandCoins,
     Handshake,
@@ -55,6 +56,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/trade-ins', 'Trade-ins', HandCoins, 'fulfillment', 'trade_ins'],
             ['/admin/consignments', 'Consignment', Handshake, 'fulfillment', 'consignment'],
             ['/admin/repairs', 'Repairs', Wrench, 'fulfillment', 'repairs'],
+            ['/admin/rewards', 'Rewards', Gift, 'fulfillment', 'rewards'],
             ['/admin/customers', 'Customers', Users, 'manager'],
             ['/admin/wholesale', 'Wholesale', Store, 'manager'],
             ['/admin/reviews', 'Reviews', Star, 'manager'],
@@ -200,7 +202,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 )}
                 {props.paused && path !== '/admin/pause' && (
                     <Notice>
-                        This copy of the store is paused. It doesn't sync, send emails, publish posts or take payments.{' '}
+                        This copy of your store is paused. It doesn't sync, send emails or texts, publish posts, or take
+                        payments.{' '}
                         {role === 'owner' ? (
                             <Link href="/admin/pause">Switch everything on</Link>
                         ) : (

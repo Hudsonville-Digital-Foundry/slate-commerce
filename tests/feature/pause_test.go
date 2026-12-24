@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -14,7 +15,10 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/bootstrap"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texting"
 )
 
 func TestNothingLeavesAPausedStore(t *testing.T) {
@@ -35,6 +39,26 @@ func TestNothingLeavesAPausedStore(t *testing.T) {
 	if sent := fake.Sent(); len(sent) != 1 {
 		t.Fatalf("sent %d requests", len(sent))
 	}
+}
+
+func TestAPausedStoreSendsNoTexts(t *testing.T) {
+	client := tests.New(t, laraveltest.FakeDisk("local"))
+	twilio := newTwilio(t, client)
+	twilio.texted(t, samsPhone, "JOIN")
+
+	client.Command("pause").AssertSuccessful()
+	twilio.wantSent(t)
+
+	provider, found := module.From(client.Context()).Texter("twilio")
+	if !found {
+		t.Fatal("twilio isn't there")
+	}
+	if err := provider.Send(client.Context(), texting.Text{To: samsPhone, Body: "Hello"}); !errors.Is(err, pause.Err) {
+		t.Fatalf("got %v", err)
+	}
+
+	client.Command("resume").AssertSuccessful()
+	twilio.wantSent(t, "you get our texts now")
 }
 
 // A new tick has to go through pause.Quiet, unless it only looks at Slate itself.

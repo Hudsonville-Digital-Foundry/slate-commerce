@@ -12,7 +12,8 @@ export default defineConfig({
     integrations: [
         starlight({
             title: 'Slate',
-            description: 'An open source store you run on your own server, familiar to anyone who has used Shopify.',
+            description:
+                'Open source commerce for a business that sells online, on other channels, and at the counter, on a server you choose.',
             logo: { src: './src/assets/mark.svg', replacesTitle: false },
             favicon: '/favicon.svg',
             social: [
@@ -30,6 +31,7 @@ export default defineConfig({
                         { label: 'Introduction', slug: 'docs' },
                         'docs/status',
                         'docs/trying-slate',
+                        'docs/help-test',
                         'docs/install',
                         'docs/setup',
                     ],
@@ -56,6 +58,7 @@ export default defineConfig({
                         'docs/shipping-labels',
                         'docs/customers',
                         'docs/store-credit',
+                        'docs/rewards',
                         'docs/trade-ins',
                         'docs/consignment',
                         'docs/repairs',
@@ -65,6 +68,7 @@ export default defineConfig({
                         'docs/wholesale',
                         'docs/emails',
                         'docs/marketing',
+                        'docs/texts',
                         'docs/social-media',
                         'docs/staff',
                     ],
@@ -95,6 +99,16 @@ export default defineConfig({
                     ],
                 },
                 {
+                    label: 'Hosting Slate',
+                    items: [
+                        'docs/self-hosting',
+                        'docs/cloud-hosting',
+                        'docs/availability',
+                        'docs/backups',
+                        'docs/security',
+                    ],
+                },
+                {
                     label: 'Looking after the server',
                     items: [
                         'docs/updating',
@@ -116,6 +130,7 @@ export default defineConfig({
                         'docs/connectors',
                         'docs/e2e',
                         'docs/license',
+                        'docs/trademarks',
                     ],
                 },
             ],

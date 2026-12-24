@@ -19,7 +19,7 @@ Your Square locations appear under **Settings**. Your store and your Square acco
 ## Which side wins
 
 - **Products** are managed in Slate and sent to Square. Items that only exist in Square are imported once, as drafts. Items on both sides are matched by SKU.
-- **Stock** changes go both ways. A sale on either side, a refund with restock or a recount is passed on as it happens.
+- **Stock** changes go both ways. A sale on either side, a refund with restock, or a recount is passed on as it happens.
 - **Sales in person** appear under **Orders**, marked as Square. Refunds made in Square aren't imported yet.
 
 Every hour Slate compares the counts on both sides. It doesn't overwrite a difference. It lists it on the module's page, because only a person can count the shelf.

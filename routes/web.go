@@ -23,6 +23,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/listings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
@@ -33,6 +34,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	adminrepairs "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/singles"
@@ -41,6 +43,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
@@ -115,6 +118,21 @@ func Web(route *routing.Router, cfg *config.Config) {
 	bench.Post("/repairs/{repair}/notes", adminrepairs.StoreNote)
 	bench.Post("/repairs/{repair}/payments", adminrepairs.StorePayment)
 
+	points := staffOnly.Middleware(policies.WhileOn("rewards"))
+	points.Get("/rewards", rewards.Index)
+	points.Get("/rewards/customers/{customer}", rewards.Show)
+	points.Post("/rewards/customers/{customer}/redemptions", rewards.StoreRedemption)
+	points.Middleware(manager).Post("/rewards/customers/{customer}/adjustments", rewards.StoreAdjustment)
+	points.Middleware(manager).Put("/rewards/program", rewards.UpdateProgram)
+	points.Put("/rewards/customers/{customer}/birthday", rewards.UpdateBirthday)
+	points.Post("/rewards/customers/{customer}/referral", rewards.StoreReferral)
+	points.Middleware(manager).Post("/rewards/levels", rewards.StoreLevel)
+	points.Middleware(manager).Put("/rewards/levels/{level}", rewards.UpdateLevel)
+	points.Middleware(manager).Delete("/rewards/levels/{level}", rewards.DestroyLevel)
+	points.Middleware(manager).Post("/rewards", rewards.Store)
+	points.Middleware(manager).Put("/rewards/{reward}", rewards.Update)
+	points.Middleware(manager).Delete("/rewards/{reward}", rewards.Destroy)
+
 	owners(staffOnly.Middleware(policies.Require(policies.ManageInstallation())))
 
 	route.Get("/", site.Show)
@@ -175,6 +193,17 @@ func managers(route *routing.Router) {
 	route.Put("/singles/following", singles.UpdateFollowing)
 	route.Get("/singles/pricing", singles.EditPricing)
 	route.Put("/singles/pricing", singles.UpdatePricing)
+	route.Get("/singles/lots", lots.Index)
+	route.Post("/singles/lots", lots.Store)
+	route.Get("/singles/lots/{lot}", lots.Show)
+	route.Put("/singles/lots/{lot}", lots.Update)
+	route.Delete("/singles/lots/{lot}", lots.Destroy)
+	route.Get("/singles/lots/{lot}/cards.csv", lots.ExportCards)
+	route.Post("/singles/lots/{lot}/cards", lots.StoreCards)
+	route.Put("/singles/lots/{lot}/cards/{card}", lots.UpdateCard)
+	route.Post("/singles/lots/{lot}/sale", lots.StoreSale)
+	route.Delete("/singles/lots/{lot}/sale", lots.DestroySale)
+	route.Post("/singles/lots/{lot}/copies", lots.StoreCopy)
 	route.Put("/singles/{single}", singles.Update)
 
 	route.Get("/tax-codes", taxcodes.Index)
@@ -239,6 +268,14 @@ func managers(route *routing.Router) {
 	route.Post("/marketing/segments/counts", segments.StoreCount)
 	route.Put("/marketing/segments/{segment}", segments.Update)
 	route.Delete("/marketing/segments/{segment}", segments.Destroy)
+	route.Get("/marketing/texts", texts.Index)
+	route.Put("/marketing/texts/settings", texts.UpdateSettings)
+	route.Post("/marketing/texts/stops", texts.StoreStop)
+	route.Post("/marketing/texts/campaigns", texts.StoreCampaign)
+	route.Put("/marketing/texts/campaigns/{campaign}", texts.UpdateCampaign)
+	route.Delete("/marketing/texts/campaigns/{campaign}", texts.DestroyCampaign)
+	route.Post("/marketing/texts/campaigns/{campaign}/schedule", texts.StoreSchedule)
+	route.Delete("/marketing/texts/campaigns/{campaign}/schedule", texts.DestroySchedule)
 	route.Get("/marketing/social", social.Index)
 	route.Get("/marketing/social/products/{product}", social.ShowProduct)
 	route.Get("/marketing/social/posts/create", social.Create)

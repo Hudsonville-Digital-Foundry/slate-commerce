@@ -14,7 +14,7 @@ type Pause struct{}
 
 func (*Pause) Name() string { return "pause" }
 func (*Pause) Description() string {
-	return "Stop everything that reaches other services: sync, emails, posts, payments and background work"
+	return "Stop everything that reaches other services: sync, emails, texts, posts, payments, and background work"
 }
 
 func (*Pause) Run(ctx context.Context, c *console.Console) error {

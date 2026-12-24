@@ -22,7 +22,7 @@ export default function Pause({ backup_from, waiting }: Props) {
                 description={
                     backup_from
                         ? `It was restored from a backup of ${formatDate(backup_from)}, and nothing leaves it.`
-                        : 'Nothing leaves it.'
+                        : 'Nothing leaves it until you switch everything on.'
                 }
             />
             <Card>
@@ -33,14 +33,13 @@ export default function Pause({ backup_from, waiting }: Props) {
                 </CardHeader>
                 <CardContent className="grid max-w-2xl gap-4 text-sm">
                     <p>
-                        <strong className="font-semibold">If it does,</strong> make sure that the old one is off, then
-                        switch everything on. Slate starts to sync, send emails and texts, publish posts and take
-                        payments again.
+                        <strong className="font-semibold">If it does,</strong> make sure the old one is off, then switch
+                        everything on. Slate goes back to syncing, sending emails and texts, publishing posts, and
+                        taking payments.
                     </p>
                     <p>
-                        <strong className="font-semibold">If it is only a copy,</strong> leave it paused. It has the
-                        same keys as your real store, so it would write to the same customers and change the same
-                        products.
+                        <strong className="font-semibold">If it's only a copy,</strong> leave it paused. It has the same
+                        keys as your real store, so it would email the same customers and change the same products.
                     </p>
                     <Button
                         className="w-fit"
@@ -60,12 +59,12 @@ export default function Pause({ backup_from, waiting }: Props) {
                 <Card>
                     <CardHeader>
                         <CardTitle>
-                            <h2>What starts then</h2>
+                            <h2>What's been waiting</h2>
                         </CardTitle>
                         <p className="text-sm text-muted-foreground">
                             {backup_from
-                                ? "The old store may have done some of this after the backup was made. Cancel what mustn't go out twice, such as a campaign or a post."
-                                : 'This has been waiting since the store was paused.'}
+                                ? 'Your old store may have done some of this after the backup was made. Cancel anything that already went out, such as a campaign, a text, or a post.'
+                                : 'This starts when you switch everything on.'}
                         </p>
                     </CardHeader>
                     <CardContent>

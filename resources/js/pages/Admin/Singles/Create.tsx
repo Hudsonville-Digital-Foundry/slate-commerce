@@ -9,7 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { parseMoney, toDecimal, useMoney } from '@/lib/money';
-import { type CardDetails, type CatalogCard, type Condition, type Game, offerText, printing } from '@/lib/singles';
+import {
+    type CardDetails,
+    type CatalogCard,
+    type Condition,
+    type Game,
+    type Lot,
+    offerText,
+    printing,
+} from '@/lib/singles';
 import { cn } from '@/lib/utils';
 import type { Location } from '@/types';
 
@@ -23,6 +31,8 @@ interface Props {
     conditions: Condition[];
     languages: { code: string; name: string }[];
     graders: string[];
+    /** The open lot that the cards came in with. */
+    lot: Lot | null;
 }
 
 export default function Create(props: Props) {
@@ -39,7 +49,11 @@ export default function Create(props: Props) {
         event.preventDefault();
         setChosen(null);
         const data = Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value !== ''));
-        router.get('/admin/singles/create', data as Record<string, string>, { preserveState: true });
+        router.get(
+            '/admin/singles/create',
+            { ...(data as Record<string, string>), ...(props.lot && { lot: props.lot.id }) },
+            { preserveState: true },
+        );
     };
 
     const choose = ({ source, source_id, language }: CatalogCard) => {
@@ -62,7 +76,14 @@ export default function Create(props: Props) {
 
     return (
         <>
-            <PageHeader title="Add cards" back={{ href: '/admin/singles', label: 'Singles' }}>
+            <PageHeader
+                title={props.lot ? `Add cards that came with ${props.lot.name}` : 'Add cards'}
+                back={
+                    props.lot
+                        ? { href: `/admin/singles/lots/${props.lot.id}`, label: props.lot.name }
+                        : { href: '/admin/singles', label: 'Singles' }
+                }
+            >
                 {games.length > 0 && (
                     <Button variant="outline" onClick={() => setByHand(!byHand)}>
                         {byHand ? 'Look a card up' : 'Enter a card by hand'}
@@ -285,6 +306,7 @@ function CopiesForm({
     locations,
     location,
     setLocation,
+    lot,
 }: CopiesFormProps) {
     const { currency, money } = useMoney();
     const [finish, setFinish] = useState(finishes[0] ?? 'Normal');
@@ -367,7 +389,7 @@ function CopiesForm({
         }
 
         setProblem('');
-        form.transform(() => ({ ...card, copies, location_id: location, key }));
+        form.transform(() => ({ ...card, copies, location_id: location, key, lot_id: lot?.id ?? 0 }));
         form.post('/admin/singles', {
             preserveScroll: true,
             preserveState: true,
@@ -543,7 +565,7 @@ function CopiesForm({
                         onChange={(id) => setLocation(Number(id))}
                     />
                 )}
-                <Button disabled={form.processing}>Add to stock</Button>
+                <Button disabled={form.processing}>{lot ? 'Add to the lot' : 'Add to stock'}</Button>
             </div>
         </form>
     );

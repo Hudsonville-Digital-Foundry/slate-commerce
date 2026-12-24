@@ -13,9 +13,9 @@ The Google Shopping module publishes a feed of your active products at `/feeds/g
 
 ## What Google gets
 
-- Each variant is listed on its own, grouped by product, with its price, sale price, weight, images and stock. Its own image goes first, if it has one.
+- Each variant is listed on its own, grouped by product, with its price, sale price, weight, images, and stock. Its own image goes first, if it has one.
 - Products without an image are left out, because Google rejects them.
-- The vendor is sent as the brand. A barcode is sent when it has 8, 12, 13 or 14 digits.
+- The vendor is sent as the brand. A barcode is sent when it has 8, 12, 13, or 14 digits.
 - Everything is listed as new.
 
 ## Stock that sells while Google isn't looking

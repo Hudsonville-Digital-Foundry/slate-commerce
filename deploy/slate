@@ -423,7 +423,7 @@ restore() {
 
     # An older version would start with everything on...
     if [ -n "$asleep" ] && ! grep -qF "$pause_file" "$work/slate"; then
-        fail "$restored can't start paused: it would sync, send emails and take payments at once. If this replaces the real store, add --live. Nothing was changed."
+        fail "$restored can't start paused, so it would sync, send emails, and take payments right away. If it's replacing your real store, add --live. Nothing was changed."
     fi
 
     say "This replaces the store in $(pwd) with $file, made with $restored."
@@ -475,9 +475,9 @@ restore() {
     say "The store is back as it was in $file."
     if [ -n "$asleep" ]; then
         say
-        say "It is paused: it doesn't sync, send emails, publish posts or take payments."
-        say "If it replaces the real store, switch everything on with: ./slate resume"
-        say "If it is only a copy, leave it paused."
+        say "It's paused, so it doesn't sync, send emails or texts, publish posts, or take payments."
+        say "If it's replacing your real store, switch everything on with: ./slate resume"
+        say "If it's only a copy, leave it paused."
     fi
 }
 

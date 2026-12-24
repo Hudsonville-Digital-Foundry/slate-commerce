@@ -21,7 +21,7 @@ At a register that isn't connected to Slate, open the agreement and choose **Sol
 
 ## Paying owners
 
-Managers open **Pay owners** in **Consignment** to see who can be paid now. Open an owner and choose **Pay**: in cash, by check or as [store credit](store-credit.md). Slate adds store credit by itself, and only writes down the others.
+Managers open **Pay owners** in **Consignment** to see who can be paid now. Open an owner and choose **Pay**: in cash, by check, or as [store credit](store-credit.md). Slate adds store credit by itself, and only writes down the others.
 
 **Correct** changes what you owe someone, with a reason, such as after an item was damaged.
 
@@ -31,7 +31,7 @@ The list shows agreements that are past their end date. Set a later date, or cho
 
 ## Good to know
 
-- Everyone on your staff can take in, sell and give back items. Only owners and managers change the owner's part and pay out.
+- Everyone on your staff can take in, sell, and give back items. Only owners and managers change the owner's part and pay out.
 - The owner's part of an item can't change after the first one is sold.
 - Slate has no bank transfers to owners, no page where they follow their sales, and no printed agreements. Have a signed agreement of your own.
 - If another system keeps your stock, read [Trade-ins beside another system](trade-ins.md#beside-another-system). The same goes for consigned items.
