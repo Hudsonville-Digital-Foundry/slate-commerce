@@ -36,7 +36,8 @@ const countryNames = new Intl.DisplayNames(undefined, { type: 'region' });
 export default function Show({ cart, quote: initial, customer, payments, countries, store }: Props) {
     const addresses = customer?.addresses ?? [];
     const [quote, setQuote] = useState(initial);
-    const [pricing, setPricing] = useState(false);
+    // The first quote doesn't have the saved address in it yet...
+    const [pricing, setPricing] = useState(addresses.length > 0);
     const [offline, setOffline] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [code, setCode] = useState(initial.discount_code);

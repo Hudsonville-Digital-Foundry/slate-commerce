@@ -942,6 +942,10 @@ legend,
 
 /* Forms, the account and reviews */
 
+[hidden] {
+    display: none !important;
+}
+
 .account-link {
     display: inline-grid;
     place-items: center;
@@ -964,11 +968,6 @@ legend,
     display: grid;
     gap: 1rem;
     max-width: 38rem;
-}
-
-.fields[hidden],
-#customer[hidden] {
-    display: none;
 }
 
 .fields label {
@@ -1038,6 +1037,18 @@ legend,
     padding: 1.5rem 0;
 }
 
+/* Stays in view, since the account page is long. */
+.account #message:not(:empty) {
+    position: sticky;
+    bottom: 1rem;
+    width: fit-content;
+    margin: 1rem auto;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
 .sign-in {
     display: grid;
     gap: 1.25rem;
@@ -1066,8 +1077,10 @@ legend,
     font-weight: 550;
 }
 
-.rows .facts {
-    text-align: right;
+@media (min-width: 40rem) {
+    .rows .facts {
+        text-align: right;
+    }
 }
 
 .rows + button {
@@ -1114,6 +1127,11 @@ legend,
 .buy a.rating {
     margin-top: 0.6rem;
     color: var(--quiet);
+    text-decoration: none;
+}
+
+.buy a.rating:hover {
+    color: var(--ink);
 }
 
 .reviews {
@@ -1155,7 +1173,7 @@ legend,
 
 .rate label {
     padding-right: 0.15rem;
-    color: var(--line);
+    color: color-mix(in srgb, var(--quiet) 60%, var(--surface));
     font-size: 2rem;
     line-height: 1;
     cursor: pointer;
