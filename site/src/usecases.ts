@@ -125,7 +125,8 @@ const marketing: Part = {
 const noRegister = 'A register of its own. At the counter, Slate works with Square and Lightspeed R-Series.';
 const usedGoodsLaw =
     'Identity checks and holding periods. Some states and cities ask for them when you buy used goods, and Slate doesn’t keep those records.';
-const ownersPortal = 'A page where consignment owners can follow their sales, bank transfers to them, and printed agreements.';
+const ownersPortal =
+    'A page where consignment owners can follow their sales, bank transfers to them, and printed agreements.';
 const untested =
     'Proof with real accounts. So far, eBay, Square, Lightspeed, and the payment services have only been tried against simulated versions.';
 
