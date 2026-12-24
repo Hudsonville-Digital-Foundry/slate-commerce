@@ -49,7 +49,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders})
+	reviews, err := model.Query[models.Review]().With("product").WhereEq("customer_id", customer.ID).OrderByDesc("reviewed_at").Limit(20).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders, "reviews": reviews})
 }
 
 type form struct {

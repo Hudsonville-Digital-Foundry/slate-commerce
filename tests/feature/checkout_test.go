@@ -174,7 +174,7 @@ func TestManyShoppersCannotOversell(t *testing.T) {
 	var group sync.WaitGroup
 
 	for i := range 40 {
-		cart, err := checkout.NewCart(ctx)
+		cart, err := checkout.NewCart(ctx, nil)
 		must(t, err)
 
 		// Half of the carts hold the products the other way around, to provoke deadlocks...

@@ -34,6 +34,7 @@ interface Props {
         low_stock: number;
         products: number;
         problems: number;
+        reviews: number;
     };
     recent: Order[];
     setup?: Setup;
@@ -65,6 +66,12 @@ export default function Dashboard({ summary, recent, setup, test_payments: testP
                     {summary.problems}{' '}
                     {summary.problems === 1 ? 'connection problem needs' : 'connection problems need'} attention. See{' '}
                     <Link href="/admin/modules">modules</Link> and <Link href="/admin/integrations">webhooks</Link>.
+                </Notice>
+            )}
+            {summary.reviews > 0 && auth?.role !== 'fulfillment' && (
+                <Notice tone="info">
+                    {summary.reviews} {summary.reviews === 1 ? 'review is' : 'reviews are'} waiting for you.{' '}
+                    <Link href="/admin/reviews?status=pending">Read and publish</Link>
                 </Notice>
             )}
             {setup && <GettingStarted setup={setup} owner={owner} />}

@@ -2,6 +2,7 @@ package storefront
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"go.laravel.com/model"
@@ -9,6 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -25,7 +27,17 @@ type cartResource struct {
 }
 
 func StoreCart(r *web.Request) *web.Response {
-	cart, err := checkout.NewCart(r)
+	var customerID *int64
+
+	// A session that has ended is no reason to refuse a cart...
+	customer, err := accounts.Authenticate(r, r.BearerToken())
+	if err == nil {
+		customerID = &customer.ID
+	} else if !errors.Is(err, accounts.ErrSignedOut) {
+		return web.Fail(err)
+	}
+
+	cart, err := checkout.NewCart(r, customerID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -88,6 +100,18 @@ func UpdateDiscount(r *web.Request) *web.Response {
 	}
 
 	return withCart(r, func(cart models.Cart) error { return checkout.SetDiscount(r, cart, form.Code) })
+}
+
+// UpdateCustomer gives a cart to whoever is signed in, so that the checkout
+// knows them.
+func UpdateCustomer(r *web.Request) *web.Response {
+	return signedIn(r, func(customer models.Customer) *web.Response {
+		return withCart(r, func(cart models.Cart) error { return checkout.SetCustomer(r, cart, &customer.ID) })
+	})
+}
+
+func DestroyCustomer(r *web.Request) *web.Response {
+	return withCart(r, func(cart models.Cart) error { return checkout.SetCustomer(r, cart, nil) })
 }
 
 // Quote prices a cart for an address without saving anything.

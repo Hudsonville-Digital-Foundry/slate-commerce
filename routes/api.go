@@ -37,7 +37,25 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Post("/carts/{cart}/items", storefront.AddItem)
 	shop.Put("/carts/{cart}/items", storefront.UpdateItem)
 	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
+	shop.Put("/carts/{cart}/customer", storefront.UpdateCustomer)
+	shop.Delete("/carts/{cart}/customer", storefront.DestroyCustomer)
 	shop.Post("/carts/{cart}/quote", storefront.Quote)
+
+	shop.Get("/products/{product}/reviews", storefront.IndexReviews)
+	shop.Post("/products/{product}/reviews", storefront.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
+
+	signIns := shop.Middleware(middleware.ThrottlePerMinute(20).WithBucket("sign-ins"))
+	signIns.Post("/account/sign-ins", storefront.StoreSignIn)
+	signIns.Post("/account/sessions", storefront.StoreSession)
+	shop.Delete("/account/sessions", storefront.DestroySession)
+	shop.Get("/account", storefront.ShowAccount)
+	shop.Put("/account", storefront.UpdateAccount)
+	shop.Post("/account/addresses", storefront.StoreAddress)
+	shop.Put("/account/addresses/{address}", storefront.UpdateAddress)
+	shop.Delete("/account/addresses/{address}", storefront.DestroyAddress)
+	shop.Get("/account/orders", storefront.IndexOrders)
+	shop.Get("/account/reviews", storefront.IndexOwnReviews)
+	shop.Delete("/account/reviews/{review}", storefront.DestroyOwnReview)
 
 	// Sites ask this for every missing page, which mustn't use up what they need to show products...
 	route.Get("/storefront/redirects", storefront.ShowRedirect).Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront-redirects"))

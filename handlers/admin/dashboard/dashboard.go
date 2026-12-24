@@ -20,6 +20,7 @@ type numbers struct {
 	LowStock    int64 `json:"low_stock"`
 	Products    int64 `json:"products"`
 	Problems    int64 `json:"problems"`
+	Reviews     int64 `json:"reviews"`
 }
 
 func Show(r *web.Request) *web.Response {
@@ -39,7 +40,8 @@ func Show(r *web.Request) *web.Response {
 				group by v.id having coalesce(sum(l.on_hand - l.committed), 0) <= 3
 			) low) as low_stock,
 			(select count(*) from products where deleted_at is null) as products,
-			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems`,
+			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,
+			(select count(*) from reviews where status = 'pending') as reviews`,
 		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), date.Now(r).AddDate(0, 0, -30))
 	if err != nil {
 		return web.Fail(err)

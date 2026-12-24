@@ -8,6 +8,7 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
@@ -24,6 +25,10 @@ func Fail(err error) *web.Response {
 	}
 
 	if p, ok := errors.AsType[*checkout.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*accounts.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
 	}
 

@@ -58,6 +58,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/products/{handle}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        /** The published reviews of a product */
+        get: operations["listReviews"];
+        put?: never;
+        /**
+         * Review a product
+         * @description The shop shows a review once staff published it. A customer has one review
+         *     of each product, so another one replaces it and has to be published again.
+         */
+        post: operations["submitReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email someone a code to sign in with
+         * @description Anyone with an email address can sign in. Someone who hasn't ordered
+         *     before becomes a customer. The code works for 15 minutes.
+         */
+        post: operations["startSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the emailed code
+         * @description A code can be tried five times.
+         */
+        post: operations["createSession"];
+        /** Sign out */
+        delete: operations["endSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer who is signed in */
+        get: operations["getAccount"];
+        /**
+         * Change the customer's details
+         * @description What you leave out becomes empty. The email address can't be changed.
+         */
+        put: operations["updateAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an address */
+        post: operations["addAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an address */
+        put: operations["updateAddress"];
+        post?: never;
+        /** Delete an address */
+        delete: operations["deleteAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's orders, newest first, 20 at a time */
+        get: operations["listOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the customer wrote, 100 at a time */
+        get: operations["listOwnReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of the customer's reviews */
+        delete: operations["deleteReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collections": {
         parameters: {
             query?: never;
@@ -121,7 +296,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start an empty cart */
+        /**
+         * Start an empty cart
+         * @description With the token of a session, the cart belongs to that customer.
+         */
         post: operations["createCart"];
         delete?: never;
         options?: never;
@@ -184,6 +362,29 @@ export interface paths {
         put: operations["setDiscount"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/carts/{token}/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a cart to the customer who is signed in
+         * @description The checkout then has their email and addresses, and the order is in their account.
+         */
+        put: operations["setCustomer"];
+        post?: never;
+        /** Make a cart anonymous again, such as after signing out */
+        delete: operations["removeCustomer"];
         options?: never;
         head?: never;
         patch?: never;
@@ -274,6 +475,99 @@ export interface components {
             /** @description For an iframe. It starts right away, so load it when a shopper clicks on the cover. */
             url: string;
         };
+        /** @description What the published reviews of a product come to */
+        Rating: {
+            /** @description From 1 to 5, or null without reviews */
+            average: number | null;
+            count: number;
+        };
+        Review: {
+            id: number;
+            name: string;
+            rating: number;
+            title: string;
+            /** @description Plain text */
+            body: string;
+            /** @description Whether this person bought the product */
+            verified: boolean;
+            /** @description What the store answered, or empty */
+            reply: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        OwnReview: components["schemas"]["Review"] & {
+            /** @enum {string} */
+            status: "pending" | "published" | "rejected";
+            product: {
+                id: number;
+                handle: string;
+                title: string;
+            };
+        };
+        ReviewPage: {
+            data: components["schemas"]["Review"][];
+            meta: components["schemas"]["PageMeta"];
+            average: number | null;
+            /** @description How many reviews have one star, two stars, and so on up to five */
+            stars: number[];
+        };
+        SignIn: {
+            /** @description Send it with the code */
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        Session: {
+            /** @description A secret. It works until 90 days after it was last used. */
+            token: string;
+            account: components["schemas"]["Account"];
+        };
+        Account: {
+            email: string;
+            first_name: string;
+            last_name: string;
+            phone: string;
+            accepts_marketing: boolean;
+            /** @description The default one comes first */
+            addresses: components["schemas"]["SavedAddress"][];
+        };
+        SavedAddress: {
+            id: number;
+            is_default: boolean;
+            first_name: string;
+            last_name: string;
+            company: string;
+            address1: string;
+            address2: string;
+            city: string;
+            region: string;
+            postal_code: string;
+            country: string;
+            phone: string;
+        };
+        Order: {
+            number: string;
+            /** Format: date-time */
+            placed_at: string;
+            /** @enum {string} */
+            status: "pending" | "open" | "completed" | "canceled";
+            /** @enum {string} */
+            payment_status: "pending" | "authorized" | "partially_paid" | "paid" | "partially_refunded" | "refunded" | "voided" | "expired";
+            /** @enum {string} */
+            fulfillment_status: "unfulfilled" | "partial" | "fulfilled";
+            currency: string;
+            total: number;
+            refunded_total: number;
+            items: {
+                product_id: number | null;
+                title: string;
+                variant_title: string;
+                quantity: number;
+                total: number;
+            }[];
+            /** @description The page with everything about the order, such as its delivery and files */
+            url: string;
+        };
         Product: {
             id: number;
             handle: string;
@@ -302,6 +596,7 @@ export interface components {
             price_max: number;
             /** @description Whether any variant can be bought now */
             available: boolean;
+            rating: components["schemas"]["Rating"];
         };
         Variant: {
             id: number;
@@ -400,6 +695,24 @@ export interface components {
         };
     };
     responses: {
+        /** @description The account */
+        Account: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Account"];
+            };
+        };
+        /** @description The session doesn't exist or has ended */
+        SignedOut: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description The cart */
         Cart: {
             headers: {
@@ -429,6 +742,7 @@ export interface components {
         };
     };
     parameters: {
+        ID: number;
         Handle: string;
         Token: string;
     };
@@ -444,6 +758,14 @@ export interface components {
                      *     properties of a line again to change it. Empty values are left out.
                      */
                     properties?: components["schemas"]["Property"][];
+                };
+            };
+        };
+        Address: {
+            content: {
+                "application/json": components["schemas"]["Address"] & {
+                    /** @description The first address is always the default. */
+                    is_default?: boolean;
                 };
             };
         };
@@ -525,6 +847,309 @@ export interface operations {
                     "application/json": components["schemas"]["Product"];
                 };
             };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listReviews: {
+        parameters: {
+            query?: {
+                sort?: "newest" | "highest" | "lowest";
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of reviews, and what all of them come to */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    submitReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rating: number;
+                    title?: string;
+                    body?: string;
+                    /** @description How the shop shows the customer. When it is empty, their first name and an initial. */
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The review */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnReview"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    startSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The email was sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignIn"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            /** @description The email couldn't be sent */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The token of the sign-in */
+                    token: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The customer is signed in */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    endSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session has ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    updateAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    first_name: string;
+                    last_name: string;
+                    phone: string;
+                    accepts_marketing: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    addAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Address"];
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    updateAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Address"];
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    deleteAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Order"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    listOwnReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of reviews */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnReview"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    deleteReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review is gone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -686,6 +1311,39 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            200: components["responses"]["Cart"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    setCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Cart"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    removeCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: components["responses"]["Cart"];
             404: components["responses"]["NotFound"];

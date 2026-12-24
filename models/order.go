@@ -70,8 +70,10 @@ type Customer struct {
 	AcceptsMarketing bool              `json:"accepts_marketing"`
 	Note             string            `json:"note"`
 	Tags             db.JSON[[]string] `json:"tags"`
-	CreatedAt        time.Time         `json:"created_at"`
-	UpdatedAt        time.Time         `json:"updated_at"`
+	// SignedInAt is when the customer last signed in to their account.
+	SignedInAt *time.Time `json:"signed_in_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`

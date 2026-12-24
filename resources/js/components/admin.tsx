@@ -59,9 +59,11 @@ type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
 const tones: Record<string, Tone> = {
     active: 'good',
     live: 'good',
+    published: 'good',
     on: 'good',
     paid: 'good',
     pending: 'waiting',
+    waiting: 'waiting',
     partial: 'waiting',
     unfulfilled: 'waiting',
     authorized: 'waiting',

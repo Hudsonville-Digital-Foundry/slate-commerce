@@ -39,4 +39,6 @@ var All = []db.Migration{
 	{Name: "2026_12_23_000018_add_kind_to_inventory_movements", Run: addKindToInventoryMovements},
 	{Name: "2026_12_23_000019_index_foreign_keys", Run: indexForeignKeys},
 	{Name: "2026_12_23_000020_use_time_zones", Run: useTimeZones},
+	{Name: "2026_12_24_000000_create_customer_account_tables", Run: createCustomerAccountTables},
+	{Name: "2026_12_24_000001_create_reviews_table", Run: createReviewsTable},
 }
