@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Banknote,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { Empty, Notice, PageHeader } from '@/components/admin';
+import { Select } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +39,7 @@ interface Props {
         reviews: number;
         applications: number;
     };
+    filters: { store_id: number };
     recent: Order[];
     setup?: Setup;
     test_payments?: string[];
@@ -46,18 +48,36 @@ interface Props {
 
 export default function Dashboard({
     summary,
+    filters,
     recent,
     setup,
     test_payments: testPayments = [],
     test_tax: testTax,
 }: Props) {
     const { money } = useMoney();
-    const { auth, store } = usePage().props;
+    const { auth, store, stores = [] } = usePage().props;
+    const several = stores.length > 1;
+    const shown = several ? (stores.find(({ id }) => id === filters.store_id)?.name ?? 'your stores') : store.name;
     const owner = auth?.role === 'owner';
 
     return (
         <>
-            <PageHeader title="Home" description={`Here's how ${store.name} is doing.`} />
+            <PageHeader
+                title="Home"
+                description={`Here's how ${shown} ${shown === 'your stores' ? 'are' : 'is'} doing.`}
+            >
+                {several && (
+                    <Select
+                        aria-label="Store"
+                        value={String(filters.store_id || '')}
+                        options={[
+                            ['', 'All stores'],
+                            ...stores.map(({ id, name }): [string, string] => [String(id), name]),
+                        ]}
+                        onChange={({ target }) => router.get('/admin', target.value ? { store_id: target.value } : {})}
+                    />
+                )}
+            </PageHeader>
             {testPayments.length > 0 && (
                 <Notice tone="danger">
                     {testPayments.join(' and ')} is in test mode. Shoppers can place orders without paying, so
@@ -79,7 +99,11 @@ export default function Dashboard({
             {summary.overdue > 0 && auth?.role !== 'fulfillment' && (
                 <Notice>
                     {summary.overdue} {summary.overdue === 1 ? 'order' : 'orders'} should have been paid by now.{' '}
-                    <Link href="/admin/orders?payment=overdue">See who owes you</Link>
+                    <Link
+                        href={`/admin/orders?payment=overdue${filters.store_id ? `&store_id=${filters.store_id}` : ''}`}
+                    >
+                        See who owes you
+                    </Link>
                 </Notice>
             )}
             {summary.problems > 0 && owner && (
@@ -110,7 +134,7 @@ export default function Dashboard({
                     label="Orders to send"
                     hint="Paid, or paid later"
                     value={summary.unfulfilled}
-                    href="/admin/orders?status=open"
+                    href={`/admin/orders?status=open${filters.store_id ? `&store_id=${filters.store_id}` : ''}`}
                 />
                 <Figure
                     icon={Boxes}
@@ -150,6 +174,8 @@ export default function Dashboard({
 }
 
 function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
+    const { store, stores = [] } = usePage().props;
+    const several = stores.length > 1;
     const steps: [done: boolean, title: string, about: string, href: string, action: string, mine: boolean][] = [
         [
             setup.products,
@@ -196,7 +222,7 @@ function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
         <Card>
             <CardHeader>
                 <CardTitle>
-                    <h2>Get ready to sell</h2>
+                    <h2>{several ? `Get ${store.name} ready to sell` : 'Get ready to sell'}</h2>
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
                     {done} of {steps.length} steps done

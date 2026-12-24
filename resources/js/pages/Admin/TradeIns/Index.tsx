@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { Confirm, EditDialog, Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
 import { MoneyField, Select, TextField } from '@/components/field';
 import { personOf } from '@/components/lookups';
+import { StoreFilter } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,7 +15,7 @@ import type { Paginated } from '@/types';
 
 interface Props {
     trade_ins: Paginated<TradeIn>;
-    filters: { search: string; status: string };
+    filters: { search: string; status: string; store_id: number };
     rates: Rates;
 }
 
@@ -31,6 +32,7 @@ export default function Index({ trade_ins: tradeIns, filters, rates }: Props) {
                 </Button>
             </PageHeader>
             <Search path="/admin/trade-ins" placeholder="Number, customer or item" filters={filters}>
+                <StoreFilter value={filters.store_id} />
                 <Select
                     name="status"
                     aria-label="Status"

@@ -18,11 +18,13 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	settings "github.com/hudsonville-digital-foundry/slate-commerce/modules/consignment"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type filters struct {
-	Search string `json:"search"`
-	State  string `json:"state"`
+	Search  string `json:"search"`
+	StoreID int64  `json:"store_id"`
+	State   string `json:"state"`
 }
 
 const itemsLeft = "id in (select consignment_id from consignment_items where quantity > sold_quantity + returned_quantity)"
@@ -37,6 +39,7 @@ func Index(r *web.Request) *web.Response {
 	now := date.Now(r)
 
 	found, err := model.Query[models.Consignment]().With("customer", "items").
+		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
 		When(f.State == "selling", func(q query) query { return q.WhereRaw(itemsLeft) }).
 		When(f.State == "ended", func(q query) query { return q.WhereRaw(itemsLeft).WhereLt("ends_at", now) }).
 		When(f.State == "finished", func(q query) query { return q.WhereRaw("not " + itemsLeft) }).
@@ -134,7 +137,7 @@ func Store(r *web.Request) *web.Response {
 		return problems.Fail(err)
 	}
 
-	agreement, err := consignment.Create(r, consignment.Agreement{
+	agreement, err := consignment.Create(store.Managing(r), consignment.Agreement{
 		Key: f.Key, CustomerID: f.CustomerID, LocationID: f.LocationID, WaitingDays: f.WaitingDays, EndsAt: endsAt, Note: f.Note,
 		Items: f.Items, UserID: &models.CurrentUser(r).ID,
 	})

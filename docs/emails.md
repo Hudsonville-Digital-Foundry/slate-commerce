@@ -19,6 +19,8 @@ A customer who leaves a device with you for a [repair](repairs.md) gets an email
 
 To remind shoppers of a cart that they left behind, or to write to many customers at once, see [Marketing emails](marketing.md).
 
+With [several stores](stores.md#emails), each email carries the name of its own store.
+
 ## Sending them
 
 A new store only writes its emails to the log. Until you change that, customers get no receipts and can't sign in. Slate can send through [Resend](https://resend.com). Create an account there, confirm the domain you send from, and make an API key. Then set these in [Slate's settings](configuration.md):

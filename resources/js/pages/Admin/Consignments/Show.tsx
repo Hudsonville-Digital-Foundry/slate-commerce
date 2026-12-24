@@ -29,7 +29,7 @@ export default function Show({ consignment, ...rest }: Props) {
     if (!consignment) {
         return (
             <>
-                <PageHeader title="New agreement" back={back} />
+                <PageHeader ofStore title="New agreement" back={back} />
                 <AgreementForm {...rest} />
             </>
         );
@@ -37,7 +37,7 @@ export default function Show({ consignment, ...rest }: Props) {
 
     return (
         <>
-            <PageHeader title={`Agreement ${consignment.number}`} back={back} />
+            <PageHeader ofStore={consignment.store_id} title={`Agreement ${consignment.number}`} back={back} />
             <Agreement key={consignment.id} consignment={consignment} />
         </>
     );

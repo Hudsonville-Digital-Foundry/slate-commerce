@@ -16,11 +16,12 @@ const (
 type Lot struct {
 	model.Model
 
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Status string `json:"status"`
-	Buyer  string `json:"buyer"`
-	Note   string `json:"note"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id"`
+	Name    string `json:"name"`
+	Status  string `json:"status"`
+	Buyer   string `json:"buyer"`
+	Note    string `json:"note"`
 	// Cost is what the store paid for the cards that came in with the lot.
 	Cost int64 `json:"cost"`
 	// Percent of the cards' value is what the lot costs, unless it has a Price.

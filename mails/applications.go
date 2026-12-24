@@ -25,10 +25,11 @@ type Application struct {
 	subject string
 	view    string
 	replyTo string
+	from    sender
 }
 
 func (m Application) Build() mail.Message {
-	message := mail.Message{Subject: m.subject, View: m.view, Data: m}
+	message := m.from.sign(mail.Message{Subject: m.subject, View: m.view, Data: m})
 	if m.replyTo != "" {
 		message.ReplyTo = []mail.Address{mail.Addr(m.replyTo)}
 	}
@@ -50,13 +51,17 @@ func sendApplication(ctx context.Context, event outbox.Event) error {
 		return err
 	}
 
+	if ctx, err = store.On(ctx, application.StoreID); err != nil {
+		return err
+	}
+
 	settings, err := wholesale.LoadSettings(ctx)
 	if err != nil {
 		return err
 	}
 
 	shop := store.From(ctx)
-	message := Application{Store: shop.Name, URL: shop.SiteURL, Application: application, replyTo: settings.NotifyEmail}
+	message := Application{Store: shop.Name, from: sender{shop}, URL: shop.SiteURL, Application: application, replyTo: settings.NotifyEmail}
 	to := application.Email
 
 	switch {

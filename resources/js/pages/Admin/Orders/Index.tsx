@@ -5,12 +5,13 @@ import { Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Select } from '@/components/field';
 import { OrdersTable, sources } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
+import { StoreFilter } from '@/components/stores';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Order, Paginated } from '@/types';
 
 interface Props {
     orders: Paginated<Order>;
-    filters: { search: string; payment: string; status: string; fulfillment: string; source: string };
+    filters: { search: string; payment: string; status: string; fulfillment: string; source: string; store_id: number };
 }
 
 export default function Index({ orders, filters }: Props) {
@@ -26,7 +27,8 @@ export default function Index({ orders, filters }: Props) {
                     </Button>
                 )}
             </PageHeader>
-            <Search path="/admin/orders" placeholder="Order number, PO number or email" filters={filters}>
+            <Search path="/admin/orders" placeholder="Order number, PO number, or email" filters={filters}>
+                <StoreFilter value={filters.store_id} />
                 <Select
                     name="status"
                     aria-label="Status"

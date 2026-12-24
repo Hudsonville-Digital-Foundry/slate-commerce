@@ -1,9 +1,10 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { ClipboardList, SearchX } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { EditDialog, Empty, Notice, PageHeader, Pager, Search, Status } from '@/components/admin';
 import { CheckField, Select, SelectField, TextAreaField, TextField } from '@/components/field';
+import { StoreFilter } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,10 +16,11 @@ interface Props {
     applications: Paginated<Application>;
     settings: WholesaleSettings;
     price_lists: PriceList[];
-    filters: { search: string; status: string };
+    filters: { search: string; status: string; store_id: number };
 }
 
 export default function Applications({ applications, settings, price_lists: lists, filters }: Props) {
+    const { store, stores = [] } = usePage().props;
     const filtered = Object.values(filters).some(Boolean);
 
     return (
@@ -28,16 +30,21 @@ export default function Applications({ applications, settings, price_lists: list
                 description="Businesses that would like to buy from you at wholesale prices."
                 back={{ href: '/admin/wholesale', label: 'Wholesale' }}
             >
-                <EditDialog title="Application form" trigger={<Button variant="outline">Form settings</Button>}>
+                <EditDialog
+                    title={stores.length > 1 ? `Application form for ${store.name}` : 'Application form'}
+                    trigger={<Button variant="outline">Form settings</Button>}
+                >
                     {(close) => <SettingsForm settings={settings} lists={lists} close={close} />}
                 </EditDialog>
             </PageHeader>
             {!settings.takes_applications && (
                 <Notice tone="info">
-                    Your shop doesn't have an application form yet. You can turn it on in the form settings.
+                    {stores.length > 1 ? store.name : 'Your shop'} doesn't have an application form yet. You can turn it
+                    on in the form settings.
                 </Notice>
             )}
             <Search path="/admin/wholesale/applications" placeholder="Business or email" filters={filters}>
+                <StoreFilter value={filters.store_id} />
                 <Select
                     name="status"
                     aria-label="Status"

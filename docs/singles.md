@@ -29,7 +29,7 @@ The pictures belong to the makers of the games. Check their rules for shops befo
 4. Enter how many you have in each condition. Foils and other finishes have their own button.
 5. Select **Add to stock**.
 
-Adding a card that you already have adds to its stock. An empty price keeps the price it has, or takes the market price for a new card.
+Adding a card that you already have adds to its stock. With [several stores](stores.md), a new card is sold in the one you are working on. An empty price keeps the price it has, or takes the market price for a new card.
 
 The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played, and Damaged.
 
@@ -63,7 +63,7 @@ Someone brings in three binders and wants one price for all of it. Or a buyer ca
 
 You can fill it in two ways, and mix them as you like:
 
-- **Add cards that came with the lot** is for a collection you bought. Enter what you paid for it under **Change**.
+- **Add cards that came with the lot** is for a collection you bought. Enter what you paid for it under **Change**. Did you take it in as a [trade-in](trade-ins.md)? Then open the trade-in and choose **Put in lot**, and the cards and what you paid fill themselves in.
 - **Add cards from your stock** searches what you already have. Add cards one by one, or add everything that matches at once. You choose how many copies of each stay in the store, how many go in the lot at most, and the highest price to include.
 
 Cards in a lot are still in your stock, but they're held, so nobody can buy them in your shop. Want to keep the good cards from a collection? Lower how many copies are in the lot, and the rest go on sale in your store.

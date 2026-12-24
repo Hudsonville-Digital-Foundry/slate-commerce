@@ -47,6 +47,7 @@ export default function Lot(props: Props) {
     return (
         <>
             <PageHeader
+                ofStore={lot.store_id}
                 title={lot.name}
                 description={
                     lot.sold_at

@@ -281,3 +281,37 @@ func TestStoreCreditStaysWhenABusinessPaysLater(t *testing.T) {
 		t.Fatalf("%d of store credit is left", buyer.StoreCredit)
 	}
 }
+
+func TestAnEnteredOrderBelongsToTheChosenStore(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	enable(t, ctx, "test_payments", nil)
+	second, _ := secondStore(t, client)
+	cola := sell(t, ctx, "Cola", 300, 100)
+	offerIn(t, ctx, cola, second.ID)
+	company(t, ctx, models.Company{Name: "Corner Shop", PaymentDays: 30}, "shop@example.com")
+	buyer := customerByEmail(t, ctx, "shop@example.com")
+
+	signIn(client, models.RoleManager).WithoutRedirects().WithHeader("X-Store", text(second.ID)).PostJSON("/admin/orders", obj{
+		"customer_id": buyer.ID, "address": home(), "lines": []obj{{"variant_id": cola.ID, "quantity": 10}},
+	}).AssertFound()
+
+	order := onlyOrder(t, ctx)
+	if order.StoreID != second.ID {
+		t.Fatalf("the order is of store %d", order.StoreID)
+	}
+	must(t, client.Tick("deliver-events"))
+	sent.AssertSent(func(_ mails.Order, email *mail.Email) bool {
+		return email.From.Email == "hello@sodas.example.com" && strings.Contains(email.HTML, sodas+"/checkout/orders/"+order.Token)
+	})
+
+	client.Get("/checkout/orders/" + order.Token).AssertNotFound()
+	client.WithoutRedirects().PostJSON("/checkout/orders/"+order.Token+"/payments", obj{"provider": "test_payments"}).AssertNotFound()
+	client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON(sodas+"/checkout/orders/"+order.Token+"/payments", obj{"provider": "test_payments"}).AssertStatus(409)
+
+	client.Travel(32 * 24 * time.Hour)
+	manager := signIn(client, models.RoleManager)
+	manager.Get("/admin?store_id="+text(second.ID)).AssertProp("summary.overdue", 1)
+	manager.Get("/admin?store_id=1").AssertProp("summary.overdue", 0)
+}

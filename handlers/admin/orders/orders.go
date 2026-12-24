@@ -22,6 +22,7 @@ type filters struct {
 	Payment     string `json:"payment"`
 	Fulfillment string `json:"fulfillment"`
 	Source      string `json:"source"`
+	StoreID     int64  `json:"store_id"`
 }
 
 // overdue is a choice next to the payment statuses.
@@ -47,6 +48,7 @@ func Index(r *web.Request) *web.Response {
 		When(f.Payment == overdue, func(q query) query { return checkout.Overdue(q, date.Now(r)) }).
 		WhereEqIf(f.Fulfillment != "", "fulfillment_status", f.Fulfillment).
 		WhereEqIf(f.Source != "", "source", f.Source).
+		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
 		OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)

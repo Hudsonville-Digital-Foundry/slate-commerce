@@ -53,7 +53,7 @@ type Shipment struct {
 // Event is what the events about an order say.
 func Event(order models.Order) map[string]any {
 	return map[string]any{
-		"order_id": order.ID, "number": order.Number, "source": order.Source, "status": order.Status,
+		"order_id": order.ID, "store_id": order.StoreID, "number": order.Number, "source": order.Source, "status": order.Status,
 		"total": order.Total, "currency": order.Currency,
 	}
 }

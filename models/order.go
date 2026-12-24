@@ -145,9 +145,10 @@ func (p Properties) MarshalJSON() ([]byte, error) {
 type Order struct {
 	model.Model
 
-	ID     int64  `json:"id"`
-	Number string `json:"number"`
-	Token  string `json:"-"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id" db:",default"`
+	Number  string `json:"number"`
+	Token   string `json:"-"`
 	// Source is online for this store's own checkout, or says which system the
 	// order came from.
 	Source     string  `json:"source"`

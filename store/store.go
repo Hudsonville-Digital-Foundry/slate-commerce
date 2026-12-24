@@ -1,4 +1,6 @@
-// Package store holds the settings of the one store that an installation runs.
+// Package store tells which store the work at hand is for. An installation
+// starts with one, whose settings are in the environment. The settings of the
+// others are in the database.
 package store
 
 import (
@@ -9,9 +11,14 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/mail"
+	"go.laravel.com/middleware"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
 type Store struct {
+	ID       int64
 	Name     string
 	Currency string
 	// URL is where Slate itself is reached, without a trailing slash.
@@ -21,10 +28,13 @@ type Store struct {
 	SiteURL string
 	// Production is true on a live installation.
 	Production bool
-}
-
-func From(ctx context.Context) *Store {
-	return laravel.ServicesOf[*Store](ctx)
+	// Sender is who the store's emails come from. It is empty for the first
+	// store, whose sender is in the environment.
+	Sender mail.Address
+	// ReplyTo is where answers to those emails go, if that is somewhere else.
+	ReplyTo []mail.Address
+	// PriceListID is the price list of the store, if it has one.
+	PriceListID *int64
 }
 
 // Package reads the store's settings from the environment.
@@ -48,6 +58,7 @@ func (Package) Register(app *laravel.Registrar) error {
 	}
 
 	*laravel.Builder[Store](app) = Store{
+		ID:         models.FirstStore,
 		Name:       cfg.App.Name,
 		Currency:   currency,
 		URL:        cfg.App.URL,
@@ -55,9 +66,15 @@ func (Package) Register(app *laravel.Registrar) error {
 		Production: cfg.App.Env == config.Production,
 	}
 
-	if proxies := env.List("TRUSTED_PROXIES"); len(proxies) > 0 {
-		app.Middleware(func(m *laravel.Middleware) { m.Proxies = proxies })
-	}
+	app.Middleware(func(m *laravel.Middleware) {
+		if proxies := env.List("TRUSTED_PROXIES"); len(proxies) > 0 {
+			m.Proxies = proxies
+		}
+
+		// ByHost trusts the hosts of every store, which only the database knows...
+		m.Remove(middleware.TrustHosts{})
+		m.Global.Prepend(ByHost{})
+	})
 
 	return nil
 }
@@ -74,9 +91,12 @@ func (s Store) Absolute(address string) string {
 
 // Relative is the opposite of Absolute. Slate stores the addresses of its own
 // files this way, so that they keep working when the store's address changes.
-func (s Store) Relative(address string) string {
-	if strings.HasPrefix(address, s.URL+"/") {
-		return strings.TrimPrefix(address, s.URL)
+// Every store has the same files, and links to them may name the first one.
+func Relative(ctx context.Context, address string) string {
+	for _, s := range []*Store{From(ctx), First(ctx)} {
+		if strings.HasPrefix(address, s.URL+"/") {
+			return strings.TrimPrefix(address, s.URL)
+		}
 	}
 
 	return address

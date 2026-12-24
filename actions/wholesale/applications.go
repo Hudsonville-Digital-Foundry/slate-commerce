@@ -11,13 +11,24 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // ErrClosed means that the store takes no applications.
 var ErrClosed = errors.New("this store takes no applications for business accounts")
 
+// LoadSettings reads the settings of the store that ctx is about.
 func LoadSettings(ctx context.Context) (models.WholesaleSettings, error) {
-	return model.Query[models.WholesaleSettings]().OrderBy("id").First(ctx)
+	storeID := store.From(ctx).ID
+
+	settings, err := model.Query[models.WholesaleSettings]().WhereEq("store_id", storeID).First(ctx)
+	if db.IsNotFound(err) {
+		return models.WholesaleSettings{
+			StoreID: storeID, Introduction: "Do you want to sell our products? Tell us about your business. We'll email you when your account is ready.",
+		}, nil
+	}
+
+	return settings, err
 }
 
 // ApplicationEvent is what the emails about an application need to know.
@@ -36,6 +47,7 @@ func Apply(ctx context.Context, application models.CompanyApplication) error {
 		return ErrClosed
 	}
 
+	application.StoreID = store.From(ctx).ID
 	application.Status, application.Email = models.ApplicationPending, checkout.NormalizeEmail(application.Email)
 	application.Address.V.Company = application.Name
 

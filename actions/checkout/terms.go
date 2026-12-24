@@ -17,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // PayLater is what a business chooses at checkout instead of a payment
@@ -26,7 +27,8 @@ const PayLater = "terms"
 const maxEntryLines = 2000
 
 // Entry is an order that staff enter for a customer. The customer's business
-// account, if they have one, decides the prices, the tax and when to pay.
+// account, if they have one, decides the prices, the tax and when to pay. It
+// is an order of the store that ctx is about.
 type Entry struct {
 	CustomerID int64
 	Lines      []EntryLine
@@ -140,7 +142,7 @@ func priceEntry(ctx context.Context, entry Entry) (Quote, models.Customer, error
 		variants[found[i].ID] = &found[i]
 	}
 
-	b := basket{customerID: &customer.ID, byStaff: true, shipping: entry.ShippingTotal, agreed: map[int64]int64{}}
+	b := basket{customerID: &customer.ID, storeID: store.From(ctx).ID, byStaff: true, shipping: entry.ShippingTotal, agreed: map[int64]int64{}}
 	for i, line := range entry.Lines {
 		variant := variants[line.VariantID]
 

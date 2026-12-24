@@ -42,7 +42,7 @@ export default function Redirects({ redirects, filters, usual }: Props) {
 
     return (
         <>
-            <PageHeader title="Redirects" description="Keep links to your old store's pages working.">
+            <PageHeader ofStore title="Redirects" description="Keep links to your old store's pages working.">
                 {!unused && buttons}
             </PageHeader>
             {!unused && <Search path="/admin/redirects" placeholder="Part of an address" filters={filters} />}

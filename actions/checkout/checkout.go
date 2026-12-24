@@ -274,6 +274,7 @@ func newOrder(ctx context.Context, quote Quote, customer models.Customer, detail
 
 	now := date.Now(ctx)
 	order := models.Order{
+		StoreID:           quote.storeID,
 		Number:            number,
 		Token:             rand.Text(),
 		Source:            models.SourceOnline,

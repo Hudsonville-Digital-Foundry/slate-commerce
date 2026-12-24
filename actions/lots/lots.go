@@ -422,7 +422,7 @@ func Copy(ctx context.Context, lotID int64, name string, userID *int64) (models.
 			return err
 		}
 
-		made = models.Lot{Name: cmp.Or(strings.TrimSpace(name), from.Name), Buyer: from.Buyer, Note: from.Note, Percent: from.Percent}
+		made = models.Lot{StoreID: from.StoreID, Name: cmp.Or(strings.TrimSpace(name), from.Name), Buyer: from.Buyer, Note: from.Note, Percent: from.Percent}
 		if err := Save(ctx, &made); err != nil {
 			return err
 		}

@@ -80,6 +80,9 @@ func IndexVariants(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	// What the store sells comes first...
+	chosen := store.Managed(r).ID
+
 	found, err := db.Select[variantChoice](r, `
 		select v.id, p.title, case when p.options = '[]'::jsonb then '' else v.title end as variant, v.sku,
 			case when v.track_inventory then greatest(coalesce((
@@ -88,7 +91,7 @@ func IndexVariants(r *web.Request) *web.Response {
 		from variants v join products p on p.id = v.product_id
 		where v.deleted_at is null and p.deleted_at is null and p.status <> 'archived'
 			and (strpos(lower(p.title || ' ' || v.title), lower(?)) > 0 or lower(v.sku) = lower(?))
-		order by p.title, p.id, v.position, v.id limit 30`, f.Search, f.Search)
+		order by `+models.SoldInSQL("p.id")+` desc, p.title, p.id, v.position, v.id limit 30`, f.Search, f.Search, chosen, chosen)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -137,7 +140,7 @@ func StoreQuote(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	quote, err := checkout.PriceEntry(r, f.describe(forms.Address{Address: f.Address}.Tidy()))
+	quote, err := checkout.PriceEntry(store.Managing(r), f.describe(forms.Address{Address: f.Address}.Tidy()))
 	if err != nil {
 		return problems.Fail(err)
 	}
@@ -165,9 +168,9 @@ func Store(r *web.Request) *web.Response {
 	order := f.describe(f.Address.Tidy())
 	order.PONumber, order.Note, order.UserID = f.PONumber, f.Note, models.CurrentUser(r).ID
 
-	placed, err := checkout.Enter(r, order)
+	placed, err := checkout.Enter(store.Managing(r), order)
 
-	return respond.Moved(r, err, "/admin/orders/"+strconv.FormatInt(placed.ID, 10), "Order "+placed.Number+" is placed. "+store.From(r).Name+" emails the customer about it.")
+	return respond.Moved(r, err, "/admin/orders/"+strconv.FormatInt(placed.ID, 10), "Order "+placed.Number+" is placed. "+store.Managed(r).Name+" emails the customer about it.")
 }
 
 type paymentForm struct {

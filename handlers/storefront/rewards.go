@@ -13,6 +13,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	settings "github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
@@ -81,7 +82,7 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 		if err != nil {
 			return web.Fail(err)
 		}
-		if !on {
+		if !on || !marketing.Reaches(r) {
 			return web.Abortf(http.StatusNotFound, "This store has no rewards.")
 		}
 

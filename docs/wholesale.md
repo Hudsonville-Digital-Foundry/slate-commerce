@@ -48,6 +48,8 @@ A product isn't taken off your shop when it isn't on a list. It costs the usual 
 
 Open the account and choose **Give it its own prices**. That makes a price list that follows the one the account had. Change only what is different: a price on it wins, and a percentage comes off the prices of the other list. When you change the other list later, the account follows it for the rest.
 
+You can also give a list to a whole [store](stores.md#prices), so that everyone who shops there pays its prices.
+
 A list can follow another list, but not one that already follows a third.
 
 ## Sales tax
@@ -82,7 +84,9 @@ When someone calls or emails you their order, choose **Enter an order** under **
 3. Check the address, and enter what you charge for the delivery.
 4. Choose **Place order**. The customer gets an email.
 
-If the account has days to pay, they have that long. Everyone else gets a link to pay, and you can send the order once they have. Slate holds the items until then, so cancel the order if the money never comes. This works for any customer with an email address, not only for businesses.
+If the account has days to pay, they have that long. Everyone else gets a link to pay, and you can send the order once they have. If you have [several stores](stores.md), the order is from the one you're working on, with its prices and its name on the emails.
+
+Slate holds the items until then, so cancel the order if the money never comes. This works for any customer with an email address, not only for businesses.
 
 ## Orders
 

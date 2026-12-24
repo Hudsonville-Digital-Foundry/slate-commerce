@@ -9,7 +9,7 @@ Slate can call an address of yours when something happens, so that you don't hav
 | `product.created`, `product.updated` | A product was saved | `product_id`, `handle`, `status` |
 | `product.deleted` | A product was deleted | `product_id`, `handle`, `variant_ids` |
 | `inventory.changed` | Stock was sold, held, counted, or moved | `movement_id`, `variant_id`, `location_id`, `on_hand_delta`, `committed_delta`, `on_hand`, `available`, `kind`, `reason`, `source`, `order_id` |
-| `order.placed` | A shopper went on to the payment | `order_id`, `number`, `source`, `status`, `total`, `currency` |
+| `order.placed` | A shopper went on to the payment | `order_id`, `store_id`, `number`, `source`, `status`, `total`, `currency` |
 | `order.paid` | The payment was confirmed | The same |
 | `order.canceled` | The order wasn't paid, staff canceled it, or all of it was refunded before it was sent | The same |
 | `order.fulfilled` | Items were sent | `order_id`, `number`, `fulfillment_id` |
@@ -27,7 +27,7 @@ A request looks like this:
   "id": 1042,
   "topic": "order.paid",
   "occurred_at": "2026-12-22T18:04:11Z",
-  "data": { "order_id": 17, "number": "1017", "source": "online", "status": "open", "total": 6112, "currency": "USD" }
+  "data": { "order_id": 17, "store_id": 1, "number": "1017", "source": "online", "status": "open", "total": 6112, "currency": "USD" }
 }
 ```
 

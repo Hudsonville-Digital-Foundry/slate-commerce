@@ -19,6 +19,7 @@ type Discount struct {
 	model.Model
 
 	ID              int64      `json:"id"`
+	StoreID         int64      `json:"store_id" db:",default"`
 	Title           string     `json:"title"`
 	Kind            string     `json:"kind"`
 	Value           int64      `json:"value"`
@@ -62,6 +63,7 @@ type ShippingRate struct {
 	model.Model
 
 	ID              int64             `json:"id"`
+	StoreID         int64             `json:"store_id" db:",default"`
 	Name            string            `json:"name"`
 	Amount          int64             `json:"amount"`
 	Countries       db.JSON[[]string] `json:"countries"`

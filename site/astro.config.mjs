@@ -71,6 +71,7 @@ export default defineConfig({
                         'docs/texts',
                         'docs/social-media',
                         'docs/staff',
+                        'docs/stores',
                     ],
                 },
                 {

@@ -107,7 +107,7 @@ func demo(ctx context.Context) error {
 }
 
 func add(ctx context.Context, p product, locationID int64) error {
-	collection, err := catalog.Collection(ctx, p.collection)
+	collection, err := catalog.Collection(ctx, catalog.Handle(p.collection), p.collection)
 	if err != nil {
 		return err
 	}

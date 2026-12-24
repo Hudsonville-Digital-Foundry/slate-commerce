@@ -19,6 +19,7 @@ type Consignment struct {
 	model.Model
 
 	ID         int64  `json:"id"`
+	StoreID    int64  `json:"store_id"`
 	Key        string `json:"-"`
 	Number     string `json:"number"`
 	CustomerID int64  `json:"customer_id"`
@@ -76,6 +77,7 @@ type ConsignmentEntry struct {
 	model.Model
 
 	ID                  int64  `json:"id"`
+	StoreID             int64  `json:"store_id"`
 	CustomerID          int64  `json:"-"`
 	ConsignmentItemID   *int64 `json:"consignment_item_id"`
 	OrderID             *int64 `json:"order_id"`
@@ -99,6 +101,7 @@ type ConsignmentPayout struct {
 	model.Model
 
 	ID         int64     `json:"id"`
+	StoreID    int64     `json:"store_id"`
 	Key        string    `json:"-"`
 	Number     string    `json:"number"`
 	CustomerID int64     `json:"-"`

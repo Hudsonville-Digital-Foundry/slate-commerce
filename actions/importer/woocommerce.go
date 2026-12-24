@@ -123,7 +123,7 @@ func RunWooCommerce(ctx context.Context, source Source) (models.Import, error) {
 
 func add(ctx context.Context, source Source, status string) (models.Import, error) {
 	record := models.Import{
-		Kind: WooCommerce, Filename: source.Site, Status: status, Problems: db.NewJSON([]string{}), Parts: db.NewJSON(source.Parts),
+		StoreID: store.From(ctx).ID, Kind: WooCommerce, Filename: source.Site, Status: status, Problems: db.NewJSON([]string{}), Parts: db.NewJSON(source.Parts),
 		Credentials: new(crypt.NewEncrypted(map[string]string{"key": source.Key, "secret": source.Secret})),
 	}
 
@@ -181,7 +181,11 @@ func perform(ctx context.Context, record models.Import) (models.Import, error) {
 	w := &wooImport{job: job{record}, notes: map[string][]string{}}
 	w.Created, w.Updated, w.Skipped, w.Problems = 0, 0, 0, db.NewJSON([]string{})
 
-	var err error
+	ctx, err := store.On(ctx, record.StoreID)
+	if err != nil {
+		return record, err
+	}
+
 	if record.Attempts > maxAttempts {
 		err = errors.New("the server stopped several times during this import")
 	} else {

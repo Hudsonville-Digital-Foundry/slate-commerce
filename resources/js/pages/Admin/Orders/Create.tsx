@@ -1,4 +1,4 @@
-import { Link, useForm, useHttp } from '@inertiajs/react';
+import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
 import { SearchX, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
@@ -6,6 +6,7 @@ import { AddressFields, emptyAddress } from '@/components/address';
 import { Empty, PageHeader, Search } from '@/components/admin';
 import type { Quote } from '@/components/checkout';
 import { MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
+import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -52,7 +53,7 @@ export default function Create({ search, customers, customer }: Props) {
                 description="Who is it for? Their prices depend on it."
                 back={{ href: '/admin/orders', label: 'Orders' }}
             />
-            <Search path="/admin/orders/create" placeholder="Business, name or email" filters={{ search }} />
+            <Search path="/admin/orders/create" placeholder="Business, name, or email" filters={{ search }} />
             {customers.length > 0 ? (
                 <Card>
                     <CardContent>
@@ -89,6 +90,8 @@ function nameOf({ first_name: first, last_name: last, email }: Customer) {
 
 function Entry({ customer }: { customer: Buyer }) {
     const { money, currency } = useMoney();
+    const { store } = usePage().props;
+    const storeName = useStoreName()(store.id);
     const { company } = customer;
     const addresses = customer.addresses
         .toSorted((a, b) => Number(b.is_default) - Number(a.is_default))
@@ -134,6 +137,7 @@ function Entry({ customer }: { customer: Buyer }) {
                 address: { country, region, postal_code: postalCode, city, address1 },
             }));
             void pricing.post('/admin/orders/quotes', {
+                headers: { 'X-Store': String(store.id) },
                 onSuccess: (next) => {
                     if (current) {
                         setQuote(next);
@@ -196,6 +200,7 @@ function Entry({ customer }: { customer: Buyer }) {
                     customer.email,
                     days > 0 ? `pays within ${days} days` : 'gets a link to pay',
                     company?.tax_exempt && 'no sales tax',
+                    storeName && `from ${storeName}`,
                 ]
                     .filter(Boolean)
                     .join(', ')}

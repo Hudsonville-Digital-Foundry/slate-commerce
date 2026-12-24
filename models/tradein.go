@@ -21,6 +21,7 @@ type TradeIn struct {
 	model.Model
 
 	ID         int64  `json:"id"`
+	StoreID    int64  `json:"store_id"`
 	Key        string `json:"-"`
 	Number     string `json:"number"`
 	CustomerID int64  `json:"customer_id"`
@@ -33,6 +34,8 @@ type TradeIn struct {
 	Payout string `json:"payout"`
 	Total  int64  `json:"total"`
 	Note   string `json:"note"`
+	// LotID is the lot of singles that its cards went into.
+	LotID *int64 `json:"lot_id"`
 	// DecidedAt is when the customer accepted or declined.
 	DecidedAt *time.Time `json:"decided_at"`
 	CreatedAt time.Time  `json:"created_at"`
@@ -41,6 +44,7 @@ type TradeIn struct {
 	Items    []TradeInItem `json:"items,omitzero" model:"has_many"`
 	Customer *Customer     `json:"customer,omitzero" model:"belongs_to"`
 	Location *Location     `json:"location,omitzero" model:"belongs_to"`
+	Lot      *Lot          `json:"lot,omitzero" model:"belongs_to"`
 	User     *User         `json:"user,omitzero" model:"belongs_to"`
 }
 
@@ -86,6 +90,7 @@ type TradeInRate struct {
 	model.Model
 
 	ID          int64  `json:"id"`
+	StoreID     int64  `json:"store_id"`
 	ProductType string `json:"product_type"`
 	Condition   string `json:"condition"`
 	// MinimumPrice is what the item has to sell for at least, and MinimumStock

@@ -155,7 +155,7 @@ func Create(ctx context.Context, t Ticket) (models.Repair, error) {
 		}
 
 		repair := models.Repair{
-			Key: t.Key, Number: "R" + strconv.FormatInt(number, 10), Token: rand.Text(), CustomerID: t.CustomerID, UserID: t.UserID,
+			StoreID: store.From(ctx).ID, Key: t.Key, Number: "R" + strconv.FormatInt(number, 10), Token: rand.Text(), CustomerID: t.CustomerID, UserID: t.UserID,
 			LocationID: t.LocationID, Status: models.RepairReceived, Currency: store.From(ctx).Currency, Device: strings.TrimSpace(t.Device),
 		}
 		if err := model.Create(ctx, &repair); err != nil {
@@ -365,7 +365,7 @@ func Answer(ctx context.Context, id int64, approved bool, total int64) error {
 	})
 }
 
-// URL is the page where a customer follows a repair.
+// URL is the page where a customer follows a repair, at the store of ctx.
 func URL(ctx context.Context, repair models.Repair) string {
 	return store.From(ctx).URL + "/repairs/" + repair.Token
 }

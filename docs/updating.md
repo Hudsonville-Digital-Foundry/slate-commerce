@@ -47,7 +47,7 @@ Major versions wait until you install them yourself. So does a version that didn
 ./slate rollback
 ```
 
-This undoes the last update, also without interrupting the store. Orders and changes since the update stay. You can go back one version, and not from a new major version. To go back further, [restore a backup](#restoring), which loses what came after it.
+This undoes the last update, also without interrupting the store. Orders and changes since the update stay. You can go back one version, and not from a new major version. With [several stores](stores.md), you can't go back to a version that only knows one. To go back further, [restore a backup](#restoring), which loses what came after it.
 
 ## Backups
 
@@ -72,7 +72,32 @@ A backup is one file with the database, product images, the files you sell, your
 
 This replaces the whole store with the backup, including the version of Slate it was made with. Automatic updates then skip the version you had. Orders placed since then are lost, so make a new backup first if the store still works.
 
-Try a restore on another machine once, before you need it. Read [Rehearsing a restore](backups.md#rehearsing-a-restore) first, because the copy starts with your real keys.
+### Switching a restored store on
+
+A restored store starts out paused, because it has the same keys as the store it came from. You can sign in and look around, but nothing leaves it:
+
+- It doesn't sync with your other systems or call webhooks.
+- It doesn't send emails or texts, or publish posts.
+- It doesn't take payments, make refunds, or buy shipping labels.
+- Imports, video conversions, and all other background work wait.
+- New images stay on the server instead of going to your [bucket](images.md).
+
+If it's replacing your real store, make sure the old one is off, then switch everything on:
+
+```shell
+./slate resume
+```
+
+You can also do this in the admin, if you're an owner: select **Switch everything on** at the top. That page lists the work that's been waiting, and it's worth a look first. Your old store kept going after the backup was made, so a campaign, text, or post on that list may have gone out already. Cancel the ones that did. Reminders about abandoned carts from the last day can still go out a second time.
+
+If you know the restored store is the real one, `./slate restore <file> --live` skips the pause. A backup of a paused store stays paused even then.
+
+Two copies need more care:
+
+- **A backup from a version of Slate that can't pause** only restores with `--live`, and then it starts with everything on. Don't do that while your real store is running.
+- **A copy you made another way**, such as from a snapshot of the server, isn't paused. Start it without internet access and run `./slate pause` before you connect it.
+
+Try a restore on another machine once, before you need it. [Rehearsing a restore](backups.md#rehearsing-a-restore) takes you through it.
 
 ## Moving to another server
 
@@ -80,3 +105,4 @@ Try a restore on another machine once, before you need it. Read [Rehearsing a re
 2. Stop the old store with `./slate stop`, after a last backup.
 3. Copy the backup to the new server and restore it there.
 4. Point the domain at the new server.
+5. Run `./slate resume` on the new server. Until you do, it stays [paused](#switching-a-restored-store-on).

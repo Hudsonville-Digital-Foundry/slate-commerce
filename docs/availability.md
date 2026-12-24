@@ -55,8 +55,9 @@ You can keep a second server ready to shorten the worst day. Slate has no comman
 1. [Install Slate](install.md) on the spare, with the same domain in its settings, and stop it with `./slate stop`.
 2. Copy every backup to it as it is made.
 3. When the first server is gone, restore the latest backup on the spare and point the domain at it.
+4. Run `./slate resume` on the spare. A restored store is [paused](updating.md#switching-a-restored-store-on) until you do.
 
-The spare must never run a copy of your store while the first server does. A restored copy starts at once with your real keys, so both would sync stock, send emails, and publish posts.
+Only switch the spare on when the first server is really gone or switched off. The copy has your real keys, so with both on, both would sync stock, send emails, and publish posts.
 
 Keep your domain's DNS at a short time to live, such as five minutes, so that the change reaches shoppers quickly. Restoring also brings back the `APP_KEY` and your settings. The certificate is new on the spare, and Slate gets one by itself once the domain points there.
 

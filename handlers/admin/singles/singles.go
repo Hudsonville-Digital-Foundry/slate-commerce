@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -263,7 +264,7 @@ func Store(r *web.Request) *web.Response {
 
 	userID := &models.CurrentUser(r).ID
 
-	added, err := singles.Add(r, singles.Intake{Card: c, Copies: f.Copies, LocationID: location.ID, Key: f.Key, UserID: userID})
+	added, err := singles.Add(store.Managing(r), singles.Intake{Card: c, Copies: f.Copies, LocationID: location.ID, Key: f.Key, UserID: userID})
 	if err == nil && f.LotID != 0 {
 		cards := make([]lots.Wanted, len(f.Copies))
 		for i, id := range added.VariantIDs {

@@ -104,7 +104,7 @@ func productAddress(ctx context.Context, productID int64) (string, error) {
 		return "", err
 	}
 
-	product, err := models.Kept[models.Product]().WhereEq("id", productID).WhereEq("status", models.ProductActive).First(ctx)
+	product, err := models.OnSale(models.FirstStore).WhereEq("id", productID).First(ctx)
 	if db.IsNotFound(err) {
 		return store.From(ctx).SiteURL, nil
 	}

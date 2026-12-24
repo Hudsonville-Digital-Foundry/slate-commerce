@@ -21,10 +21,11 @@ import (
 
 // due finds orders whose points may not be right: paid ones that Slate hasn't
 // looked at, and those that changed since. Orders arrive and change in many
-// places, so this looks for them instead of being told.
+// places, so this looks for them instead of being told. For now, only orders in the first store
+// give points.
 const due = `
 	from orders o left join reward_orders r on r.order_id = o.id
-	where o.placed_at >= ? and case when r.id is null
+	where o.store_id = 1 and o.placed_at >= ? and case when r.id is null
 		then o.customer_id is not null and o.source <> 'import' and o.payment_status in ('paid', 'partially_refunded')
 		else r.seen_at <> o.updated_at end`
 

@@ -3,6 +3,7 @@ import { Boxes } from 'lucide-react';
 
 import { EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { LotForm } from '@/components/lot-form';
+import { useStoreName } from '@/components/stores';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +20,7 @@ interface Props {
 
 export default function Lots({ lots, totals }: Props) {
     const { money } = useMoney();
+    const storeName = useStoreName();
     const create = (
         <EditDialog title="New lot" trigger={<Button>New lot</Button>}>
             {(close) => <LotForm close={close} />}
@@ -68,6 +70,11 @@ export default function Lots({ lots, totals }: Props) {
                                                 </Link>{' '}
                                                 {lot.sold_at && (
                                                     <Badge variant="secondary">Sold {formatDate(lot.sold_at)}</Badge>
+                                                )}
+                                                {storeName(lot.store_id) && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {storeName(lot.store_id)}
+                                                    </p>
                                                 )}
                                             </TableCell>
                                             <TableCell>{lot.buyer}</TableCell>

@@ -182,7 +182,7 @@ func orderOf(ctx context.Context, message models.MarketingMessage) (order models
 
 	if kind == models.FlowWinBack {
 		again, err := db.SelectOne[bool](ctx, `
-			select exists (select 1 from orders where customer_id = ? and status <> 'canceled' and paid_at > ?)`, order.CustomerID, order.PaidAt)
+			select exists (select 1 from orders where store_id = 1 and customer_id = ? and status <> 'canceled' and paid_at > ?)`, order.CustomerID, order.PaidAt)
 		if err != nil || again {
 			return order, "They have ordered.", err
 		}
@@ -194,10 +194,10 @@ func orderOf(ctx context.Context, message models.MarketingMessage) (order models
 // unreviewed lists the products of an order that its customer can still review.
 func unreviewed(ctx context.Context, order models.Order) ([]int64, error) {
 	return db.Select[int64](ctx, `
-		select p.id from products p where p.status = 'active' and p.deleted_at is null
+		select p.id from products p where p.status = 'active' and p.deleted_at is null and `+models.SoldInSQL("p.id")+`
 			and exists (select 1 from order_items i where i.order_id = ? and i.product_id = p.id and i.fulfilled_quantity > 0)
 			and not exists (select 1 from reviews r where r.product_id = p.id and r.customer_id = ?)
-		order by p.title, p.id`, order.ID, order.CustomerID)
+		order by p.title, p.id`, models.FirstStore, models.FirstStore, order.ID, order.CustomerID)
 }
 
 // suggest returns what sold best in the last three months, apart from what
@@ -208,13 +208,13 @@ func suggest(ctx context.Context, email string, address func(models.Product) str
 			select i.product_id, sum(i.quantity) as units from order_items i join orders o on o.id = i.order_id
 			where o.paid_at > ? and o.status <> 'canceled' group by i.product_id
 		) s on s.product_id = p.id
-		where p.status = 'active' and p.deleted_at is null
+		where p.status = 'active' and p.deleted_at is null and `+models.SoldInSQL("p.id")+`
 		and exists (select 1 from variants v where v.product_id = p.id and v.deleted_at is null and `+inStock+`)
 		and not exists (
 			select 1 from order_items i join orders o on o.id = i.order_id
 			where i.product_id = p.id and o.email = ? and o.paid_at is not null
 		)
-		order by coalesce(s.units, 0) desc, p.id desc limit ?`, date.Now(ctx).AddDate(0, -3, 0), email, suggested)
+		order by coalesce(s.units, 0) desc, p.id desc limit ?`, date.Now(ctx).AddDate(0, -3, 0), models.FirstStore, models.FirstStore, email, suggested)
 	if err != nil {
 		return nil, err
 	}
@@ -257,7 +257,7 @@ func working(ctx context.Context, code string) (string, error) {
 	if db.IsNotFound(err) {
 		return "", nil
 	}
-	if err != nil || !found.Discount.Runs(date.Now(ctx)) || found.Discount.UsedUp() {
+	if err != nil || found.Discount.StoreID != models.FirstStore || !found.Discount.Runs(date.Now(ctx)) || found.Discount.UsedUp() {
 		return "", err
 	}
 
@@ -323,7 +323,7 @@ func Sample(ctx context.Context, kind string, step models.MarketingFlowStep, fir
 		}
 	}
 
-	ids, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).OrderBy("id").Limit(2).Pluck[int64](ctx, "id")
+	ids, err := models.OnSale(models.FirstStore).OrderBy("id").Limit(2).Pluck[int64](ctx, "id")
 	if err != nil {
 		return email, err
 	}

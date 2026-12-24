@@ -119,7 +119,7 @@ func (w *wooImport) saveOrder(ctx context.Context, o woocommerce.Order) error {
 	}
 
 	// Sync keeps the orders that it copies up to date itself...
-	copied, err := model.Query[models.Order]().WhereEq("source", "woocommerce").WhereEq("external_number", "#"+order.Number).
+	copied, err := model.Query[models.Order]().WhereEq("source", "woocommerce").WhereEq("store_id", store.From(ctx).ID).WhereEq("external_number", "#"+order.Number).
 		WhereRaw("external_id like ?", fmt.Sprintf("%%:%d", o.ID)).Exists(ctx)
 	if err != nil {
 		return err
@@ -227,8 +227,9 @@ func (w *wooImport) describeOrder(ctx context.Context, o woocommerce.Order) mode
 	order := models.Order{
 		Number:            cmp.Or(o.Number, strconv.FormatInt(o.ID, 10)),
 		Token:             rand.Text(),
+		StoreID:           store.From(ctx).ID,
 		Source:            models.SourceImport,
-		ExternalID:        new(fmt.Sprintf("woocommerce:%d", o.ID)),
+		ExternalID:        new(externalID(ctx, fmt.Sprintf("woocommerce:%d", o.ID))),
 		Email:             strings.ToLower(strings.TrimSpace(o.Billing.Email)),
 		Currency:          currency,
 		DiscountTotal:     amount(o.DiscountTotal, currency),
@@ -346,6 +347,11 @@ func (w *wooImport) coupons(ctx context.Context) error {
 		if err != nil && !db.IsNotFound(err) {
 			return err
 		}
+		if err == nil && known.Discount.StoreID != discount.StoreID {
+			w.skip("Coupon "+c.Code, "Another store has a discount with this code.")
+
+			return nil
+		}
 		w.count(err != nil)
 
 		return saveCoupon(ctx, known, discount)
@@ -374,7 +380,8 @@ func saveCoupon(ctx context.Context, known models.DiscountCode, coupon models.Di
 func describeCoupon(ctx context.Context, c woocommerce.Coupon) (discount models.Discount, reason string) {
 	currency := store.From(ctx).Currency
 	discount = models.Discount{
-		Title: checkout.NormalizeCode(c.Code), MinimumSubtotal: amount(c.MinimumAmount, currency), UsageLimit: c.UsageLimit,
+		StoreID: store.From(ctx).ID,
+		Title:   checkout.NormalizeCode(c.Code), MinimumSubtotal: amount(c.MinimumAmount, currency), UsageLimit: c.UsageLimit,
 		UsedCount: c.UsageCount, Active: c.Status == "" || c.Status == "publish", EndsAt: wooTime(c.DateExpiresGMT),
 	}
 

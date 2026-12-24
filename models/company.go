@@ -88,8 +88,9 @@ const (
 type CompanyApplication struct {
 	model.Model
 
-	ID     int64  `json:"id"`
-	Status string `json:"status"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id"`
+	Status  string `json:"status"`
 	// Name is the name of the business.
 	Name string `json:"name"`
 	// Email is where the person who applied signs in later.
@@ -112,11 +113,12 @@ type CompanyApplication struct {
 	User    *User    `json:"user,omitzero" model:"belongs_to"`
 }
 
-// WholesaleSettings has one row.
+// WholesaleSettings has a row for each store that changed them.
 type WholesaleSettings struct {
 	model.Model
 
 	ID                int64  `json:"-"`
+	StoreID           int64  `json:"-"`
 	TakesApplications bool   `json:"takes_applications"`
 	Introduction      string `json:"introduction"`
 	// NotifyEmail hears about new applications, and gets the replies to what

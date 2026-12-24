@@ -52,6 +52,7 @@ type Quote struct {
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
+	storeID       int64
 	terms         pricing.Terms
 	discount      *models.Discount
 	shippingTaxes []tax.Tax
@@ -107,6 +108,7 @@ type Destination struct {
 type basket struct {
 	items      []models.CartItem
 	customerID *int64
+	storeID    int64
 	// cart is empty when staff enter the order.
 	cart models.Cart
 
@@ -125,7 +127,7 @@ func Price(ctx context.Context, cart models.Cart, to Destination) (Quote, error)
 		return Quote{}, err
 	}
 
-	return basket{items: items, customerID: cart.CustomerID, cart: cart}.price(ctx, to)
+	return basket{items: items, customerID: cart.CustomerID, storeID: cart.StoreID, cart: cart}.price(ctx, to)
 }
 
 func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
@@ -134,6 +136,7 @@ func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
 		Lines:         []Line{},
 		ShippingRates: []shipping.Rate{},
 		Problems:      []Problem{},
+		storeID:       b.storeID,
 	}
 
 	if err := q.addLines(ctx, b); err != nil {
@@ -219,6 +222,16 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		return err
 	}
 
+	productIDs := make([]int64, len(items))
+	for i, item := range items {
+		productIDs[i] = item.Variant.ProductID
+	}
+
+	onSale, err := models.OnSale(b.storeID).WhereIn("id", productIDs).Pluck[int64](ctx, "id")
+	if err != nil {
+		return err
+	}
+
 	told := map[int64]bool{}
 	for i, item := range items {
 		variant, product := *item.Variant, *item.Variant.Product
@@ -276,7 +289,7 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		}
 
 		switch {
-		case product.Status != models.ProductActive && !b.byStaff || variant.DeletedAt != nil:
+		case !b.byStaff && !slices.Contains(onSale, product.ID) || variant.DeletedAt != nil:
 			q.problem(field, product.Title+" is no longer for sale. Remove it to continue.")
 		case tracked && left <= 0:
 			q.problem(field, product.Title+" is out of stock. Remove it to continue.")
@@ -320,7 +333,7 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 	now := date.Now(ctx)
 
 	switch {
-	case err != nil, !discount.Runs(now):
+	case err != nil, discount.StoreID != q.storeID, !discount.Runs(now):
 		q.problem("discount_code", "This discount code isn't valid.")
 
 		return nil
@@ -369,7 +382,7 @@ func (q *Quote) ship(ctx context.Context, to Destination) error {
 		}
 	}
 
-	flat, err := model.Query[models.ShippingRate]().WhereEq("active", true).
+	flat, err := model.Query[models.ShippingRate]().WhereEq("store_id", q.storeID).WhereEq("active", true).
 		WhereLe("minimum_subtotal", goods).
 		WhereRaw("minimum_weight_grams <= ? and (maximum_weight_grams is null or maximum_weight_grams >= ?)", weight, weight).
 		OrderBy("amount").OrderBy("id").Get(ctx)

@@ -44,6 +44,9 @@ type Product struct {
 	Variants       []Variant         `json:"variants"`
 	// CollectionIDs leaves the product's collections alone when it is nil.
 	CollectionIDs []int64 `json:"collection_ids"`
+	// StoreIDs are the stores that sell the product. Nil leaves them alone, and
+	// puts a new product in the store that the work is for.
+	StoreIDs []int64 `json:"store_ids"`
 }
 
 // Medium is a picture or a video. The address says which: a file such as
@@ -163,6 +166,8 @@ func check(input *Product) error {
 		return &Problem{"options", "A product can have up to three options."}
 	case len(input.Variants) == 0:
 		return &Problem{"variants", "Add at least one variant."}
+	case input.StoreIDs != nil && len(input.StoreIDs) == 0:
+		return &Problem{"store_ids", "Choose at least one store. To hide a product everywhere, make it a draft."}
 	case len(input.Options) == 0 && len(input.Variants) > 1:
 		return &Problem{"options", "Name the option that tells the variants apart."}
 	}
@@ -220,21 +225,21 @@ func options(input Product) []models.Option {
 
 // shortenAddresses lets a variant's image be found whether or not its address,
 // or the image's, has the store's own in front.
-func shortenAddresses(s *store.Store, input *Product) {
+func shortenAddresses(ctx context.Context, input *Product) {
 	input.Media = slices.Clone(input.Media)
 	for i, image := range input.Media {
-		input.Media[i].URL, input.Media[i].CoverURL = s.Relative(image.URL), s.Relative(image.CoverURL)
+		input.Media[i].URL, input.Media[i].CoverURL = store.Relative(ctx, image.URL), store.Relative(ctx, image.CoverURL)
 	}
 
 	input.Variants = slices.Clone(input.Variants)
 	for i, v := range input.Variants {
-		input.Variants[i].ImageURL = s.Relative(v.ImageURL)
+		input.Variants[i].ImageURL = store.Relative(ctx, v.ImageURL)
 	}
 }
 
 // Save creates a product, or replaces the one with the same ID.
 func Save(ctx context.Context, input Product) (models.Product, error) {
-	shortenAddresses(store.From(ctx), &input)
+	shortenAddresses(ctx, &input)
 
 	if err := check(&input); err != nil {
 		return models.Product{}, err
@@ -289,6 +294,15 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 			}
 		}
 
+		if input.ID == 0 && input.StoreIDs == nil {
+			input.StoreIDs = []int64{store.From(ctx).ID}
+		}
+		if input.StoreIDs != nil {
+			if err := saveStores(ctx, &product, input.StoreIDs); err != nil {
+				return product, err
+			}
+		}
+
 		return product, outbox.Publish(ctx, topic, map[string]any{
 			"product_id": product.ID, "handle": product.Handle, "status": product.Status,
 		})
@@ -298,6 +312,25 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 	}
 
 	return product, err
+}
+
+func saveStores(ctx context.Context, product *models.Product, ids []int64) error {
+	known, err := model.Query[models.Store]().WhereIn("id", ids).Pluck[int64](ctx, "id")
+	if err != nil {
+		return err
+	}
+
+	if slices.ContainsFunc(ids, func(id int64) bool { return !slices.Contains(known, id) }) {
+		return &Problem{"store_ids", "There is no such store."}
+	}
+
+	if slices.Equal(known, []int64{models.FirstStore}) {
+		known = nil
+	}
+
+	_, err = model.Sync(ctx, product, "stores", known)
+
+	return err
 }
 
 // saveImages returns the ID of each image by its address.
@@ -547,12 +580,22 @@ func describeImage(image models.ProductMedium) Medium {
 	}
 }
 
-// Collection finds a collection by title, creating it when there is none.
-func Collection(ctx context.Context, title string) (models.Collection, error) {
-	collection, _, err := model.FirstOrCreate[models.Collection](ctx,
-		db.Values{"handle": Handle(title)}, db.Values{"title": title, "description": ""})
+// Collection finds a collection of the store that ctx is about by its handle,
+// and creates it when there is none. When another store has the handle, it
+// gets one with a number.
+func Collection(ctx context.Context, handle, title string) (models.Collection, error) {
+	for n := 1; ; n++ {
+		attempt := handle
+		if n > 1 {
+			attempt += "-" + strconv.Itoa(n)
+		}
 
-	return collection, err
+		collection, _, err := model.FirstOrCreate[models.Collection](ctx,
+			db.Values{"handle": attempt}, db.Values{"store_id": store.From(ctx).ID, "title": title, "description": ""})
+		if err != nil || collection.StoreID == store.From(ctx).ID {
+			return collection, err
+		}
+	}
 }
 
 // Describe is the opposite of Save: it turns a product loaded with its

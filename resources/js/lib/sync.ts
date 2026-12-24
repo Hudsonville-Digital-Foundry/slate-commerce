@@ -6,6 +6,7 @@ export interface SyncConnection {
     id: number;
     connector: string;
     name: string;
+    store_id: number;
     enabled: boolean;
     sends: boolean;
     creates: boolean;

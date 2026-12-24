@@ -122,7 +122,7 @@ func StoreSignIn(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	message := mails.SignIn{Store: store.From(r).Name, Code: code, Minutes: int(accounts.CodeLifetime / time.Minute)}
+	message := mails.NewSignIn(store.From(r), code, int(accounts.CodeLifetime/time.Minute))
 	if err := mail.To(mail.Addr(email)).Send(r, message); err != nil {
 		r.Report(err)
 
@@ -286,10 +286,11 @@ type itemOfAnOrder struct {
 	Total        int64  `json:"total"`
 }
 
-// IndexOrders leaves out orders that nobody paid for in Slate's own checkout.
+// IndexOrders lists what a customer ordered from this store. It leaves out
+// orders that nobody paid for in Slate's own checkout.
 func IndexOrders(r *web.Request) *web.Response {
 	return signedIn(r, func(customer models.Customer) *web.Response {
-		found, err := model.Query[models.Order]().With("items").WhereEq("customer_id", customer.ID).
+		found, err := model.Query[models.Order]().With("items").WhereEq("customer_id", customer.ID).WhereEq("store_id", store.From(r).ID).
 			WhereRaw("(source <> ? or paid_at is not null or due_at is not null)", models.SourceOnline).
 			OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(20))
 		if err != nil {

@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { MessageSquareText } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
@@ -76,6 +76,8 @@ export default function Texts({
     messages,
     replies,
 }: Props) {
+    const { stores = [] } = usePage().props;
+
     return (
         <>
             <PageHeader
@@ -87,6 +89,11 @@ export default function Texts({
                     {(close) => <CampaignForm segments={segments} close={close} />}
                 </EditDialog>
             </PageHeader>
+            {stores.length > 1 && (
+                <Notice tone="info">
+                    Text messages only work in {stores[0]?.name} for now, whichever store you're working on.
+                </Notice>
+            )}
             {!service && (
                 <Notice tone="info">
                     Slate can't send texts yet. An owner has to connect a text service, such as Twilio, under{' '}

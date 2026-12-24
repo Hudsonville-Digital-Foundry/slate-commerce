@@ -143,6 +143,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	lot := f.lot()
+	lot.StoreID = store.Managed(r).ID
 	err = lots.Save(r, &lot)
 
 	return respond.Moved(r, err, page(lot), "Lot created. Now put cards in it.")
@@ -353,4 +354,31 @@ func StoreCopy(r *web.Request) *web.Response {
 	}
 
 	return respond.Moved(r, err, page(made), message)
+}
+
+type tradeInForm struct {
+	// LotID is 0 for a new lot.
+	LotID int64 `json:"lot_id"`
+}
+
+// StoreTradeIn puts the cards of a trade-in in a lot.
+func StoreTradeIn(r *web.Request) *web.Response {
+	tradeIn, err := model.FromRoute[models.TradeIn](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.JSON[tradeInForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	lot, sold, err := lots.PutTradeIn(r, f.LotID, tradeIn.ID, &models.CurrentUser(r).ID)
+
+	message := "The cards are in the lot, and what you paid for them is in its cost."
+	if sold > 0 {
+		message = fmt.Sprintf("The cards are in the lot, except %d that aren't in stock anymore.", sold)
+	}
+
+	return respond.Moved(r, err, page(lot), message)
 }

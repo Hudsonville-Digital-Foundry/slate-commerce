@@ -17,6 +17,7 @@ export interface ConsignmentItem {
 
 export interface Consignment {
     id: number;
+    store_id: number;
     number: string;
     customer_id: number;
     location_id: number;

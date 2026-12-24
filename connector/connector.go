@@ -346,6 +346,9 @@ type ProductChange struct {
 	Fields   Fields
 	Options  []string
 	Variants []VariantChange
+	// StoreIDs are the stores of the connections that have a new product. They
+	// are for Slate's own catalog. Other systems can ignore them.
+	StoreIDs []int64
 }
 
 // VariantChange without an ID adds a variant to the product.

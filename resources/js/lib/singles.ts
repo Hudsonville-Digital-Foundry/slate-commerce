@@ -93,6 +93,7 @@ export interface Pricing {
 /** Many cards that the store buys or sells together. */
 export interface Lot {
     id: number;
+    store_id: number;
     name: string;
     status: 'open' | 'sold';
     buyer: string;

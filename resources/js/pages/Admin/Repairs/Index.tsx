@@ -4,6 +4,7 @@ import { SearchX, Wrench } from 'lucide-react';
 import { Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
 import { Select } from '@/components/field';
 import { personOf } from '@/components/lookups';
+import { StoreFilter } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,7 +14,7 @@ import type { Paginated } from '@/types';
 
 interface Props {
     repairs: Paginated<Repair>;
-    filters: { search: string; status: string };
+    filters: { search: string; status: string; store_id: number };
 }
 
 export default function Index({ repairs, filters }: Props) {
@@ -30,6 +31,7 @@ export default function Index({ repairs, filters }: Props) {
                 </Button>
             </PageHeader>
             <Search path="/admin/repairs" placeholder="Number, device, serial or customer" filters={filters}>
+                <StoreFilter value={filters.store_id} />
                 <Select
                     name="status"
                     aria-label="Status"
