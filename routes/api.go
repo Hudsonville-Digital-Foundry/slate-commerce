@@ -71,6 +71,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Get("/account/rewards", storefront.ShowRewards)
 	shop.Post("/account/redemptions", storefront.StoreRedemption)
 	shop.Get("/account/prices", storefront.IndexPrices)
+	shop.Put("/account/birthday", storefront.UpdateBirthday)
+	signIns.Post("/account/referral", storefront.StoreReferral)
 	shop.Get("/account/reviews", storefront.IndexOwnReviews)
 	shop.Delete("/account/reviews/{review}", storefront.DestroyOwnReview)
 

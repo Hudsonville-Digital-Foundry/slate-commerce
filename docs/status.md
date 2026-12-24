@@ -20,7 +20,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Product reviews](reviews.md) that you publish and answer
 - [Wholesale](wholesale.md) prices, case quantities, and tax exemption for business accounts
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts, and other automatic emails
-- [Rewards](rewards.md): points for orders online and in person, and what customers get for them
+- [Rewards](rewards.md): points for orders online and in person, birthdays and friends, levels, and what customers get for their points
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - [Redirects](redirects.md) from your old store's addresses

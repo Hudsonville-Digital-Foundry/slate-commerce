@@ -110,6 +110,15 @@ Sam Rivera,sam@example.com,260-555-0102,45.50
 
 Only `Balance` is required, and a way to know the customer. See [Moving balances](store-credit.md#moving-balances-from-another-system).
 
+## Points
+
+```csv
+Name,Email,Phone,Points,Birthday
+Sam Rivera,sam@example.com,260-555-0102,450,1990-12-31
+```
+
+Only `Points` is required, and a way to know the customer. See [Moving points](rewards.md#moving-points-from-another-system).
+
 ## When there are thousands, or they change every day
 
 Write a script for the [admin API](admin-api.md), which can create and change products and stock. To keep another system connected for good, write a [connector](connectors.md).

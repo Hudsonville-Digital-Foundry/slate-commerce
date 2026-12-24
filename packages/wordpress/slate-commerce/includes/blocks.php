@@ -226,6 +226,18 @@ add_action(
 				'inStore'       => __( 'Ask for it at the counter', 'slate-commerce' ),
 				/* translators: %s: an amount of money */
 				'redeem'        => __( 'Get %s of store credit', 'slate-commerce' ),
+				/* translators: 1: the name of a level, 2: a number such as 1.5 */
+				'level'         => __( 'Your level is %1$s. Orders earn %2$s times the points.', 'slate-commerce' ),
+				/* translators: 1: an amount of money, 2: the name of a level */
+				'nextLevel'     => __( 'Spend %1$s more to reach %2$s.', 'slate-commerce' ),
+				/* translators: %s: a code */
+				'yourCode'      => __( 'Your code is %s.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'forYou'        => __( 'You get %s points after a friend’s first order.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'forFriend'     => __( 'Your friend gets %s points.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'birthday'      => __( 'Tell us your birthday and get %s points each year. You can only set it once.', 'slate-commerce' ),
 				'noOrders'      => __( 'You haven’t ordered anything yet.', 'slate-commerce' ),
 				'noAddresses'   => __( 'You have no addresses yet.', 'slate-commerce' ),
 				'default'       => __( 'Default', 'slate-commerce' ),

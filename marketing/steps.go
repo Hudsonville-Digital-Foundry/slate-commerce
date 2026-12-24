@@ -81,6 +81,7 @@ var reasons = map[string]string{
 	models.FlowReviewRequest: "you ordered from ",
 	models.FlowWinBack:       "you ordered from ",
 	models.FlowBackInStock:   "you asked to hear about a product at ",
+	models.FlowBirthday:      "you told your birthday to ",
 }
 
 func compose(ctx context.Context, kind string, step models.MarketingFlowStep, firstName string) (Email, error) {
@@ -163,7 +164,7 @@ func flowEmail(ctx context.Context, message models.MarketingMessage) (mail.Maila
 // says why there is nothing to write anymore.
 func orderOf(ctx context.Context, message models.MarketingMessage) (order models.Order, unwanted string, err error) {
 	kind := message.MarketingFlow.Kind
-	if kind == models.FlowWelcome {
+	if kind == models.FlowWelcome || kind == models.FlowBirthday {
 		return order, "", nil
 	}
 

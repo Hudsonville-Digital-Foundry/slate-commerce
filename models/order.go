@@ -80,9 +80,14 @@ type Customer struct {
 	// was refunded after its points were spent.
 	Points int64 `json:"points"`
 	// CompanyID is set for someone who buys for a business account.
-	CompanyID *int64    `json:"company_id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CompanyID *int64 `json:"company_id"`
+	// Birthday is a month and a day, such as 02-29, or empty.
+	Birthday string `json:"-"`
+	// ReferralCode is what the customer gives to friends. It is made when they
+	// first need it.
+	ReferralCode *string   `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`

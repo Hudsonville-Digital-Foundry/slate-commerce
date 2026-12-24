@@ -13,6 +13,8 @@ export function showAccount(root: HTMLElement, shop: Shop) {
     const codeForm = part<HTMLFormElement>('code');
     const profileForm = part<HTMLFormElement>('profile');
     const addressForm = part<HTMLFormElement>('address');
+    const birthdayForm = part<HTMLFormElement>('birthday');
+    const referralForm = part<HTMLFormElement>('referral');
     const message = part('message');
     let editing: number | undefined;
     let shownFor = '';
@@ -136,6 +138,35 @@ export function showAccount(root: HTMLElement, shop: Shop) {
 
         const count = (points: number) => points.toLocaleString();
         part('points').textContent = messages.points.replace('%s', count(found.points));
+        const { standing, birthday, referral } = found;
+
+        part('standing').hidden = standing === null;
+        part('standing').textContent = [
+            standing?.level &&
+                messages.level.replace('%1$s', standing.level).replace('%2$s', count(standing.multiplier)),
+            standing?.next &&
+                messages.nextLevel
+                    .replace('%1$s', money(standing.next.spend - standing.spent, found.currency))
+                    .replace('%2$s', standing.next.name),
+        ]
+            .filter(Boolean)
+            .join(' ');
+
+        birthdayForm.hidden = birthday?.date !== '';
+        part('birthday-points').textContent = messages.birthday.replace('%s', count(birthday?.points ?? 0));
+
+        part('friends').hidden = referral === null;
+        referralForm.hidden = !referral?.takes_code;
+        part('code-to-share').textContent = referral
+            ? [
+                  messages.yourCode.replace('%s', referral.code),
+                  referral.points > 0 && messages.forYou.replace('%s', count(referral.points)),
+                  referral.friend_points > 0 && messages.forFriend.replace('%s', count(referral.friend_points)),
+              ]
+                  .filter(Boolean)
+                  .join(' ')
+            : '';
+
         part('offers').replaceChildren(
             ...found.rewards.map(({ id, name, points, amount }) => {
                 const key = crypto.getRandomValues(new Uint32Array(4)).join('-');
@@ -166,6 +197,20 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             }),
         );
     };
+
+    onSubmit(
+        birthdayForm,
+        async () => {
+            const birthday = ['month', 'day'].map((name) => value(birthdayForm, name).padStart(2, '0')).join('-');
+            showRewards(await slate.account.setBirthday(birthday));
+        },
+        messages.saved,
+    );
+    onSubmit(
+        referralForm,
+        async () => showRewards(await slate.account.enterReferral(value(referralForm, 'code'))),
+        messages.saved,
+    );
 
     const showOwnReviews = async () => {
         const { data } = await slate.account.reviews();

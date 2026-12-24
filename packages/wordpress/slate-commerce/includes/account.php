@@ -16,7 +16,8 @@ function render_account(): string {
 		. '<div data-slate-part="customer" hidden>'
 		. '<p><span data-slate-part="who"></span> ' . text_button( __( 'Sign out', 'slate-commerce' ), 'data-slate-part="sign-out"' ) . '</p>'
 		. '<p data-slate-part="credit" hidden></p>'
-		. '<div data-slate-part="rewards" hidden><h2>' . esc_html__( 'Your rewards', 'slate-commerce' ) . '</h2><p data-slate-part="points"></p><ul class="slate-rows" data-slate-part="offers"></ul></div>'
+		. '<div data-slate-part="rewards" hidden><h2>' . esc_html__( 'Your rewards', 'slate-commerce' ) . '</h2><p data-slate-part="points"></p><p class="slate-quiet" data-slate-part="standing" hidden></p><ul class="slate-rows" data-slate-part="offers"></ul>'
+		. reward_forms() . '</div>'
 		. '<h2>' . esc_html__( 'Your orders', 'slate-commerce' ) . '</h2><ul class="slate-rows" data-slate-part="orders"></ul>'
 		. text_button( __( 'Show older orders', 'slate-commerce' ), 'data-slate-part="more-orders" hidden' )
 		. '<h2>' . esc_html__( 'Your addresses', 'slate-commerce' ) . '</h2><ul class="slate-addresses" data-slate-part="addresses"></ul>'
@@ -31,6 +32,17 @@ function render_account(): string {
 		. checkbox( __( 'Send me news and offers by email', 'slate-commerce' ), 'accepts_marketing' )
 		. '<div class="slate-wide">' . button( __( 'Save', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
 		. '</div><p class="slate-message" role="status" data-slate-part="message"></p></div>';
+}
+
+function reward_forms(): string {
+	return '<div data-slate-part="friends" hidden><h3>' . esc_html__( 'Bring a friend', 'slate-commerce' ) . '</h3><p data-slate-part="code-to-share"></p></div>'
+		. '<form class="slate-form" data-slate-part="referral" hidden>'
+		. field( __( 'Did a friend bring you? Enter their code', 'slate-commerce' ), 'name="code" autocomplete="off" maxlength="20" required' )
+		. '<div class="slate-wide">' . button( __( 'Save code', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
+		. '<form class="slate-form" data-slate-part="birthday" hidden><p class="slate-wide" data-slate-part="birthday-points"></p>'
+		. field( __( 'Month of your birthday, such as 12', 'slate-commerce' ), 'name="month" type="number" min="1" max="12" required' )
+		. field( __( 'Day', 'slate-commerce' ), 'name="day" type="number" min="1" max="31" required' )
+		. '<div class="slate-wide">' . button( __( 'Save birthday', 'slate-commerce' ), 'type="submit"' ) . '</div></form>';
 }
 
 function sign_in_forms(): string {

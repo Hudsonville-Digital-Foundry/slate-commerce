@@ -38,21 +38,25 @@ func Program(ctx context.Context) (*models.RewardProgram, error) {
 
 // SaveProgram changes how customers earn from now on. Orders that earned
 // already keep what they earned.
-func SaveProgram(ctx context.Context, rateMilli int64, startsAt time.Time, skipped []int64) error {
+func SaveProgram(ctx context.Context, changed models.RewardProgram) error {
+	if _, err := time.LoadLocation(changed.TimeZone); err != nil || changed.TimeZone == "" || changed.TimeZone == "Local" {
+		changed.TimeZone = "UTC"
+	}
+
+	if changed.SkippedConnections.V == nil {
+		changed.SkippedConnections = db.NewJSON([]int64{})
+	}
+
 	program, err := Program(ctx)
 	if err != nil {
 		return err
 	}
 
-	if skipped == nil {
-		skipped = []int64{}
+	if program != nil {
+		changed.ID, changed.CreatedAt = program.ID, program.CreatedAt
 	}
 
-	if program == nil {
-		return model.Create(ctx, &models.RewardProgram{RateMilli: rateMilli, StartsAt: startsAt, SkippedConnections: db.NewJSON(skipped)})
-	}
-
-	return model.Update(ctx, program, db.Values{"rate_milli": rateMilli, "starts_at": startsAt, "skipped_connections": db.NewJSON(skipped)})
+	return models.Save(ctx, changed.ID, &changed)
 }
 
 // add records an entry that wasn't recorded yet, and reports whether it was new.
@@ -91,6 +95,21 @@ func Adjust(ctx context.Context, customerID, points int64, note, key string, use
 	})
 
 	return err
+}
+
+// Import gives a customer the points that they had in another system. They get
+// them once: if they did before, it returns that entry.
+func Import(ctx context.Context, customerID, points int64, note string) (*models.PointsEntry, error) {
+	key := fmt.Sprintf("opening:%d", customerID)
+
+	added, err := add(ctx, models.PointsEntry{CustomerID: customerID, Points: points, Kind: models.PointsImported, Note: note, Key: key})
+	if err != nil || added {
+		return nil, err
+	}
+
+	known, err := model.Query[models.PointsEntry]().WhereEq("key", key).First(ctx)
+
+	return &known, err
 }
 
 type Redemption struct {

@@ -177,6 +177,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             prices: async (productIds: number[]) =>
                 (await own<{ data: OwnPrice[] }>('GET', `/account/prices${query({ products: productIds.join(',') })}`))
                     .data,
+            /** Tells the customer's birthday as a month and a day, such as 12-31. Only staff can change it later. */
+            setBirthday: (birthday: string) => own<Rewards>('PUT', '/account/birthday', { birthday }),
+            /** Enters the code of the friend who brought this customer. */
+            enterReferral: (code: string) => own<Rewards>('POST', '/account/referral', { code }),
             reviews: (params: { page?: number } = {}) =>
                 own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
             deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),

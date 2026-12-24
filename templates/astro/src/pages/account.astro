@@ -39,7 +39,26 @@ import Page from '../layouts/Page.astro';
             <section class="section" id="rewards" aria-labelledby="rewards-title" hidden>
                 <h2 id="rewards-title">Your rewards</h2>
                 <p id="points"></p>
+                <p id="standing" class="quiet" hidden></p>
                 <ul id="offers" class="rows"></ul>
+                <div id="referral" hidden>
+                    <h3>Bring a friend</h3>
+                    <p id="friends"></p>
+                    <form id="referral-form" class="fields">
+                        <label>
+                            Did a friend bring you? Enter their code
+                            <input name="code" required maxlength="20" autocomplete="off" />
+                        </label>
+                        <button>Save code</button>
+                    </form>
+                </div>
+                <form id="birthday-form" class="fields two" hidden>
+                    <h3 class="wide">Your birthday</h3>
+                    <p class="wide" id="birthday-points"></p>
+                    <label>Month <select name="month" required></select></label>
+                    <label>Day <select name="day" required></select></label>
+                    <button>Save birthday</button>
+                </form>
             </section>
             <section class="section" aria-labelledby="orders-title">
                 <h2 id="orders-title">Your orders</h2>
@@ -112,6 +131,8 @@ import Page from '../layouts/Page.astro';
     const codeForm = find<HTMLFormElement>('#code-form');
     const profileForm = find<HTMLFormElement>('#profile-form');
     const addressForm = find<HTMLFormElement>('#address-form');
+    const birthdayForm = find<HTMLFormElement>('#birthday-form');
+    const referralForm = find<HTMLFormElement>('#referral-form');
     const message = find('#message');
     const date = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
     let editing: number | undefined;
@@ -232,6 +253,37 @@ import Page from '../layouts/Page.astro';
         }
 
         find('#points').textContent = `You have ${found.points.toLocaleString('en')} points. You'll earn more when you buy something.`;
+        const count = (points: number) => `${points.toLocaleString('en')} points`;
+        const { standing, birthday, referral } = found;
+
+        find('#standing').hidden = standing === null;
+        if (standing) {
+            const { level, multiplier, spent, next } = standing;
+            find('#standing').textContent = [
+                level && `Your level is ${level}. Orders earn ${multiplier} times the points.`,
+                next && `Spend ${formatMoney(next.spend - spent, found.currency)} more to reach ${next.name}.`,
+            ]
+                .filter(Boolean)
+                .join(' ');
+        }
+
+        birthdayForm.hidden = !birthday || birthday.date !== '';
+        if (birthday) {
+            find('#birthday-points').textContent = `Get ${count(birthday.points)} each year. You can only set it once.`;
+        }
+
+        find('#referral').hidden = referral === null;
+        if (referral) {
+            find('#friends').textContent = [
+                `Your code is ${referral.code}.`,
+                referral.points > 0 && `You get ${count(referral.points)} after a friend’s first order.`,
+                referral.friend_points > 0 && `Your friend gets ${count(referral.friend_points)}.`,
+            ]
+                .filter(Boolean)
+                .join(' ');
+            referralForm.hidden = !referral.takes_code;
+        }
+
         find('#offers').replaceChildren(
             ...found.rewards.map((reward) => {
                 const row = make('li');
@@ -269,6 +321,28 @@ import Page from '../layouts/Page.astro';
             }),
         );
     };
+
+    const twoDigits = (number: number) => String(number).padStart(2, '0');
+    const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
+    find('#birthday-form [name=month]').append(
+        ...Array.from({ length: 12 }, (_, index) => new Option(monthName.format(Date.UTC(2000, index)), twoDigits(index + 1))),
+    );
+    find('#birthday-form [name=day]').append(
+        ...Array.from({ length: 31 }, (_, index) => new Option(String(index + 1), twoDigits(index + 1))),
+    );
+    onSubmit(
+        birthdayForm,
+        async () =>
+            showRewards(
+                await slate.account.setBirthday(`${text(birthdayForm, 'month')}-${text(birthdayForm, 'day')}`),
+            ),
+        'Thank you. We saved your birthday.',
+    );
+    onSubmit(
+        referralForm,
+        async () => showRewards(await slate.account.enterReferral(text(referralForm, 'code'))),
+        'Saved. You both get your points after your first order.',
+    );
 
     // Reviews
 

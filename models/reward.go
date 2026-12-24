@@ -13,7 +13,20 @@ const (
 	PointsOrder    = "order"
 	PointsRedeemed = "redeemed"
 	PointsAdjusted = "adjusted"
+	PointsJoined   = "joined"
+	PointsBirthday = "birthday"
+	PointsReferral = "referral"
+	// PointsImported is what a customer had in another system.
+	PointsImported = "imported"
 )
+
+// OnBirthday matches the customers c whose birthday is on the date b.day. Who
+// was born on February 29 has it a day earlier in most years.
+const OnBirthday = `(c.birthday = to_char(b.day, 'MM-DD')
+	or c.birthday = '02-29' and to_char(b.day, 'MM-DD') = '02-28' and to_char(b.day + interval '1 day', 'MM-DD') = '03-01')`
+
+// StoreTimeZone is a query for the time zone that birthdays start in.
+const StoreTimeZone = "(select coalesce((select nullif(time_zone, '') from reward_programs order by id limit 1), 'UTC') as name)"
 
 // RewardProgram says how customers earn points. There is none until staff save
 // it for the first time.
@@ -28,8 +41,20 @@ type RewardProgram struct {
 	StartsAt time.Time `json:"starts_at"`
 	// SkippedConnections are synced systems whose orders earn nothing.
 	SkippedConnections db.JSON[[]int64] `json:"skipped_connections"`
-	CreatedAt          time.Time        `json:"-"`
-	UpdatedAt          time.Time        `json:"-"`
+	// JoinPoints are for signing in to an account for the first time.
+	JoinPoints     int64 `json:"join_points"`
+	BirthdayPoints int64 `json:"birthday_points"`
+	// ReferrerPoints are for a customer who brings a friend, and FriendPoints
+	// for the friend.
+	ReferrerPoints int64 `json:"referrer_points"`
+	FriendPoints   int64 `json:"friend_points"`
+	// LevelMonths is how far back spending counts for a level, or 0 for ever.
+	LevelMonths int64 `json:"level_months"`
+	// TimeZone says when a birthday starts. It is empty until staff save the
+	// program with it.
+	TimeZone  string    `json:"time_zone"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
 }
 
 // Reward is something that customers get for their points.
@@ -81,4 +106,39 @@ type RewardOrder struct {
 	SeenAt    time.Time
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+// Refers reports whether customers get points for bringing friends.
+func (p RewardProgram) Refers() bool { return p.ReferrerPoints > 0 || p.FriendPoints > 0 }
+
+// RewardLevel is for customers who spend a certain amount. They earn more
+// points for each order.
+type RewardLevel struct {
+	model.Model
+
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Spend int64  `json:"spend"`
+	// MultiplierMilli is 1500 for one and a half times the points.
+	MultiplierMilli int64     `json:"multiplier_milli"`
+	CreatedAt       time.Time `json:"-"`
+	UpdatedAt       time.Time `json:"-"`
+}
+
+// Referral is a new customer whom another one brought. It keeps the points that
+// both were promised.
+type Referral struct {
+	model.Model
+
+	ID int64
+	// CustomerID is the friend, who can only be brought once.
+	CustomerID     int64
+	ReferrerID     int64
+	ReferrerPoints int64
+	FriendPoints   int64
+	RewardedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+
+	Referrer *Customer `model:"belongs_to"`
 }

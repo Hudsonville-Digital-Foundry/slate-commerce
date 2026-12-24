@@ -15,6 +15,7 @@ const (
 	FlowReviewRequest = "review_request"
 	FlowWinBack       = "win_back"
 	FlowBackInStock   = "back_in_stock"
+	FlowBirthday      = "birthday"
 
 	// Who a flow writes to: people who agreed to marketing emails, or everyone
 	// who didn't unsubscribe.

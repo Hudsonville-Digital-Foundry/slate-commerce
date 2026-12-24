@@ -24,6 +24,50 @@ You can change how many points a dollar earns whenever you like. Orders that alr
 > [!IMPORTANT]
 > If one system copies its orders to another, such as Shopify to Lightspeed, and Slate reads both, the same order earns twice. Switch one of them off under **Orders from other systems that earn**.
 
+## Levels
+
+Under **Levels** you can give more points to customers who spend more, such as one and a half times the points for everyone who spent 500 dollars.
+
+- A level counts what someone paid for goods in the last 12 months, or as many as you choose. Orders from before you started with rewards count too, also [imported](moving.md) ones.
+- An order earns by the level that the customer had when they placed it.
+- Customers move up and down by themselves.
+
+## Extra points
+
+Set these under **How customers earn**. Zero switches one off.
+
+| | Who gets them | When |
+| :-- | :-- | :-- |
+| For joining | Customers who sign in to [their account](customers.md#accounts) | Once, the first time after your first day that counts |
+| On their birthday | Customers whose birthday you know | Each year. If your server was off, up to six days later |
+| For bringing a friend | The customer who brought someone | After the friend's first order |
+| For the friend | The new customer | After their first order |
+
+Staff can enter a birthday and who brought someone on the customer's page under **Rewards**. Customers do it in their account, where they also find a code to give to friends. They can enter their birthday once, and only you can change it later. Slate keeps the month and the day, not the year. February 29 is celebrated on the 28th in other years.
+
+Someone is new until 30 days after their first order. After that, nobody can be entered as the friend who brought them.
+
+To write to customers on their birthday too, switch on **Birthdays** under [Marketing](marketing.md#automatic-emails).
+
+> [!NOTE]
+> Someone with several email addresses can join more than once, so keep those points low. Slate doesn't take back points for bringing a friend when the friend returns their order. You can do that by hand.
+
+## Moving points from another system
+
+Make a CSV file with one row for each customer, such as from TapMango's export, and import it as **Points** under **Import**:
+
+```csv
+Name,Email,Phone,Points,Birthday
+Sam Rivera,sam@example.com,260-555-0102,450,1990-12-31
+Pat Lee,,260-555-0199,120,
+```
+
+Slate finds customers the same way as for [store credit](store-credit.md#moving-balances-from-another-system), and adds those it doesn't know. Each customer gets their points once, so you can correct rows that were skipped and import the file again. Birthdays that Slate knows already stay as they are. In a date such as 4/7/1990, the first number is the month.
+
+The file doesn't sign anyone up for marketing emails.
+
+Import on the day that you stop giving points in the old system. Choose that day as the first day that counts, or the same orders earn points in both.
+
 ## Giving a reward in person
 
 Anyone on your staff can do this, and it works on a phone too.

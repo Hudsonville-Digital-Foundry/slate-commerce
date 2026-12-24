@@ -1,10 +1,12 @@
 package rewards
 
 import (
+	"cmp"
 	"strconv"
 	"strings"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -43,8 +45,13 @@ func Index(r *web.Request) *web.Response {
 		channels = append(channels, channel{c.ID, c.Name})
 	}
 
+	levels, err := rewards.Levels(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Rewards/Index", inertia.Props{
-		"program": program, "rewards": append([]models.Reward{}, all...), "channels": channels,
+		"program": program, "rewards": append([]models.Reward{}, all...), "levels": append([]models.RewardLevel{}, levels...), "channels": channels,
 	})
 }
 
@@ -52,12 +59,23 @@ type programForm struct {
 	RateMilli          int64     `json:"rate_milli"`
 	StartsAt           time.Time `json:"starts_at"`
 	SkippedConnections []int64   `json:"skipped_connections"`
+	JoinPoints         int64     `json:"join_points"`
+	BirthdayPoints     int64     `json:"birthday_points"`
+	ReferrerPoints     int64     `json:"referrer_points"`
+	FriendPoints       int64     `json:"friend_points"`
+	LevelMonths        int64     `json:"level_months"`
+	TimeZone           string    `json:"time_zone"`
 }
 
 func (f *programForm) Rules() validation.Rules {
+	extra := rule.Between(int64(0), int64(1_000_000)).Message("Enter a number from 0 to 1,000,000.")
+
 	return validation.For(f,
 		rule.Field(&f.RateMilli, rule.Between(int64(0), int64(1_000_000)).Message("Enter a number from 0 to 1000.")),
 		rule.Field(&f.StartsAt, rule.Required),
+		rule.Field(&f.JoinPoints, extra), rule.Field(&f.BirthdayPoints, extra), rule.Field(&f.ReferrerPoints, extra), rule.Field(&f.FriendPoints, extra),
+		rule.Field(&f.LevelMonths, rule.Between(int64(0), int64(120)).Message("Enter a number from 0 to 120.")),
+		rule.Field(&f.TimeZone, rule.Max(100)),
 	)
 }
 
@@ -67,7 +85,11 @@ func UpdateProgram(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, rewards.SaveProgram(r, f.RateMilli, f.StartsAt, f.SkippedConnections), "Saved. Orders get their points within a minute or two.")
+	return respond.Saved(r, rewards.SaveProgram(r, models.RewardProgram{
+		RateMilli: f.RateMilli, StartsAt: f.StartsAt, SkippedConnections: db.NewJSON(f.SkippedConnections),
+		JoinPoints: f.JoinPoints, BirthdayPoints: f.BirthdayPoints, ReferrerPoints: f.ReferrerPoints, FriendPoints: f.FriendPoints,
+		LevelMonths: f.LevelMonths, TimeZone: f.TimeZone,
+	}), "Saved. Customers get their points within a minute or two.")
 }
 
 type rewardForm struct {
@@ -119,6 +141,25 @@ func Destroy(r *web.Request) *web.Response {
 	return respond.Saved(r, model.Delete(r, &reward), "Reward deleted. Customers keep what they got for their points.")
 }
 
+type friend struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// Rewarded is true once both have their points.
+	Rewarded bool `json:"rewarded"`
+}
+
+func nameOf(c models.Customer) string {
+	return cmp.Or(strings.TrimSpace(c.FirstName+" "+c.LastName), emailOf(c), c.Phone, "Customer")
+}
+
+func emailOf(c models.Customer) string {
+	if c.Email == nil {
+		return ""
+	}
+
+	return *c.Email
+}
+
 // Show is a customer's points, for all staff. Only managers see the rest of
 // what the store knows about someone.
 func Show(r *web.Request) *web.Response {
@@ -137,15 +178,31 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	email := ""
-	if customer.Email != nil {
-		email = *customer.Email
+	program, err := rewards.Program(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	standing, err := rewards.StandingOf(r, program, customer.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	referral, err := rewards.ReferralOf(r, customer.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	var referrer *friend
+	if referral != nil {
+		referrer = &friend{referral.ReferrerID, nameOf(*referral.Referrer), referral.RewardedAt != nil}
 	}
 
 	return inertia.Render("Admin/Rewards/Show", inertia.Props{
+		"standing": standing, "referrer": referrer, "refers": program != nil && program.Refers(),
 		"customer": map[string]any{
-			"id": customer.ID, "name": strings.TrimSpace(customer.FirstName + " " + customer.LastName), "email": email, "phone": customer.Phone,
-			"points": customer.Points, "store_credit": customer.StoreCredit,
+			"id": customer.ID, "name": strings.TrimSpace(customer.FirstName + " " + customer.LastName), "email": emailOf(customer), "phone": customer.Phone,
+			"points": customer.Points, "store_credit": customer.StoreCredit, "birthday": customer.Birthday,
 		},
 		"entries": append([]models.PointsEntry{}, entries...), "rewards": append([]models.Reward{}, available...),
 	})
