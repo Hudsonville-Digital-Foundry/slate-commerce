@@ -32,6 +32,10 @@ func Public(ctx context.Context, storeID int64, kind string) *model.Builder[mode
 // Write saves an article for the website, with the handle that names it there.
 // When that changes, the old address leads to the new one.
 func Write(ctx context.Context, article *models.Article, handle string, text Text) error {
+	if err := text.check(ctx); err != nil {
+		return err
+	}
+
 	if handle == "" && article.Handle != nil {
 		handle = *article.Handle
 	}

@@ -110,7 +110,15 @@ function Editor({ article }: { article: Written }) {
                 .map((tag) => tag.trim())
                 .filter(Boolean),
         }));
-        const options = { preserveScroll: true, onSuccess: () => form.setDefaults() };
+        const options = {
+            preserveScroll: true,
+            onSuccess: ({ props }: { props: object }) => {
+                const { published_at } = (props as Props).article;
+                form.setDefaults();
+                form.setDefaults('published_at', published_at);
+                form.setData('published_at', published_at);
+            },
+        };
 
         if (article.id === 0) {
             form.post(`${root}/articles`, options);
@@ -188,7 +196,7 @@ function Editor({ article }: { article: Written }) {
                     </CardContent>
                 </Card>
             </div>
-            <div className="grid gap-6">
+            <div className="grid min-w-0 grid-cols-1 gap-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>Publish</CardTitle>
@@ -279,7 +287,7 @@ function Picture({ url, alt, error, onChange }: PictureProps) {
     };
 
     return (
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
             {url && (
                 <>
                     <img src={url} alt="" className="max-h-60 w-full rounded-md border object-cover" />
@@ -299,7 +307,7 @@ function Picture({ url, alt, error, onChange }: PictureProps) {
                     </Button>
                 </>
             )}
-            <label className="grid justify-items-start gap-1.5 text-sm font-medium">
+            <label className="grid min-w-0 grid-cols-1 justify-items-start gap-1.5 text-sm font-medium">
                 {url ? 'Choose another' : 'Choose a picture'}
                 <input
                     type="file"

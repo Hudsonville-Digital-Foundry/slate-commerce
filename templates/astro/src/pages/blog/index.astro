@@ -8,6 +8,12 @@ import { formatDay } from '../../lib/day';
 
 <Page title="Blog" description={`News and stories from ${store.name}.`} image={posts[0]?.image?.url}>
     <div class="wrap">
+        <nav class="crumbs" aria-label="You are here">
+            <ol>
+                <li><a href="/">Shop</a></li>
+                <li aria-current="page">Blog</li>
+            </ol>
+        </nav>
         <div class="heading">
             <h1>Blog</h1>
         </div>

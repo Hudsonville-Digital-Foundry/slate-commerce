@@ -174,6 +174,7 @@ func TestGuidesForStaffStayOffTheWebsite(t *testing.T) {
 	manager.Get("/admin/website/articles/" + text(guide.ID)).AssertNotFound()
 	manager.Get("/admin/website").AssertPropCount("articles.data", 0)
 	manager.PostJSON("/admin/website/articles", obj{"kind": "guide", "title": "Joy-Con"}).AssertInvalid("kind")
+	manager.PostJSON("/admin/website/articles", obj{"kind": "post"}).AssertInvalid("title")
 }
 
 func TestPicturesInAPostComeInSeveralSizes(t *testing.T) {
