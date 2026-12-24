@@ -60,6 +60,17 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
                         <CardContent className="grid gap-4 text-sm">
                             {customer.email && <p className="break-all">{customer.email}</p>}
                             {customer.phone && <p>{customer.phone}</p>}
+                            {customer.company && (
+                                <p>
+                                    Buys for{' '}
+                                    <Link
+                                        href={`/admin/wholesale/accounts/${customer.company.id}`}
+                                        className="underline"
+                                    >
+                                        {customer.company.name}
+                                    </Link>
+                                </p>
+                            )}
                             {customer.addresses
                                 .toSorted((a, b) => Number(b.is_default) - Number(a.is_default))
                                 .map((address) => (

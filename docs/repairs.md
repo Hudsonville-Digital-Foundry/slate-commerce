@@ -38,7 +38,7 @@ For everything else, choose **Add a payment**: at your register, in cash, by che
 
 ## Tax
 
-The settings of the module say whether labor and parts are taxed. At first, parts are and labor isn't. States differ, so ask your accountant. You can change it on each line.
+The settings of the module say whether labor and parts are taxed. At first, parts are and labor isn't. States differ, so ask your accountant. You can change it on each line. Customers who buy for a [wholesale account](wholesale.md) that is tax exempt pay no tax.
 
 ## Good to know
 

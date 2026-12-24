@@ -21,6 +21,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/bluesky"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/consignment"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/ebay"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/justtcg"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
@@ -78,6 +79,7 @@ func Options() laravel.Options {
 				shopify.New(),
 				lightspeed.New(),
 				woocommerce.New(),
+				ebay.New(),
 
 				meta.NewFacebook(),
 				meta.NewInstagram(),

@@ -47,6 +47,10 @@ type Sale struct {
 	// Lines holds the price of each line after discounts.
 	Lines    []Line
 	Shipping int64
+	// Exempt is true for a buyer who doesn't pay tax, such as a shop that sells
+	// the goods on. The result has no taxes then, but a provider can still keep
+	// a record of the sale.
+	Exempt bool
 	// Delivered is false when nothing has to be sent, such as for downloads.
 	Delivered bool
 }

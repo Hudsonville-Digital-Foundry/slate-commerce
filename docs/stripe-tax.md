@@ -38,6 +38,10 @@ Slate then uses your own rates under **Settings**, so that you don't miss a sale
 
 Without any rates of your own, shoppers are asked to try again in a few minutes.
 
+## Businesses that don't pay tax
+
+Mark the [business account](wholesale.md#sales-tax) as exempt. Slate tells Stripe with each of its orders, so the sale is in your reports without tax.
+
 ## Trying it
 
 1. In a Stripe sandbox, set up Tax and add a registration, for example for Michigan.

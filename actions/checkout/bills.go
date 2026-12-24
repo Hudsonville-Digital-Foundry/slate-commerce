@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -108,6 +109,13 @@ func placeBill(ctx context.Context, bill Bill) (models.Order, []models.OrderItem
 		Status: models.OrderPending, PaymentStatus: models.PaymentPending, FulfillmentStatus: models.Fulfilled,
 		PlacedAt: now, ExpiresAt: new(now.Add(paymentWindow)),
 	}
+
+	terms, err := pricing.For(ctx, &bill.Customer.ID, nil)
+	if err != nil {
+		return models.Order{}, nil, err
+	}
+	boughtFor(&order, terms.Company)
+
 	if bill.Customer.Email != nil {
 		order.Email = *bill.Customer.Email
 	}

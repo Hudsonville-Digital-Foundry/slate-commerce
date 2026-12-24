@@ -204,6 +204,22 @@ export default function Show({ order, desk }: { order: Order; desk: PackingDesk 
                                     {order.email || (order.origin ? 'No email address' : 'Sold in person')}
                                 </p>
                             )}
+                            {order.company &&
+                                (manages ? (
+                                    <Link
+                                        href={`/admin/wholesale/accounts/${order.company.id}`}
+                                        className="w-fit underline"
+                                    >
+                                        {order.company.name}
+                                    </Link>
+                                ) : (
+                                    <p>{order.company.name}</p>
+                                ))}
+                            {order.tax_exempt && (
+                                <p className="text-muted-foreground">
+                                    Tax exempt{order.tax_certificate && `, certificate ${order.tax_certificate}`}
+                                </p>
+                            )}
                             {order.shipping_address && <AddressLines address={order.shipping_address} />}
                             {order.billing_address && (
                                 <div>
@@ -240,6 +256,7 @@ function Origin({ order }: { order: Order }) {
                     <p className="font-medium">
                         Copied from {originOf(order)}
                         {order.origin_place && ` (${order.origin_place})`}
+                        {order.external_buyer && `, bought by ${order.external_buyer}`}
                     </p>
                     <p className="text-muted-foreground">
                         Send and refund it in {order.origin}. What happens to it there shows up here.

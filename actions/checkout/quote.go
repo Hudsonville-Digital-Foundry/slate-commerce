@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
@@ -51,6 +52,7 @@ type Quote struct {
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
+	terms         pricing.Terms
 	discount      *models.Discount
 	shippingTaxes []tax.Tax
 	taxProvider   string
@@ -72,9 +74,12 @@ type Line struct {
 	ImageURL   string            `json:"image_url"`
 	Price      int64             `json:"price"`
 	Quantity   int64             `json:"quantity"`
-	Discount   int64             `json:"discount"`
-	Tax        int64             `json:"tax"`
-	Total      int64             `json:"total"`
+	// MinimumQuantity and CaseQuantity say how many this buyer can order.
+	MinimumQuantity int64 `json:"minimum_quantity"`
+	CaseQuantity    int64 `json:"case_quantity"`
+	Discount        int64 `json:"discount"`
+	Tax             int64 `json:"tax"`
+	Total           int64 `json:"total"`
 
 	variant models.Variant
 	options models.Properties
@@ -184,11 +189,16 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		wanted[item.VariantID] += item.Quantity
 	}
 
+	if q.terms, err = pricing.For(ctx, cart.CustomerID, ids); err != nil {
+		return err
+	}
+
 	available, err := availableTo(ctx, cart, ids)
 	if err != nil {
 		return err
 	}
 
+	told := map[int64]bool{}
 	for _, item := range items {
 		variant, product := *item.Variant, *item.Variant.Product
 
@@ -199,12 +209,13 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 			Handle:     product.Handle,
 			Title:      product.Title,
 			SKU:        variant.SKU,
-			Price:      variant.Price,
+			Price:      q.terms.Price(variant, wanted[variant.ID]),
 			Quantity:   item.Quantity,
 			Properties: item.Properties.V,
 			variant:    variant,
 			taxCode:    product.TaxCode,
 		}
+		line.MinimumQuantity, line.CaseQuantity = q.terms.Quantities(variant.ID)
 
 		if len(product.Options.V) > 0 {
 			line.VariantTitle = variant.Title
@@ -228,6 +239,13 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		// Two lines can ask for the same variant, but one message is enough...
 		delete(available, variant.ID)
 
+		if !told[variant.ID] {
+			told[variant.ID] = true
+			if refused := q.terms.Check(variant.ID, wanted[variant.ID]); refused != "" {
+				q.problem("cart", product.Title+" "+refused)
+			}
+		}
+
 		switch {
 		case product.Status != models.ProductActive || variant.DeletedAt != nil:
 			q.problem("cart", product.Title+" is no longer for sale. Remove it to continue.")
@@ -242,11 +260,21 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		q.Lines = append(q.Lines, line)
 	}
 
+	if minimum := q.terms.MinimumOrder(); len(items) > 0 && q.Subtotal < minimum {
+		q.problem("cart", "Your account orders for at least "+money.Format(minimum, q.Currency)+" at a time.")
+	}
+
 	return nil
 }
 
 func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 	if code == "" {
+		return nil
+	}
+
+	if !q.terms.AllowsDiscounts() {
+		q.problem("discount_code", "Discount codes don't work with your account's prices.")
+
 		return nil
 	}
 
@@ -394,7 +422,7 @@ func (q *Quote) addTax(ctx context.Context, address models.Address) error {
 		return nil
 	}
 
-	sale := tax.Sale{Address: address, Currency: q.Currency, Shipping: q.ShippingTotal, Delivered: q.NeedsShipping}
+	sale := tax.Sale{Address: address, Currency: q.Currency, Shipping: q.ShippingTotal, Delivered: q.NeedsShipping, Exempt: q.terms.TaxExempt()}
 	for _, line := range q.Lines {
 		sale.Lines = append(sale.Lines, tax.Line{
 			ID: line.ID, VariantID: line.VariantID, SKU: line.SKU, Code: line.taxCode,
@@ -456,7 +484,7 @@ func (q *Quote) taxesOn(ctx context.Context, sale tax.Sale) (*tax.Result, error)
 	slog.ErrorContext(ctx, "the tax could not be worked out", "module", info.ID, "error", err)
 
 	// Without rates of its own, the store would charge no tax and still owe it...
-	if known, err := model.Query[models.TaxRate]().Exists(ctx); err != nil || !known {
+	if known, err := model.Query[models.TaxRate]().Exists(ctx); err != nil || !known && !sale.Exempt {
 		q.TaxPending = true
 		q.problem("tax", "We can't work out the tax right now. Try again in a few minutes.")
 
@@ -479,6 +507,9 @@ func (fixedRates) Calculate(ctx context.Context, sale tax.Sale) (tax.Result, err
 	}
 
 	result := tax.Result{Lines: make([][]tax.Tax, len(sale.Lines))}
+	if sale.Exempt {
+		return result, nil
+	}
 
 	for _, rate := range rates {
 		on := func(amount int64) tax.Tax {

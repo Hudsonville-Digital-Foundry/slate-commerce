@@ -18,6 +18,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Trade-ins](trade-ins.md), [consignment](consignment.md) and [repairs](repairs.md), with an online estimate and payment
 - [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
+- [Wholesale](wholesale.md) prices, case quantities and tax exemption for business accounts
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts and other automatic emails
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
@@ -39,6 +40,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Social media.** Posts have never gone to a real Facebook, Instagram, Threads or Bluesky account. [Start with one post](social-media.md) on each.
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
+- **eBay.** Slate has never listed anything on eBay itself. [Try the sandbox first](ebay.md).
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2 or a real CDN.
 - **YouTube and Vimeo.** Links, their covers and their players were tried without reaching the real sites.
 - **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
@@ -52,12 +54,13 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 ## Not there yet
 
 - Prices that include tax, which stores in Europe need
-- Filing sales tax, and customers who are exempt from it
+- Filing sales tax
+- Wholesale customers who pay later or apply for an account themselves
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
 - Taking repair parts out of stock, and paying consignment owners by bank transfer
-- Gift cards, subscriptions and wholesale prices
+- Gift cards and subscriptions
 - Discounts without a code, or for some products or customers only
-- Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
+- Marketplaces other than eBay, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Videos in social media posts, and networks other than Facebook, Instagram, Threads and Bluesky
 - Admin screens added by modules

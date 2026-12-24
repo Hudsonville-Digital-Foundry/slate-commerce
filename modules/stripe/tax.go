@@ -213,6 +213,10 @@ func question(sale tax.Sale) (url.Values, map[string]int) {
 		}
 	}
 
+	if sale.Exempt {
+		form.Set("customer_details[taxability_override]", "customer_exempt")
+	}
+
 	if sale.Delivered {
 		form.Set("customer_details[address_source]", "shipping")
 		// Some states charge a fee for each delivery, also when it is free...
