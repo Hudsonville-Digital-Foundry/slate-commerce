@@ -129,6 +129,7 @@ export default defineConfig({
                         'docs/connectors',
                         'docs/e2e',
                         'docs/license',
+                        'docs/trademarks',
                     ],
                 },
             ],

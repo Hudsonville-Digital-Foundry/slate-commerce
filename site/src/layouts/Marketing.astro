@@ -50,13 +50,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             <div class="wrap footer-inner">
                 <p>
                     Slate is made by <a href="https://hudsonvilledigital.com">Hudsonville Digital Foundry</a> in West
-                    Michigan. It isn't affiliated with the companies whose products it works with. Their names belong to them.
+                    Michigan. <a href="https://www.shopify.com">Shopify</a> is a trademark of Shopify Inc. Slate isn't affiliated with or endorsed by Shopify, or by any other company whose products it works with. Their names belong to them, and <a href={url('docs/trademarks/')}>the trademarks page</a> lists whose is whose.
                 </p>
                 <nav aria-label="Footer">
                     <a href={url('features/')}>Features</a>
                     <a href={url('docs/')}>Docs</a>
                     <a href={url('docs/status/')}>What's ready</a>
                     <a href={url('docs/license/')}>License</a>
+                    <a href={url('docs/trademarks/')}>Trademarks</a>
                     <a href={repo}>GitHub</a>
                 </nav>
             </div>
