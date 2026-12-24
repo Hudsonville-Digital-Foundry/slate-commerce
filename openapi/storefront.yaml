@@ -47,6 +47,26 @@ paths:
       responses:
         '204': { description: Slate has emailed them if it can }
         '422': { $ref: '#/components/responses/Invalid' }
+  /stock-alerts:
+    post:
+      operationId: askForStock
+      summary: Email someone once when a variant is back in stock
+      description: >-
+        Show a form for this next to a variant that isn't available, when the store's stock_alerts is true. The answer doesn't
+        say whether the address already waits for it, or gets no marketing emails.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, variant_id]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+                variant_id: { type: integer }
+      responses:
+        '204': { description: Slate remembers it }
+        '422': { $ref: '#/components/responses/Invalid' }
   /products:
     get:
       operationId: listProducts
@@ -538,13 +558,14 @@ components:
         total: { type: integer }
     Store:
       type: object
-      required: [name, currency, signup_text]
+      required: [name, currency, signup_text, stock_alerts]
       properties:
         name: { type: string }
         currency: { type: string, examples: [USD] }
         signup_text:
           type: [string, 'null']
           description: What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups.
+        stock_alerts: { type: boolean, description: Whether shoppers can ask for an email when a variant is back in stock }
     Image:
       type: object
       required: [url, alt, width, height, sources]

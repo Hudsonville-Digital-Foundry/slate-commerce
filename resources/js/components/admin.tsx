@@ -52,6 +52,7 @@ const labels: Record<string, string> = {
     unfulfilled: 'Not sent',
     fulfilled: 'Sent',
     queued: 'To be sent',
+    planned: 'To be sent',
 };
 
 type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
@@ -75,6 +76,7 @@ const tones: Record<string, Tone> = {
     scheduled: 'waiting',
     sending: 'waiting',
     queued: 'waiting',
+    planned: 'waiting',
 };
 
 const toneClasses: Record<Tone, string> = {

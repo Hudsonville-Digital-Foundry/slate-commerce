@@ -4,8 +4,9 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 
 | Request | |
 | :-- | :-- |
-| `GET /store` | The store's name and currency, and what a signup form should say |
+| `GET /store` | The store's name and currency, what a signup form should say, and whether to offer stock alerts |
 | `POST /signups` | Sign someone up for [marketing emails](marketing.md#a-storefront-of-your-own) |
+| `POST /stock-alerts` | Email someone once when a variant is [back in stock](marketing.md#back-in-stock) |
 | `GET /products` | Active products |
 | `GET /products/{handle}` | One product |
 | `GET /products/{handle}/reviews` | Its published reviews |

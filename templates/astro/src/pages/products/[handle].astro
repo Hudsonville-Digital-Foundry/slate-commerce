@@ -8,7 +8,7 @@ import Reviews from '../../components/Reviews.astro';
 import Stars from '../../components/Stars.astro';
 import { shop } from '../../config';
 import Page from '../../layouts/Page.astro';
-import { slate } from '../../lib/build';
+import { slate, store } from '../../lib/build';
 
 export async function getStaticPaths() {
     const products = await slate.products.all();
@@ -99,6 +99,18 @@ const facts = {
                     <p id="message" role="status"></p>
                 </form>
                 {
+                    store.stock_alerts && (
+                        <form class="signup" id="alert" hidden>
+                            <label for="alert-email">Get one email when this is back in stock.</label>
+                            <div>
+                                <input id="alert-email" name="email" type="email" autocomplete="email" placeholder="Email address" required />
+                                <button>Tell me</button>
+                            </div>
+                            <p role="status" />
+                        </form>
+                    )
+                }
+                {
                     product.description_html && (
                         <div class="prose">
                             <Fragment set:html={product.description_html} />
@@ -130,7 +142,7 @@ const facts = {
 </Page>
 
 <script>
-    import { createGallery, findVariant, formatMoney } from '@slate-commerce/storefront';
+    import { createGallery, findVariant, formatMoney, SlateError } from '@slate-commerce/storefront';
 
     import { cart, slate } from '../../lib/browser';
 
@@ -139,6 +151,7 @@ const facts = {
     const quantity = form.querySelector<HTMLInputElement>('#quantity')!;
     const price = document.querySelector('#price')!;
     const message = document.querySelector('#message')!;
+    const alert = document.querySelector<HTMLFormElement>('#alert');
     const gallery = createGallery(document.querySelector('.gallery')!);
 
     const wanted = () => Math.min(1000, Math.max(1, Math.round(Number(quantity.value)) || 1));
@@ -177,6 +190,11 @@ const facts = {
             const now = choice();
             button.disabled = !variant?.available;
             button.textContent = !variant ? 'Not available' : variant.available ? 'Add to cart' : 'Sold out';
+
+            if (alert) {
+                alert.hidden = !variant || variant.available;
+                alert.querySelector('[role=status]')!.textContent = '';
+            }
 
             const amount = formatMoney(variant?.price ?? product.price_min, product.currency);
             const before = variant?.compare_at_price && variant.compare_at_price > variant.price;
@@ -231,6 +249,27 @@ const facts = {
             }
 
             show();
+        });
+        alert?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const status = alert.querySelector('[role=status]')!;
+            const send = alert.querySelector('button')!;
+            const variant = chosen();
+
+            if (!variant) {
+                return;
+            }
+
+            send.disabled = true;
+
+            try {
+                await slate.askForStock(String(new FormData(alert).get('email')), variant.id);
+                status.textContent = "We'll email you when it's back.";
+            } catch (error) {
+                status.textContent = error instanceof SlateError && error.status === 422 ? error.message : "That didn't work. Please try again later.";
+            } finally {
+                send.disabled = false;
+            }
         });
         show();
 

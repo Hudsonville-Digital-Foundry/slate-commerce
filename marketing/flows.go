@@ -3,12 +3,14 @@ package marketing
 import (
 	"context"
 	"crypto/rand"
+	"fmt"
 	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -22,6 +24,9 @@ const (
 	quiet = 7 * 24 * time.Hour
 
 	enrolled = 500
+
+	maxSteps = 10
+	day      = 24 * 60
 )
 
 // Active reports whether a flow is on.
@@ -31,6 +36,10 @@ func Active(ctx context.Context, kind string) (bool, error) {
 
 // SaveFlow switches a flow on or off and says who it writes to.
 func SaveFlow(ctx context.Context, flow models.MarketingFlow, active bool, audience string) error {
+	if !ChoosesAudience(flow.Kind) {
+		audience = models.AudienceSubscribers
+	}
+
 	values := db.Values{"active": active, "audience": audience}
 
 	if active && !flow.Active {
@@ -48,9 +57,71 @@ func SaveFlow(ctx context.Context, flow models.MarketingFlow, active bool, audie
 	return model.Update(ctx, &flow, values)
 }
 
+// ChoosesAudience reports whether staff can let a flow write to people who
+// didn't agree to marketing emails. Those who sign up did, and those who wait
+// for a product asked for that one email.
+func ChoosesAudience(kind string) bool {
+	return kind != models.FlowWelcome && kind != models.FlowBackInStock
+}
+
+// SaveStep adds an email to a flow, or changes one.
+func SaveStep(ctx context.Context, flow models.MarketingFlow, step models.MarketingFlowStep) error {
+	switch shortest, longest := delays(flow.Kind); {
+	case flow.Kind == models.FlowBackInStock:
+		step.DelayMinutes = 0
+	case step.DelayMinutes < shortest || step.DelayMinutes > longest:
+		return &Problem{"delay_minutes", fmt.Sprintf("Choose between %d minutes and %d days.", shortest, longest/day)}
+	}
+
+	if step.DiscountCode = checkout.NormalizeCode(step.DiscountCode); step.DiscountCode != "" {
+		exists, err := model.Query[models.DiscountCode]().WhereEq("code", step.DiscountCode).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return &Problem{"discount_code", "There is no discount with this code. Add it under Discounts first."}
+		}
+	}
+
+	if step.ID == 0 {
+		count, err := model.Query[models.MarketingFlowStep]().WhereEq("marketing_flow_id", flow.ID).Count(ctx)
+		switch {
+		case err != nil:
+			return err
+		case flow.Kind == models.FlowBackInStock && count > 0:
+			return &Problem{"subject", "This sends one email."}
+		case count >= maxSteps:
+			return &Problem{"subject", "This can send up to 10 emails."}
+		}
+	}
+
+	step.MarketingFlowID = flow.ID
+
+	return models.Save(ctx, step.ID, &step)
+}
+
+func delays(kind string) (shortest, longest int) {
+	if kind == models.FlowAbandonedCart {
+		// Carts are kept for 60 days, and nobody wants to hear about one that long...
+		return 15, 30 * day
+	}
+
+	return 0, 365 * day
+}
+
 // Work finds who should get an email now, and sends what is due.
 func Work(ctx context.Context) error {
 	if err := enrollCarts(ctx); err != nil {
+		return err
+	}
+
+	for kind, moments := range occasions {
+		if err := enroll(ctx, kind, moments); err != nil {
+			return err
+		}
+	}
+
+	if err := enrollAlerts(ctx); err != nil {
 		return err
 	}
 
@@ -68,11 +139,8 @@ func Work(ctx context.Context) error {
 // enrollCarts plans an email for each cart that was left behind long enough
 // ago. When several steps are due, only the last one is sent.
 func enrollCarts(ctx context.Context) error {
-	flow, err := model.Query[models.MarketingFlow]().WhereEq("kind", models.FlowAbandonedCart).WhereEq("active", true).First(ctx)
-	if db.IsNotFound(err) {
-		return nil
-	}
-	if err != nil {
+	flow, active, err := running(ctx, models.FlowAbandonedCart)
+	if err != nil || !active {
 		return err
 	}
 
@@ -127,4 +195,91 @@ func enrollCarts(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func running(ctx context.Context, kind string) (flow models.MarketingFlow, active bool, err error) {
+	flow, err = model.Query[models.MarketingFlow]().WhereEq("kind", kind).WhereEq("active", true).With("steps").First(ctx)
+	if db.IsNotFound(err) {
+		return flow, false, nil
+	}
+
+	return flow, len(flow.Steps) > 0, err
+}
+
+// occasions find what the steps of each flow count from: what it is about,
+// who to write to, and when it happened. They take the oldest moment that
+// still matters.
+var occasions = map[string]string{
+	// Someone whom staff subscribed didn't sign up just now...
+	models.FlowWelcome: `
+		select id as about_id, email, created_at as at from marketing_consents
+		where granted and source in ('checkout', 'account', 'signup') and created_at > ?`,
+	models.FlowAfterPurchase: `
+		select id as about_id, lower(email) as email, paid_at as at from orders
+		where source = 'online' and status <> 'canceled' and payment_status <> 'refunded' and email <> '' and paid_at > ?`,
+	models.FlowReviewRequest: `
+		select o.id as about_id, lower(o.email) as email, max(f.created_at) as at
+		from fulfillments f join orders o on o.id = f.order_id
+		where f.status <> 'canceled' and o.source = 'online' and o.fulfillment_status = 'fulfilled' and o.customer_id is not null
+			and o.payment_status in ('paid', 'partially_refunded') and o.email <> '' and f.created_at > ?
+		group by o.id`,
+	// Orders in person or in another shop count too...
+	models.FlowWinBack: `
+		select o.id as about_id, c.email, o.paid_at as at from orders o join customers c on c.id = o.customer_id
+		where o.status <> 'canceled' and c.email <> '' and o.paid_at > ? and not exists (
+			select 1 from orders n where n.customer_id = o.customer_id and n.status <> 'canceled' and (n.paid_at, n.id) > (o.paid_at, o.id)
+		)`,
+}
+
+// enroll plans an email for everyone for whom a step of a flow is due. When
+// several are, only the last one is sent.
+func enroll(ctx context.Context, kind, moments string) error {
+	flow, active, err := running(ctx, kind)
+	if err != nil || !active {
+		return err
+	}
+
+	longest := 0
+	for _, step := range flow.Steps {
+		longest = max(longest, step.DelayMinutes)
+	}
+
+	now := date.Now(ctx)
+
+	// Nobody is welcomed twice...
+	repeated := now.Add(-quiet)
+	if kind == models.FlowWelcome {
+		repeated = time.Time{}
+	}
+
+	// Customers whose last order was before a win-back flow was switched on count
+	// too, but only from the day that they have been away for long enough...
+	since := "h.at"
+	if kind == models.FlowWinBack {
+		since = "s.due_at"
+	}
+
+	_, err = db.Exec(ctx, `
+		insert into marketing_messages (token, email, marketing_flow_id, marketing_flow_step_id, about_id, status, next_attempt_at, created_at, updated_at)
+		select replace(gen_random_uuid()::text, '-', ''), h.email, ?, s.id, h.about_id, ?, ?, ?, ?
+		from (`+moments+`) h
+		cross join lateral (
+			select id, h.at + make_interval(mins => delay_minutes) as due_at from marketing_flow_steps
+			where marketing_flow_id = ? and h.at + make_interval(mins => delay_minutes) <= ?
+			order by delay_minutes desc, id desc limit 1
+		) s
+		where s.due_at > ? and `+since+` >= ?
+			and (? or exists (select 1 from customers p where p.email = h.email and p.accepts_marketing))
+			and not exists (select 1 from email_suppressions x where x.email = h.email)
+			and not exists (
+				select 1 from marketing_messages m where m.marketing_flow_step_id = s.id
+				and (m.about_id = h.about_id or m.email = h.email and m.created_at > ?)
+			)
+		order by s.due_at limit ?
+		on conflict (marketing_flow_step_id, about_id) do nothing`,
+		flow.ID, models.MessagePlanned, now, now, now,
+		now.Add(-latest-time.Duration(longest)*time.Minute),
+		flow.ID, now, now.Add(-latest), flow.ActivatedAt, flow.Audience == models.AudienceEveryone, repeated, enrolled)
+
+	return err
 }

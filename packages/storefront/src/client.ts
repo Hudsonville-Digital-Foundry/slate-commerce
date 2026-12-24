@@ -113,6 +113,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
         signUp: async (email: string) => {
             await call<null>('POST', '/signups', { email });
         },
+        /** Emails someone once when a variant is back in stock. Offer it when the store's stock_alerts is true. */
+        askForStock: async (email: string, variantID: number) => {
+            await call<null>('POST', '/stock-alerts', { email, variant_id: variantID });
+        },
         products: {
             list: listProducts,
             get: (handle: string) => call<Product>('GET', `/products/${part(handle)}`),

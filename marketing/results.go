@@ -13,10 +13,10 @@ import (
 // Backlog counts the emails that still have to be sent.
 func Backlog(ctx context.Context) (monitor.Counts, error) {
 	return db.SelectOne[monitor.Counts](ctx, `
-		select count(*) filter (where status in ('waiting', 'queued')) as waiting, 0 as running,
+		select count(*) filter (where status in ('waiting', 'planned', 'queued')) as waiting, 0 as running,
 			count(*) filter (where status = 'failed') as failed,
-			min(next_attempt_at) filter (where status in ('waiting', 'queued') and next_attempt_at <= ?) as oldest
-		from marketing_messages where status in ('waiting', 'queued') or status = 'failed' and updated_at > ?`,
+			min(next_attempt_at) filter (where status in ('waiting', 'planned', 'queued') and next_attempt_at <= ?) as oldest
+		from marketing_messages where status in ('waiting', 'planned', 'queued') or status = 'failed' and updated_at > ?`,
 		date.Now(ctx), date.Now(ctx).AddDate(0, 0, -1))
 }
 

@@ -34,6 +34,16 @@ type Discount struct {
 	Codes []DiscountCode `json:"codes,omitzero" model:"has_many"`
 }
 
+// Runs reports whether a discount is on at a moment.
+func (d Discount) Runs(at time.Time) bool {
+	return d.Active && (d.StartsAt == nil || !at.Before(*d.StartsAt)) && (d.EndsAt == nil || at.Before(*d.EndsAt))
+}
+
+// UsedUp reports whether a discount reached its limit.
+func (d Discount) UsedUp() bool {
+	return d.UsageLimit != nil && d.UsedCount >= *d.UsageLimit
+}
+
 type DiscountCode struct {
 	model.Model
 

@@ -29,6 +29,10 @@ const (
 // backoff is how long to wait after each failed attempt.
 var backoff = []time.Duration{time.Minute, 5 * time.Minute, 30 * time.Minute, 2 * time.Hour, 6 * time.Hour}
 
+// unsent is every status of an email that still has to go out, in the order
+// that they are sent in.
+var unsent = []string{models.MessageWaiting, models.MessagePlanned, models.MessageQueued}
+
 // errBusy means that the provider takes no more emails for now.
 var errBusy = errors.New("the mail provider asked to wait")
 
@@ -36,10 +40,7 @@ var errBusy = errors.New("the mail provider asked to wait")
 // large and can wait, so emails that belong to a moment go first.
 func sendDue(ctx context.Context) error {
 	for until := time.Now().Add(shift); time.Now().Before(until); {
-		messages, err := claim(ctx, models.MessageWaiting)
-		if err == nil && len(messages) == 0 {
-			messages, err = claim(ctx, models.MessageQueued)
-		}
+		messages, err := claimNext(ctx)
 		if err != nil || len(messages) == 0 {
 			return err
 		}
@@ -60,6 +61,16 @@ func sendDue(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func claimNext(ctx context.Context) (messages []models.MarketingMessage, err error) {
+	for _, status := range unsent {
+		if messages, err = claim(ctx, status); err != nil || len(messages) > 0 {
+			break
+		}
+	}
+
+	return messages, err
 }
 
 func claim(ctx context.Context, status string) ([]models.MarketingMessage, error) {
@@ -88,7 +99,7 @@ func claim(ctx context.Context, status string) ([]models.MarketingMessage, error
 // fault, so it doesn't count as an attempt.
 func postpone(ctx context.Context, messages []models.MarketingMessage, reason error) error {
 	_, err := model.Query[models.MarketingMessage]().WhereIn("id", model.Keys(messages)).
-		WhereIn("status", []string{models.MessageWaiting, models.MessageQueued}).
+		WhereIn("status", unsent).
 		Update(ctx, db.Values{"next_attempt_at": date.Now(ctx).Add(pause), "reason": reason.Error()})
 
 	return err
@@ -160,6 +171,10 @@ func write(ctx context.Context, message models.MarketingMessage) (email mail.Mai
 
 	if message.MarketingFlow == nil || message.MarketingFlowStep == nil || !message.MarketingFlow.Active {
 		return nil, "The flow was switched off, or this email was deleted.", nil
+	}
+
+	if message.Status == models.MessagePlanned {
+		return flowEmail(ctx, message)
 	}
 
 	return cartEmail(ctx, message)

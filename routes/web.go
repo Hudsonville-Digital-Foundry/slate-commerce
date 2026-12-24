@@ -48,7 +48,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/checkout/{cart}", checkout.Show)
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
 
-	route.Get("/email/{message}/cart", emails.ShowCart)
+	route.Get("/email/{message}/cart", emails.ShowGoal)
+	route.Get("/email/{message}/go", emails.ShowGoal)
+	route.Get("/email/{message}/products/{product}", emails.ShowProduct)
 	route.Get("/email/{message}/links/{block}", emails.ShowLink)
 	route.Get("/email/{message}/unsubscribe", emails.Unsubscribe)
 	route.Post("/email/{message}/unsubscribe", emails.StoreUnsubscribe)
