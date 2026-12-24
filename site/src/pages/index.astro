@@ -47,7 +47,7 @@ const features = [
     },
     {
         title: 'One count of what’s on the shelf',
-        body: 'Maybe your stock sits in the shop, a back room, and a warehouse. Slate counts each place, and holds an item while someone is paying for it, so two people online can’t both buy the last one.',
+        body: 'Maybe your stock sits in the shop, a back room, and a warehouse. Slate counts each place, and holds an item while someone is paying for it, so two people online can’t both buy the last one. That’s an email nobody enjoys writing.',
         points: [
             'Every change to a count is on record, with where it came from',
             'If a shopper doesn’t pay, the item goes back on sale by itself',
@@ -88,7 +88,7 @@ const features = [
     },
     {
         title: 'Orders from payment to doorstep',
-        body: 'Send an order in one parcel or a few, buy the shipping label and print it, refund part of it, and put items back in stock. Your customer gets an email at each step, so they aren’t left wondering.',
+        body: 'Send an order in one parcel or a few, buy the shipping label and print it, refund part of it, and put items back in stock. Your customer gets an email at each step, so they don’t have to email you to ask.',
         points: [
             'See carrier prices side by side before you buy a label',
             'A refund can’t go out twice by accident',
@@ -151,7 +151,7 @@ const files = [
             <div class="hero-copy">
                 <h1>Sell online, at the counter, and everywhere in between.</h1>
                 <p class="lede">
-                    You sell on your website, at the counter, and maybe on eBay or a second site too. Slate keeps your products, stock, and orders together, so you aren't updating three systems by hand. It's open source and runs wherever you put it, so your data stays with you.
+                    You sell on your website, at the counter, and maybe on eBay or a second site too. Slate keeps your products, stock, and orders together, so you aren't updating three systems by hand and hoping they agree. It's open source and runs wherever you put it, so your data stays with you.
                 </p>
                 <div class="actions">
                     <a class="button" href={url('docs/trying-slate/')}>Try the demo store</a>
@@ -240,7 +240,7 @@ const files = [
                     Export four files from Shopify and import them in the admin. If Slate can't use a row, it tells you which one and why. Fix the file and import it again.
                 </p>
                 <p>
-                    A few things can't come along: your theme, gift cards, subscriptions, and passwords. The guide tells you what to expect before you start.
+                    A few things can't come along: your theme, gift cards, subscriptions, and passwords. Better to hear it now than on moving day.
                 </p>
                 <a class="more" href={url('docs/shopify/')}>Moving from Shopify</a>
                 <p>
@@ -299,7 +299,7 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
             <div class="feature-copy">
                 <h3>Small enough to host yourself</h3>
                 <p>
-                    Slate is one program and a PostgreSQL database, running in containers on one Linux server. It does its own background work and gets its own HTTPS certificate, so there isn't much to look after.
+                    Slate is one program and a PostgreSQL database, running in containers on one Linux server. It does its own background work and gets its own HTTPS certificate. As servers go, it's low maintenance.
                 </p>
                 <ul>
                     <li>Updates don't close the store. Run them yourself, or let them happen overnight</li>
