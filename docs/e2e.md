@@ -45,8 +45,8 @@ Stripe protects its payment page against automated browsers and may show a captc
 
 ## What they leave behind
 
-Each run adds a delivery rate, a tax rate, a discount code, an API key and a few products, all with a name such as `E2EMXYQ9BXR`, and removes them at the end. The delivery and tax rates only apply to Antarctica, so other checkouts keep their prices. If you stop a run halfway, the next one removes its rates, code and key, but you have to delete its products yourself.
+Each run adds a delivery rate, a tax rate, a discount code, an API key, and a few products, all with a name such as `E2EMXYQ9BXR`, and removes them at the end. The delivery and tax rates only apply to Antarctica, so other checkouts keep their prices. If you stop a run halfway, the next one removes its rates, code, and key, but you have to delete its products yourself.
 
 Orders and customers can't be deleted, so those stay. The customers' addresses end in `@resend.dev`, which Resend accepts and drops.
 
-`tests/e2e/.env`, `.state`, `report` and `results` can hold passwords, keys and order details. Git ignores them. Look through a report before you share it.
+`tests/e2e/.env`, `.state`, `report`, and `results` can hold passwords, keys, and order details. Git ignores them. Look through a report before you share it.

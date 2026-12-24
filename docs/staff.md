@@ -6,12 +6,12 @@ Give everyone their own account under **Staff**. Each account has one of three r
 | :-- | :-: | :-: | :-: |
 | See and send orders, buy shipping labels, count stock | Yes | Yes | Yes |
 | Refund and cancel orders | Yes | Yes | |
-| Products, collections, customers, reviews and discounts | Yes | Yes | |
-| Delivery, tax and locations | Yes | Yes | |
+| Products, collections, customers, reviews, and discounts | Yes | Yes | |
+| Delivery, tax, and locations | Yes | Yes | |
 | Imports and redirects | Yes | Yes | |
-| Follow sync, retry and match products | Yes | Yes | |
+| Follow sync, retry, and match products | Yes | Yes | |
 | Set up sync | Yes | | |
-| Staff, modules, API keys, webhooks, the site and the [system monitor](monitor.md) | Yes | | |
+| Staff, modules, API keys, webhooks, the site, and the [system monitor](monitor.md) | Yes | | |
 
 Passwords need at least 12 characters. Owners set them, and can set a new one for someone who forgot theirs.
 

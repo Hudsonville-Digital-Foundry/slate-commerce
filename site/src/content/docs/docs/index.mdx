@@ -5,9 +5,9 @@ description: What Slate is, who it's for, and where to start.
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Slate is for a business that sells online, at the counter and everywhere in between. It runs your online store, and keeps products, stock and orders in step with your counter and the other channels you sell on, so that there is one catalog, one count of the shelf and one list of orders.
+Slate is for a business that sells online, at the counter, and everywhere in between. It runs your online store, and keeps products, stock, and orders in step with your counter and the other channels you sell on, so that there is one catalog, one count of the shelf, and one list of orders.
 
-It has the parts you know from Shopify, such as products with variants, collections, locations, discount codes and a hosted checkout. It is open source and runs on a server you choose, so the data of your business stays with you.
+It has the parts you know from Shopify, such as products with variants, collections, locations, discount codes, and a hosted checkout. It is open source and runs on a server you choose, so the data of your business stays with you.
 
 It is headless: your shop is a website of its own, in any framework, and talks to Slate through an API. Slate can host that site for you too.
 
@@ -17,12 +17,12 @@ Slate is in early development and isn't ready for live stores. It has never take
 
 ## How it fits together
 
-- **The admin** at `/admin` is where you and your staff manage products, stock, orders and settings.
+- **The admin** at `/admin` is where you and your staff manage products, stock, orders, and settings.
 - **Your storefront** shows products and keeps the cart. Start from the [Astro starter](astro-starter/) or build your own with the [SDK](storefront-sdk/).
-- **The checkout** is hosted by Slate, so prices, stock and payment are handled in one place.
-- **Modules** add payment services, tax, postage and sales channels. [Stripe](stripe/), [PayPal](paypal/), [Stripe Tax](stripe-tax/), [Shippo](shipping-labels/), [Square](square/) and [Google Shopping](google-shopping/) come with Slate, and you can [write your own](modules/).
-- **Sync** keeps [Shopify, Lightspeed R-Series and WooCommerce](sync/) in step with Slate, and copies their orders in. You choose which system is right about what.
-- **At the counter**, Slate works with the register you have. It has no point of sale of its own. [Square](square/) and [Lightspeed R-Series](sync/) ring up the sale, and Slate shares their products, stock and sales.
+- **The checkout** is hosted by Slate, so prices, stock, and payment are handled in one place.
+- **Modules** add payment services, tax, postage, and sales channels. [Stripe](stripe/), [PayPal](paypal/), [Stripe Tax](stripe-tax/), [Shippo](shipping-labels/), [Square](square/), and [Google Shopping](google-shopping/) come with Slate, and you can [write your own](modules/).
+- **Sync** keeps [Shopify, Lightspeed R-Series, and WooCommerce](sync/) in step with Slate, and copies their orders in. You choose which system is right about what.
+- **At the counter**, Slate works with the register you have. It has no point of sale of its own. [Square](square/) and [Lightspeed R-Series](sync/) ring up the sale, and Slate shares their products, stock, and sales.
 - **Marketing** sends [campaigns and automatic emails](marketing/), and plans your [social media posts](social-media/).
 - **Wholesale** gives [business accounts](wholesale/) their own prices from the same stock.
 
@@ -41,7 +41,7 @@ It runs as one program with a PostgreSQL database, on [one server](availability/
     <LinkCard title="Set up your store" description="From the first product to the first order." href="setup/" />
     <LinkCard
         title="Build a storefront"
-        description="With the starter, the SDK, WordPress or the API."
+        description="With the starter, the SDK, WordPress, or the API."
         href="storefronts/"
     />
 </CardGrid>
@@ -53,7 +53,7 @@ It runs as one program with a PostgreSQL database, on [one server](availability/
 <CardGrid>
     <LinkCard
         title="From Shopify"
-        description="Products, stock, customers, orders and redirects from CSV files."
+        description="Products, stock, customers, orders, and redirects from CSV files."
         href="shopify/"
     />
     <LinkCard
@@ -63,12 +63,12 @@ It runs as one program with a PostgreSQL database, on [one server](availability/
     />
     <LinkCard
         title="From Lightspeed"
-        description="Retail R-Series: products, stock and sales, kept in step."
+        description="Retail R-Series: products, stock, and sales, kept in step."
         href="lightspeed/"
     />
     <LinkCard
         title="From Square"
-        description="Items, stock and sales in person, kept in step."
+        description="Items, stock, and sales in person, kept in step."
         href="moving-from-square/"
     />
 </CardGrid>

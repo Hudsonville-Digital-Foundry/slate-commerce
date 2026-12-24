@@ -1,6 +1,6 @@
 # Writing a connector
 
-A connector keeps products and stock in step between Slate and another system, and can copy its orders. Matching, rules, retries, limits on large changes, history and the admin pages come with the [sync engine](sync.md), so a connector only reads and writes.
+A connector keeps products and stock in step between Slate and another system, and can copy its orders. Matching, rules, retries, limits on large changes, history, and the admin pages come with the [sync engine](sync.md), so a connector only reads and writes.
 
 A connector is a [module](modules.md) that registers a `connector.Connector`:
 

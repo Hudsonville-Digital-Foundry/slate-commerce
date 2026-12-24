@@ -1,10 +1,10 @@
-# Rules, stock and orders
+# Rules, stock, and orders
 
 [Sync](sync.md) follows rules that you set for each part of a product. At first every part goes both ways, with Slate as the source of truth. Owners change this in the admin under **Sync**, **Rules**.
 
 ## Choosing a rule
 
-Each of these has a rule of its own: stock, SKU, barcode, price, compare-at price, cost, title, description, vendor, product type, tags, images, videos and status.
+Each of these has a rule of its own: stock, SKU, barcode, price, compare-at price, cost, title, description, vendor, product type, tags, images, videos, and status.
 
 - **One way**: the source of truth decides. A change anywhere else is put back.
 - **Both ways**: a change anywhere goes everywhere. If two systems change the same field at the same time, the source of truth wins.
@@ -33,7 +33,7 @@ In WooCommerce, variations can share one count that is kept on their product. Th
 
 ## Orders
 
-Orders from Shopify and WooCommerce and sales from Lightspeed are copied into Slate, old ones included. A long history arrives in parts. Every order says which system it came from, its number there and, where the system tells, the shop or app that took it. In **Orders** you can filter by system, search by either number, and open an order in the system it came from.
+Orders from Shopify and WooCommerce and sales from Lightspeed are copied into Slate, old ones included. A long history arrives in parts. Every order says which system it came from, its number there and, where the system tells, the shop, or app that took it. In **Orders** you can filter by system, search by either number, and open an order in the system it came from.
 
 - **Stock isn't changed by a copied order.** The system that sold the item already counted it, and that count is what syncs.
 - **Nobody is told.** Slate sends no emails or webhooks about copied orders.

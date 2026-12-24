@@ -1,6 +1,6 @@
 # Hosting Slate on your own server
 
-This page is our recommended way to run a store on a server you look after: what to get, where to put it and what to set up on the first day. For a server you rent by the month from a cloud provider, read [Hosting Slate in the cloud](cloud-hosting.md) as well.
+This page is our recommended way to run a store on a server you look after: what to get, where to put it, and what to set up on the first day. For a server you rent by the month from a cloud provider, read [Hosting Slate in the cloud](cloud-hosting.md) as well.
 
 > [!NOTE]
 > Slate is in early development. The setup below is what the installer builds and what our tests run, but no live store has run on it yet. See [what's ready](status.md).
@@ -23,7 +23,7 @@ Slate runs on one server. Running it on several at once isn't supported. [Stayin
 | System | A 64-bit Linux that runs Docker, such as Debian or Ubuntu LTS. The installer offers to install Docker. |
 | Address | A domain that points at the server, and ports 80 and 443 open to the internet |
 | Processor and memory | Start with 2 cores and 4 GB |
-| Disk | An SSD with room for the database, your images, the files you sell and your backups. Start with 40 GB. |
+| Disk | An SSD with room for the database, your images, the files you sell, and your backups. Start with 40 GB. |
 
 We haven't measured Slate under the load of a busy store, so take the numbers as a place to start and not as a promise. This is what uses the server:
 
@@ -39,7 +39,7 @@ The [system monitor](monitor.md) shows what your store really uses, and warns yo
 
 **In your shop or office.** It works, and your data never leaves the building. Know what you take on:
 
-- Shoppers, payment providers and the systems you sync with all have to reach the server from the internet. You need an address that doesn't change, or a tunnel service, and a router that passes ports 80 and 443 on.
+- Shoppers, payment providers, and the systems you sync with all have to reach the server from the internet. You need an address that doesn't change, or a tunnel service, and a router that passes ports 80 and 443 on.
 - When the building's internet or power goes out, your online store and its checkout go out with it. More servers in the same building don't change that, because they share the one connection.
 - Someone has to replace a broken disk, and notice that it broke.
 
@@ -63,8 +63,8 @@ If the people at your counter need Slate's admin while the internet is down, a s
 | Every month | Install your server's own updates and restart it at a quiet hour. Check that last night's backup reached the other place. |
 | Twice a year | [Rehearse a restore](backups.md#rehearsing-a-restore) from start to finish |
 
-Restarting the server closes the store for as long as it takes to start. Slate, the proxy and the database come back by themselves, as long as Docker starts with the server. It does after a standard install of Docker.
+Restarting the server closes the store for as long as it takes to start. Slate, the proxy, and the database come back by themselves, as long as Docker starts with the server. It does after a standard install of Docker.
 
 ## Without Docker
 
-Slate also runs as one program [from source](install.md#from-source), next to a PostgreSQL that you manage. The commands for updates, backups and going back only work with the installed release, so you would do all of that yourself. We don't recommend it for a store.
+Slate also runs as one program [from source](install.md#from-source), next to a PostgreSQL that you manage. The commands for updates, backups, and going back only work with the installed release, so you would do all of that yourself. We don't recommend it for a store.

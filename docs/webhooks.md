@@ -8,7 +8,7 @@ Slate can call an address of yours when something happens, so that you don't hav
 | :-- | :-- | :-- |
 | `product.created`, `product.updated` | A product was saved | `product_id`, `handle`, `status` |
 | `product.deleted` | A product was deleted | `product_id`, `handle`, `variant_ids` |
-| `inventory.changed` | Stock was sold, held, counted or moved | `movement_id`, `variant_id`, `location_id`, `on_hand_delta`, `committed_delta`, `on_hand`, `available`, `kind`, `reason`, `source`, `order_id` |
+| `inventory.changed` | Stock was sold, held, counted, or moved | `movement_id`, `variant_id`, `location_id`, `on_hand_delta`, `committed_delta`, `on_hand`, `available`, `kind`, `reason`, `source`, `order_id` |
 | `order.placed` | A shopper went on to the payment | `order_id`, `number`, `source`, `status`, `total`, `currency` |
 | `order.paid` | The payment was confirmed | The same |
 | `order.canceled` | The order wasn't paid, staff canceled it, or all of it was refunded before it was sent | The same |
@@ -17,7 +17,7 @@ Slate can call an address of yours when something happens, so that you don't hav
 
 Orders that were imported, or copied from other systems, cause no order events.
 
-`kind` says what changed the stock: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received` or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
+`kind` says what changed the stock: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received`, or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
 
 A request looks like this:
 
@@ -42,7 +42,7 @@ An event can arrive twice or out of order. Use its `id` to skip repeats, and rea
 
 ## Checking the signature
 
-Anyone can send a request to your address, so check that it came from Slate. Requests are signed the [Standard Webhooks](https://www.standardwebhooks.com) way, with the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. Its libraries do the work:
+Anyone can send a request to your address, so check that it came from Slate. Requests are signed the [Standard Webhooks](https://www.standardwebhooks.com) way, with the headers `webhook-id`, `webhook-timestamp`, and `webhook-signature`. Its libraries do the work:
 
 ```ts
 import { Webhook } from 'standardwebhooks';

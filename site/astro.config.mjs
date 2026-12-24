@@ -13,7 +13,7 @@ export default defineConfig({
         starlight({
             title: 'Slate',
             description:
-                'Open source commerce for a business that sells online, on other channels and at the counter, on a server you choose.',
+                'Open source commerce for a business that sells online, on other channels, and at the counter, on a server you choose.',
             logo: { src: './src/assets/mark.svg', replacesTitle: false },
             favicon: '/favicon.svg',
             social: [

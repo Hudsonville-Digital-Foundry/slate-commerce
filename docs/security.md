@@ -1,6 +1,6 @@
 # Keeping your store secure
 
-When you host your own store, you hold your customers' details yourself. Nobody else can sell them, lose them or lock you out of them, and nobody else guards them either. This page says what Slate does for you and what is yours to do.
+When you host your own store, you hold your customers' details yourself. Nobody else can sell them, lose them, or lock you out of them, and nobody else guards them either. This page says what Slate does for you and what is yours to do.
 
 ## What Slate does
 
@@ -29,7 +29,7 @@ Slate hasn't had a security review by an outside party.
 ## The server
 
 - **Sign in with SSH keys**, and turn off signing in with a password.
-- **Close every port except 80, 443 and SSH.** Use your provider's firewall if it has one. Docker opens the ports of its containers past some firewalls on the server itself, such as ufw, so check from outside what is really open.
+- **Close every port except 80, 443, and SSH.** Use your provider's firewall if it has one. Docker opens the ports of its containers past some firewalls on the server itself, such as ufw, so check from outside what is really open.
 - **Install the system's security updates by themselves.** Debian and Ubuntu have `unattended-upgrades` for that.
 - **Run nothing else on it** that you don't need. Every other program on the server can be a way in to the store.
 - **Give few people access**, each with an account of their own. Anyone who can use Docker on the server can read everything in the store.
@@ -37,14 +37,14 @@ Slate hasn't had a security review by an outside party.
 ## Slate itself
 
 - **Stay up to date.** Turn on [automatic updates](updating.md#automatic-updates), or watch the [releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases) and update when a version fixes a security problem.
-- **Guard `.env`.** It holds `APP_KEY` and the keys of your email and storage services. Never put it in a repository, a ticket or a chat.
+- **Guard `.env`.** It holds `APP_KEY` and the keys of your email and storage services. Never put it in a repository, a ticket, or a chat.
 - **Have an uptime check**, so that you know when the store stops answering. See [Staying available](availability.md#know-when-it-happens).
 - **Read the log with care.** It can name customers and addresses. Remove them from anything you share.
 
 ## People
 
 - Give everyone an account of their own, with the lowest [role](staff.md) that lets them do their work. People who only pack orders need **Fulfillment**.
-- Keep the number of owners small. Owners can add staff, create API keys and deploy a site.
+- Keep the number of owners small. Owners can add staff, create API keys, and deploy a site.
 - Use a password manager, and a password that isn't used anywhere else.
 - Remove the account on the day someone leaves.
 - Delete API keys that nothing uses anymore, and make a new key for each piece of software, so that you can take one away without breaking the others.
@@ -53,7 +53,7 @@ Slate hasn't had a security review by an outside party.
 
 A site that Slate hosts is served from the same address as the admin. A script on it runs next to the session of whoever is signed in to the admin in that browser.
 
-- Only deploy sites you built or trust, and be as careful with the scripts you add to them: chat windows, trackers and tag managers included.
+- Only deploy sites you built or trust, and be as careful with the scripts you add to them: chat windows, trackers, and tag managers included.
 - If you want that risk gone, [host the storefront somewhere else](hosting.md#hosting-it-somewhere-else), on an address of its own.
 - Give the key that deploys your site only the `write_site` scope.
 
@@ -70,7 +70,7 @@ You are also the one responsible for your customers' personal data under the pri
 ## If someone got in
 
 1. Take a backup as it is, for later study, then close what was used to get in.
-2. Make new keys everywhere: at Stripe, PayPal, your email service, your storage service and every system you sync with. Enter them in Slate.
+2. Make new keys everywhere: at Stripe, PayPal, your email service, your storage service, and every system you sync with. Enter them in Slate.
 3. Set new passwords for all staff and delete all API keys.
 4. If the server itself was reached, don't clean it. Install a new one and [move the store](updating.md#moving-to-another-server) with a backup from before it happened, if you can tell when that was.
 5. Find out what you have to report, and to whom.

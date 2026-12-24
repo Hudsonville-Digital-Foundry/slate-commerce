@@ -4,7 +4,7 @@ Slate counts each variant at each place you keep it, and keeps a record of every
 
 ## Locations
 
-Add a shop, a back room or a warehouse under **Settings**, then **Locations**.
+Add a shop, a back room, or a warehouse under **Settings**, then **Locations**.
 
 - **Order** decides where online orders take their stock from. Slate uses the lowest number first, and moves on when that location doesn't have enough.
 - **Sell this stock online** decides whether shoppers on your site can buy what is there. Turn it off for stock that is only sold in person.
@@ -15,7 +15,7 @@ You can delete a location once it is empty and nothing there is promised to an o
 
 Open **Inventory**, find the product by name or SKU, and select the number at a location. Enter the units on the shelf, including any that are promised to an order but not sent yet, and a reason if you like, such as Damaged.
 
-Select the product to see everything that changed its stock: orders, returns, counts and sales on other channels, with the order and the member of staff.
+Select the product to see everything that changed its stock: orders, returns, counts, and sales on other channels, with the order and the member of staff.
 
 ## How stock is kept from selling twice
 

@@ -1,6 +1,6 @@
 # Shipping labels
 
-Buy postage for an order in Slate and print it. The Shippo module compares USPS, UPS, FedEx and the other carriers in your [Shippo](https://goshippo.com) account.
+Buy postage for an order in Slate and print it. The Shippo module compares USPS, UPS, FedEx, and the other carriers in your [Shippo](https://goshippo.com) account.
 
 > [!WARNING]
 > Slate has only been tested against a simulated Shippo. Go through [Trying it](#trying-it) with a test token before you use a live one.
@@ -10,15 +10,15 @@ Buy postage for an order in Slate and print it. The Shippo module compares USPS,
 1. In Slate, open **Settings**, then **Locations**. Edit the place your parcels leave from and fill in its address and phone number.
 2. Under **Boxes**, add the boxes and envelopes you use, with what they weigh when empty. You can also type a size for each parcel.
 3. In Shippo, create an API token. Test tokens start with `shippo_test_`, and live ones with `shippo_live_`.
-4. In Slate, open **Modules**, then **Shippo**. Paste the token, choose your label size and switch the module on.
+4. In Slate, open **Modules**, then **Shippo**. Paste the token, choose your label size, and switch the module on.
 
 Shippo bills you for the postage, and may add a fee for each label. See [its prices](https://goshippo.com/pricing/api).
 
 ## Buying a label
 
 1. Open a paid order and choose **Buy shipping label**.
-2. Check what goes in the parcel, the box and the weight. Slate adds up the weights of your products, if they have them.
-3. Choose **See prices**, pick a service and buy the label.
+2. Check what goes in the parcel, the box, and the weight. Slate adds up the weights of your products, if they have them.
+3. Choose **See prices**, pick a service, and buy the label.
 4. Choose **Print** under **Shipping labels**.
 
 Buying a label marks its items as sent, and the customer gets an email with the tracking number. For an order in several parcels, lower the quantities and buy a label for each.

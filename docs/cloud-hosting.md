@@ -9,7 +9,7 @@ Slate runs on any cloud provider that rents out a Linux server. This page says w
 
 | Service | Use it for | |
 | :-- | :-- | :-- |
-| A virtual server | Slate, its proxy and its database | Supported. This is the [installed release](install.md#installing-a-release). |
+| A virtual server | Slate, its proxy, and its database | Supported. This is the [installed release](install.md#installing-a-release). |
 | The provider's firewall | Letting in only what the store needs | Recommended |
 | Snapshots of the server | A second way back, next to Slate's backups | Recommended |
 | A storage bucket | A copy of your [backups](backups.md#a-copy-somewhere-else) in another place | Recommended |
@@ -43,17 +43,17 @@ A [bucket with a CDN](images.md#using-a-bucket-and-a-cdn) takes images and video
 
 Putting a CDN or a proxy service in front of Slate itself is a different thing, and we haven't tried it. If you do:
 
-- Don't let it keep copies of `/admin`, `/api`, `/checkout` or `/login`. Those answers differ for every visitor.
+- Don't let it keep copies of `/admin`, `/api`, `/checkout`, or `/login`. Those answers differ for every visitor.
 - Slate's proxy gets its own certificate, and the domain has to reach the server for that. If the service ends HTTPS itself, [install Slate without HTTPS](install.md#installing-a-release) and send the domain to it, with the `Host` header passed on.
 - Read [which addresses belong to Slate](hosting.md#addresses) before you write rules.
 
 ## What doesn't fit yet
 
-**A managed database.** The installed release keeps PostgreSQL in a container on the same server, and `./slate backup`, `restore` and `update` work with that one. Slate itself only needs a `DATABASE_URL`, so [from source](install.md#from-source) it can use any PostgreSQL 16 or later. You would then make backups and do updates yourself, and nobody has tried it with a provider's database.
+**A managed database.** The installed release keeps PostgreSQL in a container on the same server, and `./slate backup`, `restore`, and `update` work with that one. Slate itself only needs a `DATABASE_URL`, so [from source](install.md#from-source) it can use any PostgreSQL 16 or later. You would then make backups and do updates yourself, and nobody has tried it with a provider's database.
 
 **Several servers.** Some of Slate's files are on the server's disk: the files you sell, your site, and images unless they are in a bucket. A second server wouldn't have them. See [Staying available](availability.md#why-not-several-servers).
 
-**Kubernetes and container services.** There are no manifests or charts, and the update, rollback and backup commands are written for Docker Compose on one machine. The [system monitor](monitor.md) can measure Slate inside Kubernetes, and that is all that exists.
+**Kubernetes and container services.** There are no manifests or charts, and the update, rollback, and backup commands are written for Docker Compose on one machine. The [system monitor](monitor.md) can measure Slate inside Kubernetes, and that is all that exists.
 
 If you need one of these, [tell us on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues) what your setup looks like.
 

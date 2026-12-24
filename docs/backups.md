@@ -1,6 +1,6 @@
 # Planning your backups
 
-A backup is the only way back when a server is lost or its data is damaged. This page helps you decide how often to make one, where to keep it and how to know that it works. The commands themselves are in [Updates and backups](updating.md#backups).
+A backup is the only way back when a server is lost or its data is damaged. This page helps you decide how often to make one, where to keep it, and how to know that it works. The commands themselves are in [Updates and backups](updating.md#backups).
 
 ## What a backup holds
 
@@ -8,7 +8,7 @@ A backup is the only way back when a server is lost or its data is damaged. This
 
 | In the backup | Not in the backup |
 | :-- | :-- |
-| The database: products, stock, orders, customers and settings from the admin | Images and videos in a [bucket](images.md#backups) |
+| The database: products, stock, orders, customers, and settings from the admin | Images and videos in a [bucket](images.md#backups) |
 | Product images and videos on the server | A storefront that is hosted somewhere else, and the source of any storefront |
 | The files you sell | `compose.override.yaml`, if you made one |
 | The site that Slate hosts | The HTTPS certificate. Slate gets a new one by itself. |
@@ -50,7 +50,7 @@ Three things to get right:
 
 ## Protect them like the store
 
-A backup isn't encrypted. Anyone who has one can read your customers' names and addresses, and every key in `.env`: the ones for Stripe, PayPal, your email service and the systems you sync with.
+A backup isn't encrypted. Anyone who has one can read your customers' names and addresses, and every key in `.env`: the ones for Stripe, PayPal, your email service, and the systems you sync with.
 
 - Encrypt backups before they leave the server, or send them to a place that encrypts them with a key of yours. rclone's `crypt` does the first.
 - Keep that key, or its password, somewhere other than the server. Without it the copies are worthless on the day you need them.
@@ -61,7 +61,7 @@ A backup isn't encrypted. Anyone who has one can read your customers' names and 
 A backup that was never restored is a hope. Restore one on another machine before you open, and again every half year.
 
 > [!WARNING]
-> A restored copy is your store, with your real keys, and it starts at once. For as long as it runs it can sync with your other systems, send emails that were waiting and publish scheduled posts, next to the real store. Slate has no way yet to restore a copy that stays quiet.
+> A restored copy is your store, with your real keys, and it starts at once. For as long as it runs it can sync with your other systems, send emails that were waiting, and publish scheduled posts, next to the real store. Slate has no way yet to restore a copy that stays quiet.
 
 Until it has, keep the rehearsal short:
 
@@ -71,7 +71,7 @@ Until it has, keep the rehearsal short:
 4. Check with `./slate status` that it runs, then stop it with `./slate stop`.
 5. Delete the machine, or its `slate` folder and Docker volumes. They hold your customers' details.
 
-The spare can't show the admin under your domain, because the domain points at the real store. What the rehearsal proves is that the file is complete, that the keys to it work and how long the restore takes.
+The spare can't show the admin under your domain, because the domain points at the real store. What the rehearsal proves is that the file is complete, that the keys to it work, and how long the restore takes.
 
 ## When you need one
 

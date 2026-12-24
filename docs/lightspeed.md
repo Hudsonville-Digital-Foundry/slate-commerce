@@ -1,6 +1,6 @@
 # Moving from Lightspeed
 
-This is for Lightspeed Retail R-Series. Slate connects to your account and copies products, stock and sales, then keeps following them. So there is no single import: you decide how long the two stay connected.
+This is for Lightspeed Retail R-Series. Slate connects to your account and copies products, stock, and sales, then keeps following them. So there is no single import: you decide how long the two stay connected.
 
 > [!WARNING]
 > The connection has only been tested against a simulated Lightspeed. Try it with your account while Slate may only read, which is how it starts.
@@ -12,7 +12,7 @@ This is for Lightspeed Retail R-Series. Slate connects to your account and copie
 
 ## Before you connect
 
-1. **Look at your SKUs.** Lightspeed has three numbers that can be yours: the custom SKU, the manufacturer SKU and the system ID. Choose the one that is filled in everywhere and that your other systems use. If you never filled in the first two, choose the system ID. Slate can read it but not change it.
+1. **Look at your SKUs.** Lightspeed has three numbers that can be yours: the custom SKU, the manufacturer SKU, and the system ID. Choose the one that is filled in everywhere and that your other systems use. If you never filled in the first two, choose the system ID. Slate can read it but not change it.
 2. **Clean up.** Everything that isn't archived in Lightspeed arrives in Slate.
 3. **Turn off other tools** that change stock in Lightspeed, such as another sync service, before Slate starts sending. Two of them would undo each other's work.
 
@@ -41,7 +41,7 @@ Nothing changes in Lightspeed until you select **Start sending** on the connecti
 | Sales | [Orders](sync-rules.md#orders), with the shop where they were made. Returns are orders with a negative total. |
 | Customers | Those with an email address on a sale |
 
-Not copied: customers who never bought anything, gift cards, layaways, work orders, purchase orders, vendors and employees. To add the other customers, export them from Lightspeed and [import them as a CSV file](csv-files.md#customers).
+Not copied: customers who never bought anything, gift cards, layaways, work orders, purchase orders, vendors, and employees. To add the other customers, export them from Lightspeed and [import them as a CSV file](csv-files.md#customers).
 
 ## Getting products ready for the web
 
@@ -56,4 +56,4 @@ Then run `./slate images:copy`, so that your images no longer depend on Lightspe
 
 ## Leaving Lightspeed
 
-When you stop using it, make sure nothing is waiting under **Sync**, then open the connection and choose **Disconnect**. Products, stock, customers and the orders that were copied stay in Slate, and Lightspeed keeps everything it has.
+When you stop using it, make sure nothing is waiting under **Sync**, then open the connection and choose **Disconnect**. Products, stock, customers, and the orders that were copied stay in Slate, and Lightspeed keeps everything it has.

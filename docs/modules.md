@@ -1,6 +1,6 @@
 # Writing a module
 
-A module is a Go package that adds a payment service, a sales channel, shipping rates, shipping labels, tax, a catalog or market prices of trading cards, a social network or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
+A module is a Go package that adds a payment service, a sales channel, shipping rates, shipping labels, tax, a catalog or market prices of trading cards, a social network, or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
 
 This one offers local delivery for a set price:
 
@@ -101,7 +101,7 @@ A module can also keep links between Slate's records and another system's (`Link
 
 ## Social networks
 
-A module that registers a `network.Network` can be connected under **Marketing**, **Social media**, once for each account. Slate keeps the calendar, checks the length of a text, prepares the images and tries again after errors. The module only posts.
+A module that registers a `network.Network` can be connected under **Marketing**, **Social media**, once for each account. Slate keeps the calendar, checks the length of a text, prepares the images, and tries again after errors. The module only posts.
 
 - `Traits` and `Length` say what fits.
 - `Open` returns a `network.Client` that checks an account and publishes a post.

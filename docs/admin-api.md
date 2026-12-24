@@ -1,6 +1,6 @@
 # The admin API
 
-For software that manages the store, such as a warehouse, a bookkeeping tool or a script of your own. Read [APIs](api.md) for what it shares with the storefront API.
+For software that manages the store, such as a warehouse, a bookkeeping tool, or a script of your own. Read [APIs](api.md) for what it shares with the storefront API.
 
 ## Keys
 
@@ -14,7 +14,7 @@ Never put a key in a browser or in code that others can read. If one leaks, dele
 
 | Request | Scope | |
 | :-- | :-- | :-- |
-| `GET /products`, `GET /products/{id}` | `read_products` | Products of every status. Filter by `sku`, `handle` or `status`. |
+| `GET /products`, `GET /products/{id}` | `read_products` | Products of every status. Filter by `sku`, `handle`, or `status`. |
 | `POST /products` | `write_products` | Create a product |
 | `PUT /products/{id}` | `write_products` | Replace a product |
 | `DELETE /products/{id}` | `write_products` | Delete a product |
@@ -22,11 +22,11 @@ Never put a key in a browser or in code that others can read. If one leaks, dele
 | `GET /videos/{id}` | `read_products` | How far a video is |
 | `GET /inventory` | `read_inventory` | Stock by variant and location. Filter by `variant_id` or `location_id`. |
 | `POST /inventory/adjustments` | `write_inventory` | Change stock by an amount |
-| `GET /orders`, `GET /orders/{id}` | `read_orders` | Orders, oldest first. Filter by `status`, `payment_status`, `fulfillment_status` or `source`. |
+| `GET /orders`, `GET /orders/{id}` | `read_orders` | Orders, oldest first. Filter by `status`, `payment_status`, `fulfillment_status`, or `source`. |
 | `POST /orders/{id}/fulfillments` | `write_orders` | Record that items were sent, and email the customer |
 | `POST /site/releases` | `write_site` | [Deploy a site](hosting.md#deploying) |
 
-All of them start with `/api/admin`. Customers, discounts, settings and refunds aren't in the API yet.
+All of them start with `/api/admin`. Customers, discounts, settings, and refunds aren't in the API yet.
 
 ## Changing a product
 
@@ -38,7 +38,7 @@ All of them start with `/api/admin`. Customers, discounts, settings and refunds 
 
 ## Adding a video
 
-Send the file, then put the `url` of the answer in the product's `media`, where the gallery has pictures and videos alike:
+Send the file, then put the `url` of the answer in the product's `media`, where the gallery has pictures, and videos alike:
 
 ```shell
 curl -H "Authorization: Bearer $SLATE_KEY" -F video=@mug.mp4 https://shop.example.com/api/admin/videos
@@ -73,14 +73,14 @@ This sends everything that is left. To send a part, add `quantities` with units 
 ## Reading an order
 
 - `status` says whether something is left to do: `open` orders were paid and have to be sent. `payment_status` and `fulfillment_status` say how far each part is.
-- `payments`, `tax_lines` and `discounts` list what the totals are made of. `rate_ppm` is the rate of a tax in millionths, so 60000 is 6%.
+- `payments`, `tax_lines`, and `discounts` list what the totals are made of. `rate_ppm` is the rate of a tax in millionths, so 60000 is 6%.
 - `billing_address` is `null` when it is the same as `shipping_address`.
 - The `options` of an item are what the variant was when it was ordered. Its `properties` are what the shopper asked for, such as a name to engrave.
 - `source` is `online` for your own store, and the system it came from for others.
 
 ## Making many drafts active
 
-Products from [Lightspeed](lightspeed.md) and [Square](moving-from-square.md) arrive as drafts, and the admin changes one at a time. This script makes **every** draft active. It needs `curl`, `jq`, and a key with `read_products` and `write_products`. Make a [backup](updating.md#backups) first.
+Products from [Lightspeed](lightspeed.md) and [Square](moving-from-square.md) arrive as drafts, and the admin changes one at a time. This script makes **every** draft active. It needs `curl`, `jq`, and a key with `read_products`, and `write_products`. Make a [backup](updating.md#backups) first.
 
 ```shell
 #!/bin/sh

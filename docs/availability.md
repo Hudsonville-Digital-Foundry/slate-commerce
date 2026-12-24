@@ -11,7 +11,7 @@ Slate runs on one server. This page says what keeps that one server selling, wha
 - **A bad version can be undone** with `./slate rollback`, also without closing the store.
 - **Changed settings are taken over the same way**, with `./slate restart`.
 - **Everything starts again by itself** after a crash or a restart of the server.
-- **Work that was cut off starts over.** An import, a sync or a video that was running when Slate stopped goes on when it is back.
+- **Work that was cut off starts over.** An import, a sync, or a video that was running when Slate stopped goes on when it is back.
 
 A new major version is the exception. It closes the store for a few minutes, and only when you start it yourself. See [New major versions](updating.md#new-major-versions).
 
@@ -19,14 +19,14 @@ A new major version is the exception. It closes the store for a few minutes, and
 
 | | |
 | :-- | :-- |
-| The admin, the checkout and the APIs | Don't answer |
+| The admin, the checkout, and the APIs | Don't answer |
 | A shop that Slate hosts | Doesn't open |
 | A static shop hosted [somewhere else](hosting.md#hosting-it-somewhere-else) | Still shows its pages. Carts and the checkout don't work, and prices and stock that it reads in the browser are missing. |
-| Square, Lightspeed and the other systems you sync with | Keep selling, because they don't depend on Slate. Slate reads what it missed when it is back. |
+| Square, Lightspeed, and the other systems you sync with | Keep selling, because they don't depend on Slate. Slate reads what it missed when it is back. |
 | Payments that were going on | Stripe and PayPal send their notifications again later, so a shopper who paid still gets an order |
 | Emails and webhooks that were waiting | Are sent when Slate is back |
 
-After an outage, look at **Home**, at **Sync** and at the Square card under **Modules**. They list what needs a person, such as a stock count that differs.
+After an outage, look at **Home**, at **Sync**, and at the Square card under **Modules**. They list what needs a person, such as a stock count that differs.
 
 ## Know when it happens
 
@@ -56,7 +56,7 @@ You can keep a second server ready to shorten the worst day. Slate has no comman
 2. Copy every backup to it as it is made.
 3. When the first server is gone, restore the latest backup on the spare and point the domain at it.
 
-The spare must never run a copy of your store while the first server does. A restored copy starts at once with your real keys, so both would sync stock, send emails and publish posts.
+The spare must never run a copy of your store while the first server does. A restored copy starts at once with your real keys, so both would sync stock, send emails, and publish posts.
 
 Keep your domain's DNS at a short time to live, such as five minutes, so that the change reaches shoppers quickly. Restoring also brings back the `APP_KEY` and your settings. The certificate is new on the spare, and Slate gets one by itself once the domain points there.
 

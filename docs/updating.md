@@ -1,6 +1,6 @@
 # Updates and backups
 
-These commands work in the `slate` folder of an [installed release](install.md#installing-a-release). If you run Slate [from source](install.md#from-source), back up the database, the `storage` folder and `APP_KEY` yourself.
+These commands work in the `slate` folder of an [installed release](install.md#installing-a-release). If you run Slate [from source](install.md#from-source), back up the database, the `storage` folder, and `APP_KEY` yourself.
 
 ## Updating
 
@@ -56,7 +56,7 @@ This undoes the last update, also without interrupting the store. Orders and cha
 ./slate backup --keep 14    # and deletes all but the newest 14
 ```
 
-A backup is one file with the database, product images, the files you sell, your site, the settings and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server. Images in a [bucket](images.md#backups) aren't part of it.
+A backup is one file with the database, product images, the files you sell, your site, the settings, and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server. Images in a [bucket](images.md#backups) aren't part of it.
 
 [Planning your backups](backups.md) helps you decide how often, where to keep copies and how to protect them. To make one every night at 2, add this line with `crontab -e`:
 

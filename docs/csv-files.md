@@ -22,7 +22,7 @@ Rows with the same handle are one product, with a variant on each row. The first
 | :-- | :-- |
 | `Title` | Required, in the first row of a product |
 | `Handle` | The last part of its address. Made from the title if you leave it out. |
-| `Status` | `active`, `draft` or `archived`. Without it, new products are active. |
+| `Status` | `active`, `draft`, or `archived`. Without it, new products are active. |
 | `Option1 name`, `Option1 value` | Up to `Option3`. Name the options in the first row. |
 | `Price`, `Compare-at price` | Such as `18.00`. The second is the price before a sale. |
 | `Inventory tracker` | Anything here makes Slate count the variant's stock. Leave it empty for things that never run out. |
@@ -66,8 +66,8 @@ Name,Email,Created at,Paid at,Financial status,Fulfillment status,Currency,Subto
 
 Rows with the same name are one order, with an item on each row. `Name` and `Lineitem name` are required.
 
-- `Financial status` is `paid`, `partially_refunded`, `refunded`, `authorized`, `partially_paid`, `voided` or `expired`. Anything else is a payment that is still pending.
-- `Fulfillment status` is `fulfilled`, `partial` or empty.
+- `Financial status` is `paid`, `partially_refunded`, `refunded`, `authorized`, `partially_paid`, `voided`, or `expired`. Anything else is a payment that is still pending.
+- `Fulfillment status` is `fulfilled`, `partial`, or empty.
 - Dates look like `2026-11-02` or `2026-11-02 14:30:00 -0500`.
 
 Imported orders are for reference. They don't change stock and can't be refunded from Slate, and each is imported once.
@@ -85,7 +85,7 @@ These make [singles](singles.md). Import them in the part for TCGplayer, or with
 | Column | |
 | :-- | :-- |
 | `Game`, `Name`, `Quantity` | Required. The quantity replaces the stock at your first location. |
-| `Condition` | `Near Mint`, `Lightly Played`, `Moderately Played`, `Heavily Played` or `Damaged`, or `nm`, `lp`, `mp`, `hp` or `dmg`. Leave it empty for a graded card. |
+| `Condition` | `Near Mint`, `Lightly Played`, `Moderately Played`, `Heavily Played`, or `Damaged`, or `nm`, `lp`, `mp`, `hp`, or `dmg`. Leave it empty for a graded card. |
 | `Finish` | Such as `Foil`. Normal if you leave it out. |
 | `Language` | English if you leave it out |
 | `Price` | Needed for cards that are new |
