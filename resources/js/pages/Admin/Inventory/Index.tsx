@@ -1,10 +1,8 @@
-import { Link, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { Link } from '@inertiajs/react';
 import { Boxes, SearchX } from 'lucide-react';
 
-import { EditDialog, Empty, PageHeader, Pager, Search } from '@/components/admin';
-import { TextField } from '@/components/field';
-import { Button } from '@/components/ui/button';
+import { Empty, PageHeader, Pager, Search } from '@/components/admin';
+import { StockCount } from '@/components/stock';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Location, Paginated, Variant } from '@/types';
@@ -55,42 +53,11 @@ export default function Index({ variants, locations, filters }: Props) {
                                             </Link>
                                         </TableCell>
                                         <TableCell>{variant.sku}</TableCell>
-                                        {locations.map((location) => {
-                                            const level = variant.levels?.find((l) => l.location_id === location.id);
-                                            const onHand = level?.on_hand ?? 0;
-
-                                            return (
-                                                <TableCell key={location.id}>
-                                                    <EditDialog
-                                                        title={`Count at ${location.name}`}
-                                                        trigger={
-                                                            <Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                className="tabular-nums"
-                                                                aria-label={`${onHand} on hand at ${location.name}. Change it`}
-                                                            >
-                                                                {onHand}
-                                                            </Button>
-                                                        }
-                                                    >
-                                                        {(close) => (
-                                                            <CountForm
-                                                                variantId={variant.id}
-                                                                locationId={location.id}
-                                                                onHand={onHand}
-                                                                close={close}
-                                                            />
-                                                        )}
-                                                    </EditDialog>
-                                                    {!!level?.committed && (
-                                                        <span className="ml-2 text-xs text-muted-foreground">
-                                                            {level.committed} promised to orders
-                                                        </span>
-                                                    )}
-                                                </TableCell>
-                                            );
-                                        })}
+                                        {locations.map((location) => (
+                                            <TableCell key={location.id}>
+                                                <StockCount variant={variant} location={location} />
+                                            </TableCell>
+                                        ))}
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -100,43 +67,5 @@ export default function Index({ variants, locations, filters }: Props) {
             )}
             <Pager page={variants} />
         </>
-    );
-}
-
-interface CountFormProps {
-    variantId: number;
-    locationId: number;
-    onHand: number;
-    close: () => void;
-}
-
-function CountForm({ variantId, locationId, onHand, close }: CountFormProps) {
-    const form = useForm({ variant_id: variantId, location_id: locationId, on_hand: onHand, reason: '' });
-
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        form.put('/admin/inventory', { onSuccess: close, preserveScroll: true });
-    };
-
-    return (
-        <form onSubmit={submit} className="grid gap-4">
-            <TextField
-                label="Units on the shelf"
-                help="Include units that are promised to orders but not sent yet."
-                type="number"
-                required
-                value={String(form.data.on_hand)}
-                error={form.errors.on_hand}
-                onChange={(value) => form.setData('on_hand', Number(value))}
-            />
-            <TextField
-                label="Reason"
-                placeholder="Counted, damaged, received"
-                value={form.data.reason}
-                error={form.errors.reason}
-                onChange={(reason) => form.setData('reason', reason)}
-            />
-            <Button disabled={form.processing}>Save</Button>
-        </form>
     );
 }
