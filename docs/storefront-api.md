@@ -42,7 +42,7 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average`, and `count` of its published reviews. The number of units left isn't shown.
+A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
 
@@ -74,7 +74,7 @@ A [single card](singles.md) is a product with `card`, which has its game, set, n
 
 ### Videos
 
-`images` has only pictures, for lists and carts. `media` has the whole gallery, in the order that the staff chose. Each item has an `alt`, and an `image`, which is the cover of a video, or `null` when there is none. It is a video when one of these isn't `null`:
+`images` has only pictures, for lists and carts. `media` has the whole gallery, in the order that the staff chose. Each item has an `alt`, and an `image`, which is the cover of a video or `null` when there is none. It is a video when one of these isn't `null`:
 
 | | |
 | :-- | :-- |

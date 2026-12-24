@@ -5,7 +5,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 ## Works today
 
 - Products with variants, collections, and images, also for each variant
-- [Galleries](products.md#images-and-videos) that mix images, animations, videos, and links to YouTube, and Vimeo
+- [Galleries](products.md#images-and-videos) that mix images, animations, videos, and links to YouTube and Vimeo
 - [Smaller versions of images](images.md) for phones
 - Selling downloads, such as e-books and patterns
 - Stock at several locations, held while a shopper pays

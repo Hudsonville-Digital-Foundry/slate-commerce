@@ -20,12 +20,12 @@ A gallery mixes these in any order. Shoppers see the first one first. Describe w
 | | |
 | :-- | :-- |
 | Images and animations | JPEG, PNG, WebP, GIF, or AVIF, up to 10 MB each |
-| Videos | MP4, WebM, or MOV, up to 500 MB, and 10 minutes each |
+| Videos | MP4, WebM, or MOV, up to 500 MB and 10 minutes each |
 | YouTube and Vimeo | The link to the video. Your shop loads nothing from them until a shopper clicks to play. |
 
 - **Slate prepares the files.** It makes [smaller versions of images](images.md), and [converts videos and GIFs](images.md#videos-and-animations) in the background. You can save the product and leave the page meanwhile. Shoppers see a video once it's ready.
 - **Play by itself, without sound** repeats a short video, like an animation. The file is usually much smaller than a GIF. Shoppers who asked their device for less motion get a play button instead.
-- **Choose cover** picks the image that shows until a video plays. Without it, Slate takes one from the video, or the one that YouTube, or Vimeo has.
+- **Choose cover** picks the image that shows until a video plays. Without it, Slate takes one from the video, or the one that YouTube or Vimeo has.
 - The first image is also the one in lists of products, in the cart, and on Google Shopping. If a product has only videos, their covers are used.
 
 ## Variants

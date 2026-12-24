@@ -1,6 +1,6 @@
 # Checkout, delivery, and tax
 
-Slate hosts the checkout, whichever storefront you use. The shopper fills in an address, and another one for the bill if they need it, picks a delivery option, enters a discount code if they have one, and continues to the payment page of the service they chose, such as [Stripe](stripe.md), or [PayPal](paypal.md). They don't need an account. For those who [signed in](customers.md#accounts), the email address and a saved address are filled in.
+Slate hosts the checkout, whichever storefront you use. The shopper fills in an address, and another one for the bill if they need it, picks a delivery option, enters a discount code if they have one, and continues to the payment page of the service they chose, such as [Stripe](stripe.md) or [PayPal](paypal.md). They don't need an account. For those who [signed in](customers.md#accounts), the email address and a saved address are filled in.
 
 The server works out every price, so the total on the page is the total that is charged.
 
@@ -19,7 +19,7 @@ A shopper whose address has no rate can't order, so check that every country you
 Prices don't include tax. It is added at the checkout, in one of two ways:
 
 - **[Stripe Tax](stripe-tax.md)** works out the exact tax for each address, down to the city and the district, and knows which goods are exempt. Stripe charges for it.
-- **Your own rates**, which are free. Add them under **Settings**, then **Tax**, each for a country, or for one state or province. They suit you if you collect tax in a few places with one rate each.
+- **Your own rates**, which are free. Add them under **Settings**, then **Tax**, each for a country or for one state or province. They suit you if you collect tax in a few places with one rate each.
 
 With your own rates:
 

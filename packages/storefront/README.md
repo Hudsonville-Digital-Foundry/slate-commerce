@@ -30,7 +30,7 @@ For a page that your site doesn't have, `slate.redirects.find('/old/address')` r
 
 ### Galleries
 
-`mediaOf(product)` lists the images and videos of a product, in the order that the staff chose. Render each one, all but the first hidden, and mark them for `createGallery`, which shows one at a time, plays videos that play by themselves, and loads YouTube, and Vimeo only after a click:
+`mediaOf(product)` lists the images and videos of a product, in the order that the staff chose. Render each one, all but the first hidden, and mark them for `createGallery`, which shows one at a time, plays videos that play by themselves, and loads YouTube and Vimeo only after a click:
 
 ```ts
 import { createGallery } from '@slate-commerce/storefront';

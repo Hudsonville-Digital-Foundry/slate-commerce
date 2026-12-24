@@ -60,7 +60,7 @@ Then copy the product images. Until you do, Shopify still serves them, which sto
 | Customers | Customers with their address, note, tags, and whether they want marketing emails. Slate skips those without an email address. |
 | Orders | Orders for reference. They can't be refunded from Slate and don't change stock. New orders carry on from the highest number. |
 
-Not imported: passwords, gift cards, subscriptions, discount codes, and shipping, and tax settings. The files of digital products aren't in the export either, so [add them yourself](products.md#selling-downloads). Your theme can't be moved. See [Building a storefront](storefronts.md).
+Not imported: passwords, gift cards, subscriptions, discount codes, and shipping and tax settings. The files of digital products aren't in the export either, so [add them yourself](products.md#selling-downloads). Your theme can't be moved. See [Building a storefront](storefronts.md).
 
 ### Collections
 

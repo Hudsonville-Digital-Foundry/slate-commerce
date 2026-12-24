@@ -38,7 +38,7 @@ All of them start with `/api/admin`. Customers, discounts, settings, and refunds
 
 ## Adding a video
 
-Send the file, then put the `url` of the answer in the product's `media`, where the gallery has pictures, and videos alike:
+Send the file, then put the `url` of the answer in the product's `media`, where the gallery has pictures and videos alike:
 
 ```shell
 curl -H "Authorization: Bearer $SLATE_KEY" -F video=@mug.mp4 https://shop.example.com/api/admin/videos
@@ -80,7 +80,7 @@ This sends everything that is left. To send a part, add `quantities` with units 
 
 ## Making many drafts active
 
-Products from [Lightspeed](lightspeed.md) and [Square](moving-from-square.md) arrive as drafts, and the admin changes one at a time. This script makes **every** draft active. It needs `curl`, `jq`, and a key with `read_products`, and `write_products`. Make a [backup](updating.md#backups) first.
+Products from [Lightspeed](lightspeed.md) and [Square](moving-from-square.md) arrive as drafts, and the admin changes one at a time. This script makes **every** draft active. It needs `curl`, `jq`, and a key with `read_products` and `write_products`. Make a [backup](updating.md#backups) first.
 
 ```shell
 #!/bin/sh

@@ -19,7 +19,7 @@ Until step 5 Slate only reads from your other systems. Every system must use the
 
 ### Shopify
 
-Create an app in Shopify's Dev Dashboard, in the same organization as the store. Give it these scopes, install it on the store, and copy its client ID, and secret:
+Create an app in Shopify's Dev Dashboard, in the same organization as the store. Give it these scopes, install it on the store, and copy its client ID and secret:
 
 `read_products`, `write_products`, `read_inventory`, `write_inventory`, `read_locations`, `read_orders`, `read_all_orders`
 

@@ -38,8 +38,8 @@ Slate looks at each account every week, which also keeps sign-ins from expiring.
 
 ## Connect Bluesky
 
-1. In Bluesky, open **Settings**, **Privacy, and security**, **App passwords**, and add one.
-2. In Slate, choose **Social media**, **Connect an account**, **Bluesky**, and fill in your handle, and the app password.
+1. In Bluesky, open **Settings**, **Privacy and security**, **App passwords**, and add one.
+2. In Slate, choose **Social media**, **Connect an account**, **Bluesky**, and fill in your handle and the app password.
 
 ## Connect Facebook, Instagram, or Threads
 
