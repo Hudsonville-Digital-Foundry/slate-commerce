@@ -15,6 +15,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/network"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -125,6 +126,11 @@ func publish(ctx context.Context, delivery models.SocialDelivery) (string, error
 
 	if delivery.DueAt.Before(date.Now(ctx).Add(-latest)) {
 		return "", &network.Refused{Message: "Slate couldn't post this within a day, so it stopped trying."}
+	}
+
+	ctx, err := store.On(ctx, delivery.SocialPost.StoreID)
+	if err != nil {
+		return "", err
 	}
 
 	_, found, ok := module.From(ctx).Network(delivery.Network)

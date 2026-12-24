@@ -332,17 +332,6 @@ func TestOtherAddressesAreRefusedInProduction(t *testing.T) {
 	client.GetJSON("https://evil.example" + api + "/store").AssertStatus(400)
 }
 
-func TestMarketingIsOnlyForTheFirstStore(t *testing.T) {
-	client := tests.New(t)
-	ctx := client.Context()
-	secondStore(t, client)
-	_, err := model.Query[models.MarketingSettings]().Update(ctx, db.Values{"signup_form": true})
-	must(t, err)
-
-	client.PostJSON(sodas+api+"/signups", obj{"email": "robin@example.com"}).AssertInvalid("email")
-	client.PostJSON(api+"/signups", obj{"email": "robin@example.com"}).AssertNoContent()
-}
-
 func TestSinglesAreSoldInTheStoreThatAddsThem(t *testing.T) {
 	client := tests.New(t)
 	second, _ := secondStore(t, client)

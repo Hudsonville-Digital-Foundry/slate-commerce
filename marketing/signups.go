@@ -42,11 +42,11 @@ func SignUp(ctx context.Context, email string) error {
 	if err != nil {
 		return err
 	}
-	if !settings.SignupForm || !Reaches(ctx) {
+	if !settings.SignupForm {
 		return &Problem{"email", "This store doesn't take signups now."}
 	}
 
-	email = normalize(email)
+	email, shop := normalize(email), store.From(ctx)
 
 	reason, err := Suppression(ctx, email)
 	if err != nil || reason != "" && reason != models.SuppressedUnsubscribed {
@@ -57,26 +57,24 @@ func SignUp(ctx context.Context, email string) error {
 	// fill someone else's inbox. The link stays the same, so older ones work too...
 	now := date.Now(ctx)
 	tokens, err := db.Select[string](ctx, `
-		insert into marketing_signups as s (email, token, wording, requests, requested_at, created_at, updated_at)
-		values (?, ?, ?, 1, ?, ?, ?)
-		on conflict (email) do update set wording = excluded.wording, requests = s.requests + 1,
+		insert into marketing_signups as s (store_id, email, token, wording, requests, requested_at, created_at, updated_at)
+		values (?, ?, ?, ?, 1, ?, ?, ?)
+		on conflict (store_id, email) do update set wording = excluded.wording, requests = s.requests + 1,
 			requested_at = excluded.requested_at, confirmed_at = null, updated_at = excluded.updated_at
 		where s.requested_at + interval '10 minutes' * power(4, least(s.requests - 1, 5)) <= excluded.requested_at
 		returning token`,
-		email, rand.Text(), settings.SignupText, now, now, now)
+		shop.ID, email, rand.Text(), settings.SignupText, now, now, now)
 	if err != nil || len(tokens) == 0 {
 		return err
 	}
 
-	shop := store.From(ctx)
-
 	err = mail.To(mail.Addr(email)).Send(ctx, Confirmation{
 		Store: shop.Name, Wording: settings.SignupText, URL: shop.URL + "/email-signup/" + tokens[0],
-		PostalAddress: settings.PostalAddress, envelope: envelope{replyTo: settings.ReplyTo},
+		PostalAddress: settings.PostalAddress, envelope: envelopeOf(ctx, settings),
 	})
 	if err != nil {
 		// They can try again right away...
-		_, _ = model.Query[models.MarketingSignup]().WhereEq("email", email).Delete(context.WithoutCancel(ctx))
+		_, _ = model.Query[models.MarketingSignup]().WhereEq("store_id", shop.ID).WhereEq("email", email).Delete(context.WithoutCancel(ctx))
 	}
 
 	return err

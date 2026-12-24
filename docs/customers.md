@@ -35,7 +35,7 @@ The [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md)
 
 ## Marketing emails
 
-A customer's page says whether they agreed to [marketing emails](marketing.md). They can agree at checkout, if you turn that on, and change their mind in [their account](#accounts). Slate also keeps it when you import customers from Shopify or a CSV file. Use the button there only for customers who ask you to add or remove them.
+A customer's page says whether they agreed to [marketing emails](marketing.md). They can agree at checkout, if you turn that on, and change their mind in [their account](#accounts). Slate also keeps it when you import customers from Shopify or a CSV file. With [several stores](stores.md#marketing), they agree to each one separately, and an import counts for the store you're working on. Use the button there only for customers who ask you to add or remove them.
 
 ## Good to know
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -36,7 +37,7 @@ const (
 func AskForStock(ctx context.Context, email string, variantID int64) error {
 	if _, active, err := running(ctx, models.FlowBackInStock); err != nil {
 		return err
-	} else if !active || !Reaches(ctx) {
+	} else if !active {
 		return &Problem{"email", "This store doesn't send these emails now."}
 	}
 
@@ -52,7 +53,7 @@ func AskForStock(ctx context.Context, email string, variantID int64) error {
 
 	email = normalize(email)
 
-	waiting, err := model.Query[models.StockAlert]().WhereEq("email", email).WhereNull("notified_at").Count(ctx)
+	waiting, err := model.Query[models.StockAlert]().WhereEq("store_id", store.From(ctx).ID).WhereEq("email", email).WhereNull("notified_at").Count(ctx)
 	if err != nil {
 		return err
 	}
@@ -66,8 +67,8 @@ func AskForStock(ctx context.Context, email string, variantID int64) error {
 func waitFor(ctx context.Context, email string, variantID int64) error {
 	now := date.Now(ctx)
 	_, err := db.Exec(ctx, `
-		insert into stock_alerts (email, variant_id, created_at, updated_at) values (?, ?, ?, ?)
-		on conflict (variant_id, email) where notified_at is null do nothing`, email, variantID, now, now)
+		insert into stock_alerts (store_id, email, variant_id, created_at, updated_at) values (?, ?, ?, ?, ?)
+		on conflict (store_id, variant_id, email) where notified_at is null do nothing`, store.From(ctx).ID, email, variantID, now, now)
 
 	return err
 }
@@ -83,7 +84,7 @@ func variantForSale(ctx context.Context, variantID int64) (*models.Variant, bool
 		return nil, false, err
 	}
 
-	onSale, err := models.OnSale(models.FirstStore).WhereEq("id", variant.ProductID).Exists(ctx)
+	onSale, err := models.OnSale(store.From(ctx).ID).WhereEq("id", variant.ProductID).Exists(ctx)
 	if err != nil || !onSale {
 		return nil, false, err
 	}
@@ -101,7 +102,7 @@ func enrollAlerts(ctx context.Context) error {
 		return err
 	}
 
-	now := date.Now(ctx)
+	now, storeID := date.Now(ctx), store.From(ctx).ID
 
 	_, err = db.Exec(ctx, `
 		with told as (
@@ -109,14 +110,14 @@ func enrollAlerts(ctx context.Context) error {
 				select a.id from stock_alerts a
 				join variants v on v.id = a.variant_id and v.deleted_at is null
 				join products p on p.id = v.product_id and p.deleted_at is null and p.status = 'active' and `+models.SoldInSQL("p.id")+`
-				where a.notified_at is null and `+inStock+`
+				where a.store_id = ? and a.notified_at is null and `+inStock+`
 				order by a.id limit ? for update of a skip locked
 			) returning id, email
 		)
-		insert into marketing_messages (token, email, marketing_flow_id, marketing_flow_step_id, about_id, status, next_attempt_at, created_at, updated_at)
-		select replace(gen_random_uuid()::text, '-', ''), email, ?, ?, id, ?, ?, ?, ? from told
+		insert into marketing_messages (store_id, token, email, marketing_flow_id, marketing_flow_step_id, about_id, status, next_attempt_at, created_at, updated_at)
+		select ?, replace(gen_random_uuid()::text, '-', ''), email, ?, ?, id, ?, ?, ?, ? from told
 		order by id on conflict (marketing_flow_step_id, about_id) do nothing`,
-		now, now, models.FirstStore, models.FirstStore, enrolled, flow.ID, flow.Steps[0].ID, models.MessagePlanned, now, now, now)
+		now, now, storeID, storeID, storeID, enrolled, storeID, flow.ID, flow.Steps[0].ID, models.MessagePlanned, now, now, now)
 
 	return err
 }
@@ -144,6 +145,11 @@ func stockEmail(ctx context.Context, message models.MarketingMessage) (mail.Mail
 		return nil, "", err
 	}
 
+	terms, err := pricing.For(ctx, nil, []int64{variant.ID})
+	if err != nil {
+		return nil, "", err
+	}
+
 	shop, title := store.From(ctx), nameOf(*variant)
 	picture := pictureOf(ctx, *variant.Product)
 	if own := variant.Product.ImageOf(*variant); own != nil {
@@ -152,7 +158,7 @@ func stockEmail(ctx context.Context, message models.MarketingMessage) (mail.Mail
 
 	email.name(title)
 	email.URL = link(ctx, message) + "/go"
-	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Format(variant.Price, shop.Currency), URL: email.URL}}
+	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Format(terms.Price(*variant, 1), shop.Currency), URL: email.URL}}
 	email.Code, err = working(ctx, message.MarketingFlowStep.DiscountCode)
 
 	return email, "", err
@@ -197,11 +203,11 @@ type Wanted struct {
 	People       int64  `json:"people"`
 }
 
-// MostWanted lists the variants that most people wait for.
+// MostWanted lists the variants that most people wait for in a store.
 func MostWanted(ctx context.Context) ([]Wanted, error) {
 	return db.Select[Wanted](ctx, `
 		select p.id as product_id, p.title, case when p.options = '[]' then '' else v.title end as variant_title, count(*) as people
 		from stock_alerts a join variants v on v.id = a.variant_id join products p on p.id = v.product_id
-		where a.notified_at is null and v.deleted_at is null and p.deleted_at is null
-		group by p.id, v.id order by people desc, p.title, v.id limit 20`)
+		where a.store_id = ? and a.notified_at is null and v.deleted_at is null and p.deleted_at is null
+		group by p.id, v.id order by people desc, p.title, v.id limit 20`, store.From(ctx).ID)
 }

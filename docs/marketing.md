@@ -4,6 +4,8 @@
 
 To plan posts on Facebook, Instagram, Threads, and Bluesky, see [Social media](social-media.md).
 
+With [several stores](stores.md#marketing), each has its own subscribers, campaigns, and automatic emails. Choose the store in the menu first.
+
 ## Before you start
 
 1. [Set up sending](emails.md#sending-them). Until then, Slate only writes emails to its log.
@@ -72,7 +74,7 @@ They go to people who agreed to marketing emails. For all but the welcome and ba
 
 Review requests list the products that someone hasn't reviewed yet, and lead to the page of their order, where they can [write one](reviews.md) without signing in. Nobody is asked about an order that was canceled or refunded.
 
-Win back counts every order that Slate knows of, also those in your store or from [another system](sync.md). When you switch it on, it doesn't write to everyone who left long ago. For them, make a [segment](#segments) by when they last ordered, and write a campaign.
+Win back counts every order that Slate knows of, also those at your counter or from [another system](sync.md). When you switch it on, it doesn't write to everyone who left long ago. For them, make a [segment](#segments) by when they last ordered, and write a campaign.
 
 Birthdays come from [rewards](rewards.md#extra-points): customers enter theirs in their account, or you do it for them. Telling you their birthday for points doesn't mean they've agreed to marketing emails.
 

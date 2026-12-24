@@ -17,10 +17,18 @@ interface Props {
     customer: Customer;
     orders: Paginated<Order>;
     reviews: Review[];
-    /** Why this address gets no marketing emails, or empty. */
-    suppression: string;
+    /** Whether they get the marketing emails of each store. */
+    subscriptions: Subscription[];
     /** The latest changes to their store credit. */
     credit: CreditEntry[];
+}
+
+interface Subscription {
+    store_id: number;
+    store: string;
+    subscribed: boolean;
+    /** Why this address gets no marketing emails, or empty. */
+    suppression: string;
 }
 
 const suppressions: Record<string, string> = {
@@ -29,8 +37,7 @@ const suppressions: Record<string, string> = {
     complained: 'Marked an email as spam, so Slate sends no more marketing emails',
 };
 
-export default function Show({ customer, orders, reviews, suppression, credit }: Props) {
-    const subscribed = customer.accepts_marketing && !suppression;
+export default function Show({ customer, orders, reviews, subscriptions, credit }: Props) {
     const rewards = usePage().props.desks?.includes('rewards');
     const form = useForm({ note: customer.note });
 
@@ -93,33 +100,14 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
                                         <AddressLines address={address} />
                                     </div>
                                 ))}
-                            <div className="grid justify-items-start gap-2">
-                                <p>
-                                    {subscribed
-                                        ? 'Wants marketing emails'
-                                        : suppression
-                                          ? suppressions[suppression]
-                                          : 'Has not agreed to marketing emails'}
-                                </p>
-                                {customer.email && subscribed && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                            router.put(
-                                                `/admin/customers/${customer.id}/subscription`,
-                                                { subscribed: false },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        Unsubscribe
-                                    </Button>
-                                )}
-                                {customer.email && !subscribed && suppression !== 'complained' && (
-                                    <Subscribe customer={customer} />
-                                )}
-                            </div>
+                            {subscriptions.map((subscription) => (
+                                <MarketingEmails
+                                    key={subscription.store_id}
+                                    customer={customer}
+                                    subscription={subscription}
+                                    named={subscriptions.length > 1}
+                                />
+                            ))}
                             <p>
                                 {customer.signed_in_at
                                     ? `Last signed in on ${formatDate(customer.signed_in_at)}`
@@ -159,32 +147,69 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
     );
 }
 
-function Subscribe({ customer }: { customer: Customer }) {
+interface MarketingEmailsProps {
+    customer: Customer;
+    subscription: Subscription;
+    /** Says which store it is about. */
+    named: boolean;
+}
+
+function MarketingEmails({ customer, subscription, named }: MarketingEmailsProps) {
+    const { subscribed, suppression } = subscription;
+    const path = `/admin/customers/${customer.id}/subscription`;
+
     return (
-        <EditDialog
-            title="Subscribe this customer?"
-            trigger={
-                <Button variant="outline" size="sm">
-                    Subscribe
+        <div className="grid justify-items-start gap-2">
+            <p>
+                {named && <span className="block text-muted-foreground">{subscription.store}</span>}
+                {subscribed
+                    ? 'Wants marketing emails'
+                    : suppression
+                      ? suppressions[suppression]
+                      : 'Has not agreed to marketing emails'}
+            </p>
+            {subscribed && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                        router.put(
+                            path,
+                            { store_id: subscription.store_id, subscribed: false },
+                            { preserveScroll: true },
+                        )
+                    }
+                >
+                    Unsubscribe
                 </Button>
-            }
-        >
-            {(close) => (
-                <div className="grid gap-4 text-sm">
-                    <p>Only do this if they asked you to. Slate keeps a record that staff subscribed them.</p>
-                    <Button
-                        onClick={() =>
-                            router.put(
-                                `/admin/customers/${customer.id}/subscription`,
-                                { subscribed: true },
-                                { preserveScroll: true, onSuccess: close },
-                            )
-                        }
-                    >
-                        They asked for it
-                    </Button>
-                </div>
             )}
-        </EditDialog>
+            {!subscribed && suppression !== 'complained' && (
+                <EditDialog
+                    title={named ? `Subscribe this customer to ${subscription.store}?` : 'Subscribe this customer?'}
+                    trigger={
+                        <Button variant="outline" size="sm">
+                            Subscribe
+                        </Button>
+                    }
+                >
+                    {(close) => (
+                        <div className="grid gap-4 text-sm">
+                            <p>Only do this if they asked you to. Slate keeps a record that staff subscribed them.</p>
+                            <Button
+                                onClick={() =>
+                                    router.put(
+                                        path,
+                                        { store_id: subscription.store_id, subscribed: true },
+                                        { preserveScroll: true, onSuccess: close },
+                                    )
+                                }
+                            >
+                                They asked for it
+                            </Button>
+                        </div>
+                    )}
+                </EditDialog>
+            )}
+        </div>
     );
 }

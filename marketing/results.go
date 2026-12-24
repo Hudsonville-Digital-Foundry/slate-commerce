@@ -9,6 +9,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // Backlog counts the emails that still have to be sent, and the campaigns that
@@ -60,9 +61,9 @@ func ResultsOfCampaigns(ctx context.Context, campaignIDs []int64) ([]Results, er
 		group by m.marketing_campaign_id`, campaignIDs)
 }
 
-// Totals adds up every email that was sent since a moment.
+// Totals adds up every email that the store sent since a moment.
 func Totals(ctx context.Context, since time.Time) (Results, error) {
-	return db.SelectOne[Results](ctx, "select "+outcomes+" where m.status = 'sent' and m.sent_at > ?", since)
+	return db.SelectOne[Results](ctx, "select "+outcomes+" where m.store_id = ? and m.status = 'sent' and m.sent_at > ?", store.From(ctx).ID, since)
 }
 
 const outcomes = `count(*) as sent, count(m.clicked_at) as clicked, count(m.unsubscribed_at) as unsubscribed,

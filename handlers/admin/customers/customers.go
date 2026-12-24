@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type filters struct {
@@ -56,11 +57,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	suppression := ""
-	if customer.Email != nil {
-		if suppression, err = marketing.Suppression(r, *customer.Email); err != nil {
-			return web.Fail(err)
-		}
+	subscriptions, err := subscriptionsOf(r, customer)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	entries, err := model.Query[models.CreditEntry]().With("user").WhereEq("customer_id", customer.ID).
@@ -70,7 +69,7 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Admin/Customers/Show", inertia.Props{
-		"customer": customer, "orders": orders, "reviews": reviews, "suppression": suppression, "credit": entries,
+		"customer": customer, "orders": orders, "reviews": reviews, "subscriptions": subscriptions, "credit": entries,
 	})
 }
 
@@ -116,8 +115,44 @@ func StoreCredit(r *web.Request) *web.Response {
 // mostCredit catches typing mistakes.
 const mostCredit = 1_000_000_00
 
+// subscription is whether a customer gets the marketing emails of a store.
+type subscription struct {
+	StoreID    int64  `json:"store_id"`
+	Store      string `json:"store"`
+	Subscribed bool   `json:"subscribed"`
+	// Suppression is why this address gets none, or empty.
+	Suppression string `json:"suppression"`
+}
+
+func subscriptionsOf(r *web.Request, customer models.Customer) ([]subscription, error) {
+	stores, err := store.All(r)
+	if err != nil || customer.Email == nil {
+		return []subscription{}, err
+	}
+
+	found := make([]subscription, len(stores))
+	for i, s := range stores {
+		ctx := store.With(r, s)
+		found[i] = subscription{StoreID: s.ID, Store: s.Name}
+
+		if found[i].Subscribed, err = marketing.Subscribed(ctx, *customer.Email); err != nil {
+			return nil, err
+		}
+		if found[i].Suppression, err = marketing.Suppression(ctx, *customer.Email); err != nil {
+			return nil, err
+		}
+	}
+
+	return found, nil
+}
+
 type subscriptionForm struct {
-	Subscribed bool `json:"subscribed"`
+	StoreID    int64 `json:"store_id"`
+	Subscribed bool  `json:"subscribed"`
+}
+
+func (f *subscriptionForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.StoreID, rule.Required, rule.Exists("stores", "id")))
 }
 
 // UpdateSubscription is for customers who asked staff to add or remove them.
@@ -127,7 +162,12 @@ func UpdateSubscription(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	f, err := r.Bind[subscriptionForm]()
+	f, err := r.Validate[subscriptionForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	ctx, err := store.On(r, f.StoreID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -137,7 +177,7 @@ func UpdateSubscription(r *web.Request) *web.Response {
 	}
 
 	if f.Subscribed {
-		suppression, err := marketing.Suppression(r, *customer.Email)
+		suppression, err := marketing.Suppression(ctx, *customer.Email)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -145,10 +185,10 @@ func UpdateSubscription(r *web.Request) *web.Response {
 			return web.Invalid("subscribed", "This customer marked an email as spam, so Slate doesn't write to them anymore.")
 		}
 
-		return respond.Saved(r, marketing.Subscribe(r, *customer.Email, marketing.SourceStaff, ""), "Customer subscribed.")
+		return respond.Saved(r, marketing.Subscribe(ctx, *customer.Email, marketing.SourceStaff, ""), "Customer subscribed.")
 	}
 
-	return respond.Saved(r, marketing.Unsubscribe(r, *customer.Email, marketing.SourceStaff), "Customer unsubscribed.")
+	return respond.Saved(r, marketing.Unsubscribe(ctx, *customer.Email, marketing.SourceStaff), "Customer unsubscribed.")
 }
 
 type form struct {

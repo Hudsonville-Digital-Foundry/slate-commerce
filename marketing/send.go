@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -106,6 +107,11 @@ func postpone(ctx context.Context, messages []models.MarketingMessage, reason er
 }
 
 func deliver(ctx context.Context, message models.MarketingMessage) error {
+	ctx, err := store.On(ctx, message.StoreID)
+	if err != nil {
+		return err
+	}
+
 	email, unwanted, err := write(ctx, message)
 
 	subject := ""

@@ -33,6 +33,7 @@ export default function Post({ post, accounts, problems, networks }: Props) {
     return (
         <>
             <PageHeader
+                ofStore={post.store_id}
                 title={post.id === 0 ? 'New post' : draft ? 'Draft' : 'Post'}
                 back={{ href: calendar, label: 'Social media' }}
                 description={!draft && post.scheduled_at ? new Date(post.scheduled_at).toLocaleString() : undefined}

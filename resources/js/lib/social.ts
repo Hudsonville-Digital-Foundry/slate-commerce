@@ -18,6 +18,7 @@ export interface Delivery {
 export interface SocialPost {
     /** Zero for one that isn't saved yet. */
     id: number;
+    store_id: number;
     text: string;
     link: string;
     link_title: string;
@@ -29,6 +30,7 @@ export interface SocialPost {
 
 export interface SocialAccount {
     id: number;
+    store_id: number;
     network: string;
     name: string;
     problem: string;

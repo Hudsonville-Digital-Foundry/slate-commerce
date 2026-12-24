@@ -19,7 +19,7 @@ func cartEmail(ctx context.Context, message models.MarketingMessage) (email Emai
 
 	bought, err := db.SelectOne[bool](ctx, `
 		select exists (select 1 from orders where cart_id = ? and status <> 'canceled')
-			or exists (select 1 from orders where email = ? and paid_at >= ?)`, cart.ID, message.Email, cart.UpdatedAt)
+			or exists (select 1 from orders where email = ? and store_id = ? and paid_at >= ?)`, cart.ID, message.Email, cart.StoreID, cart.UpdatedAt)
 	if err != nil {
 		return email, "", err
 	}

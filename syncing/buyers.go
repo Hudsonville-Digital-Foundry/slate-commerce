@@ -41,6 +41,7 @@ func ForgetBuyer(ctx context.Context, connectorID string, names []string) error 
 
 			// Whoever also bought elsewhere, has an account, or buys for a business stays a customer...
 			if _, err := model.Query[models.Customer]().WhereEq("id", *customerID).WhereEq("accepts_marketing", false).WhereNull("signed_in_at").WhereNull("company_id").
+				WhereRaw("not exists (select 1 from marketing_subscriptions s where s.customer_id = customers.id)").
 				WhereRaw("not exists (select 1 from orders o where o.customer_id = customers.id)").Delete(ctx); err != nil {
 				return err
 			}

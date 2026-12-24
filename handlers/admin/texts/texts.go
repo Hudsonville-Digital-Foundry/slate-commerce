@@ -55,7 +55,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	segments, err := model.Query[models.MarketingSegment]().OrderBy("name").Get(r)
+	segments, err := model.Query[models.MarketingSegment]().WhereEq("store_id", models.FirstStore).OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
