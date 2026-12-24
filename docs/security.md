@@ -79,4 +79,4 @@ You are also the one responsible for your customers' personal data under the pri
 
 ## Reporting a problem in Slate
 
-If you find a security problem in Slate, please don't describe it in a public issue. Ask for a private way to report it in a [new issue](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues) that says no more than that.
+If you find a security problem in Slate, please don't describe it in a public issue. Write to [security@hudsonvilledigital.com](mailto:security@hudsonvilledigital.com) with what you found and how to see it. [Our security policy](../SECURITY.md) says what happens next.
