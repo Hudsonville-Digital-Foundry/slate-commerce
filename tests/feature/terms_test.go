@@ -200,6 +200,7 @@ func TestStaffEnterAnOrder(t *testing.T) {
 		t.Fatalf("the order is %+v", order)
 	}
 	manager.Get(orderPath(order)).AssertOK().AssertProp("order.po_number", "PO-8")
+	manager.Get("/admin/orders/create?customer="+text(buyer.ID)).AssertProp("customer.addresses.0.city", "Hudsonville")
 	must(t, client.Tick("deliver-events"))
 	sent.AssertSentTimes[mails.Order](1)
 

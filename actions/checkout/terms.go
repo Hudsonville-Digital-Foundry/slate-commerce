@@ -81,6 +81,18 @@ func Enter(ctx context.Context, entry Entry) (order models.Order, err error) {
 			return err
 		}
 
+		known, err := model.Query[models.CustomerAddress]().WhereEq("customer_id", customer.ID).Exists(ctx)
+		if err != nil {
+			return err
+		}
+
+		// It is filled in the next time that someone orders for them...
+		if !known {
+			if err := SaveAddress(ctx, customer.ID, entry.Address); err != nil {
+				return err
+			}
+		}
+
 		return announceOwed(ctx, &order)
 	})
 
