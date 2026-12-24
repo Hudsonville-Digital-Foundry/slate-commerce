@@ -163,6 +163,26 @@ paths:
         '200': { $ref: '#/components/responses/Cart' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Invalid' }
+  /carts/{token}/contact:
+    put:
+      operationId: setContact
+      summary: Remember who is shopping, for reminders about a cart that is left behind
+      description: Slate's checkout does this too. Only set accepts_marketing when the shopper ticked a box that says so.
+      parameters: [{ $ref: '#/components/parameters/Token' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+                accepts_marketing: { type: boolean, default: false }
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /carts/{token}/quote:
     post:
       operationId: quoteCart

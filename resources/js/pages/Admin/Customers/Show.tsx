@@ -1,7 +1,7 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Empty, PageHeader, Pager } from '@/components/admin';
+import { EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { TextAreaField } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
 import type { Customer, Order, Paginated } from '@/types';
 
-export default function Show({ customer, orders }: { customer: Customer; orders: Paginated<Order> }) {
+interface Props {
+    customer: Customer;
+    orders: Paginated<Order>;
+    /** Whether marketing emails to this address are stopped. */
+    unsubscribed: boolean;
+}
+
+export default function Show({ customer, orders, unsubscribed }: Props) {
+    const subscribed = customer.accepts_marketing && !unsubscribed;
     const form = useForm({ note: customer.note });
 
     const submit = (event: FormEvent) => {
@@ -47,9 +55,31 @@ export default function Show({ customer, orders }: { customer: Customer; orders:
                                     <AddressLines address={address} />
                                 </div>
                             ))}
-                        <p>
-                            {customer.accepts_marketing ? 'Wants marketing emails' : 'Does not want marketing emails'}
-                        </p>
+                        <div className="grid justify-items-start gap-2">
+                            <p>
+                                {subscribed
+                                    ? 'Wants marketing emails'
+                                    : unsubscribed
+                                      ? 'Unsubscribed from marketing emails'
+                                      : 'Has not agreed to marketing emails'}
+                            </p>
+                            {customer.email && subscribed && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.put(
+                                            `/admin/customers/${customer.id}/subscription`,
+                                            { subscribed: false },
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                >
+                                    Unsubscribe
+                                </Button>
+                            )}
+                            {customer.email && !subscribed && <Subscribe customer={customer} />}
+                        </div>
                         <form onSubmit={submit} className="grid gap-3">
                             <TextAreaField
                                 label="Note for staff"
@@ -65,5 +95,35 @@ export default function Show({ customer, orders }: { customer: Customer; orders:
                 </Card>
             </div>
         </>
+    );
+}
+
+function Subscribe({ customer }: { customer: Customer }) {
+    return (
+        <EditDialog
+            title="Subscribe this customer?"
+            trigger={
+                <Button variant="outline" size="sm">
+                    Subscribe
+                </Button>
+            }
+        >
+            {(close) => (
+                <div className="grid gap-4 text-sm">
+                    <p>Only do this if they asked you to. Slate keeps a record that staff subscribed them.</p>
+                    <Button
+                        onClick={() =>
+                            router.put(
+                                `/admin/customers/${customer.id}/subscription`,
+                                { subscribed: true },
+                                { preserveScroll: true, onSuccess: close },
+                            )
+                        }
+                    >
+                        They asked for it
+                    </Button>
+                </div>
+            )}
+        </EditDialog>
     );
 }

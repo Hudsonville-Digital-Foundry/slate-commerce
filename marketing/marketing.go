@@ -1,0 +1,91 @@
+// Package marketing writes to customers on the store's behalf: it keeps who
+// agreed to that, decides who gets which email, and sends them.
+package marketing
+
+import (
+	"context"
+	"encoding/json"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+)
+
+// Problem is something that staff have to correct.
+type Problem struct{ Field, Message string }
+
+func (p *Problem) Error() string { return p.Message }
+
+// Package follows orders, to see which ones came of an email.
+type Package struct{}
+
+func (Package) Register(app *laravel.Registrar) error {
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "marketing",
+		Topics: []string{outbox.OrderPaid},
+		Handle: orderPaid,
+	})
+
+	return nil
+}
+
+func orderPaid(ctx context.Context, event outbox.Event) error {
+	var data struct {
+		OrderID int64 `json:"order_id"`
+	}
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return err
+	}
+
+	order, err := model.Find[models.Order](ctx, data.OrderID)
+	if err != nil {
+		return err
+	}
+
+	if order.Source != models.SourceOnline || order.CartID == nil {
+		return nil
+	}
+
+	cart, err := model.Find[models.Cart](ctx, *order.CartID)
+	if db.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	if cart.AcceptsMarketing && cart.Email == order.Email {
+		if err := subscribeAtCheckout(ctx, order); err != nil {
+			return err
+		}
+	}
+
+	return credit(ctx, order)
+}
+
+// credit ties an order to the last email that its shopper followed back to
+// the cart.
+func credit(ctx context.Context, order models.Order) error {
+	_, err := db.Exec(ctx, `
+		update marketing_messages set order_id = ?, updated_at = now()
+		where id = (
+			select id from marketing_messages where cart_id = ? and clicked_at <= ? order by clicked_at desc, id desc limit 1
+		) and not exists (select 1 from marketing_messages where order_id = ?)`,
+		order.ID, *order.CartID, *order.PaidAt, order.ID)
+
+	return err
+}
+
+func LoadSettings(ctx context.Context) (models.MarketingSettings, error) {
+	return model.Query[models.MarketingSettings]().OrderBy("id").First(ctx)
+}
+
+// OnlyLogged reports whether emails are written to the log and go nowhere,
+// as in a new installation.
+func OnlyLogged(ctx context.Context) bool {
+	return config.From(ctx).Mail.Mailer == "log"
+}

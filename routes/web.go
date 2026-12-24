@@ -13,9 +13,11 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/imports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/integrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
@@ -27,6 +29,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
@@ -37,6 +40,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/checkout/orders/{order}/downloads/{download}", checkout.ShowDownload)
 	route.Get("/checkout/{cart}", checkout.Show)
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
+
+	route.Get("/email/{message}/cart", emails.ShowCart)
+	route.Get("/email/{message}/unsubscribe", emails.Unsubscribe)
+	route.Post("/email/{message}/unsubscribe", emails.StoreUnsubscribe)
 
 	guest := route.Middleware(auth.RedirectIfAuthenticated{})
 	guest.Get("/login", sessions.Create).Name("login")
@@ -89,6 +96,18 @@ func managers(route *routing.Router) {
 	route.Get("/customers", customers.Index)
 	route.Get("/customers/{customer}", customers.Show)
 	route.Put("/customers/{customer}", customers.Update)
+
+	route.Put("/customers/{customer}/subscription", customers.UpdateSubscription)
+
+	route.Get("/marketing", marketing.Index)
+	route.Put("/marketing/settings", marketing.UpdateSettings)
+	route.Get("/marketing/flows/{flow}", flows.Show)
+	route.Put("/marketing/flows/{flow}", flows.Update)
+	route.Post("/marketing/flows/{flow}/steps", flows.StoreStep)
+	route.Put("/marketing/steps/{step}", flows.UpdateStep)
+	route.Delete("/marketing/steps/{step}", flows.DestroyStep)
+	route.Get("/marketing/steps/{step}/preview", flows.ShowPreview)
+	route.Post("/marketing/steps/{step}/tests", flows.StoreTest)
 
 	route.Get("/discounts", discounts.Index)
 	route.Post("/discounts", discounts.Store)
