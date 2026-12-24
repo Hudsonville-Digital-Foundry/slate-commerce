@@ -16,8 +16,10 @@ import (
 )
 
 const (
-	maxLines    = 100
-	maxQuantity = 1000
+	maxLines = 100
+	// MaxQuantity is how many of one variant a cart can hold. Shops buy by the
+	// case, so this is more than people need for themselves.
+	MaxQuantity = 10_000
 
 	maxProperties    = 20
 	maxPropertyName  = 100
@@ -77,7 +79,7 @@ func SetQuantity(ctx context.Context, cart models.Cart, choice Choice, quantity 
 			quantity += item.Quantity
 		}
 
-		if quantity > maxQuantity {
+		if quantity > MaxQuantity {
 			return &Problem{"quantity", "That's more than one order can hold."}
 		}
 
@@ -163,11 +165,11 @@ func SetCustomer(ctx context.Context, cart models.Cart, customerID *int64) error
 // what they left behind.
 func SetContact(ctx context.Context, cart models.Cart, email string, acceptsMarketing bool) error {
 	return edit(ctx, cart, func(ctx context.Context) error {
-		return model.Update(ctx, &cart, db.Values{"email": normalizeEmail(email), "accepts_marketing": acceptsMarketing})
+		return model.Update(ctx, &cart, db.Values{"email": NormalizeEmail(email), "accepts_marketing": acceptsMarketing})
 	})
 }
 
-func normalizeEmail(email string) string {
+func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 

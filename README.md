@@ -71,6 +71,7 @@ Running your store:
 - [Product reviews](docs/reviews.md)
 - [Checkout, delivery and tax](docs/checkout.md)
 - [Discount codes](docs/discounts.md)
+- [Wholesale](docs/wholesale.md)
 - [Emails to customers](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
 - [Social media](docs/social-media.md)

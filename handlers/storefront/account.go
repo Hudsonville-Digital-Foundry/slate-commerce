@@ -16,6 +16,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
@@ -30,6 +31,16 @@ type account struct {
 	Phone            string                   `json:"phone"`
 	AcceptsMarketing bool                     `json:"accepts_marketing"`
 	Addresses        []models.CustomerAddress `json:"addresses"`
+	// Company is the business account that the customer buys for, or null.
+	Company *company `json:"company"`
+}
+
+type company struct {
+	Name string `json:"name"`
+	// OwnPrices says that the prices of this account may differ from everyone's.
+	OwnPrices    bool  `json:"own_prices"`
+	MinimumOrder int64 `json:"minimum_order"`
+	TaxExempt    bool  `json:"tax_exempt"`
 }
 
 func describeAccount(r *web.Request, c models.Customer) (account, error) {
@@ -45,6 +56,14 @@ func describeAccount(r *web.Request, c models.Customer) (account, error) {
 	}
 	if c.Email != nil {
 		described.Email = *c.Email
+	}
+	if err != nil {
+		return described, err
+	}
+
+	terms, err := pricing.For(r, &c.ID, nil)
+	if terms.Company != nil {
+		described.Company = &company{terms.Company.Name, terms.Own(), terms.MinimumOrder(), terms.TaxExempt()}
 	}
 
 	return described, err

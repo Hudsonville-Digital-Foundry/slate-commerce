@@ -101,7 +101,7 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return err
 		}
 
-		err = model.Update(ctx, &cart, db.Values{"email": normalizeEmail(details.Email), "accepts_marketing": details.AcceptsMarketing})
+		err = model.Update(ctx, &cart, db.Values{"email": NormalizeEmail(details.Email), "accepts_marketing": details.AcceptsMarketing})
 		if err != nil {
 			return err
 		}
@@ -188,7 +188,7 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		return models.Order{}, err
 	}
 
-	email := normalizeEmail(details.Email)
+	email := NormalizeEmail(details.Email)
 
 	customer, err := buyer(ctx, cart, email, details.Address)
 	if err != nil {
@@ -218,6 +218,13 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		FulfillmentStatus: models.Unfulfilled,
 		PlacedAt:          now,
 		ExpiresAt:         new(now.Add(paymentWindow)),
+	}
+
+	if company := quote.terms.Company; company != nil {
+		order.CompanyID, order.TaxExempt = &company.ID, company.TaxExempt
+		if company.TaxExempt {
+			order.TaxCertificate = company.TaxCertificate
+		}
 	}
 
 	if details.Billing != nil && *details.Billing != details.Address {

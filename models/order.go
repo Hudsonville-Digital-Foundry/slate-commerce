@@ -73,11 +73,14 @@ type Customer struct {
 	Tags             db.JSON[[]string] `json:"tags"`
 	// SignedInAt is when the customer last signed in to their account.
 	SignedInAt *time.Time `json:"signed_in_at"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
+	// CompanyID is set for someone who buys for a business account.
+	CompanyID *int64    `json:"company_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`
+	Company   *Company          `json:"company,omitzero" model:"belongs_to"`
 }
 
 // CustomerAddress is an entry in a customer's address book. Orders keep their
@@ -147,8 +150,10 @@ type Order struct {
 	// ExternalDigest tells whether anything about the original changed.
 	ExternalDigest string `json:"-"`
 
-	CartID         *int64 `json:"-"`
-	CustomerID     *int64 `json:"customer_id"`
+	CartID     *int64 `json:"-"`
+	CustomerID *int64 `json:"customer_id"`
+	// CompanyID is the business account that the order was placed for.
+	CompanyID      *int64 `json:"company_id"`
 	Email          string `json:"email"`
 	Currency       string `json:"currency"`
 	Subtotal       int64  `json:"subtotal"`
@@ -171,7 +176,10 @@ type Order struct {
 	TaxReference string `json:"-"`
 	// TaxEstimated says that the provider didn't answer, so that the store's own
 	// rates were used after all.
-	TaxEstimated      bool   `json:"-"`
+	TaxEstimated bool `json:"-"`
+	// TaxExempt says that the company paid no tax, because of TaxCertificate.
+	TaxExempt         bool   `json:"tax_exempt"`
+	TaxCertificate    string `json:"tax_certificate"`
 	Status            string `json:"status"`
 	PaymentStatus     string `json:"payment_status"`
 	FulfillmentStatus string `json:"fulfillment_status"`
@@ -193,6 +201,7 @@ type Order struct {
 	TaxLines     []TaxLine       `json:"tax_lines,omitzero" model:"has_many"`
 	Discounts    []OrderDiscount `json:"discounts,omitzero" model:"has_many"`
 	Customer     *Customer       `json:"customer,omitzero" model:"belongs_to"`
+	Company      *Company        `json:"company,omitzero" model:"belongs_to"`
 }
 
 // Collected reports whether the order's money has been taken.
