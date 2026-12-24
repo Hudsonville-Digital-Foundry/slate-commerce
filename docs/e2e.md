@@ -1,6 +1,6 @@
 # Testing a deployed store
 
-The tests in `tests/e2e` drive a real browser against a store that is already running, and pay on Stripe's own page with test cards. Run them after you deploy, and after you change anything about payments. They don't cover Square or Google Shopping.
+The tests in `tests/e2e` drive a real browser against a store that is already running, and pay on the page that Stripe hosts with test cards. Run them after you deploy, and after you change anything about payments. They don't cover Square or Google Shopping.
 
 > [!WARNING]
 > Use a store that you test with. The tests change its settings while they run, and the orders and customers they make stay behind.

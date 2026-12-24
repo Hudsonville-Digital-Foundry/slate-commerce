@@ -166,3 +166,7 @@ The website in `site/` shows these docs and has its own `package.json`. Run it w
 ## License
 
 Slate is licensed under the [Apache License 2.0](LICENSE).
+
+## Trademarks
+
+Shopify is a trademark of Shopify Inc. Slate isn't affiliated with or endorsed by Shopify, or by any other company whose products it works with. Their names belong to their owners, and [Trademarks](docs/trademarks.md) lists whose is whose.

@@ -7,7 +7,7 @@ The Stripe Tax module works out the sales tax on every order from the full addre
 
 ## What it costs
 
-Stripe charges for each paid order that Slate reports, and for calculations beyond the ten that come with each. In December 2026 that was $0.50 for an order and $0.05 for an extra calculation. An order costs the same when no tax is due on it. See [Stripe's prices](https://stripe.com/tax/pricing) for today's.
+Stripe charges for each paid order that Slate reports, and for calculations beyond the ten that come with each. In December 2026 that was $0.50 for an order and $0.05 for an extra calculation. An order costs the same when no tax is due on it. See [the Stripe Tax prices](https://stripe.com/tax/pricing) for today's.
 
 Slate asks for a calculation once a shopper has entered a complete ZIP code, and again when the address, the cart, or the delivery changes.
 
@@ -20,7 +20,7 @@ Slate asks for a calculation once a shopper has entered a complete ZIP code, and
 
 ## Food, clothing and other special goods
 
-Many states don't tax groceries, and some don't tax clothing. Open such a product and choose its **Tax code**: type a word such as *clothing* to search Stripe's list. A product without a code counts as your usual kind of goods.
+Many states don't tax groceries, and some don't tax clothing. Open such a product and choose its **Tax code**: type a word such as *clothing* to search the list that Stripe keeps. A product without a code counts as your usual kind of goods.
 
 Turn off **Charge tax** on a variant that is never taxed anywhere, such as a gift card.
 
