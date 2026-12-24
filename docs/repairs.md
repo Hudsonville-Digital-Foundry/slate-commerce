@@ -1,6 +1,6 @@
 # Repairs
 
-Take in devices, send estimates, and let customers approve, and pay on their phone. An owner switches on **Repairs** under **Modules**.
+Take in devices, send estimates, and let customers approve and pay on their phone. An owner switches on **Repairs** under **Modules**.
 
 > [!IMPORTANT]
 > Slate works out the tax on a repair with the address of the location where you do it. Enter it under **Settings**, **Locations**. Without it, customers can only pay a deposit online.
