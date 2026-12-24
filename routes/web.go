@@ -27,6 +27,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
@@ -76,6 +77,16 @@ func Web(route *routing.Router, cfg *config.Config) {
 	desk.Post("/trade-ins/{trade_in}/decision", tradeins.StoreDecision)
 	desk.Middleware(manager).Post("/trade-in-rates", tradeins.StoreRate)
 	desk.Middleware(manager).Delete("/trade-in-rates/{trade_in_rate}", tradeins.DestroyRate)
+
+	points := staffOnly.Middleware(policies.WhileOn("rewards"))
+	points.Get("/rewards", rewards.Index)
+	points.Get("/rewards/customers/{customer}", rewards.Show)
+	points.Post("/rewards/customers/{customer}/redemptions", rewards.StoreRedemption)
+	points.Middleware(manager).Post("/rewards/customers/{customer}/adjustments", rewards.StoreAdjustment)
+	points.Middleware(manager).Put("/rewards/program", rewards.UpdateProgram)
+	points.Middleware(manager).Post("/rewards", rewards.Store)
+	points.Middleware(manager).Put("/rewards/{reward}", rewards.Update)
+	points.Middleware(manager).Delete("/rewards/{reward}", rewards.Destroy)
 
 	owners(staffOnly.Middleware(policies.Require(policies.ManageInstallation())))
 

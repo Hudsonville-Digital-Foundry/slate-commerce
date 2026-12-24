@@ -22,6 +22,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shippo"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/slate"
@@ -61,6 +62,7 @@ func Options() laravel.Options {
 				googlefeed.New(),
 				shippo.New(),
 				tradeins.New(),
+				rewards.New(),
 
 				slate.New(),
 				shopify.New(),

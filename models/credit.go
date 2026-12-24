@@ -16,6 +16,8 @@ const (
 	CreditRefund   = "refund"
 	CreditUsed     = "used"
 	CreditAdjusted = "adjusted"
+	// CreditReward is what a customer got for their points.
+	CreditReward = "reward"
 )
 
 // PaidWithCredit is the provider of payments that came out of store credit.

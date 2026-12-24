@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
@@ -9,6 +9,7 @@ import { Stars } from '@/components/stars';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDate } from '@/lib/money';
+import { formatPoints } from '@/lib/rewards';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
 import type { CreditEntry, Customer, Order, Paginated, Review } from '@/types';
 
@@ -30,6 +31,7 @@ const suppressions: Record<string, string> = {
 
 export default function Show({ customer, orders, reviews, suppression, credit }: Props) {
     const subscribed = customer.accepts_marketing && !suppression;
+    const rewards = usePage().props.desks?.includes('rewards');
     const form = useForm({ note: customer.note });
 
     const submit = (event: FormEvent) => {
@@ -56,6 +58,16 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
                 </Card>
                 <div className="grid gap-6">
                     <StoreCredit customer={customer} entries={credit} />
+                    {rewards && (
+                        <Card>
+                            <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="font-medium tabular-nums">{formatPoints(customer.points)}</p>
+                                <Button asChild variant="outline" size="sm">
+                                    <Link href={`/admin/rewards/customers/${customer.id}`}>Rewards</Link>
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
                     <Card>
                         <CardContent className="grid gap-4 text-sm">
                             {customer.email && <p className="break-all">{customer.email}</p>}

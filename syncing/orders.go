@@ -145,6 +145,17 @@ func (r *run) copyOrder(ctx context.Context, o connector.Order) (bool, error) {
 			order.CustomerID = &customer.ID
 		}
 
+		// Someone at a counter often gives no more than a phone number...
+		if order.CustomerID == nil && order.Email == "" {
+			customer, err := checkout.CustomerByPhone(ctx, order.ShippingAddress.V)
+			if err != nil {
+				return err
+			}
+			if customer != nil {
+				order.CustomerID = &customer.ID
+			}
+		}
+
 		if !known {
 			if order.Number, err = checkout.NextNumber(ctx); err != nil {
 				return err

@@ -241,13 +241,14 @@ export interface Customer {
     /** Null when they never signed in to their account. */
     signed_in_at: string | null;
     store_credit: number;
+    points: number;
     created_at: string;
 }
 
 export interface CreditEntry {
     id: number;
     amount: number;
-    kind: 'trade_in' | 'consignment' | 'order' | 'released' | 'refund' | 'used' | 'adjusted';
+    kind: 'trade_in' | 'consignment' | 'order' | 'released' | 'refund' | 'used' | 'adjusted' | 'reward';
     note: string;
     order_id: number | null;
     happened_at: string;

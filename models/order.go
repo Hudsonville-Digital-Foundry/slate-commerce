@@ -75,9 +75,12 @@ type Customer struct {
 	SignedInAt *time.Time `json:"signed_in_at"`
 	// StoreCredit is the sum of their credit entries. It is below zero when they
 	// spent credit in two places before either knew of the other.
-	StoreCredit int64     `json:"store_credit"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	StoreCredit int64 `json:"store_credit"`
+	// Points is the sum of their points entries. It is below zero when an order
+	// was refunded after its points were spent.
+	Points    int64     `json:"points"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`

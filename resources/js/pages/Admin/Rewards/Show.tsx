@@ -1,0 +1,229 @@
+import { Link, useForm, usePage } from '@inertiajs/react';
+import { type FormEvent, useState } from 'react';
+
+import { EditDialog, Empty, PageHeader } from '@/components/admin';
+import { SelectField, TextField } from '@/components/field';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatDate, useMoney } from '@/lib/money';
+import { formatPoints, type PointsEntry, type Reward } from '@/lib/rewards';
+import { newKey } from '@/lib/utils';
+
+interface Holder {
+    id: number;
+    name: string;
+    email: string;
+    phone: string;
+    points: number;
+    store_credit: number;
+}
+
+interface Props {
+    customer: Holder;
+    entries: PointsEntry[];
+    rewards: Reward[];
+}
+
+export default function Show({ customer, entries, rewards }: Props) {
+    const { money } = useMoney();
+    const manages = usePage().props.auth?.role !== 'fulfillment';
+
+    return (
+        <>
+            <PageHeader
+                title={customer.name || customer.email || customer.phone || 'Customer'}
+                description={[customer.name && customer.email, customer.phone].filter(Boolean).join(', ')}
+                back={{ href: '/admin/rewards', label: 'Rewards' }}
+            >
+                {manages && (
+                    <Button asChild variant="outline">
+                        <Link href={`/admin/customers/${customer.id}`}>Orders and details</Link>
+                    </Button>
+                )}
+            </PageHeader>
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+                <Card className="lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle>
+                            <h2 className="text-2xl tabular-nums">{formatPoints(customer.points)}</h2>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 text-sm">
+                        <p className="text-muted-foreground">
+                            {customer.points < 0
+                                ? 'An order was refunded after its points were spent. New orders make up for it.'
+                                : `They also have ${money(customer.store_credit)} of store credit.`}
+                        </p>
+                        {rewards.length === 0 ? (
+                            <Empty>There are no rewards yet. Managers add them under Rewards.</Empty>
+                        ) : (
+                            <ul className="grid gap-2">
+                                {rewards.map((reward) => (
+                                    <li
+                                        key={reward.id}
+                                        className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="font-medium break-words">{reward.name}</p>
+                                            <p className="text-muted-foreground">
+                                                {formatPoints(reward.points)}
+                                                {customer.points < reward.points &&
+                                                    `, ${(reward.points - customer.points).toLocaleString()} to go`}
+                                            </p>
+                                        </div>
+                                        <EditDialog
+                                            title={reward.name}
+                                            trigger={<Button disabled={customer.points < reward.points}>Redeem</Button>}
+                                        >
+                                            {(close) => <RedeemForm {...{ customer, reward, close }} />}
+                                        </EditDialog>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>
+                            <h2>Changes</h2>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 text-sm">
+                        {manages && (
+                            <EditDialog
+                                title="Change points"
+                                trigger={
+                                    <Button variant="outline" size="sm" className="w-fit">
+                                        Add or take points
+                                    </Button>
+                                }
+                            >
+                                {(close) => <AdjustForm customer={customer} close={close} />}
+                            </EditDialog>
+                        )}
+                        {entries.length === 0 && <p className="text-muted-foreground">Nothing yet.</p>}
+                        <ul className="grid max-h-120 gap-3 overflow-y-auto">
+                            {entries.map((entry) => (
+                                <li key={entry.id} className="flex justify-between gap-3">
+                                    <div className="min-w-0">
+                                        {entry.order_id ? (
+                                            <Link href={`/admin/orders/${entry.order_id}`} className="underline">
+                                                {entry.note}
+                                            </Link>
+                                        ) : (
+                                            <p className="break-words">{entry.note}</p>
+                                        )}
+                                        <p className="text-muted-foreground">
+                                            {[formatDate(entry.happened_at), entry.user && `by ${entry.user.name}`]
+                                                .filter(Boolean)
+                                                .join(', ')}
+                                        </p>
+                                    </div>
+                                    <p className="tabular-nums">
+                                        {entry.points > 0 && '+'}
+                                        {entry.points.toLocaleString()}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </Card>
+            </div>
+        </>
+    );
+}
+
+function RedeemForm({ customer, reward, close }: { customer: Holder; reward: Reward; close: () => void }) {
+    const { money } = useMoney();
+    const [key] = useState(newKey);
+    const form = useForm({ how: 'now' });
+    const errors = form.errors as Record<string, string | undefined>;
+    const refused = errors.points ?? errors.reward_id;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform(({ how }) => ({ key, reward_id: reward.id, as_credit: how === 'credit' }));
+        form.post(`/admin/rewards/customers/${customer.id}/redemptions`, { preserveScroll: true, onSuccess: close });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4 text-sm">
+            <p>
+                This takes {formatPoints(reward.points)} and leaves {(customer.points - reward.points).toLocaleString()}
+                .
+            </p>
+            {reward.amount > 0 && (
+                <SelectField
+                    label="How they get it"
+                    value={form.data.how}
+                    options={[
+                        ['now', `${money(reward.amount)} off what they buy now`],
+                        ['credit', `${money(reward.amount)} of store credit for later`],
+                    ]}
+                    help={form.data.how === 'now' ? 'Enter the discount at the register yourself.' : undefined}
+                    onChange={(how) => form.setData('how', how)}
+                />
+            )}
+            {refused && (
+                <p role="alert" className="text-destructive">
+                    {refused}
+                </p>
+            )}
+            <Button disabled={form.processing} className="w-fit">
+                Take the points
+            </Button>
+        </form>
+    );
+}
+
+function AdjustForm({ customer, close }: { customer: Holder; close: () => void }) {
+    const [key] = useState(newKey);
+    const form = useForm({ change: 'add', points: '', note: '' });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform(({ change, points, note }) => ({
+            key,
+            points: Math.round(Number(points)) * (change === 'add' ? 1 : -1),
+            note,
+        }));
+        form.post(`/admin/rewards/customers/${customer.id}/adjustments`, { preserveScroll: true, onSuccess: close });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <SelectField
+                label="Change"
+                value={form.data.change}
+                options={[
+                    ['add', 'Add points'],
+                    ['take', 'Take points away'],
+                ]}
+                onChange={(change) => form.setData('change', change)}
+            />
+            <TextField
+                label="Points"
+                type="number"
+                min={1}
+                step={1}
+                required
+                value={form.data.points}
+                error={form.errors.points}
+                onChange={(points) => form.setData('points', points)}
+            />
+            <TextField
+                label="Note"
+                help="Only staff see it."
+                maxLength={200}
+                required
+                value={form.data.note}
+                error={form.errors.note}
+                onChange={(note) => form.setData('note', note)}
+            />
+            <Button disabled={form.processing} className="w-fit">
+                Save
+            </Button>
+        </form>
+    );
+}

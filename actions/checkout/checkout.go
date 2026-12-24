@@ -333,6 +333,47 @@ func Customer(ctx context.Context, email string, address models.Address) (models
 	return customer, SaveAddress(ctx, customer.ID, address)
 }
 
+// CustomerByPhone finds the customer of a sale that has a phone number and no
+// email address, or adds one. It returns nil when there is no usable number.
+//
+// Customers type their own number in their account, so one with an email address
+// only matches when the last name does too.
+func CustomerByPhone(ctx context.Context, address models.Address) (*models.Customer, error) {
+	number := strings.Map(func(r rune) rune {
+		if r < '0' || r > '9' {
+			return -1
+		}
+
+		return r
+	}, address.Phone)
+	if len(number) < 7 {
+		return nil, nil
+	}
+	number = number[max(len(number)-10, 0):]
+
+	return db.TransactionValue(ctx, func(ctx context.Context) (*models.Customer, error) {
+		// Two sales at once would otherwise add the same person twice...
+		if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtext('customer phone'), hashtext(?))", number); err != nil {
+			return nil, err
+		}
+
+		customer, err := model.Query[models.Customer]().
+			WhereRaw(`phone <> '' and right(regexp_replace(phone, '\D', '', 'g'), 10) = ?`, number).
+			WhereRaw("(email is null or last_name <> '' and lower(last_name) = lower(?))", address.LastName).
+			OrderByRaw("email is null desc, id").First(ctx)
+		if !db.IsNotFound(err) {
+			return &customer, err
+		}
+
+		customer = models.Customer{FirstName: address.FirstName, LastName: address.LastName, Phone: address.Phone}
+		if err := model.Create(ctx, &customer); err != nil {
+			return nil, err
+		}
+
+		return &customer, SaveAddress(ctx, customer.ID, address)
+	})
+}
+
 // SaveAddress makes an address the default one in a customer's address book.
 func SaveAddress(ctx context.Context, customerID int64, a models.Address) error {
 	if a.Empty() {
