@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"net/http"
 	"slices"
 	"strconv"
 
@@ -63,7 +64,8 @@ func (Choose) Handle(r *web.Request, next web.Next) *web.Response {
 		r.Session().Put(managedStore, chosen)
 	}
 
-	if sent := r.Header.Get("X-Store"); sent != "" {
+	// Browsers repeat the header when they follow a redirect to a page...
+	if sent := r.Header.Get("X-Store"); sent != "" && r.Method != http.MethodGet {
 		id, _ := strconv.ParseInt(sent, 10, 64)
 		if managed = find(id); managed == nil {
 			return web.Invalid("store", "This store is gone. Reload the page.")

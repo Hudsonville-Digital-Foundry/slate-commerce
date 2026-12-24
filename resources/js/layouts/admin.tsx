@@ -221,7 +221,7 @@ function StoreSwitcher({ path }: { path: string }) {
     return (
         <Select
             aria-label="Store you're working on"
-            className="mt-2 w-full md:mt-0"
+            className="mt-3 mb-3 w-full shrink-0 md:mt-0.5"
             value={String(store.id)}
             options={stores.map(({ id, name }) => [String(id), name])}
             onChange={(event) => router.get(section, { store: event.target.value })}

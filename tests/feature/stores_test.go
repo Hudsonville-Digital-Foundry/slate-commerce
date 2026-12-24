@@ -229,7 +229,7 @@ func TestOwnersAddStores(t *testing.T) {
 		owner.PostJSON("/admin/stores", form("Sodas", address)).AssertInvalid("url")
 	}
 
-	owner.WithoutRedirects().PostJSON("/admin/stores", form("Sodas", "https://Sodas.Example.com/")).AssertFound()
+	owner.WithHeader("X-Store", "1").PostJSON("/admin/stores", form("Sodas", "https://Sodas.Example.com/")).AssertOK().AssertProp("store.name", "Sodas")
 	client.AssertDatabaseHas("stores", db.Values{"name": "Sodas", "url": "https://sodas.example.com"})
 	owner.PostJSON("/admin/stores", form("Again", "http://sodas.example.com:8080")).AssertInvalid("url")
 

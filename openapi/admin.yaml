@@ -395,7 +395,7 @@ components:
                     file: { type: string, description: What the upload answered. Leave it out to keep the file. }
     Product:
       type: object
-      required: [id, title, handle, description, status, vendor, product_type, tax_code, tags, options, metafields, seo_title, seo_description, media, variants, created_at, updated_at]
+      required: [id, title, handle, description, status, vendor, product_type, tax_code, tags, options, metafields, seo_title, seo_description, media, variants, store_ids, created_at, updated_at]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -417,6 +417,7 @@ components:
         metafields: { type: object, additionalProperties: { type: string } }
         seo_title: { type: string }
         seo_description: { type: string }
+        store_ids: { type: array, items: { type: integer }, description: The stores that sell it }
         media:
           type: array
           items:
