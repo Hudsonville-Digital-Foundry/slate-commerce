@@ -105,11 +105,21 @@ function DetailsForm({
 
     const load = (categoryId: string) =>
         void requirements.get(`/admin/listings/${connection.id}/requirements?category=${categoryId}`, {
-            onSuccess: ({ terms }) =>
-                form.setData((now) => ({
-                    ...now,
-                    details: { ...now.details, terms: { ...defaults(terms ?? []), ...now.details.terms } },
-                })),
+            onSuccess: ({ conditions, specifics, terms }) =>
+                form.setData((now) => {
+                    const state = conditions.find(({ id }) => id === now.details.condition);
+
+                    return {
+                        ...now,
+                        details: {
+                            ...now.details,
+                            condition: state?.id ?? '',
+                            condition_details: withoutUnknown(now.details.condition_details, state?.details),
+                            specifics: withoutUnknown(now.details.specifics, specifics),
+                            terms: { ...defaults(terms ?? []), ...now.details.terms },
+                        },
+                    };
+                }),
         });
 
     useEffect(() => {
@@ -275,6 +285,17 @@ function DetailsForm({
         </form>
     );
 }
+
+/** A value that a list doesn't have would look like nothing was chosen, and be refused. */
+const withoutUnknown = (values: Record<string, string>, fields: Specific[] | null | undefined) =>
+    Object.fromEntries(
+        Object.entries(values).filter(([id, value]) => {
+            const field = fields?.find((f) => f.id === id);
+            const options = field?.options ?? [];
+
+            return !field || field.free || field.several || !options.length || options.some((o) => o.id === value);
+        }),
+    );
 
 const defaults = (fields: Specific[]) => Object.fromEntries(fields.map((f) => [f.id, f.default]));
 

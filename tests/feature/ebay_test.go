@@ -21,6 +21,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -539,7 +540,7 @@ func TestListingsAreMadeInTheAdmin(t *testing.T) {
 	var needed connector.Requirements
 	must(t, json.Unmarshal([]byte(manager.Get(fmt.Sprintf("/admin/listings/%d/requirements?category=183454", ebay.ID)).AssertOK().Body), &needed))
 	s.want("conditions", needed.Conditions[0].ID+" "+needed.Conditions[1].ID, "LIKE_NEW USED_VERY_GOOD")
-	s.want("cert number", needed.Conditions[0].Details[1].Free, true)
+	s.want("cert number", needed.Conditions[0].Details[2].Free, true)
 	s.want("game", fmt.Sprint(needed.Specifics[0].Required, needed.Specifics[0].Free, needed.Specifics[1].Several), "true false true")
 	s.want("shipping", needed.Terms[0].Default, "fulfillment-1")
 
@@ -556,6 +557,67 @@ func TestListingsAreMadeInTheAdmin(t *testing.T) {
 	s.want("status", s.listing(listing).Status, models.ListingEnded)
 
 	signIn(s.client, models.RoleFulfillment).Get(path).AssertForbidden()
+}
+
+func TestCardsFillInTheirListing(t *testing.T) {
+	s := newSync(t)
+	ebay := s.connectEbay()
+	manager := signIn(s.client, models.RoleManager)
+
+	price := int64(9900)
+	addSingles(t, s.ctx, "one", bolt(), nearMint(4, 200),
+		singles.Copies{Condition: "lp", Finish: "Foil", Quantity: 1, Price: &price},
+		singles.Copies{Condition: "dmg", Finish: "Normal", Quantity: 1, Price: &price},
+		singles.Copies{Grader: "PSA", Grade: "9", CertNumber: "12345678", Finish: "Normal", Quantity: 1, Price: &price},
+		singles.Copies{Grader: "Beckett", Grade: "8.5 NM-MT+", CertNumber: "7", Finish: "Normal", Quantity: 1, Price: &price},
+	)
+	product := productByHandle(t, s.ctx, "lightning-bolt-magic-2010-146")
+	must(t, model.Create(s.ctx, &models.ProductMedium{ProductID: product.ID, URL: "https://cdn.example.com/bolt.jpg"}))
+	path := fmt.Sprintf("/admin/products/%d/listings/%d", product.ID, ebay.ID)
+	variants := map[string]int64{"": 0}
+	for _, v := range product.Variants {
+		variants[v.Title] = v.ID
+	}
+
+	// The category and condition of the last listing are for something else...
+	other := s.sellPictured("Mug", 2000, 1)
+	details := cardDetails("Mug")
+	details.CategoryID, details.Condition = "20", "NEW"
+	_, err := syncing.SaveListing(s.ctx, ebay, other.ProductID, nil, details)
+	must(t, err)
+
+	for _, test := range []struct {
+		variant, title, condition string
+		details                   obj
+	}{
+		{"", "", "", obj{}},
+		{"Near Mint / Normal", " Near Mint", "USED_VERY_GOOD", obj{"40001": "400010"}},
+		{"Lightly Played / Foil", " Foil Lightly Played", "USED_VERY_GOOD", obj{"40001": "400015"}},
+		{"Damaged / Normal", " Damaged", "", obj{}},
+		{"PSA 9 (12345678) / Normal", " PSA 9", "LIKE_NEW", obj{"27501": "275010", "27502": "275022", "27503": "12345678"}},
+		{"Beckett 8.5 NM-MT+ (7) / Normal", " Beckett 8.5 NM-MT+", "LIKE_NEW", obj{"27501": "2750123", "27502": "275023", "27503": "7"}},
+	} {
+		manager.Get(path+"?variant="+text(variants[test.variant])).AssertInertia("Admin/Products/Listing").
+			AssertProp("details.title", "Lightning Bolt (Magic 2010 #146)"+test.title).
+			AssertProp("details.condition", test.condition).AssertProp("details.condition_details", test.details).
+			AssertProp("details.category_id", "183454").AssertProp("details.terms.shipping", "fulfillment-1").
+			AssertProp("details.specifics.Game", "Magic: The Gathering").AssertProp("details.specifics.Set", "Magic 2010")
+	}
+
+	slab := variants["PSA 9 (12345678) / Normal"]
+	details = cardDetails("Lightning Bolt PSA 9")
+	details.Condition, details.ConditionDetails = "LIKE_NEW", map[string]string{"27501": "275010", "27502": "275022", "27503": "12345678"}
+	manager.PutJSON(path, obj{"variant_id": slab, "details": details}).AssertValid()
+	// The first round finds the new card...
+	for range 2 {
+		s.run()
+	}
+
+	listing, err := model.Query[models.SyncListing]().WhereEq("variant_id", slab).First(s.ctx)
+	must(t, err)
+	s.want("status", listing.Status+listing.Error, models.ListingLive)
+	s.want("what eBay knows", fmt.Sprint(s.ebay.items["TCG-"+text(slab)]["conditionDescriptors"]),
+		"[map[name:27501 values:[275010]] map[name:27502 values:[275022]] map[additionalInfo:12345678 name:27503]]")
 }
 
 func TestEbayCanBeTheFirstConnection(t *testing.T) {

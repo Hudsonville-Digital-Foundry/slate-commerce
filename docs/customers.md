@@ -2,11 +2,11 @@
 
 **Customers** lists everyone who ordered online or [signed in](#accounts) to your shop, everyone you [imported](moving.md), and buyers from [systems you sync with](sync.md) whose email address is known. Search by name or email.
 
-Open a customer to see their orders, their addresses, their [reviews](reviews.md), when they last signed in, whether they agreed to marketing emails, and a note that only staff can read.
+Open a customer to see their orders, their addresses, their [store credit](store-credit.md), their [reviews](reviews.md), when they last signed in, whether they agreed to marketing emails, and a note that only staff can read.
 
 ## How customers are made
 
-Slate knows a customer by their email address. The first order with an address Slate doesn't know adds a customer, and later orders with the same address are listed with it. Someone who signs in before they order is added too. Capital letters make no difference.
+Slate knows a customer by their email address. The first order with an address Slate doesn't know adds a customer, and later orders with the same address are listed with it. Someone who signs in before they order is added too, and so are people that you add at the counter for a [trade-in](trade-ins.md), [consignment](consignment.md) or a [repair](repairs.md). Capital letters make no difference.
 
 Sales in person that have no email address, such as those from Square, don't add a customer.
 
@@ -16,6 +16,7 @@ Customers sign in with a code that Slate emails them, so there are no passwords 
 
 In their account they can:
 
+- See their [store credit](store-credit.md)
 - See their orders and follow them
 - Save addresses, which the checkout then fills in
 - Change their name and phone number, and choose whether they want marketing emails
