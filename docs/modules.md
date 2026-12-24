@@ -88,7 +88,7 @@ The package can live in `modules/` or in a Go module of its own.
 | :-- | :-- |
 | `Payment` | A way to pay. See `payment.Provider`. |
 | `Shipping` | Delivery options at checkout. See `shipping.Provider`. |
-| `Tax` | A tax calculation that replaces the fixed rates. See `tax.Provider`. |
+| `Tax` | A tax calculation that replaces the fixed rates. See `tax.Provider`, and `modules/stripe/tax.go` for one that also reports sales. |
 | `Subscribe` | A handler for [events](webhooks.md#events), such as a paid order or changed stock. |
 | `Every` | Work that repeats, such as fetching sales from another system. |
 | `Connector` | A system to keep products and stock [in sync](sync.md) with, and to copy orders from. See [Writing a connector](connectors.md). |

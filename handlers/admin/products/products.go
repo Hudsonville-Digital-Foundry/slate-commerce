@@ -18,6 +18,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
 )
 
 type filters struct {
@@ -85,13 +87,24 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Products/Edit", inertia.Props{"product": product, "collections": collections})
+	provider, _, err := module.From(r).Tax(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	_, classifies := provider.(tax.Classifier)
+
+	return inertia.Render("Admin/Products/Edit", inertia.Props{"product": product, "collections": collections, "has_tax_codes": classifies})
 }
 
 func Store(r *web.Request) *web.Response {
 	input, err := r.JSON[catalog.Product]()
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if err := catalog.CheckTaxCode(r, input.TaxCode); err != nil {
+		return respond.Saved(r, err, "")
 	}
 
 	input.ID = 0
@@ -109,6 +122,10 @@ func Update(r *web.Request) *web.Response {
 	input, err := r.JSON[catalog.Product]()
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if err := catalog.CheckTaxCode(r, input.TaxCode); err != nil {
+		return respond.Saved(r, err, "")
 	}
 
 	input.ID = product.ID

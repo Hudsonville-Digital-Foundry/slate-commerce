@@ -22,13 +22,16 @@ type Option struct {
 type Product struct {
 	model.Model
 
-	ID             int64                      `json:"id"`
-	Title          string                     `json:"title"`
-	Handle         string                     `json:"handle"`
-	Description    string                     `json:"description"`
-	Status         string                     `json:"status"`
-	Vendor         string                     `json:"vendor"`
-	ProductType    string                     `json:"product_type"`
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	Handle      string `json:"handle"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
+	Vendor      string `json:"vendor"`
+	ProductType string `json:"product_type"`
+	// TaxCode is what the store's tax provider calls this kind of goods, or empty
+	// for its usual one.
+	TaxCode        string                     `json:"tax_code"`
 	Tags           db.JSON[[]string]          `json:"tags"`
 	Options        db.JSON[[]Option]          `json:"options"`
 	Metafields     db.JSON[map[string]string] `json:"metafields"`

@@ -1,6 +1,6 @@
 import { useForm, useHttp } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
-import { type FormEvent, useId, useRef } from 'react';
+import { type FormEvent, useEffect, useId, useRef } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
@@ -14,9 +14,10 @@ import type { Download, Medium, ProductInput, VariantInput } from '@/types';
 interface Props {
     product: ProductInput;
     collections: { id: number; title: string }[];
+    has_tax_codes: boolean;
 }
 
-export default function Edit({ product, collections }: Props) {
+export default function Edit({ product, collections, has_tax_codes: hasTaxCodes }: Props) {
     const { currency } = useMoney();
     const form = useForm<ProductInput>({ ...product, options: product.options ?? [], media: product.media ?? [] });
     const errors = form.errors as Record<string, string | undefined>;
@@ -232,6 +233,13 @@ export default function Edit({ product, collections }: Props) {
                                 value={data.product_type}
                                 onChange={(type) => form.setData('product_type', type)}
                             />
+                            {hasTaxCodes && (
+                                <TaxCodeField
+                                    code={data.tax_code ?? ''}
+                                    error={errors.tax_code}
+                                    onChange={(code) => form.setData('tax_code', code)}
+                                />
+                            )}
                             <TagsField tags={data.tags} onChange={(tags) => form.setData('tags', tags)} />
                         </CardContent>
                     </Card>
@@ -505,6 +513,53 @@ function Downloads({
                 </p>
             )}
         </fieldset>
+    );
+}
+
+interface TaxCode {
+    id: string;
+    name: string;
+    description: string;
+}
+
+/** Says what kind of goods a product is, in the words of the store's tax service. */
+function TaxCodeField({ code, error, onChange }: { code: string; error?: string; onChange: (code: string) => void }) {
+    const { get, response, processing } = useHttp<Record<string, never>, TaxCode[]>({});
+    const list = useId();
+    const codes = response ?? [];
+    const chosen = codes.find(({ id }) => id === code);
+
+    useEffect(() => {
+        void get('/admin/tax-codes');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return (
+        <>
+            <TextField
+                label="Tax code"
+                help={
+                    chosen
+                        ? `${chosen.name}. ${chosen.description}`
+                        : processing
+                          ? 'Loading the list…'
+                          : 'Food, clothing and some other goods are taxed differently in some states. Type to search, or leave it empty for your usual kind.'
+                }
+                list={list}
+                placeholder="Type to search"
+                autoComplete="off"
+                value={code}
+                error={error}
+                onChange={onChange}
+            />
+            <datalist id={list}>
+                {codes.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                        {name}
+                    </option>
+                ))}
+            </datalist>
+        </>
     );
 }
 

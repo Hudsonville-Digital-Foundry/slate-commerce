@@ -44,7 +44,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/carts/{cart}/items", storefront.UpdateItem)
 	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
 	shop.Put("/carts/{cart}/contact", storefront.UpdateContact)
-	shop.Post("/carts/{cart}/quote", storefront.Quote)
+	// A tax service may charge for every new address...
+	shop.Post("/carts/{cart}/quote", storefront.Quote).Middleware(middleware.ThrottlePerMinute(60).WithBucket("quotes"))
 
 	// Each of these can send an email...
 	route.Post("/storefront/signups", storefront.StoreSignup).Middleware(middleware.ThrottlePerMinute(5).WithBucket("signups"))

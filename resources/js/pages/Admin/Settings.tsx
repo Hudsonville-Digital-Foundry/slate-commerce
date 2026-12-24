@@ -33,9 +33,11 @@ interface Props {
     locations: Location[];
     shipping_rates: ShippingRate[];
     tax_rates: TaxRate[];
+    /** The module that works out the tax, or empty. */
+    tax_service: string;
 }
 
-export default function Settings({ locations, shipping_rates, tax_rates }: Props) {
+export default function Settings({ locations, shipping_rates, tax_rates, tax_service: taxService }: Props) {
     const { money } = useMoney();
     const [unit] = usePreferredWeightUnit();
 
@@ -65,7 +67,11 @@ export default function Settings({ locations, shipping_rates, tax_rates }: Props
             </Section>
             <Section
                 title="Tax"
-                help="Slate adds these on top of your prices. It doesn't know tax law, so check the rates with an accountant."
+                help={
+                    taxService
+                        ? `${taxService} works out the tax. Slate only uses these rates when it doesn't answer, so add one for each place where you collect tax.`
+                        : "Slate adds these on top of your prices. It doesn't know tax law, so check the rates with an accountant. For exact rates, switch on Stripe Tax under Modules."
+                }
                 add={(close) => <TaxForm close={close} />}
             >
                 {tax_rates.map((rate) => (
