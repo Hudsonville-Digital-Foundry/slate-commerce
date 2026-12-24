@@ -18,8 +18,6 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
-const maxTitle = 80
-
 func Edit(r *web.Request) *web.Response {
 	product, err := models.Kept[models.Product]().FromRoute(r, "product")
 	if err != nil {
@@ -43,7 +41,10 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	variantID, _ := strconv.ParseInt(r.URL.Query().Get("variant"), 10, 64)
-	details := suggest(product, variantID)
+	details, isCard, err := suggest(r, connection, product, variantID)
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	existing := false
 	for _, l := range listings {
@@ -63,40 +64,16 @@ func Edit(r *web.Request) *web.Response {
 
 		if err == nil {
 			last := similar.Details.V
-			details.CategoryID, details.CategoryName, details.Condition, details.Terms = last.CategoryID, last.CategoryName, last.Condition, last.Terms
+			details.Terms = last.Terms
+			if !isCard {
+				details.CategoryID, details.CategoryName, details.Condition = last.CategoryID, last.CategoryName, last.Condition
+			}
 		}
 	}
 
 	return inertia.Render("Admin/Products/Listing", inertia.Props{
 		"product": product, "connection": connection, "listings": listings, "variant_id": variantID, "details": details,
 	})
-}
-
-// suggest fills in what Slate knows already.
-func suggest(product models.Product, variantID int64) connector.ListingDetails {
-	title := product.Title
-	specifics := map[string]string{}
-
-	if product.Vendor != "" {
-		specifics["Brand"] = product.Vendor
-	}
-
-	for _, v := range product.Variants {
-		if v.ID != variantID {
-			continue
-		}
-
-		for i, value := range v.OptionValues.V {
-			title += " " + value
-			specifics[product.Options.V[i].Name] = value
-		}
-	}
-
-	if letters := []rune(title); len(letters) > maxTitle {
-		title = string(letters[:maxTitle])
-	}
-
-	return connector.ListingDetails{Title: title, Specifics: specifics, ConditionDetails: map[string]string{}, Terms: map[string]string{}}
 }
 
 type form struct {

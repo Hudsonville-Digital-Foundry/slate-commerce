@@ -57,6 +57,10 @@ Market prices are only shown to staff. JustTCG doesn't allow passing them on, an
 
 Slate uses the first rule that a card meets, so put the most specific one on top. With 0 percent, you don't buy it. The amounts are suggestions, on the list and while you add cards.
 
+## Selling cards on eBay
+
+Open the card's product and select **List on eBay**. Slate [fills in what it knows about the card](ebay.md#trading-cards).
+
 ## Importing what you have
 
 Under **Import**, use **Trading cards from TCGplayer** with the file that TCGplayer exports from your inventory, or [a file of your own](csv-files.md#trading-cards).
