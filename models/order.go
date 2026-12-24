@@ -76,10 +76,18 @@ type Customer struct {
 	// StoreCredit is the sum of their credit entries. It is below zero when they
 	// spent credit in two places before either knew of the other.
 	StoreCredit int64 `json:"store_credit"`
+	// Points is the sum of their points entries. It is below zero when an order
+	// was refunded after its points were spent.
+	Points int64 `json:"points"`
 	// CompanyID is set for someone who buys for a business account.
-	CompanyID *int64    `json:"company_id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CompanyID *int64 `json:"company_id"`
+	// Birthday is a month and a day, such as 02-29, or empty.
+	Birthday string `json:"-"`
+	// ReferralCode is what the customer gives to friends. It is made when they
+	// first need it.
+	ReferralCode *string   `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`
@@ -136,9 +144,10 @@ func (p Properties) MarshalJSON() ([]byte, error) {
 type Order struct {
 	model.Model
 
-	ID     int64  `json:"id"`
-	Number string `json:"number"`
-	Token  string `json:"-"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id" db:",default"`
+	Number  string `json:"number"`
+	Token   string `json:"-"`
 	// Source is online for this store's own checkout, or says which system the
 	// order came from.
 	Source     string  `json:"source"`

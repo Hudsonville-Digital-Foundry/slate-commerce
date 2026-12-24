@@ -28,6 +28,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/meta"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/scryfall"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shippo"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
@@ -37,8 +38,10 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcgdex"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/twilio"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
 	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/services"
@@ -71,9 +74,11 @@ func Options() laravel.Options {
 				tradeins.New(),
 				consignment.New(),
 				repairs.New(),
+				rewards.New(),
 				scryfall.New(),
 				tcgdex.New(),
 				justtcg.New(),
+				twilio.New(),
 
 				slate.New(),
 				shopify.New(),
@@ -96,7 +101,7 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(auth.Session[models.User]{}, store.Choose{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -112,7 +117,9 @@ func Options() laravel.Options {
 
 		Commands: commands.All,
 		Schedule: commands.Schedule,
-		Ticks:    commands.Ticks,
+		Ticks:    pause.Quiet(commands.Ticks...),
+
+		HTTP: pause.Client,
 
 		Services: laravel.BuildServices(services.New),
 	}
@@ -127,14 +134,25 @@ func configure(cfg *config.Config, _ *config.Env) {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
-	props := inertia.Props{"store": map[string]string{
-		"name": store.From(r).Name, "currency": store.From(r).Currency, "url": store.From(r).SiteURL,
-	}}
+	s := store.Managed(r)
+	props := inertia.Props{"store": map[string]any{"id": s.ID, "name": s.Name, "currency": s.Currency, "url": s.SiteURL}}
 
 	if user := models.CurrentUser(r); user != nil {
+		props["paused"] = pause.On(r)
 		props["auth"] = map[string]any{
 			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
 		}
+
+		stores, err := store.All(r)
+		if err != nil {
+			return nil, err
+		}
+
+		choices := make([]map[string]any, len(stores))
+		for i, s := range stores {
+			choices[i] = map[string]any{"id": s.ID, "name": s.Name}
+		}
+		props["stores"] = choices
 
 		desks, err := module.From(r).Desks(r)
 		if err != nil {

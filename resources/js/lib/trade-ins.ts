@@ -17,6 +17,7 @@ export interface TradeInItem {
 
 export interface TradeIn {
     id: number;
+    store_id: number;
     number: string;
     customer_id: number;
     location_id: number;
@@ -30,6 +31,8 @@ export interface TradeIn {
     items: TradeInItem[];
     customer?: Customer;
     user?: { name: string } | null;
+    /** The lot of singles that its cards went into. */
+    lot?: { id: number; name: string } | null;
 }
 
 export interface Rate {

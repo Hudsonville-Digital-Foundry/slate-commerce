@@ -11,10 +11,11 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // Terms is what a buyer pays, and how much they have to order. The zero value
-// is for anyone without a business account.
+// is for anyone who pays the usual prices.
 type Terms struct {
 	// Company is the business account of the buyer, or nil.
 	Company *models.Company
@@ -33,28 +34,32 @@ type list struct {
 // after is what a price becomes with the list's percentage.
 func (l list) after(price int64) int64 { return price - money.MulDiv(price, l.PercentOff, 10_000) }
 
-// For looks up the terms of a customer for some variants. The customer is nil
-// when nobody is signed in.
+// For looks up the terms of a customer for some variants, in the store that ctx
+// is about. The customer is nil when nobody is signed in. A business account's
+// own price list goes before the store's.
 func For(ctx context.Context, customerID *int64, variantIDs []int64) (Terms, error) {
-	if customerID == nil {
-		return Terms{}, nil
-	}
+	listID := store.From(ctx).PriceListID
 
-	customer, err := model.Query[models.Customer]().With("company").Find(ctx, *customerID)
-	if err != nil || customer.Company == nil {
-		return Terms{}, err
-	}
+	var company *models.Company
+	if customerID != nil {
+		customer, err := model.Query[models.Customer]().With("company").Find(ctx, *customerID)
+		if err != nil {
+			return Terms{}, err
+		}
 
-	terms := Terms{}
-	if id := customer.Company.PriceListID; id != nil {
-		if terms, err = ForList(ctx, *id, variantIDs); err != nil {
-			return terms, err
+		if company = customer.Company; company != nil && company.PriceListID != nil {
+			listID = company.PriceListID
 		}
 	}
 
-	terms.Company = customer.Company
+	if listID == nil {
+		return Terms{Company: company}, nil
+	}
 
-	return terms, nil
+	terms, err := ForList(ctx, *listID, variantIDs)
+	terms.Company = company
+
+	return terms, err
 }
 
 // ForList looks up what everyone with a price list pays.
@@ -124,6 +129,18 @@ func (t Terms) Price(variant models.Variant, quantity int64) int64 {
 				price = p.Price
 			}
 		}
+	}
+
+	return price
+}
+
+// SQL is what one unit of the variant v costs, to sort by. It leaves out how
+// Price rounds.
+func (t Terms) SQL() string {
+	price := "v.price"
+	for _, l := range t.lists {
+		price = fmt.Sprintf(`coalesce((select p.price from price_list_prices p where p.price_list_id = %d and p.variant_id = v.id and p.quantity = 1),
+			%s * (10000 - %d) / 10000)`, l.ID, price, l.PercentOff)
 	}
 
 	return price

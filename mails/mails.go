@@ -19,9 +19,19 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
+// sender is the store that an email comes from.
+type sender struct{ store *store.Store }
+
+func (s sender) sign(message mail.Message) mail.Message {
+	message.From, message.ReplyTo = s.store.Sender, s.store.ReplyTo
+
+	return message
+}
+
 // Order is an email about an order.
 type Order struct {
 	Store       string
+	from        sender
 	URL         string
 	Order       models.Order
 	Fulfillment *models.Fulfillment
@@ -35,7 +45,7 @@ type Order struct {
 }
 
 func (m Order) Build() mail.Message {
-	return mail.Message{Subject: m.subject, View: m.view, Data: m}
+	return m.from.sign(mail.Message{Subject: m.subject, View: m.view, Data: m})
 }
 
 // Money writes an amount in the order's currency.
@@ -71,12 +81,17 @@ func (m Order) Sent() []models.OrderItem {
 // SignIn is an email with the code that signs a customer in.
 type SignIn struct {
 	Store   string
+	from    sender
 	Code    string
 	Minutes int
 }
 
+func NewSignIn(from *store.Store, code string, minutes int) SignIn {
+	return SignIn{Store: from.Name, Code: code, Minutes: minutes, from: sender{from}}
+}
+
 func (m SignIn) Build() mail.Message {
-	return mail.Message{Subject: m.Code + " is your code for " + m.Store, View: "mails.sign-in", Data: m}
+	return m.from.sign(mail.Message{Subject: m.Code + " is your code for " + m.Store, View: "mails.sign-in", Data: m})
 }
 
 // Package sends emails when something happens to an order.
@@ -92,6 +107,11 @@ func (Package) Register(app *laravel.Registrar) error {
 		Name:   "repair-emails",
 		Topics: []string{outbox.RepairReceived, outbox.RepairEstimated, outbox.RepairReady},
 		Handle: sendRepair,
+	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "application-emails",
+		Topics: []string{outbox.ApplicationReceived, outbox.ApplicationDecided},
+		Handle: sendApplication,
 	})
 
 	return nil
@@ -118,8 +138,12 @@ func send(ctx context.Context, event outbox.Event) error {
 		return nil
 	}
 
-	shop := store.From(ctx).Name
-	message := Order{Store: shop, URL: checkout.OrderURL(ctx, order), Order: order}
+	if ctx, err = store.On(ctx, order.StoreID); err != nil {
+		return err
+	}
+
+	shop := store.From(ctx)
+	message := Order{Store: shop.Name, from: sender{shop}, URL: checkout.OrderURL(ctx, order), Order: order}
 
 	switch event.Topic {
 	case outbox.OrderPaid:

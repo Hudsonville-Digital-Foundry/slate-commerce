@@ -12,10 +12,11 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.Discount]().With("codes").OrderByDesc("id").Paginate(r, r.Page(50))
+	found, err := model.Query[models.Discount]().WhereEq("store_id", store.Managed(r).ID).With("codes").OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -67,7 +68,7 @@ func save(r *web.Request, discount models.Discount) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = checkout.SaveDiscount(r, models.Discount{
+	_, err = checkout.SaveDiscount(store.Managing(r), models.Discount{
 		ID: discount.ID, Title: f.Title, Kind: f.Kind, Value: f.Value, MinimumSubtotal: f.MinimumSubtotal,
 		UsageLimit: f.UsageLimit, Active: f.Active, StartsAt: f.StartsAt, EndsAt: f.EndsAt,
 	}, f.Codes)

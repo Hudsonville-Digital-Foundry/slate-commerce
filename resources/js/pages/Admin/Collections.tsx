@@ -19,7 +19,7 @@ interface Collection {
 export default function Collections({ collections }: { collections: Collection[] }) {
     return (
         <>
-            <PageHeader title="Collections">
+            <PageHeader ofStore title="Collections">
                 <EditDialog title="Add collection" trigger={<Button>Add collection</Button>}>
                     {(close) => <CollectionForm close={close} />}
                 </EditDialog>

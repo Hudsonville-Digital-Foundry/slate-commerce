@@ -650,3 +650,20 @@ func TestEbayCanBeTheFirstConnection(t *testing.T) {
 	must(t, err)
 	s.want("places", fmt.Sprint(places), "[Main location]")
 }
+
+func TestAMarketplaceOnlyListsWhatItsStoreSells(t *testing.T) {
+	s := newSync(t)
+	second, _ := secondStore(t, s.client)
+	card := s.sellPictured("Charizard", 2000, 1)
+	ebay := s.connectEbay()
+	listing := s.list(ebay, card, "Charizard Holo")
+	s.want("status", listing.Status+listing.Error, models.ListingLive)
+
+	offerIn(t, s.ctx, card, second.ID)
+	s.run()
+	s.want("status", s.listing(listing).Status, models.ListingEnded)
+
+	if _, err := syncing.SaveListing(s.ctx, ebay, card.ProductID, nil, cardDetails("Charizard Holo")); err == nil {
+		t.Error("eBay lists what its store doesn't sell")
+	}
+}

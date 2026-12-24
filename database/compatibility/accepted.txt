@@ -1,0 +1,2 @@
+# Only the sites of other stores than the first are live, and releases before there were several never set it.
+A new limit on site_releases can refuse what the release saves: unique btree (store_id) WHERE live.

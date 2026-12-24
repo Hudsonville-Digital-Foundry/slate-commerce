@@ -36,6 +36,40 @@ import Page from '../layouts/Page.astro';
                 </div>
                 <button type="button" class="light" id="sign-out">Sign out</button>
             </div>
+            <section class="section" id="rewards" aria-labelledby="rewards-title" hidden>
+                <h2 id="rewards-title">Your rewards</h2>
+                <p id="points"></p>
+                <p id="standing" class="quiet" hidden></p>
+                <ul id="offers" class="rows"></ul>
+                <div id="referral" hidden>
+                    <h3>Bring a friend</h3>
+                    <p id="friends"></p>
+                    <form id="referral-form" class="fields">
+                        <label>
+                            Did a friend bring you? Enter their code
+                            <input name="code" required maxlength="20" autocomplete="off" />
+                        </label>
+                        <button>Save code</button>
+                    </form>
+                </div>
+                <form id="birthday-form" class="fields two" hidden>
+                    <h3 class="wide">Your birthday</h3>
+                    <p class="wide" id="birthday-points"></p>
+                    <label>Month <select name="month" required></select></label>
+                    <label>Day <select name="day" required></select></label>
+                    <button>Save birthday</button>
+                </form>
+            </section>
+            <section class="section" id="texts" aria-labelledby="texts-title" hidden>
+                <h2 id="texts-title">Text messages</h2>
+                <p id="texts-status"></p>
+                <form id="texts-form" class="fields">
+                    <label>Mobile number <input name="phone" type="tel" autocomplete="tel" required maxlength="30" /></label>
+                    <p class="quiet" id="texts-wording"></p>
+                    <button>Text me to confirm</button>
+                </form>
+                <button type="button" class="light" id="stop-texts">Stop texts</button>
+            </section>
             <section class="section" aria-labelledby="orders-title">
                 <h2 id="orders-title">Your orders</h2>
                 <ul id="orders" class="rows"></ul>
@@ -95,7 +129,7 @@ import Page from '../layouts/Page.astro';
 </Page>
 
 <script>
-    import { formatMoney, type Order, type SavedAddress } from '@slate-commerce/storefront';
+    import { formatMoney, type Order, type Rewards, type SavedAddress, type Texts } from '@slate-commerce/storefront';
 
     import { account, make, slate } from '../lib/browser';
 
@@ -107,6 +141,8 @@ import Page from '../layouts/Page.astro';
     const codeForm = find<HTMLFormElement>('#code-form');
     const profileForm = find<HTMLFormElement>('#profile-form');
     const addressForm = find<HTMLFormElement>('#address-form');
+    const birthdayForm = find<HTMLFormElement>('#birthday-form');
+    const referralForm = find<HTMLFormElement>('#referral-form');
     const message = find('#message');
     const date = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
     let editing: number | undefined;
@@ -216,6 +252,135 @@ import Page from '../layouts/Page.astro';
         more.hidden = page >= meta.last_page;
         more.onclick = () => attempt(more, () => showOrders(page + 1));
     };
+
+    // Rewards
+
+    const showRewards = (found: Rewards | null) => {
+        find('#rewards').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        find('#points').textContent = `You have ${found.points.toLocaleString('en')} points. You'll earn more when you buy something.`;
+        const count = (points: number) => `${points.toLocaleString('en')} points`;
+        const { standing, birthday, referral } = found;
+
+        find('#standing').hidden = standing === null;
+        if (standing) {
+            const { level, multiplier, spent, next } = standing;
+            find('#standing').textContent = [
+                level && `You're on the ${level} level. Your orders earn ${multiplier} times the points.`,
+                next && `Spend ${formatMoney(next.spend - spent, found.currency)} more to reach ${next.name}.`,
+            ]
+                .filter(Boolean)
+                .join(' ');
+        }
+
+        birthdayForm.hidden = !birthday || birthday.date !== '';
+        if (birthday) {
+            find('#birthday-points').textContent = `Get ${count(birthday.points)} each year. You can only enter it once, so check it first.`;
+        }
+
+        find('#referral').hidden = referral === null;
+        if (referral) {
+            find('#friends').textContent = [
+                `Your code is ${referral.code}.`,
+                referral.points > 0 && `You get ${count(referral.points)} after a friend’s first order.`,
+                referral.friend_points > 0 && `Your friend gets ${count(referral.friend_points)}.`,
+            ]
+                .filter(Boolean)
+                .join(' ');
+            referralForm.hidden = !referral.takes_code;
+        }
+
+        find('#offers').replaceChildren(
+            ...found.rewards.map((reward) => {
+                const row = make('li');
+                const about = make('div');
+                const missing = reward.points - found.points;
+                about.append(
+                    make('div', 'title', reward.name),
+                    make('div', 'quiet', `${reward.points.toLocaleString('en')} points`),
+                );
+                row.append(about);
+
+                if (missing > 0) {
+                    row.append(make('div', 'quiet', `${missing.toLocaleString('en')} to go`));
+                } else if (reward.amount === 0) {
+                    row.append(make('div', 'quiet', 'Ask for it at the counter'));
+                } else {
+                    const amount = formatMoney(reward.amount, found.currency);
+                    const redeem = make('button', 'light', `Get ${amount} of store credit`);
+                    const key = crypto.getRandomValues(new Uint32Array(4)).join('-');
+                    redeem.type = 'button';
+                    redeem.addEventListener('click', () =>
+                        attempt(
+                            redeem,
+                            async () => {
+                                showRewards(await slate.account.redeem(reward.id, key));
+                                await account.load();
+                            },
+                            `You have ${amount} more store credit. You can use it at checkout.`,
+                        ),
+                    );
+                    row.append(redeem);
+                }
+
+                return row;
+            }),
+        );
+    };
+
+    const twoDigits = (number: number) => String(number).padStart(2, '0');
+    const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
+    find('#birthday-form [name=month]').append(
+        ...Array.from({ length: 12 }, (_, index) => new Option(monthName.format(Date.UTC(2000, index)), twoDigits(index + 1))),
+    );
+    find('#birthday-form [name=day]').append(
+        ...Array.from({ length: 31 }, (_, index) => new Option(String(index + 1), twoDigits(index + 1))),
+    );
+    onSubmit(
+        birthdayForm,
+        async () =>
+            showRewards(
+                await slate.account.setBirthday(`${text(birthdayForm, 'month')}-${text(birthdayForm, 'day')}`),
+            ),
+        'Thank you. We saved your birthday.',
+    );
+    onSubmit(
+        referralForm,
+        async () => showRewards(await slate.account.enterReferral(text(referralForm, 'code'))),
+        'Saved. You both get your points after your first order.',
+    );
+
+    // Texts
+
+    const textsForm = find<HTMLFormElement>('#texts-form');
+
+    const showTexts = (found: Texts | null) => {
+        find('#texts').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        const { status, phone, number, keyword, wording } = found;
+        find('#texts-status').textContent = {
+            none: 'We can text you about offers and your points.',
+            invited: `We sent a text to ${phone}. Reply ${keyword} to it to get our texts.`,
+            joined: `You're getting our texts at ${phone}.`,
+            stopped: `You've stopped our texts to ${phone}. Changed your mind? Text START to ${number} from that phone.`,
+        }[status];
+        find('#texts-wording').textContent = wording;
+        textsForm.hidden = status === 'joined';
+        find('#stop-texts').hidden = status !== 'joined';
+    };
+
+    onSubmit(textsForm, async () => showTexts(await slate.account.requestTexts(text(textsForm, 'phone'))));
+    find('#stop-texts').addEventListener('click', (event) =>
+        attempt(event.currentTarget as HTMLButtonElement, async () => showTexts(await slate.account.stopTexts())),
+    );
 
     // Reviews
 
@@ -371,9 +536,13 @@ import Page from '../layouts/Page.astro';
             input(profileForm, 'last_name').value = found.last_name;
             input(profileForm, 'phone').value = found.phone;
             input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
-            Promise.all([showOrders(1), showReviews()]).catch(() =>
-                say("We couldn't load your orders. Reload the page to try again.", true),
-            );
+            input(textsForm, 'phone').value = found.phone;
+            Promise.all([
+                showOrders(1),
+                showReviews(),
+                slate.account.rewards().then(showRewards),
+                slate.account.texts().then(showTexts),
+            ]).catch(() => say("We couldn't load your orders. Reload the page to try again.", true));
         }
     });
 

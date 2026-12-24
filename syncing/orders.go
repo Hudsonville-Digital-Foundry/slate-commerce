@@ -145,11 +145,22 @@ func (r *run) copyOrder(ctx context.Context, o connector.Order) (bool, error) {
 			order.CustomerID = &customer.ID
 		}
 
+		// Someone at a counter often gives no more than a phone number...
+		if order.CustomerID == nil && order.Email == "" {
+			customer, err := checkout.CustomerByPhone(ctx, order.ShippingAddress.V)
+			if err != nil {
+				return err
+			}
+			if customer != nil {
+				order.CustomerID = &customer.ID
+			}
+		}
+
 		if !known {
 			if order.Number, err = checkout.NextNumber(ctx); err != nil {
 				return err
 			}
-			order.Token, order.Note = rand.Text(), clean(o.Note, 5000)
+			order.StoreID, order.Token, order.Note = c.StoreID, rand.Text(), clean(o.Note, 5000)
 		}
 
 		if err := models.Save(ctx, order.ID, &order); err != nil {

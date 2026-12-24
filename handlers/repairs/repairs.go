@@ -17,7 +17,7 @@ import (
 )
 
 func find(r *web.Request) (models.Repair, error) {
-	return model.Query[models.Repair]().FromRouteBy(r, "repair", "token")
+	return model.Query[models.Repair]().WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "repair", "token")
 }
 
 func Show(r *web.Request) *web.Response {

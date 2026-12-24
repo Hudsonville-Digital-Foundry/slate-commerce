@@ -1,4 +1,4 @@
-import type { Product, Variant } from '@/types';
+import type { Location, Product, Variant } from '@/types';
 
 export interface Game {
     id: string;
@@ -88,6 +88,45 @@ export interface Pricing {
     heavily_played_percent: number;
     damaged_percent: number;
     hold_percent: number;
+}
+
+/** Many cards that the store buys or sells together. */
+export interface Lot {
+    id: number;
+    store_id: number;
+    name: string;
+    status: 'open' | 'sold';
+    buyer: string;
+    note: string;
+    /** What the store paid for it. */
+    cost: number;
+    /** Of the cards' value, unless the lot has a price. */
+    percent: number;
+    price: number | null;
+    sold_at: string | null;
+}
+
+export interface LotCard {
+    id: number;
+    variant_id: number;
+    quantity: number;
+    /** How many came in with the lot. */
+    bought: number;
+    /** What one was worth when the lot was sold. */
+    value: number | null;
+    variant: Variant;
+    location: Location;
+}
+
+export interface LotTotals {
+    cards: number;
+    value: number;
+    added_cards: number;
+    added: number;
+    removed_cards: number;
+    removed: number;
+    price: number;
+    margin: number;
 }
 
 /** Where a card is from, such as Magic 2010 #146. */

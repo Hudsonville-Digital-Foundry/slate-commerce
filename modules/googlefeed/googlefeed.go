@@ -131,7 +131,7 @@ func entries(ctx context.Context, settings module.Settings) ([]entry, error) {
 
 	all := []entry{}
 
-	for products, err := range models.Kept[models.Product]().WhereEq("status", models.ProductActive).ChunkByID(ctx, 200) {
+	for products, err := range models.OnSale(store.From(ctx).ID).ChunkByID(ctx, 200) {
 		if err != nil {
 			return nil, err
 		}

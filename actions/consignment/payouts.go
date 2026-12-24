@@ -76,7 +76,7 @@ func Pay(ctx context.Context, p Payout) error {
 
 		now := date.Now(ctx)
 		payout := models.ConsignmentPayout{
-			Key: p.Key, Number: "P" + strconv.FormatInt(number, 10), CustomerID: p.CustomerID, UserID: p.UserID, Method: p.Method,
+			StoreID: store.From(ctx).ID, Key: p.Key, Number: "P" + strconv.FormatInt(number, 10), CustomerID: p.CustomerID, UserID: p.UserID, Method: p.Method,
 			Currency: currency, Amount: p.Amount, Note: strings.TrimSpace(p.Note), PaidAt: now,
 		}
 		if err := model.Create(ctx, &payout); err != nil {
@@ -84,7 +84,7 @@ func Pay(ctx context.Context, p Payout) error {
 		}
 
 		err = model.Create(ctx, &models.ConsignmentEntry{
-			CustomerID: p.CustomerID, ConsignmentPayoutID: &payout.ID, UserID: p.UserID, Kind: models.ConsignmentPaid, Amount: -p.Amount,
+			StoreID: store.From(ctx).ID, CustomerID: p.CustomerID, ConsignmentPayoutID: &payout.ID, UserID: p.UserID, Kind: models.ConsignmentPaid, Amount: -p.Amount,
 			Note: "Payout " + payout.Number, Key: "payout:" + p.Key, PayableAt: now, HappenedAt: now,
 		})
 		if err != nil || p.Method != models.PayoutCredit {
@@ -106,7 +106,7 @@ func Correct(ctx context.Context, customerID, amount int64, note, key string, us
 
 	now := date.Now(ctx)
 	_, _, err := model.FirstOrCreate[models.ConsignmentEntry](ctx, db.Values{"key": "correction:" + cmp.Or(key, rand.Text())}, db.Values{
-		"customer_id": customerID, "user_id": userID, "kind": models.ConsignmentCorrection, "amount": amount, "note": strings.TrimSpace(note),
+		"store_id": store.From(ctx).ID, "customer_id": customerID, "user_id": userID, "kind": models.ConsignmentCorrection, "amount": amount, "note": strings.TrimSpace(note),
 		"payable_at": now, "happened_at": now,
 	})
 

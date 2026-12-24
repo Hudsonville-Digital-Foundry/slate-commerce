@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -24,7 +25,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	shipping, err := model.Query[models.ShippingRate]().OrderBy("amount").OrderBy("id").Get(r)
+	shipping, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).OrderBy("amount").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -199,6 +200,10 @@ func SaveShippingRate(r *web.Request) *web.Response {
 
 	for i := range f.Countries {
 		f.Countries[i] = strings.ToUpper(f.Countries[i])
+	}
+
+	if rate.ID == 0 {
+		rate.StoreID = store.Managed(r).ID
 	}
 
 	rate.Name, rate.Amount, rate.MinimumSubtotal, rate.Active = f.Name, f.Amount, f.MinimumSubtotal, f.Active

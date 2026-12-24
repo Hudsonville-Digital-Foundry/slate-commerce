@@ -5,14 +5,16 @@ Buy things from customers for cash or store credit, and put them into stock. An 
 ## Making an offer
 
 1. Open **Trade-ins** and choose **New offer**.
-2. Find the customer by name, email or phone, or add them.
-3. Find each item by name, SKU or barcode. For something you don't sell yet, choose **Add something you don't sell yet**.
+2. Find the customer by name, email, or phone, or add them.
+3. Find each item by name, SKU, or barcode. For something you don't sell yet, choose **Add something you don't sell yet**.
 4. Enter what you will sell it for. Slate fills in what you pay in credit and in cash, and you can change both.
 5. Save the offer.
 
-A saved offer can wait while the customer thinks about it. When they decide, choose **Pay in store credit**, **Pay in cash**, **Pay by check** or **They declined**.
+A saved offer can wait while the customer thinks about it. When they decide, choose **Pay in store credit**, **Pay in cash**, **Pay by check**, or **They declined**.
 
 Once they accept, the items are in stock at the location you chose, and store credit is on their account. This can't be undone. Slate only writes down that you paid cash or a check, so take the money from your drawer as you do now.
+
+Did someone bring in a collection of [singles](singles.md)? Once they've accepted, a manager can put its cards in a [lot](singles.md#buying-and-selling-lots) to sell them together. What you paid for them becomes part of the lot's cost.
 
 Things that you didn't sell before become draft products with a SKU from the offer, such as `T1001-1`. Add pictures and publish them under **Products**.
 

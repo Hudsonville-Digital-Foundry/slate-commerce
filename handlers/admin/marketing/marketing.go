@@ -62,7 +62,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Admin/Marketing/Index", inertia.Props{
 		"flows": flows, "campaigns": campaigns, "totals": totals, "settings": settings, "subscribers": subscribers, "segments": segments,
 		"only_logged": marketing.OnlyLogged(r),
-		"webhook":     map[string]any{"url": store.From(r).URL + "/api/webhooks/email/resend", "ready": settings.WebhookSecret != nil},
+		"webhook":     map[string]any{"url": store.First(r).URL + "/api/webhooks/email/resend", "ready": settings.WebhookSecret != nil},
 	})
 }
 

@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
@@ -42,7 +43,7 @@ func StoreConnection(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	c, err := syncing.Connect(r, f.Connector, f.Name, f.Settings)
+	c, err := syncing.Connect(store.Managing(r), f.Connector, f.Name, f.Settings)
 
 	return respond.Moved(r, err, page(c), "Connection added. Nothing changes there until you say so.")
 }

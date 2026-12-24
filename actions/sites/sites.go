@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -49,14 +50,15 @@ func DeployZip(ctx context.Context, archive io.ReaderAt, size int64, source stri
 	return Deploy(ctx, files, source)
 }
 
-// Deploy releases a folder of built files and makes it live.
+// Deploy releases a folder of built files and makes it live, as the site of the
+// store that ctx is about.
 func Deploy(ctx context.Context, files fs.FS, source string) (models.SiteRelease, error) {
 	files, err := siteRoot(files)
 	if err != nil {
 		return models.SiteRelease{}, err
 	}
 
-	release := models.SiteRelease{Directory: strings.ToLower(rand.Text()), Source: source}
+	release := models.SiteRelease{StoreID: store.From(ctx).ID, Directory: strings.ToLower(rand.Text()), Source: source}
 	directory := filepath.Join(root(ctx), release.Directory)
 
 	if err := os.MkdirAll(directory, 0o755); err != nil {
@@ -77,7 +79,7 @@ func Deploy(ctx context.Context, files fs.FS, source string) (models.SiteRelease
 		return release, errors.Join(err, os.RemoveAll(directory))
 	}
 
-	return release, prune(ctx)
+	return release, prune(ctx, release.StoreID)
 }
 
 // siteRoot finds index.html, which is often one folder down in a zip.
@@ -178,28 +180,43 @@ func copyFile(target *os.Root, files fs.FS, name string, room int64) (int64, err
 	return written, errors.Join(err, to.Close())
 }
 
+// online is the column that tells which release of a store is live. Slate
+// 0.1 shows whichever is active, so that can only be the first store's.
+func online(storeID int64) string {
+	if storeID == models.FirstStore {
+		return "active"
+	}
+
+	return "live"
+}
+
 // Activate makes a release live, such as to go back to an earlier one.
 func Activate(ctx context.Context, release models.SiteRelease) error {
 	return db.Transaction(ctx, func(ctx context.Context) error { return activate(ctx, &release) })
 }
 
 func activate(ctx context.Context, release *models.SiteRelease) error {
-	if _, err := model.Query[models.SiteRelease]().WhereEq("active", true).Update(ctx, db.Values{"active": false}); err != nil {
+	if err := deactivate(ctx, release.StoreID); err != nil {
 		return err
 	}
 
-	return model.Update(ctx, release, db.Values{"active": true})
+	return model.Update(ctx, release, db.Values{online(release.StoreID): true})
 }
 
 // Deactivate takes the site offline without removing its releases.
 func Deactivate(ctx context.Context) error {
-	_, err := model.Query[models.SiteRelease]().WhereEq("active", true).Update(ctx, db.Values{"active": false})
+	return deactivate(ctx, store.From(ctx).ID)
+}
+
+func deactivate(ctx context.Context, storeID int64) error {
+	column := online(storeID)
+	_, err := model.Query[models.SiteRelease]().WhereEq("store_id", storeID).WhereEq(column, true).Update(ctx, db.Values{column: false})
 
 	return err
 }
 
-func prune(ctx context.Context) error {
-	old, err := model.Query[models.SiteRelease]().WhereEq("active", false).OrderByDesc("id").Offset(keep).Limit(100).Get(ctx)
+func prune(ctx context.Context, storeID int64) error {
+	old, err := model.Query[models.SiteRelease]().WhereEq("store_id", storeID).WhereEq(online(storeID), false).OrderByDesc("id").Offset(keep).Limit(100).Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -217,6 +234,16 @@ func prune(ctx context.Context) error {
 	return nil
 }
 
+// Live returns the release that is a store's site now, or nil.
+func Live(ctx context.Context, storeID int64) (*models.SiteRelease, error) {
+	release, err := model.Query[models.SiteRelease]().WhereEq("store_id", storeID).WhereEq(online(storeID), true).First(ctx)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+
+	return &release, err
+}
+
 // File is a file of the live site.
 type File struct {
 	Path string
@@ -227,11 +254,8 @@ type File struct {
 // Find returns the file that answers a URL path. It returns false when no
 // site is live or the site has nothing for the path.
 func Find(ctx context.Context, urlPath string) (File, bool, error) {
-	release, err := model.Query[models.SiteRelease]().WhereEq("active", true).First(ctx)
-	if db.IsNotFound(err) {
-		return File{}, false, nil
-	}
-	if err != nil {
+	release, err := Live(ctx, store.From(ctx).ID)
+	if err != nil || release == nil {
 		return File{}, false, err
 	}
 

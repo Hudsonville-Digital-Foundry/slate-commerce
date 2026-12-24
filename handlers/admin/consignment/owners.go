@@ -12,6 +12,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // owner is a customer that the store owes money, or who owes it some.
@@ -83,7 +84,7 @@ func StorePayout(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = consignment.Pay(r, consignment.Payout{
+	err = consignment.Pay(store.Managing(r), consignment.Payout{
 		Key: f.Key, CustomerID: customer.ID, Method: f.Method, Amount: f.Amount, Note: f.Note, UserID: &models.CurrentUser(r).ID,
 	})
 
@@ -111,5 +112,5 @@ func StoreCorrection(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, consignment.Correct(r, customer.ID, f.Amount, f.Note, f.Key, &models.CurrentUser(r).ID), "Correction saved.")
+	return respond.Saved(r, consignment.Correct(store.Managing(r), customer.ID, f.Amount, f.Note, f.Key, &models.CurrentUser(r).ID), "Correction saved.")
 }

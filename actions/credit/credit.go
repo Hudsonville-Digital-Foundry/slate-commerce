@@ -62,8 +62,15 @@ func Add(ctx context.Context, e Entry) error {
 			return &Problem{"amount", "This customer has " + money.Format(max(customer.StoreCredit, 0), store.From(ctx).Currency) + " of store credit."}
 		}
 
+		storeID := store.From(ctx).ID
+		if e.OrderID != nil {
+			if storeID, err = db.SelectOne[int64](ctx, "select store_id from orders where id = ?", *e.OrderID); err != nil {
+				return err
+			}
+		}
+
 		err = model.Create(ctx, &models.CreditEntry{
-			CustomerID: e.CustomerID, Amount: e.Amount, Kind: e.Kind, Note: e.Note, Key: e.Key, OrderID: e.OrderID, UserID: e.UserID,
+			StoreID: storeID, CustomerID: e.CustomerID, Amount: e.Amount, Kind: e.Kind, Note: e.Note, Key: e.Key, OrderID: e.OrderID, UserID: e.UserID,
 			HappenedAt: e.HappenedAt,
 		})
 		if err != nil {

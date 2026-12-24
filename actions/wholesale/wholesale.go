@@ -180,6 +180,14 @@ func DeleteList(ctx context.Context, list models.PriceList) error {
 		return &Problem{"price_list", "Some accounts still have this price list. Give them another one first."}
 	}
 
+	if used, err = model.Query[models.Store]().WhereEq("price_list_id", list.ID).Exists(ctx); err != nil {
+		return err
+	}
+
+	if used {
+		return &Problem{"price_list", "A store still has these prices. Give it another price list first."}
+	}
+
 	base, err := model.Query[models.PriceList]().WhereEq("based_on_id", list.ID).Exists(ctx)
 	if err != nil {
 		return err
@@ -195,8 +203,12 @@ func DeleteList(ctx context.Context, list models.PriceList) error {
 // AddPerson lets someone buy for a company. They sign in with this email
 // address, and become a customer if they aren't one yet.
 func AddPerson(ctx context.Context, company models.Company, email, firstName, lastName string) error {
+	return addPerson(ctx, company, email, models.Address{FirstName: firstName, LastName: lastName})
+}
+
+func addPerson(ctx context.Context, company models.Company, email string, address models.Address) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		customer, err := checkout.Customer(ctx, checkout.NormalizeEmail(email), models.Address{FirstName: firstName, LastName: lastName})
+		customer, err := checkout.Customer(ctx, checkout.NormalizeEmail(email), address)
 		if err != nil {
 			return err
 		}

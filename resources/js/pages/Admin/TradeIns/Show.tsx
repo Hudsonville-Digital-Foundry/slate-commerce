@@ -8,6 +8,7 @@ import { CustomerField, type FoundVariant, type Person, personOf, VariantFinder 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
+import type { Lot } from '@/lib/singles';
 import { conditions, type Rates, statuses, suggest, type TradeIn, type TradeInItem, worth } from '@/lib/trade-ins';
 import { newKey } from '@/lib/utils';
 import type { Location } from '@/types';
@@ -21,23 +22,35 @@ interface Props {
     stock: Record<string, number>;
     /** What the store pays for each trading card with a market price, by its key. */
     offers: Record<string, FoundVariant['offer']>;
+    /** Whether it brought in cards that can go in a lot. */
+    has_cards: boolean;
+    /** The lots that are open. */
+    lots: Lot[];
 }
 
-export default function Show({ trade_in: tradeIn, rates, locations, stock, offers }: Props) {
+export default function Show({ trade_in: tradeIn, rates, locations, stock, offers, has_cards, lots }: Props) {
     const back = { href: '/admin/trade-ins', label: 'Trade-ins' };
 
     if (tradeIn && tradeIn.status !== 'offered') {
         return (
             <>
-                <PageHeader title={`Trade-in ${tradeIn.number}`} back={back} />
-                <Decided tradeIn={tradeIn} location={locations.find((l) => l.id === tradeIn.location_id)} />
+                <PageHeader ofStore={tradeIn.store_id} title={`Trade-in ${tradeIn.number}`} back={back} />
+                <Decided
+                    tradeIn={tradeIn}
+                    location={locations.find((l) => l.id === tradeIn.location_id)}
+                    lots={has_cards ? lots : null}
+                />
             </>
         );
     }
 
     return (
         <>
-            <PageHeader title={tradeIn ? `Offer ${tradeIn.number}` : 'New offer'} back={back} />
+            <PageHeader
+                ofStore={tradeIn?.store_id ?? true}
+                title={tradeIn ? `Offer ${tradeIn.number}` : 'New offer'}
+                back={back}
+            />
             {/* A saved offer starts over with what the server has... */}
             <OfferForm
                 key={tradeIn?.id ?? 0}
@@ -51,7 +64,7 @@ export default function Show({ trade_in: tradeIn, rates, locations, stock, offer
     );
 }
 
-function OfferForm({ trade_in: tradeIn, rates, locations, stock, offers }: Props) {
+function OfferForm({ trade_in: tradeIn, rates, locations, stock, offers }: Omit<Props, 'has_cards' | 'lots'>) {
     const { money } = useMoney();
     const [person, setPerson] = useState<Person | null>(tradeIn?.customer ? personOf(tradeIn.customer) : null);
     const [key] = useState(newKey);
@@ -408,7 +421,14 @@ function Pay({ label, amount, main, onPay }: { label: string; amount: string; ma
     );
 }
 
-function Decided({ tradeIn, location }: { tradeIn: TradeIn; location?: Location }) {
+interface DecidedProps {
+    tradeIn: TradeIn;
+    location?: Location;
+    /** Null when it has no cards to put in one. */
+    lots: Lot[] | null;
+}
+
+function Decided({ tradeIn, location, lots }: DecidedProps) {
     const { money } = useMoney();
     const manages = usePage().props.auth?.role !== 'fulfillment';
     const paid = tradeIn.payout === 'credit' ? 'credit' : 'cash';
@@ -473,10 +493,42 @@ function Decided({ tradeIn, location }: { tradeIn: TradeIn; location?: Location 
                                 Open customer
                             </Link>
                         )}
+                        {tradeIn.lot && manages && (
+                            <Link href={`/admin/singles/lots/${tradeIn.lot.id}`} className="w-fit underline">
+                                Cards are in the lot {tradeIn.lot.name}
+                            </Link>
+                        )}
+                        {lots && manages && <PutInLot tradeIn={tradeIn} lots={lots} />}
                         {tradeIn.note && <p className="break-words whitespace-pre-line">{tradeIn.note}</p>}
                     </CardContent>
                 </Card>
             </div>
         </>
+    );
+}
+
+function PutInLot({ tradeIn, lots }: { tradeIn: TradeIn; lots: Lot[] }) {
+    const form = useForm({ lot_id: 0 });
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.post(`/admin/trade-ins/${tradeIn.id}/lot`);
+            }}
+            className="grid gap-3 border-t pt-4"
+        >
+            <SelectField
+                label="Put the cards in a lot"
+                help="What you paid for them is added to its cost."
+                value={String(form.data.lot_id)}
+                error={form.errors.lot_id}
+                options={[['0', 'A new lot'], ...lots.map((lot): [string, string] => [String(lot.id), lot.name])]}
+                onChange={(id) => form.setData('lot_id', Number(id))}
+            />
+            <Button variant="outline" className="w-fit" disabled={form.processing}>
+                Put in lot
+            </Button>
+        </form>
     );
 }

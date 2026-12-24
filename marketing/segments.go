@@ -36,7 +36,7 @@ const (
 
 var country = regexp.MustCompile(`^[A-Z]{2}$`)
 
-const settled = "o.customer_id = c.id and o.paid_at is not null and o.status <> 'canceled'"
+const settled = "o.customer_id = c.id and o.store_id = 1 and o.paid_at is not null and o.status <> 'canceled'"
 
 // filter is a part of a query's where clause.
 type filter struct {
@@ -129,21 +129,30 @@ func audience(ctx context.Context, conditions []models.Condition) (filter, error
 	whole := filter{sql: `from customers c where c.accepts_marketing and c.email is not null
 		and not exists (select 1 from email_suppressions s where s.email = c.email)`}
 
+	sql, args, err := Matching(ctx, conditions)
+	whole.sql += sql
+	whole.args = args
+
+	return whole, err
+}
+
+// Matching adds conditions to a query's where clause, for customers named c.
+func Matching(ctx context.Context, conditions []models.Condition) (sql string, args []any, err error) {
 	if len(conditions) > maxConditions {
-		return whole, &Problem{"conditions", "A segment can have up to 10 conditions."}
+		return "", nil, &Problem{"conditions", "A segment can have up to 10 conditions."}
 	}
 
 	for _, condition := range conditions {
 		part, err := compile(condition, date.Now(ctx))
 		if err != nil {
-			return whole, err
+			return "", nil, err
 		}
 
-		whole.sql += " and " + part.sql
-		whole.args = append(whole.args, part.args...)
+		sql += " and " + part.sql
+		args = append(args, part.args...)
 	}
 
-	return whole, nil
+	return sql, args, nil
 }
 
 // Count is how many subscribers meet all conditions now.

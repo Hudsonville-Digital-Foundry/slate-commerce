@@ -10,14 +10,14 @@ You need a PayPal business account.
 ## Connecting
 
 1. In the [PayPal Developer Dashboard](https://developer.paypal.com/dashboard/), switch to **Sandbox** and create an app. Copy its client ID and secret.
-2. In the app, add a webhook with the address `https://your-store/api/webhooks/payments/paypal`. Choose **Checkout order approved**, **Payment capture completed**, **Payment capture declined** and **Payment capture denied**. Copy the webhook's ID.
-3. In Slate, open **Modules**, then **PayPal**. Leave **Environment** on `sandbox`, paste the client ID, secret and webhook ID, and switch the module on. Slate checks them with PayPal.
+2. In the app, add a webhook with the address `https://your-store/api/webhooks/payments/paypal`. Choose **Checkout order approved**, **Payment capture completed**, **Payment capture declined**, and **Payment capture denied**. Copy the webhook's ID.
+3. In Slate, open **Modules**, then **PayPal**. Leave **Environment** on `sandbox`, paste the client ID, secret, and webhook ID, and switch the module on. Slate checks them with PayPal.
 
-The webhook makes sure that shoppers who approve the payment and then close the page are still charged. Without it, which only the sandbox allows, their order is canceled after 35 minutes and they aren't charged.
+The webhook makes sure that shoppers who approve the payment and then close the page are still charged. Without it, which only the sandbox allows, their order is canceled after 35 minutes, and they aren't charged.
 
 ## Trying it
 
-The dashboard lists sandbox accounts under **Testing tools**. Go through the checkout, choose **PayPal** and sign in on PayPal's page with the personal sandbox account. The order shows as paid in the admin.
+The dashboard lists sandbox accounts under **Testing tools**. Go through the checkout, choose **PayPal**, and sign in on PayPal's page with the personal sandbox account. The order shows as paid in the admin.
 
 Then try it once more and close PayPal's page as soon as you have approved the payment. The order should show as paid within a minute, which proves that the webhook works. PayPal's webhook simulator can't be used for this, because its events aren't signed for your webhook.
 
@@ -27,7 +27,7 @@ Refund an order from its page. The refund appears in the business sandbox accoun
 
 Live payments only work when `APP_ENV` is `production` and `APP_URL` starts with `https://`, so a copy of your store on your own computer can't charge anyone.
 
-1. In the dashboard, switch to **Live**, create an app and add the webhook again. The client ID, the secret and the webhook ID are all different from the sandbox's.
+1. In the dashboard, switch to **Live**, create an app, and add the webhook again. The client ID, the secret, and the webhook ID are all different from the sandbox's.
 2. In Slate, open **Modules**, then **PayPal**. Set **Environment** to `live` and replace all three together, then save.
 3. Place a small order from another PayPal account, check that it shows as paid in both places, then refund it.
 

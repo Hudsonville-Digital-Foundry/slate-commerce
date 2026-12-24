@@ -36,7 +36,7 @@ type Location struct {
 }
 
 // InventoryLevel is the stock of one variant at one location. Committed units
-// are on the shelf but promised to an order.
+// are on the shelf but promised to an order or in a lot.
 type InventoryLevel struct {
 	model.Model
 

@@ -25,6 +25,7 @@ var covers = map[string]string{
 	models.FlowReviewRequest: "It covers orders that you send from now on.",
 	models.FlowWinBack:       "It covers customers from the day that they've been away for long enough.",
 	models.FlowBackInStock:   "Your storefront can take requests now.",
+	models.FlowBirthday:      "It covers birthdays from tomorrow on, and today's until nine in the morning.",
 }
 
 func Show(r *web.Request) *web.Response {
@@ -48,7 +49,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	codes, err := model.Query[models.DiscountCode]().OrderBy("code").Limit(200).Pluck[string](r, "code")
+	codes, err := model.Query[models.DiscountCode]().WhereRelationEq("discount", "store_id", models.FirstStore).OrderBy("code").Limit(200).Pluck[string](r, "code")
 	if err != nil {
 		return web.Fail(err)
 	}

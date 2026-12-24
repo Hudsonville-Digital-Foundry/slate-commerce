@@ -36,7 +36,7 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
 
     return (
         <>
-            <PageHeader title="Discounts">
+            <PageHeader ofStore title="Discounts">
                 <EditDialog title="Add discount" trigger={<Button>Add discount</Button>}>
                     {(close) => <DiscountForm close={close} />}
                 </EditDialog>

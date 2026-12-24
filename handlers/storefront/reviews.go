@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type review struct {
@@ -70,7 +71,7 @@ func (q *reviewQuery) Rules() validation.Rules {
 }
 
 func findProduct(r *web.Request) (models.Product, error) {
-	return models.Kept[models.Product]().WhereEq("status", models.ProductActive).FromRouteBy(r, "product", "handle")
+	return models.OnSale(store.From(r).ID).FromRouteBy(r, "product", "handle")
 }
 
 func IndexReviews(r *web.Request) *web.Response {

@@ -48,7 +48,7 @@ export default function Import({ imports, kinds, parts }: { imports: Result[]; k
 
     return (
         <>
-            <PageHeader title="Import" />
+            <PageHeader ofStore title="Import" />
             <WooCommerce parts={parts} running={running} />
             <Shopify kinds={kinds.filter((kind) => kind !== 'singles')} />
             <TCGplayer />
@@ -203,8 +203,8 @@ function Shopify({ kinds }: { kinds: string[] }) {
                     Export CSV files from Shopify and import them in this order: products, inventory, customers, orders.
                     Importing a file again updates what is there, except orders, which are only imported once. Past
                     orders are kept for reference and don't change stock. Redirects can be imported at any time. Store
-                    credit is for a list that you made yourself, with the columns name, email, phone and balance. Each
-                    customer gets their balance once.
+                    credit and points are for lists that you made yourself, with the columns name, email, phone, and
+                    balance or points. Each customer gets their balance once.
                 </p>
                 <form onSubmit={submit} className="grid max-w-md gap-4">
                     <SelectField

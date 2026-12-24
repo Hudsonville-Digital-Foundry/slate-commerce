@@ -1,4 +1,4 @@
-# Checkout, delivery and tax
+# Checkout, delivery, and tax
 
 Slate hosts the checkout, whichever storefront you use. The shopper fills in an address, and another one for the bill if they need it, picks a delivery option, enters a discount code if they have one, and continues to the payment page of the service they chose, such as [Stripe](stripe.md) or [PayPal](paypal.md). They don't need an account. For those who [signed in](customers.md#accounts), the email address and a saved address are filled in.
 
@@ -25,7 +25,7 @@ With your own rates:
 
 - Every rate that matches the address is added. A state rate and a country rate add up.
 - **Also tax delivery** applies the rate to the delivery price too.
-- Each order keeps the name, the place and the rate of every tax, so you can report them apart.
+- Each order keeps the name, the place, and the rate of every tax, so you can report them apart.
 - Variants with **Charge tax** turned off are left out.
 
 > [!NOTE]

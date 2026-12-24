@@ -139,7 +139,7 @@ func create(ctx context.Context, offer Offer) (models.TradeIn, error) {
 	}
 
 	tradeIn := models.TradeIn{
-		Key: offer.Key, Number: "T" + strconv.FormatInt(number, 10), CustomerID: offer.CustomerID, LocationID: offer.LocationID,
+		StoreID: store.From(ctx).ID, Key: offer.Key, Number: "T" + strconv.FormatInt(number, 10), CustomerID: offer.CustomerID, LocationID: offer.LocationID,
 		UserID: offer.UserID, Status: models.TradeInOffered, Currency: store.From(ctx).Currency, Note: strings.TrimSpace(offer.Note),
 	}
 	if err := model.Create(ctx, &tradeIn); err != nil {
@@ -248,6 +248,11 @@ func Record(ctx context.Context, offer Offer, payout string, acceptedAt time.Tim
 }
 
 func accept(ctx context.Context, tradeIn *models.TradeIn, payout string, at time.Time, userID *int64) error {
+	ctx, err := store.On(ctx, tradeIn.StoreID)
+	if err != nil {
+		return err
+	}
+
 	if !slices.Contains([]string{models.PayoutCash, models.PayoutCredit, models.PayoutCheck}, payout) {
 		return &Problem{"payout", "Choose how to pay the customer."}
 	}

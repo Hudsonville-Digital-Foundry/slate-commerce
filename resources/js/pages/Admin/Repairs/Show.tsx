@@ -37,7 +37,7 @@ export default function Show(props: Props) {
     if (!repair) {
         return (
             <>
-                <PageHeader title="New repair" back={back} />
+                <PageHeader ofStore title="New repair" back={back} />
                 <TicketForm {...props} />
             </>
         );
@@ -48,7 +48,12 @@ export default function Show(props: Props) {
 
     return (
         <>
-            <PageHeader title={`Repair ${repair.number}`} description={repair.device} back={back}>
+            <PageHeader
+                ofStore={repair.store_id}
+                title={`Repair ${repair.number}`}
+                description={repair.device}
+                back={back}
+            >
                 <Button asChild variant="outline">
                     <a href={props.url} target="_blank" rel="noreferrer">
                         Customer's page

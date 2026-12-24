@@ -104,7 +104,7 @@ func placeBill(ctx context.Context, bill Bill) (models.Order, []models.OrderItem
 
 	now := date.Now(ctx)
 	order := models.Order{
-		Number: number, Token: rand.Text(), Source: models.SourceOnline, CustomerID: &bill.Customer.ID, Currency: store.From(ctx).Currency,
+		StoreID: store.From(ctx).ID, Number: number, Token: rand.Text(), Source: models.SourceOnline, CustomerID: &bill.Customer.ID, Currency: store.From(ctx).Currency,
 		DiscountTotal: bill.Paid, TaxProvider: bill.Taxes.Provider, TaxReference: bill.Taxes.Reference, TaxEstimated: bill.Taxes.Estimated,
 		Status: models.OrderPending, PaymentStatus: models.PaymentPending, FulfillmentStatus: models.Fulfilled,
 		PlacedAt: now, ExpiresAt: new(now.Add(paymentWindow)),

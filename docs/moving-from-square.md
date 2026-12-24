@@ -1,6 +1,6 @@
 # Moving from Square
 
-Slate doesn't replace Square at the counter. It takes over your online store and your product list, and stays connected to Square Point of Sale. Items, stock and sales in person then follow by themselves.
+Slate doesn't replace Square at the counter. It takes over your online store and your product list, and stays connected to Square Point of Sale. Items, stock, and sales in person then follow by themselves.
 
 > [!NOTE]
 > This has been tested against a simulated Square, not a real account yet. Go through it with a Square sandbox first.
@@ -20,7 +20,7 @@ Follow [Selling with Square](square.md#connecting). For **Whose stock counts are
 | In Square | In Slate |
 | :-- | :-- |
 | Items | Products, as drafts. Archived items are left out. |
-| Item variations | Variants, with their price, SKU and barcode |
+| Item variations | Variants, with their price, SKU, and barcode |
 | Locations | [Locations](inventory.md#locations) with the same names |
 | Stock counts | The same |
 | Sales from now on | [Orders](orders.md), marked as Square |

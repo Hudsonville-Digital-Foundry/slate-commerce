@@ -1,4 +1,4 @@
-import { Link, usePoll } from '@inertiajs/react';
+import { Link, usePage, usePoll } from '@inertiajs/react';
 
 import { Notice, PageHeader } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
@@ -155,6 +155,7 @@ export default function Monitor({ processes, history, database, work, filters, n
 }
 
 function Problems({ processes, database, work, now }: Pick<Props, 'processes' | 'database' | 'work' | 'now'>) {
+    const { paused } = usePage().props;
     const over = (used: number | null, limit: number | null) => used !== null && !!limit && used / limit >= full;
     const where = (process: Process) => (processes.length > 1 ? ` on ${process.host}` : '');
     const problems: string[] = [];
@@ -184,7 +185,7 @@ function Problems({ processes, database, work, now }: Pick<Props, 'processes' | 
     }
 
     for (const { name, oldest } of work) {
-        if (oldest && new Date(now).getTime() - new Date(oldest).getTime() > late) {
+        if (!paused && oldest && new Date(now).getTime() - new Date(oldest).getTime() > late) {
             problems.push(`${name}: the first in line should have started ${ago(oldest)}.`);
         }
     }

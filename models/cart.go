@@ -11,6 +11,7 @@ type Cart struct {
 	model.Model
 
 	ID           int64  `json:"-"`
+	StoreID      int64  `json:"-" db:",default"`
 	Token        string `json:"token"`
 	DiscountCode string `json:"discount_code"`
 	// CustomerID is set when the shopper is signed in.

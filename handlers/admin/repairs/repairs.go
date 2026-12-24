@@ -19,11 +19,13 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	settings "github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type filters struct {
-	Search string `json:"search"`
-	Status string `json:"status"`
+	Search  string `json:"search"`
+	StoreID int64  `json:"store_id"`
+	Status  string `json:"status"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -35,6 +37,7 @@ func Index(r *web.Request) *web.Response {
 	type query = *model.Builder[models.Repair]
 
 	found, err := model.Query[models.Repair]().With("customer", "technician", "items", "payments").
+		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
 		When(f.Status == "" && f.Search == "", func(q query) query {
 			return q.WhereNotIn("status", []string{models.RepairPickedUp, models.RepairCanceled})
 		}).
@@ -101,7 +104,11 @@ func form(r *web.Request, repair *models.Repair) *web.Response {
 
 	url, supplies, guides := "", []repairs.Supply{}, []used{}
 	if repair != nil {
-		url = repairs.URL(r, *repair)
+		ctx, err := store.On(r, repair.StoreID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		url = repairs.URL(ctx, *repair)
 
 		found, err := repairs.Supplies(r, repair.ID)
 		if err != nil {
@@ -185,7 +192,7 @@ func Store(r *web.Request) *web.Response {
 		return problems.Fail(err)
 	}
 
-	repair, err := repairs.Create(r, t)
+	repair, err := repairs.Create(store.Managing(r), t)
 	if err != nil {
 		return problems.Fail(err)
 	}

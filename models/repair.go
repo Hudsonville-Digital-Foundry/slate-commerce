@@ -31,6 +31,7 @@ type Repair struct {
 	model.Model
 
 	ID         int64  `json:"id"`
+	StoreID    int64  `json:"store_id"`
 	Key        string `json:"-"`
 	Number     string `json:"number"`
 	Token      string `json:"-"`

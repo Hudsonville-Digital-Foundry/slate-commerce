@@ -158,7 +158,7 @@ func Quote(r *web.Request) *web.Response {
 }
 
 func findCart(r *web.Request) (models.Cart, error) {
-	return model.Query[models.Cart]().FromRouteBy(r, "cart", "token")
+	return model.Query[models.Cart]().WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "cart", "token")
 }
 
 func withCart(r *web.Request, change func(cart models.Cart) error) *web.Response {
