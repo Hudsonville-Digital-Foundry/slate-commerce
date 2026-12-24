@@ -108,6 +108,11 @@ func (Package) Register(app *laravel.Registrar) error {
 		Topics: []string{outbox.RepairReceived, outbox.RepairEstimated, outbox.RepairReady},
 		Handle: sendRepair,
 	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "application-emails",
+		Topics: []string{outbox.ApplicationReceived, outbox.ApplicationDecided},
+		Handle: sendApplication,
+	})
 
 	return nil
 }

@@ -77,6 +77,7 @@ const tones: Record<string, Tone> = {
     active: 'good',
     live: 'good',
     published: 'good',
+    approved: 'good',
     on: 'good',
     paid: 'good',
     pending: 'waiting',

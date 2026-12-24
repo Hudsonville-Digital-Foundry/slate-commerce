@@ -47,6 +47,15 @@ func createStoresTable(ctx context.Context) error {
 		}
 	}
 
+	for _, table := range []string{"company_applications", "wholesale_settings"} {
+		err := schema.Alter(ctx, table, func(table *schema.Blueprint) {
+			table.Foreign("store_id").References("stores", "id").RestrictOnDelete()
+		})
+		if err != nil {
+			return err
+		}
+	}
+
 	// A product without any of these is sold in the first store...
 	err = schema.Create(ctx, "product_store", func(table *schema.Blueprint) {
 		table.ForeignID("product_id").Constrained().CascadeOnDelete()

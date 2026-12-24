@@ -464,3 +464,28 @@ func TestRewardsAndTextsStayWithTheFirstStore(t *testing.T) {
 		t.Errorf("%d orders gave points", entries)
 	}
 }
+
+func TestBusinessesApplyToOneStore(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	second, _ := secondStore(t, client)
+	owner := signIn(client, models.RoleOwner).WithHeader("X-Store", text(second.ID))
+	owner.PutJSON(applications+"/settings", obj{"takes_applications": true, "introduction": "Stock our sodas.", "notify_email": "sales@sodas.example.com"}).AssertOK()
+
+	client.GetJSON(api+"/store").AssertJSONPath("wholesale_text", nil)
+	client.PostJSON(api+"/wholesale-applications", applicationOf("deli@example.com")).AssertNotFound()
+	client.GetJSON(sodas+api+"/store").AssertJSONPath("wholesale_text", "Stock our sodas.")
+	client.PostJSON(sodas+api+"/wholesale-applications", applicationOf("deli@example.com")).AssertNoContent()
+
+	application, err := model.Query[models.CompanyApplication]().First(ctx)
+	must(t, err)
+	if application.StoreID != second.ID {
+		t.Fatalf("they applied to store %d", application.StoreID)
+	}
+	signIn(client, models.RoleOwner).PostJSON(applications+"/"+text(application.ID)+"/approval", obj{"name": "Corner Deli"}).AssertOK()
+	must(t, client.Tick("deliver-events"))
+	sent.AssertSent(func(_ mails.Application, email *mail.Email) bool {
+		return email.HasTo("deli@example.com") && email.From.Email == "hello@sodas.example.com" && email.ReplyTo[0].Email == "sales@sodas.example.com"
+	})
+}

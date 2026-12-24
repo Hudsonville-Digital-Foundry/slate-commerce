@@ -17,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -41,7 +42,20 @@ func ShowStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.JSON(map[string]any{"name": s.Name, "currency": s.Currency, "signup_text": signup, "stock_alerts": alerts})
+	terms, err := wholesale.LoadSettings(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// What stands above the application form, or null when there shouldn't be one...
+	var introduction *string
+	if terms.TakesApplications {
+		introduction = &terms.Introduction
+	}
+
+	return web.JSON(map[string]any{
+		"name": s.Name, "currency": s.Currency, "signup_text": signup, "stock_alerts": alerts, "wholesale_text": introduction,
+	})
 }
 
 type product struct {

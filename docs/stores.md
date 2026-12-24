@@ -14,7 +14,8 @@ They do have to belong to the same company. Payments go to one account, and ever
 | Collections and discount codes | [Price lists and business accounts](wholesale.md) |
 | Delivery rates | Tax rates |
 | Orders and carts | Customers, their sign-in, and their [store credit](store-credit.md) |
-| Site and redirects | Staff |
+| [Applications](wholesale.md#applications) for a business account, and their form | Staff |
+| Site and redirects | |
 | Connections to Shopify, Lightspeed, WooCommerce, and other systems | Currency |
 | Trade-ins and the rates you set for certain items, consignment, repairs, and lots of singles | |
 

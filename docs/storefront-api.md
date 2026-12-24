@@ -192,6 +192,19 @@ curl -H "Authorization: Bearer $SESSION" \
 
 A cart of that customer has the right prices without this. When a quantity isn't allowed or the order is too small, its `problems` say so, and it can't be ordered.
 
+## Applications for a business account
+
+A business can apply for an [account](wholesale.md#applications) when `GET /store` has a `wholesale_text`. Show that text above your form, and send what they fill in:
+
+```shell
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"name": "Corner Shop", "email": "ines@example.com", "tax_certificate": "MI-3372", "message": "Two cases a week",
+       "address": {"first_name": "Ines", "last_name": "Moss", "address1": "4 Pier Rd", "city": "Holland", "region": "MI", "postal_code": "49423", "country": "US"}}' \
+  https://shop.example.com/api/storefront/wholesale-applications
+```
+
+You get an empty answer with status 204, and Slate emails the person once your staff decide. The same email address can apply three times an hour.
+
 ## Reviews
 
 ```shell
