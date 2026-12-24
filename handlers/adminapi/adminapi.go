@@ -79,6 +79,10 @@ func StoreProduct(r *web.Request) *web.Response {
 			return models.Product{}, err
 		}
 
+		if err := catalog.CheckTaxCode(r, input.TaxCode); err != nil {
+			return models.Product{}, err
+		}
+
 		input.ID = 0
 
 		return catalog.Save(r, input)
@@ -94,6 +98,10 @@ func UpdateProduct(r *web.Request) *web.Response {
 
 		input, err := r.JSON[catalog.Product]()
 		if err != nil {
+			return product, err
+		}
+
+		if err := catalog.CheckTaxCode(r, input.TaxCode); err != nil {
 			return product, err
 		}
 

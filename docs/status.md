@@ -26,6 +26,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 These parts were tested against simulated versions of the services they talk to, not real accounts:
 
 - **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
+- **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
@@ -40,7 +41,8 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 
 ## Not there yet
 
-- Prices that include tax, which stores in Europe need, and automatic tax rates or filing
+- Prices that include tax, which stores in Europe need
+- Filing sales tax, and customers who are exempt from it
 - Live delivery rates from carriers, and shipping labels
 - Gift cards, subscriptions and wholesale prices
 - Discounts without a code, or for some products or customers only

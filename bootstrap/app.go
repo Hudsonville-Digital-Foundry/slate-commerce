@@ -53,6 +53,7 @@ func Options() laravel.Options {
 			module.Install(
 				testpayments.New(),
 				stripe.New(),
+				stripe.NewTax(),
 				paypal.New(),
 				square.New(),
 				googlefeed.New(),

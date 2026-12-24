@@ -43,7 +43,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/carts/{cart}/items", storefront.UpdateItem)
 	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
 	shop.Put("/carts/{cart}/contact", storefront.UpdateContact)
-	shop.Post("/carts/{cart}/quote", storefront.Quote)
+	// A tax service may charge for every new address...
+	shop.Post("/carts/{cart}/quote", storefront.Quote).Middleware(middleware.ThrottlePerMinute(60).WithBucket("quotes"))
 
 	// Sites ask this for every missing page, which mustn't use up what they need to show products...
 	route.Get("/storefront/redirects", storefront.ShowRedirect).Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront-redirects"))
