@@ -48,7 +48,7 @@ You can't delete a segment while a draft or scheduled campaign is for it.
 
 ## Abandoned carts
 
-When a shopper fills in their email address at checkout and leaves without paying, Slate can remind them of what is in their cart. Open **Abandoned carts**, look at the emails with **Preview** or **Send me a test**, and choose **Switch on**.
+When a shopper is [signed in](customers.md#accounts) or fills in their email address at checkout, and leaves without paying, Slate can remind them of what is in their cart. Open **Abandoned carts**, look at the emails with **Preview** or **Send me a test**, and choose **Switch on**.
 
 It starts with two emails: one hour and one day after the shopper last changed their cart. You can edit them, delete them, and have up to ten. The button takes the shopper back to their own checkout, on any device. If you choose a [discount code](discounts.md), Slate adds it to their cart then, unless the cart already has one. Everyone gets the same code, so set a limit or an end date.
 
@@ -57,7 +57,7 @@ It starts with two emails: one hour and one day after the shopper last changed t
 | Setting | |
 | :-- | :-- |
 | Agreed to marketing emails | People who ticked the box at checkout, or agreed before. This is the setting to begin with. |
-| Didn't unsubscribe | Everyone who left their address. Many countries, such as those in the EU, don't allow this. |
+| Didn't unsubscribe | Everyone who left their address or is signed in. Many countries, such as those in the EU, don't allow this. |
 
 > [!NOTE]
 > Slate doesn't know the law where you sell. Check the rules before you write to people who didn't agree.
@@ -93,7 +93,7 @@ Mail providers stop delivering for stores that keep writing to addresses that do
 1. In Resend, add a webhook with the address shown under **Marketing**, for the events `email.bounced`, `email.complained` and `email.suppressed`.
 2. Copy its signing secret to **Bounces and complaints** in Slate.
 
-An address that bounced for good gets no more marketing emails, and neither does someone who complained. If a customer tells you that their address works again, choose **Subscribe** on [their page](customers.md). A complaint can't be undone there. Emails about orders still go out.
+An address that bounced for good gets no more marketing emails, and neither does someone who complained. If a customer tells you that their address works again, choose **Subscribe** on [their page](customers.md). Only the customer can take back a complaint, by choosing marketing emails in [their account](customers.md#accounts). Emails about orders still go out.
 
 ## A storefront of your own
 

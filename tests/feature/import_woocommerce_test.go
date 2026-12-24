@@ -31,6 +31,7 @@ type oldShop struct {
 	customers  list
 	orders     list
 	coupons    list
+	reviews    list
 }
 
 func newOldShop(client *laraveltest.Client) *oldShop {
@@ -106,6 +107,14 @@ func newOldShop(client *laraveltest.Client) *oldShop {
 			obj{"id": 1, "code": "tenoff", "amount": "10.00", "discount_type": "percent", "status": "publish", "usage_count": 3, "minimum_amount": "25.00", "date_expires_gmt": "2099-01-01T00:00:00"},
 			obj{"id": 2, "code": "mugs", "amount": "5.00", "discount_type": "fixed_cart", "status": "publish", "product_ids": list{10}},
 		},
+		reviews: list{
+			obj{
+				"id": 7, "date_created_gmt": "2026-05-01T12:00:00", "product_id": 10, "product_name": "Mug &amp; saucer", "status": "approved", "reviewer": "Ada L",
+				"reviewer_email": "ada@example.com", "review": "<p>Sturdy &amp; warm.<br />Love it.</p>\n", "rating": 5, "verified": true,
+			},
+			obj{"id": 8, "product_id": 10, "product_name": "Mug &amp; saucer", "reviewer": "Ada L", "reviewer_email": "ada@example.com", "review": "Again", "rating": 4},
+			obj{"id": 9, "product_id": 10, "product_name": "Mug &amp; saucer", "reviewer": "Al", "reviewer_email": "al@example.com", "review": "How big is it?", "rating": 0},
+		},
 	}
 
 	httpclienttest.New(client).PreventStrayRequests().
@@ -130,6 +139,7 @@ func (s *oldShop) answer(req *httpclienttest.Request) httpclienttest.Answer {
 		"/customers":                                   s.customers,
 		"/orders":                                      s.orders,
 		"/coupons":                                     s.coupons,
+		"/products/reviews":                            s.reviews,
 	}
 
 	switch {
@@ -165,7 +175,7 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 	newOldShop(client)
 
 	result := importShop(t, ctx)
-	if result.Status != models.ImportFinished || result.Skipped != 2 || result.Credentials != nil {
+	if result.Status != models.ImportFinished || result.Skipped != 3 || result.Credentials != nil {
 		t.Fatalf("result: %+v", result)
 	}
 	for _, part := range []string{"Prices in WooCommerce include tax", "Tickets was skipped", "Coupon mugs was skipped"} {
@@ -219,6 +229,29 @@ func TestAStoreIsImportedFromWooCommerce(t *testing.T) {
 	client.AssertDatabaseHas("discount_codes", db.Values{"code": "TENOFF", "used_count": 3})
 	client.AssertDatabaseHas("discounts", db.Values{"title": "TENOFF", "kind": "percentage", "value": 1000, "minimum_subtotal": 2500, "used_count": 3})
 	client.AssertDatabaseMissing("discount_codes", db.Values{"code": "MUGS"})
+}
+
+func TestReviewsAreImportedFromWooCommerce(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_BASE_PATH": t.TempDir()}))
+	ctx := client.Context()
+	newOldShop(client)
+	importShop(t, ctx)
+
+	client.AssertDatabaseCount("reviews", 2)
+	first, err := model.Query[models.Review]().With("customer").WhereEq("external_id", "woocommerce:7").First(ctx)
+	must(t, err)
+	if first.Body != "Sturdy & warm.\nLove it." || first.Rating != 5 || !first.Verified || first.Status != models.ReviewPublished ||
+		first.ReviewedAt.Month() != time.May || first.Customer == nil || *first.Customer.Email != "ada@example.com" {
+		t.Fatalf("review: %+v", first)
+	}
+
+	client.GetJSON("/api/storefront/products/mug").AssertJSONPath("rating.average", 4.5).AssertJSONPath("rating.count", 2)
+
+	// Staff hid it, and importing again doesn't bring it back...
+	must(t, model.Update(ctx, &first, db.Values{"status": models.ReviewRejected}))
+	importShop(t, ctx)
+	client.AssertDatabaseCount("reviews", 2)
+	client.AssertDatabaseHas("reviews", db.Values{"id": first.ID, "status": models.ReviewRejected})
 }
 
 func TestDownloadsAreImportedFromWooCommerce(t *testing.T) {

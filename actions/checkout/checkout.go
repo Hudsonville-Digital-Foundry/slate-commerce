@@ -190,7 +190,7 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 
 	email := normalizeEmail(details.Email)
 
-	customer, err := Customer(ctx, email, details.Address)
+	customer, err := buyer(ctx, cart, email, details.Address)
 	if err != nil {
 		return models.Order{}, err
 	}
@@ -238,6 +238,27 @@ func NextNumber(ctx context.Context) (string, error) {
 	number, err := db.SelectOne[int64](ctx, "select nextval('order_numbers')")
 
 	return strconv.FormatInt(number, 10), err
+}
+
+// buyer is whoever is signed in, or else the customer with the email address. An
+// order that a signed-in customer has sent to another address stays theirs.
+func buyer(ctx context.Context, cart models.Cart, email string, address models.Address) (models.Customer, error) {
+	if cart.CustomerID == nil {
+		return Customer(ctx, email, address)
+	}
+
+	customer, err := model.Query[models.Customer]().With("addresses").Find(ctx, *cart.CustomerID)
+	if err != nil || len(customer.Addresses) > 0 {
+		return customer, err
+	}
+
+	if customer.FirstName+customer.LastName == "" {
+		if err := model.Update(ctx, &customer, db.Values{"first_name": address.FirstName, "last_name": address.LastName}); err != nil {
+			return customer, err
+		}
+	}
+
+	return customer, SaveAddress(ctx, customer.ID, address)
 }
 
 // Customer finds the customer with an email address, or creates one. A new

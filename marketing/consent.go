@@ -32,10 +32,14 @@ func Subscribe(ctx context.Context, email, source, wording string) error {
 			return err
 		}
 
-		// Staff can say that an address works again, such as a mailbox that was full...
+		// Staff can say that an address works again, such as a mailbox that was full.
+		// Whoever is signed in got a code there, and may take back a complaint too...
 		reasons := []string{models.SuppressedUnsubscribed}
-		if source == SourceStaff {
+		if source == SourceStaff || source == SourceAccount {
 			reasons = append(reasons, models.SuppressedBounced)
+		}
+		if source == SourceAccount {
+			reasons = append(reasons, models.SuppressedComplained)
 		}
 
 		lifted, err := model.Query[models.EmailSuppression]().WhereEq("email", email).WhereIn("reason", reasons).Delete(ctx)

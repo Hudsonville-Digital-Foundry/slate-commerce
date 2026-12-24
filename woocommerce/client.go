@@ -221,6 +221,20 @@ type Customer struct {
 	Shipping  Address `json:"shipping"`
 }
 
+// Review is what someone wrote about a product, as HTML.
+type Review struct {
+	ID             int64  `json:"id"`
+	DateCreatedGMT string `json:"date_created_gmt"`
+	ProductID      int64  `json:"product_id"`
+	ProductName    string `json:"product_name"`
+	Reviewer       string `json:"reviewer"`
+	Email          string `json:"reviewer_email"`
+	Review         string `json:"review"`
+	// Rating is zero when WooCommerce lets people leave it out.
+	Rating   int  `json:"rating"`
+	Verified bool `json:"verified"`
+}
+
 type Coupon struct {
 	ID                 int64    `json:"id"`
 	Code               string   `json:"code"`

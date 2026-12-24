@@ -50,6 +50,9 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                         })
                     }
                 </ul>
+                <a class="account-link" href="/account" aria-label="Your account" title="Your account">
+                    <Icon name="person" />
+                </a>
                 <a class="cart-link" href="/cart">
                     <Icon name="bag" />
                     Cart <span id="cart-count" aria-live="polite"></span>
@@ -85,6 +88,7 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                             ))
                         }
                         <li><a href="/cart">Cart</a></li>
+                        <li><a href="/account">Your account</a></li>
                     </ul>
                 </div>
                 <p>

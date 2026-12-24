@@ -66,6 +66,17 @@ func (m Order) Sent() []models.OrderItem {
 	return sent
 }
 
+// SignIn is an email with the code that signs a customer in.
+type SignIn struct {
+	Store   string
+	Code    string
+	Minutes int
+}
+
+func (m SignIn) Build() mail.Message {
+	return mail.Message{Subject: m.Code + " is your code for " + m.Store, View: "mails.sign-in", Data: m}
+}
+
 // Package sends emails when something happens to an order.
 type Package struct{}
 

@@ -105,6 +105,25 @@ func TestAShopperIsRemindedOfTheirCartAndOrders(t *testing.T) {
 	}
 }
 
+func TestSignedInShoppersAreRemindedWithoutTypingTheirAddress(t *testing.T) {
+	client := tests.New(t).Freeze()
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	shirt := sell(t, ctx, "Shirt", 2500, 5)
+	abandonedCarts(t, ctx, models.AudienceSubscribers)
+
+	robin, sam := customer(t, client, "robin@example.com"), customer(t, client, "sam@example.com")
+	must(t, marketing.Subscribe(ctx, "robin@example.com", marketing.SourceAccount, ""))
+
+	for _, shopper := range []*laraveltest.Client{robin, sam} {
+		shopper.PutJSON(api+"/carts/"+newCart(t, client, shirt.ID, 1)+"/customer", obj{}).AssertOK()
+	}
+
+	work(t, client, 61*time.Minute)
+	sent.AssertSentTimes[marketing.Email](1)
+	sent.AssertSent(func(_ marketing.Email, email *mail.Email) bool { return email.HasTo("robin@example.com") })
+}
+
 func TestOnlyWantedRemindersAreSent(t *testing.T) {
 	for name, test := range map[string]struct {
 		audience string

@@ -27,6 +27,7 @@ const partLabels: Record<string, string> = {
     customers: 'Customers',
     orders: 'Orders',
     coupons: 'Coupons',
+    reviews: 'Product reviews',
 };
 
 const title = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

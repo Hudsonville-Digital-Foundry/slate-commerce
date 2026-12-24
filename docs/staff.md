@@ -6,7 +6,7 @@ Give everyone their own account under **Staff**. Each account has one of three r
 | :-- | :-: | :-: | :-: |
 | See and send orders, count stock | Yes | Yes | Yes |
 | Refund and cancel orders | Yes | Yes | |
-| Products, collections, customers and discounts | Yes | Yes | |
+| Products, collections, customers, reviews and discounts | Yes | Yes | |
 | Delivery, tax and locations | Yes | Yes | |
 | Imports and redirects | Yes | Yes | |
 | Follow sync, retry and match products | Yes | Yes | |

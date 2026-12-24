@@ -25,7 +25,7 @@ Prices and stock are always checked by Slate, so nothing that happens in the bro
 - A cart
 - A 404 page
 
-You don't need a checkout, an order page or accounts. Slate has the first two, and shoppers order as guests.
+You don't need a checkout or an order page, because Slate has both. An account page and reviews are up to you. The storefront API has [what they need](storefront-api.md#accounts), and shoppers can order without either.
 
 ## Next
 

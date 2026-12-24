@@ -12,6 +12,8 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Checkout with delivery rates by order size, country and weight, fixed tax rates, discount codes and a separate billing address
 - Personalized items, such as a name to engrave, for storefronts that ask for one
 - Orders: sending in one or more parcels, refunds, cancellation and emails
+- [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses and past orders
+- [Product reviews](reviews.md) that you publish and answer
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - [Redirects](redirects.md) from your old store's addresses
@@ -48,7 +50,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Discounts without a code, or for some products or customers only
 - Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
-- Customer accounts. Shoppers order as guests.
+- Accounts and reviews in the WordPress plugin
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.
 - Editing or deleting customers in the admin, and changing many products at once

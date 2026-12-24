@@ -1,0 +1,184 @@
+---
+import type { Product } from '@slate-commerce/storefront';
+
+import { slate } from '../lib/build';
+import Stars from './Stars.astro';
+
+interface Props {
+    product: Product;
+}
+
+const { product } = Astro.props;
+// These are in the page for search engines. The script below shows the latest.
+const { data: reviews } = product.rating.count > 0 ? await slate.reviews.list(product.handle) : { data: [] };
+const date = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
+---
+
+<section id="reviews" class="section reviews" aria-labelledby="reviews-title" data-handle={product.handle}>
+    <div class="heading">
+        <h2 id="reviews-title">Reviews</h2>
+        <button type="button" class="light" id="write">Write a review</button>
+    </div>
+    <p id="review-message" role="status"></p>
+    <form id="review-form" class="fields" hidden>
+        <fieldset class="rate">
+            <legend>Your rating</legend>
+            {
+                [5, 4, 3, 2, 1].map((star) => (
+                    <>
+                        <input type="radio" name="rating" id={`star-${star}`} value={star} required />
+                        <label for={`star-${star}`}>
+                            <span class="hidden">{star === 1 ? '1 star' : `${star} stars`}</span>
+                        </label>
+                    </>
+                ))
+            }
+        </fieldset>
+        <label>Title (optional) <input name="title" maxlength="150" /></label>
+        <label>Your review (optional) <textarea name="body" rows="4" maxlength="5000"></textarea></label>
+        <label>Name to show (optional) <input name="name" maxlength="60" autocomplete="nickname" /></label>
+        <div class="row">
+            <button>Send review</button>
+            <button type="button" class="light" id="cancel">Cancel</button>
+        </div>
+    </form>
+    <ul id="review-list" class="review-list">
+        {
+            reviews.map((review) => (
+                <li>
+                    <Stars rating={review.rating} />
+                    {review.title && <h3>{review.title}</h3>}
+                    {review.body && <p class="body">{review.body}</p>}
+                    <p class="quiet">
+                        {[review.name, date.format(new Date(review.reviewed_at)), review.verified && 'Verified buyer']
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </p>
+                    {review.reply && (
+                        <div class="reply">
+                            <strong>The store replied</strong>
+                            <p class="body">{review.reply}</p>
+                        </div>
+                    )}
+                </li>
+            ))
+        }
+    </ul>
+    <p id="no-reviews" class="quiet" hidden={reviews.length > 0}>Nobody has reviewed this yet.</p>
+    <button type="button" class="light" id="more-reviews" hidden>Show more</button>
+</section>
+
+<script>
+    import { type Review, SlateError } from '@slate-commerce/storefront';
+
+    import { account, make, slate } from '../lib/browser';
+
+    const section = document.querySelector<HTMLElement>('#reviews')!;
+    const handle = section.dataset.handle!;
+    const list = section.querySelector('#review-list')!;
+    const more = section.querySelector<HTMLButtonElement>('#more-reviews')!;
+    const write = section.querySelector<HTMLButtonElement>('#write')!;
+    const form = section.querySelector<HTMLFormElement>('#review-form')!;
+    const message = section.querySelector('#review-message')!;
+    const date = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
+    let page = 0;
+
+    const say = (text: string, wrong = false) => {
+        message.textContent = text;
+        message.classList.toggle('wrong', wrong);
+    };
+
+    const item = (review: Review) => {
+        const row = make('li');
+        const stars = make('span', 'stars');
+        stars.setAttribute('role', 'img');
+        stars.setAttribute('aria-label', `${review.rating} of 5 stars`);
+        stars.style.setProperty('--rating', String(review.rating));
+        row.append(stars);
+
+        if (review.title) {
+            row.append(make('h3', '', review.title));
+        }
+        if (review.body) {
+            row.append(make('p', 'body', review.body));
+        }
+
+        const facts = [review.name, date.format(new Date(review.reviewed_at)), review.verified && 'Verified buyer'];
+        row.append(make('p', 'quiet', facts.filter(Boolean).join(' · ')));
+
+        if (review.reply) {
+            const reply = make('div', 'reply');
+            reply.append(make('strong', '', 'The store replied'), make('p', 'body', review.reply));
+            row.append(reply);
+        }
+
+        return row;
+    };
+
+    const load = async () => {
+        const { data, meta } = await slate.reviews.list(handle, { page: page + 1 });
+        page = meta.page;
+        list[page === 1 ? 'replaceChildren' : 'append'](...data.map(item));
+        more.hidden = page >= meta.last_page;
+        section.querySelector<HTMLElement>('#no-reviews')!.hidden = meta.total > 0;
+    };
+
+    const show = (open: boolean) => {
+        form.hidden = !open;
+        write.hidden = open;
+    };
+
+    more.addEventListener('click', () => load().catch(() => say("We couldn't load more reviews. Try again.", true)));
+    section.querySelector('#cancel')!.addEventListener('click', () => show(false));
+
+    const signIn = () => {
+        location.href = `/account?next=${encodeURIComponent(`${location.pathname}?review#reviews`)}`;
+    };
+
+    const open = async () => {
+        await account.load().catch(() => undefined);
+
+        if (!account.getState().account) {
+            signIn();
+
+            return;
+        }
+
+        say('');
+        show(true);
+    };
+    write.addEventListener('click', open);
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button')!;
+        const text = (name: string) => String(new FormData(form).get(name) ?? '');
+        button.disabled = true;
+
+        try {
+            await slate.reviews.submit(handle, {
+                rating: Number(text('rating')),
+                title: text('title'),
+                body: text('body'),
+                name: text('name'),
+            });
+            show(false);
+            form.reset();
+            say('Thank you. We read reviews before we show them here.');
+        } catch (error) {
+            if (error instanceof SlateError && error.status === 401) {
+                signIn();
+            }
+            say(error instanceof SlateError ? error.message : 'Something went wrong. Try again.', true);
+        }
+
+        button.disabled = false;
+    });
+
+    // The page still has the reviews from when it was built...
+    load().catch(() => undefined);
+
+    if (new URLSearchParams(location.search).has('review')) {
+        void open();
+    }
+</script>

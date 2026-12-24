@@ -29,8 +29,9 @@ const (
 // ErrOrdered is returned for a cart that has already become an order.
 var ErrOrdered = &Problem{"cart", "This cart has already been ordered. Start a new one."}
 
-func NewCart(ctx context.Context) (models.Cart, error) {
-	cart := models.Cart{Token: rand.Text()}
+// NewCart starts a cart. The customer is nil unless the shopper is signed in.
+func NewCart(ctx context.Context, customerID *int64) (models.Cart, error) {
+	cart := models.Cart{Token: rand.Text(), CustomerID: customerID}
 	err := model.Create(ctx, &cart)
 
 	return cart, err
@@ -148,6 +149,13 @@ func checkAddable(ctx context.Context, cart models.Cart, variantID int64) error 
 func SetDiscount(ctx context.Context, cart models.Cart, code string) error {
 	return edit(ctx, cart, func(ctx context.Context) error {
 		return model.Update(ctx, &cart, db.Values{"discount_code": NormalizeCode(code)})
+	})
+}
+
+// SetCustomer says which signed-in customer a cart belongs to, or nobody.
+func SetCustomer(ctx context.Context, cart models.Cart, customerID *int64) error {
+	return edit(ctx, cart, func(ctx context.Context) error {
+		return model.Update(ctx, &cart, db.Values{"customer_id": customerID})
 	})
 }
 

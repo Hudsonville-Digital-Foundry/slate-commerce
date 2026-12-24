@@ -53,6 +53,7 @@ export default defineConfig({
                         'docs/inventory',
                         'docs/orders',
                         'docs/customers',
+                        'docs/reviews',
                         'docs/checkout',
                         'docs/discounts',
                         'docs/emails',

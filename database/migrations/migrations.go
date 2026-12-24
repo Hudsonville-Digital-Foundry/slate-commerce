@@ -41,5 +41,7 @@ var All = []db.Migration{
 	{Name: "2026_12_23_000020_use_time_zones", Run: useTimeZones},
 	{Name: "2026_12_24_000000_create_marketing_tables", Run: createMarketingTables},
 	{Name: "2026_12_24_000001_add_tax_providers", Run: addTaxProviders},
+	{Name: "2026_12_24_000002_create_customer_account_tables", Run: createCustomerAccountTables},
+	{Name: "2026_12_24_000003_create_reviews_table", Run: createReviewsTable},
 	{Name: "2026_12_24_000010_create_campaign_tables", Run: createCampaignTables},
 }

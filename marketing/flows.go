@@ -83,9 +83,14 @@ func enrollCarts(ctx context.Context) error {
 		StepID int64
 		Email  string
 	}](ctx, `
-		with newest as (
+		with known as (
+			select id, email, accepts_marketing, updated_at from carts where email <> ''
+			union all
+			select k.id, p.email, k.accepts_marketing, k.updated_at
+			from carts k join customers p on p.id = k.customer_id where k.email = '' and p.email <> ''
+		), newest as (
 			select distinct on (email) id, email, accepts_marketing, updated_at
-			from carts where email <> '' order by email, updated_at desc, id desc
+			from known order by email, updated_at desc, id desc
 		)
 		select c.id as cart_id, s.id as step_id, c.email
 		from newest c

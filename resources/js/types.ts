@@ -206,5 +206,23 @@ export interface Customer {
     accepts_marketing: boolean;
     note: string;
     tags: string[];
+    /** Null when they never signed in to their account. */
+    signed_in_at: string | null;
     created_at: string;
+}
+
+export interface Review {
+    id: number;
+    product_id: number;
+    name: string;
+    rating: number;
+    title: string;
+    body: string;
+    /** Whether this person bought the product. */
+    verified: boolean;
+    status: 'pending' | 'published' | 'rejected';
+    reply: string;
+    reviewed_at: string;
+    product?: { title: string };
+    customer?: { id: number } | null;
 }

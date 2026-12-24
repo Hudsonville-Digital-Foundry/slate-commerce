@@ -388,4 +388,8 @@ func TestTheMailProviderReportsBounces(t *testing.T) {
 	}
 	client.AssertDatabaseCount("email_suppressions", 1)
 	client.AssertDatabaseHas("customers", db.Values{"email": "c@example.com", "accepts_marketing": false})
+
+	// Their owner can, in their account
+	must(t, marketing.Subscribe(ctx, "c@example.com", marketing.SourceAccount, ""))
+	client.AssertDatabaseEmpty("email_suppressions")
 }

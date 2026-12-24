@@ -24,6 +24,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
@@ -42,6 +43,7 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/checkout/orders/{order}", checkout.ShowOrder)
 	route.Get("/checkout/orders/{order}/downloads/{download}", checkout.ShowDownload)
+	route.Post("/checkout/orders/{order}/reviews", checkout.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
 	route.Get("/checkout/{cart}", checkout.Show)
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
 
@@ -105,6 +107,10 @@ func managers(route *routing.Router) {
 	route.Get("/customers", customers.Index)
 	route.Get("/customers/{customer}", customers.Show)
 	route.Put("/customers/{customer}", customers.Update)
+
+	route.Get("/reviews", reviews.Index)
+	route.Put("/reviews/{review}", reviews.Update)
+	route.Delete("/reviews/{review}", reviews.Destroy)
 
 	route.Put("/customers/{customer}/subscription", customers.UpdateSubscription)
 

@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -56,6 +57,7 @@ type product struct {
 	PriceMin       int64             `json:"price_min"`
 	PriceMax       int64             `json:"price_max"`
 	Available      bool              `json:"available"`
+	Rating         reviews.Summary   `json:"rating"`
 }
 
 type image struct {
@@ -211,7 +213,7 @@ func IndexProducts(r *web.Request) *web.Response {
 }
 
 func ShowProduct(r *web.Request) *web.Response {
-	found, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).FromRouteBy(r, "product", "handle")
+	found, err := findProduct(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -229,8 +231,9 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
-	var ids []int64
+	var ids, productIDs []int64
 	for _, p := range products {
+		productIDs = append(productIDs, p.ID)
 		for _, v := range p.Variants {
 			ids = append(ids, v.ID)
 		}
@@ -241,9 +244,15 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	ratings, err := reviews.Summaries(ctx, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	described := make([]product, len(products))
 	for i, p := range products {
 		described[i] = describeProduct(ctx, p, stock)
+		described[i].Rating = ratings[p.ID]
 	}
 
 	return described, nil
