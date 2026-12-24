@@ -50,7 +50,10 @@ export default function Index({
 }: Props) {
     return (
         <>
-            <PageHeader title="Marketing" description="Emails that bring customers back.">
+            <PageHeader title="Marketing" description="Emails and posts that bring customers back.">
+                <Button asChild variant="outline">
+                    <Link href="/admin/marketing/social">Social media</Link>
+                </Button>
                 <NewCampaign />
             </PageHeader>
             {onlyLogged && <OnlyLogged />}

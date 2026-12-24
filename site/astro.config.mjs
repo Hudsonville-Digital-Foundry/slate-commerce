@@ -51,6 +51,7 @@ export default defineConfig({
                     items: [
                         'docs/products',
                         'docs/inventory',
+                        'docs/singles',
                         'docs/orders',
                         'docs/shipping-labels',
                         'docs/customers',
@@ -60,6 +61,7 @@ export default defineConfig({
                         'docs/wholesale',
                         'docs/emails',
                         'docs/marketing',
+                        'docs/social-media',
                         'docs/staff',
                     ],
                 },

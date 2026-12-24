@@ -50,7 +50,8 @@ export default function Import({ imports, kinds, parts }: { imports: Result[]; k
         <>
             <PageHeader title="Import" />
             <WooCommerce parts={parts} running={running} />
-            <Shopify kinds={kinds} />
+            <Shopify kinds={kinds.filter((kind) => kind !== 'singles')} />
+            <TCGplayer />
             <Card>
                 <CardHeader>
                     <CardTitle>
@@ -216,6 +217,49 @@ function Shopify({ kinds }: { kinds: string[] }) {
                         accept=".csv,text/csv"
                         required
                         aria-label="CSV file"
+                        onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
+                    />
+                    {form.errors.file && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {form.errors.file}
+                        </p>
+                    )}
+                    <Button disabled={form.processing} className="w-fit">
+                        {form.processing ? 'Importing' : 'Import'}
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}
+
+function TCGplayer() {
+    const form = useForm<{ kind: string; file: File | null }>({ kind: 'singles', file: null });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post('/admin/import');
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Trading cards from TCGplayer</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                <p className="text-sm text-muted-foreground">
+                    In TCGplayer's seller portal, export your inventory from the Pricing tab. A file of your own works
+                    too, with the columns Game, Set, Name, Number, Condition, Finish, Quantity and Price. The quantities
+                    replace what Slate has at your first location.
+                </p>
+                <form onSubmit={submit} className="grid max-w-md gap-4">
+                    <Input
+                        type="file"
+                        accept=".csv,text/csv"
+                        required
+                        aria-label="CSV file of trading cards"
                         onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
                     />
                     {form.errors.file && (

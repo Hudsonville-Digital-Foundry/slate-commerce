@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"go.laravel.com/crypt"
 	"go.laravel.com/db"
@@ -69,6 +70,50 @@ type Problem struct {
 }
 
 func (p *Problem) Error() string { return p.Message }
+
+// Fill combines what staff filled in for one account with what is stored for
+// it. An empty secret keeps the stored one, because the form never shows it.
+func (i Info) Fill(stored, values map[string]string) (map[string]string, error) {
+	settings := map[string]string{}
+	for _, field := range i.Settings {
+		settings[field.Key] = field.Default
+	}
+	maps.Copy(settings, stored)
+
+	for _, field := range i.Settings {
+		value, given := values[field.Key]
+		value = strings.TrimSpace(value)
+
+		if given && (field.Kind != Secret || value != "") {
+			settings[field.Key] = value
+		}
+
+		switch {
+		case field.Required && settings[field.Key] == "":
+			return settings, &Problem{field.Key, field.Label + " is required."}
+		case field.Kind == Select && !slices.Contains(field.Options, settings[field.Key]):
+			return settings, &Problem{field.Key, field.Label + " must be one of the options."}
+		}
+	}
+
+	return settings, nil
+}
+
+// Visible splits settings into what a form may show, and the names of the
+// secrets that are filled in.
+func (i Info) Visible(settings map[string]string) (values map[string]string, stored []string) {
+	values, stored = map[string]string{}, []string{}
+
+	for _, field := range i.Settings {
+		if value := settings[field.Key]; field.Kind != Secret {
+			values[field.Key] = value
+		} else if value != "" {
+			stored = append(stored, field.Key)
+		}
+	}
+
+	return values, stored
+}
 
 // Configure saves a module's settings and switches it on or off. An empty
 // secret keeps the one that is stored, because the form never shows it.
