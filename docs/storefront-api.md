@@ -46,6 +46,17 @@ A product has everything its page needs: images, videos, options, metafields, va
 
 `description_html` is HTML that your staff wrote.
 
+### Trading cards
+
+A [single card](singles.md) is a product with `card`, which has its game, set, number, rarity and language. Each variant has `card` too, with the condition and finish, or the grader, grade and certification number. Both are `null` for other products.
+
+| Parameter | |
+| :-- | :-- |
+| `singles` | `only` for cards, or `none` to leave them out |
+| `game`, `set` | As `GET /api/storefront/card-games` lists them, by `id` and by name |
+| `condition` | `nm`, `lp`, `mp`, `hp`, `dmg` or `graded`, for cards that have a copy like that in stock |
+| `in_stock` | `true` for what can be bought now. Works for all products. |
+
 ### Images
 
 `url` is the image as it was uploaded, which can be large. `sources` has smaller WebP versions of it, each with its `width`, for the browser to choose from:

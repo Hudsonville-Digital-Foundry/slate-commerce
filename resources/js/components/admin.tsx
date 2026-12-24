@@ -74,6 +74,7 @@ const tones: Record<string, Tone> = {
     partially_refunded: 'waiting',
     failed: 'bad',
     sent: 'good',
+    posted: 'good',
     scheduled: 'waiting',
     sending: 'waiting',
     queued: 'waiting',

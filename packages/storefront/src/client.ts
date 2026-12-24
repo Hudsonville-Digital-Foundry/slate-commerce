@@ -5,6 +5,9 @@ export type Product = components['schemas']['Product'];
 export type Variant = components['schemas']['Variant'];
 export type Image = components['schemas']['Image'];
 export type Medium = components['schemas']['Medium'];
+/** Which printing of a trading card a product is. */
+export type CardFacts = components['schemas']['CardFacts'];
+export type CardGame = components['schemas']['CardGame'];
 export type Collection = components['schemas']['Collection'];
 export type Cart = components['schemas']['Cart'];
 export type CartLine = components['schemas']['Line'];
@@ -134,6 +137,8 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             all: (params: Omit<ProductQuery, 'page' | 'per_page'> = {}) =>
                 every((page) => listProducts({ ...params, page, per_page: 100 })),
         },
+        /** The games and sets that the store has single trading cards of. List those with products.list({ game }). */
+        cardGames: () => call<CardGame[]>('GET', '/card-games'),
         reviews: {
             /** The published reviews of a product, and what all of them come to. */
             list: (handle: string, params: ReviewQuery = {}) =>
