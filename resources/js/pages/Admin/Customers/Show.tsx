@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
+import { StoreCredit } from '@/components/store-credit';
 import { TextAreaField } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
 import { Stars } from '@/components/stars';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDate } from '@/lib/money';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
-import type { Customer, Order, Paginated, Review } from '@/types';
+import type { CreditEntry, Customer, Order, Paginated, Review } from '@/types';
 
 interface Props {
     customer: Customer;
@@ -17,6 +18,8 @@ interface Props {
     reviews: Review[];
     /** Why this address gets no marketing emails, or empty. */
     suppression: string;
+    /** The latest changes to their store credit. */
+    credit: CreditEntry[];
 }
 
 const suppressions: Record<string, string> = {
@@ -25,7 +28,7 @@ const suppressions: Record<string, string> = {
     complained: 'Marked an email as spam, so Slate sends no more marketing emails',
 };
 
-export default function Show({ customer, orders, reviews, suppression }: Props) {
+export default function Show({ customer, orders, reviews, suppression, credit }: Props) {
     const subscribed = customer.accepts_marketing && !suppression;
     const form = useForm({ note: customer.note });
 
@@ -51,87 +54,94 @@ export default function Show({ customer, orders, reviews, suppression }: Props) 
                         <Pager page={orders} />
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardContent className="grid gap-4 text-sm">
-                        <p className="break-all">{customer.email}</p>
-                        {customer.company && (
-                            <p>
-                                Buys for{' '}
-                                <Link href={`/admin/wholesale/accounts/${customer.company.id}`} className="underline">
-                                    {customer.company.name}
-                                </Link>
-                            </p>
-                        )}
-                        {customer.addresses
-                            .toSorted((a, b) => Number(b.is_default) - Number(a.is_default))
-                            .map((address) => (
-                                <div key={address.id}>
-                                    {address.is_default && customer.addresses.length > 1 && (
-                                        <p className="text-muted-foreground">Default address</p>
-                                    )}
-                                    <AddressLines address={address} />
-                                </div>
-                            ))}
-                        <div className="grid justify-items-start gap-2">
-                            <p>
-                                {subscribed
-                                    ? 'Wants marketing emails'
-                                    : suppression
-                                      ? suppressions[suppression]
-                                      : 'Has not agreed to marketing emails'}
-                            </p>
-                            {customer.email && subscribed && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        router.put(
-                                            `/admin/customers/${customer.id}/subscription`,
-                                            { subscribed: false },
-                                            { preserveScroll: true },
-                                        )
-                                    }
-                                >
-                                    Unsubscribe
-                                </Button>
-                            )}
-                            {customer.email && !subscribed && suppression !== 'complained' && (
-                                <Subscribe customer={customer} />
-                            )}
-                        </div>
-                        <p>
-                            {customer.signed_in_at
-                                ? `Last signed in on ${formatDate(customer.signed_in_at)}`
-                                : 'Has never signed in to an account'}
-                        </p>
-                        {reviews.length > 0 && (
-                            <div className="grid gap-2">
-                                <p className="text-muted-foreground">Reviews</p>
-                                {reviews.map((review) => (
+                <div className="grid gap-6">
+                    <StoreCredit customer={customer} entries={credit} />
+                    <Card>
+                        <CardContent className="grid gap-4 text-sm">
+                            {customer.email && <p className="break-all">{customer.email}</p>}
+                            {customer.phone && <p>{customer.phone}</p>}
+                            {customer.company && (
+                                <p>
+                                    Buys for{' '}
                                     <Link
-                                        key={review.id}
-                                        href={`/admin/reviews?search=${encodeURIComponent(review.product?.title ?? '')}`}
-                                        className="flex flex-wrap items-center gap-2 underline-offset-4 hover:underline"
+                                        href={`/admin/wholesale/accounts/${customer.company.id}`}
+                                        className="underline"
                                     >
-                                        <Stars rating={review.rating} />
-                                        {review.product?.title}
+                                        {customer.company.name}
                                     </Link>
+                                </p>
+                            )}
+                            {customer.addresses
+                                .toSorted((a, b) => Number(b.is_default) - Number(a.is_default))
+                                .map((address) => (
+                                    <div key={address.id}>
+                                        {address.is_default && customer.addresses.length > 1 && (
+                                            <p className="text-muted-foreground">Default address</p>
+                                        )}
+                                        <AddressLines address={address} />
+                                    </div>
                                 ))}
+                            <div className="grid justify-items-start gap-2">
+                                <p>
+                                    {subscribed
+                                        ? 'Wants marketing emails'
+                                        : suppression
+                                          ? suppressions[suppression]
+                                          : 'Has not agreed to marketing emails'}
+                                </p>
+                                {customer.email && subscribed && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            router.put(
+                                                `/admin/customers/${customer.id}/subscription`,
+                                                { subscribed: false },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        Unsubscribe
+                                    </Button>
+                                )}
+                                {customer.email && !subscribed && suppression !== 'complained' && (
+                                    <Subscribe customer={customer} />
+                                )}
                             </div>
-                        )}
-                        <form onSubmit={submit} className="grid gap-3">
-                            <TextAreaField
-                                label="Note for staff"
-                                value={form.data.note}
-                                error={form.errors.note}
-                                onChange={(note) => form.setData('note', note)}
-                            />
-                            <Button variant="outline" size="sm" disabled={form.processing || !form.isDirty}>
-                                Save note
-                            </Button>
-                        </form>
-                    </CardContent>
-                </Card>
+                            <p>
+                                {customer.signed_in_at
+                                    ? `Last signed in on ${formatDate(customer.signed_in_at)}`
+                                    : 'Has never signed in to an account'}
+                            </p>
+                            {reviews.length > 0 && (
+                                <div className="grid gap-2">
+                                    <p className="text-muted-foreground">Reviews</p>
+                                    {reviews.map((review) => (
+                                        <Link
+                                            key={review.id}
+                                            href={`/admin/reviews?search=${encodeURIComponent(review.product?.title ?? '')}`}
+                                            className="flex flex-wrap items-center gap-2 underline-offset-4 hover:underline"
+                                        >
+                                            <Stars rating={review.rating} />
+                                            {review.product?.title}
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                            <form onSubmit={submit} className="grid gap-3">
+                                <TextAreaField
+                                    label="Note for staff"
+                                    value={form.data.note}
+                                    error={form.errors.note}
+                                    onChange={(note) => form.setData('note', note)}
+                                />
+                                <Button variant="outline" size="sm" disabled={form.processing || !form.isDirty}>
+                                    Save note
+                                </Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
         </>
     );

@@ -27,7 +27,7 @@ To buy the postage in Slate too, see [Shipping labels](shipping-labels.md).
 
 ## Refunding
 
-Choose **Refund**, enter an amount up to what is left, and say how many of each item to put back in stock. The money goes back the way it was paid.
+Choose **Refund**, enter an amount up to what is left, and say how many of each item to put back in stock. The money goes back the way it was paid. An order that was partly paid with [store credit](store-credit.md#refunds) gets that back as store credit. You can also give all of it as store credit, if the customer agrees.
 
 If the payment provider doesn't answer, the refund shows as still sending. Slate finishes it by itself and never sends it twice.
 

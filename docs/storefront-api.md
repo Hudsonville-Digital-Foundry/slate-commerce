@@ -157,7 +157,7 @@ Customers sign in with a code from their email. A new email address makes a new 
 
 | Request | |
 | :-- | :-- |
-| `GET /account` | Their details and addresses |
+| `GET /account` | Their details, addresses and [store credit](store-credit.md) |
 | `PUT /account` | Change their name, phone number and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
 | `POST /account/addresses` | Add an address |
 | `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |

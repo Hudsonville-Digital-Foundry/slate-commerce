@@ -14,6 +14,7 @@ Slate can call an address of yours when something happens, so that you don't hav
 | `order.canceled` | The order wasn't paid, staff canceled it, or all of it was refunded before it was sent | The same |
 | `order.fulfilled` | Items were sent | `order_id`, `number`, `fulfillment_id` |
 | `order.refunded` | Money went back | `order_id`, `number`, `refund_id`, `amount`, `currency` |
+| `repair.received`, `repair.estimated`, `repair.ready` | A [repair](repairs.md) was taken in, has an estimate to approve, or can be picked up. `notify` says whether Slate emails the customer. | `repair_id`, `number`, `status`, `notify` |
 
 Orders that were imported, or copied from other systems, cause no order events.
 

@@ -417,7 +417,7 @@ function LocationForm({ location, position, close }: { location?: Location; posi
             <fieldset className="grid gap-4 rounded-md border p-4 sm:grid-cols-2">
                 <legend className="px-1 text-sm font-medium">Address</legend>
                 <p className="text-xs text-muted-foreground sm:col-span-2">
-                    Needed to buy shipping labels for parcels that leave from here.
+                    Needed to buy shipping labels for parcels that leave from here, and to work out the tax on repairs.
                 </p>
                 {addressFields.map(([field, label, help]) => (
                     <TextField

@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
-import { MoneyField, TextAreaField, TextField } from '@/components/field';
+import { CheckField, MoneyField, TextAreaField, TextField } from '@/components/field';
 import { originOf } from '@/components/orders-table';
 import { Properties } from '@/components/properties';
 import { LabelForm, Labels, type PackingDesk } from '@/components/shipping-labels';
@@ -168,6 +168,7 @@ export default function Show({ order, desk }: { order: Order; desk: PackingDesk 
                                         <li key={`r${r.id}`}>
                                             <p>
                                                 {refundText[r.status]} {amount(r.amount)}
+                                                {r.as_credit && ' as store credit'}
                                             </p>
                                             <p className="text-muted-foreground">
                                                 {[
@@ -278,6 +279,7 @@ const providers: Record<string, string> = {
     stripe: 'Stripe',
     paypal: 'PayPal',
     test_payments: 'test payments',
+    store_credit: 'store credit',
 };
 
 const refundText: Record<string, string> = {
@@ -450,6 +452,7 @@ function RefundForm({ order, close }: { order: Order; close: () => void }) {
         amount: order.total - order.refunded_total,
         reason: '',
         restock: {} as Record<string, number>,
+        as_credit: false,
     });
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -484,6 +487,13 @@ function RefundForm({ order, close }: { order: Order; close: () => void }) {
                 error={form.errors.reason}
                 onChange={(reason) => form.setData('reason', reason)}
             />
+            {order.customer_id && (
+                <CheckField
+                    label="Give store credit instead of money"
+                    checked={form.data.as_credit}
+                    onChange={(asCredit) => form.setData('as_credit', asCredit)}
+                />
+            )}
             <Button disabled={form.processing}>Refund {money(form.data.amount, order.currency)}</Button>
         </form>
     );

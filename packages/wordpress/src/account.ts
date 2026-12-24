@@ -251,6 +251,8 @@ export function showAccount(root: HTMLElement, shop: Shop) {
         }
 
         part('who').textContent = found.email;
+        part('credit').hidden = found.store_credit === 0;
+        part('credit').textContent = messages.credit.replace('%s', money(found.store_credit, found.currency));
         part('addresses').replaceChildren(
             ...(found.addresses.length > 0
                 ? found.addresses.map(addressCard)
