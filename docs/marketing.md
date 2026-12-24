@@ -76,6 +76,8 @@ Win back counts every order that Slate knows of, also those in your store or fro
 
 Birthdays come from [rewards](rewards.md#extra-points): customers enter theirs in their account, or you do it for them. Someone who gave you their birthday for points hasn't agreed to marketing emails with that.
 
+For texts, see [Text messages](texts.md).
+
 ### Back in stock
 
 While this is on, the product pages of the [Astro starter](storefront-api.md) offer to email shoppers when a choice that is sold out is back. Build the site again after you switch it on or off. The admin lists what most people wait for, which helps to decide what to order.

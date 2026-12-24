@@ -52,6 +52,9 @@ export default function Index({
         <>
             <PageHeader title="Marketing" description="Emails and posts that bring customers back.">
                 <Button asChild variant="outline">
+                    <Link href="/admin/marketing/texts">Text messages</Link>
+                </Button>
+                <Button asChild variant="outline">
                     <Link href="/admin/marketing/social">Social media</Link>
                 </Button>
                 <NewCampaign />

@@ -18,6 +18,7 @@ function render_account(): string {
 		. '<p data-slate-part="credit" hidden></p>'
 		. '<div data-slate-part="rewards" hidden><h2>' . esc_html__( 'Your rewards', 'slate-commerce' ) . '</h2><p data-slate-part="points"></p><p class="slate-quiet" data-slate-part="standing" hidden></p><ul class="slate-rows" data-slate-part="offers"></ul>'
 		. reward_forms() . '</div>'
+		. texts_form()
 		. '<h2>' . esc_html__( 'Your orders', 'slate-commerce' ) . '</h2><ul class="slate-rows" data-slate-part="orders"></ul>'
 		. text_button( __( 'Show older orders', 'slate-commerce' ), 'data-slate-part="more-orders" hidden' )
 		. '<h2>' . esc_html__( 'Your addresses', 'slate-commerce' ) . '</h2><ul class="slate-addresses" data-slate-part="addresses"></ul>'
@@ -43,6 +44,15 @@ function reward_forms(): string {
 		. field( __( 'Month of your birthday, such as 12', 'slate-commerce' ), 'name="month" type="number" min="1" max="12" required' )
 		. field( __( 'Day', 'slate-commerce' ), 'name="day" type="number" min="1" max="31" required' )
 		. '<div class="slate-wide">' . button( __( 'Save birthday', 'slate-commerce' ), 'type="submit"' ) . '</div></form>';
+}
+
+function texts_form(): string {
+	return '<div data-slate-part="texts" hidden><h2>' . esc_html__( 'Text messages', 'slate-commerce' ) . '</h2><p data-slate-part="texts-status"></p>'
+		. '<form class="slate-form" data-slate-part="texts-form">'
+		. field( __( 'Mobile number', 'slate-commerce' ), 'name="phone" type="tel" autocomplete="tel" maxlength="30" required' )
+		. '<p class="slate-wide slate-quiet" data-slate-part="texts-wording"></p>'
+		. '<div class="slate-wide">' . button( __( 'Text me to confirm', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
+		. text_button( __( 'Stop texts', 'slate-commerce' ), 'data-slate-part="stop-texts" hidden' ) . '</div>';
 }
 
 function sign_in_forms(): string {

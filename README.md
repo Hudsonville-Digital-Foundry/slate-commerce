@@ -84,6 +84,7 @@ Running your store:
 - [Repairs](docs/repairs.md)
 - [Emails to customers](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
+- [Text messages](docs/texts.md)
 - [Social media](docs/social-media.md)
 - [Staff and roles](docs/staff.md)
 

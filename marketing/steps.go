@@ -88,10 +88,10 @@ func compose(ctx context.Context, kind string, step models.MarketingFlowStep, fi
 	settings, err := LoadSettings(ctx)
 	shop := store.From(ctx)
 
-	step.PreviewText, step.Heading, step.Body = greet(step.PreviewText, firstName), greet(step.Heading, firstName), greet(step.Body, firstName)
+	step.PreviewText, step.Heading, step.Body = Greet(step.PreviewText, firstName), Greet(step.Heading, firstName), Greet(step.Body, firstName)
 
 	return Email{
-		Subject: greet(step.Subject, firstName), Step: step, Store: shop.Name, Currency: shop.Currency, Why: reasons[kind] + shop.Name,
+		Subject: Greet(step.Subject, firstName), Step: step, Store: shop.Name, Currency: shop.Currency, Why: reasons[kind] + shop.Name,
 		PostalAddress: settings.PostalAddress, envelope: envelope{replyTo: settings.ReplyTo},
 	}, err
 }

@@ -356,6 +356,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the customer gets text messages */
+        get: operations["getTexts"];
+        put?: never;
+        /**
+         * Ask for text messages
+         * @description Show the wording next to the form. Slate texts the phone, and its owner agrees by replying with the keyword. Until then the status is invited.
+         */
+        post: operations["requestTexts"];
+        /** End the customer's text messages */
+        delete: operations["stopTexts"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/reviews": {
         parameters: {
             query?: never;
@@ -758,6 +780,21 @@ export interface components {
                 takes_code: boolean;
             } | null;
         };
+        Texts: {
+            /**
+             * @description Someone who stopped has to text START to the store's number to get texts again
+             * @enum {string}
+             */
+            status: "none" | "invited" | "joined" | "stopped";
+            /** @description The number that it is about, or empty */
+            phone: string;
+            /** @description The store's number */
+            number: string;
+            /** @description What a phone replies to agree */
+            keyword: string;
+            /** @description What the customer agrees to, which has to be shown with the form */
+            wording: string;
+        };
         Account: {
             email: string;
             first_name: string;
@@ -1028,6 +1065,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Rewards"];
+            };
+        };
+        /** @description Whether the customer gets text messages */
+        Texts: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Texts"];
             };
         };
         /** @description The session doesn't exist or has ended */
@@ -1622,6 +1668,56 @@ export interface operations {
             401: components["responses"]["SignedOut"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    getTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description With + and the code of its country */
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    stopTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
         };
     };
     listOwnReviews: {

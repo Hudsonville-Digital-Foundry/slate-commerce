@@ -1,4 +1,4 @@
-import type { Order, Rewards, SavedAddress } from '@slate-commerce/storefront';
+import type { Order, Rewards, SavedAddress, Texts } from '@slate-commerce/storefront';
 
 import { element, link, say, textButton, value } from './dom.js';
 import type { Shop } from './shared.js';
@@ -212,6 +212,33 @@ export function showAccount(root: HTMLElement, shop: Shop) {
         messages.saved,
     );
 
+    const textsForm = part<HTMLFormElement>('texts-form');
+    const stopTexts = part<HTMLButtonElement>('stop-texts');
+
+    const showTexts = (found: Texts | null) => {
+        part('texts').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        const { status, phone, number, keyword, wording } = found;
+        part('texts-status').textContent = {
+            none: '',
+            invited: messages.textsInvited.replace('%1$s', phone).replace('%2$s', keyword),
+            joined: messages.textsJoined.replace('%s', phone),
+            stopped: messages.textsStopped.replace('%1$s', phone).replace('%2$s', number),
+        }[status];
+        part('texts-wording').textContent = wording;
+        textsForm.hidden = status === 'joined';
+        stopTexts.hidden = status !== 'joined';
+    };
+
+    onSubmit(textsForm, async () => showTexts(await slate.account.requestTexts(value(textsForm, 'phone'))));
+    stopTexts.addEventListener('click', () =>
+        attempt(stopTexts, async () => showTexts(await slate.account.stopTexts())),
+    );
+
     const showOwnReviews = async () => {
         const { data } = await slate.account.reviews();
         part('own-reviews').hidden = data.length === 0;
@@ -351,9 +378,13 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             input(profileForm, 'last_name').value = found.last_name;
             input(profileForm, 'phone').value = found.phone;
             input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
-            Promise.all([showOrders(1), showOwnReviews(), slate.account.rewards().then(showRewards)]).catch((error) =>
-                say(message, explain(error), true),
-            );
+            input(textsForm, 'phone').value = found.phone;
+            Promise.all([
+                showOrders(1),
+                showOwnReviews(),
+                slate.account.rewards().then(showRewards),
+                slate.account.texts().then(showTexts),
+            ]).catch((error) => say(message, explain(error), true));
         }
     });
 

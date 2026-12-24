@@ -348,7 +348,7 @@ func TestCustomersBringFriends(t *testing.T) {
 	shopper.GetJSON(api+"/account/rewards").AssertJSONPath("referral", nil)
 	changeProgram(t, ctx, db.Values{"referrer_points": 100, "friend_points": 40})
 
-	code := shopper.GetJSON(api + "/account/rewards").AssertJSONPath("referral.takes_code", true).JSON[obj]()["referral"].(map[string]any)["code"].(string)
+	code := shopper.GetJSON(api+"/account/rewards").AssertJSONPath("referral.takes_code", true).JSON[obj]()["referral"].(map[string]any)["code"].(string)
 	shopper.PostJSON(api+"/account/referral", obj{"code": code}).AssertInvalid("code")
 	friend := customer(t, client.NewBrowser(), *kim.Email)
 	friend.PostJSON(api+"/account/referral", obj{"code": "NOBODY"}).AssertInvalid("code")

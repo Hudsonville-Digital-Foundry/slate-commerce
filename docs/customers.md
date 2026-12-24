@@ -21,6 +21,7 @@ In their account they can:
 - Save addresses, which the checkout then fills in
 - Change their name and phone number, and choose whether they want marketing emails
 - See their points and level, use their points, and enter their birthday or the code of a friend, if you give [rewards](rewards.md)
+- Ask for [text messages](texts.md), or stop them, if you send any
 - Read and delete their [reviews](reviews.md)
 
 Nobody has to sign in to order. Each order has a page of its own, which the emails link to, where the customer sees what they bought and follows the delivery.

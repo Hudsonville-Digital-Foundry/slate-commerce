@@ -244,6 +244,12 @@ add_action(
 				'change'        => __( 'Change', 'slate-commerce' ),
 				'delete'        => __( 'Delete', 'slate-commerce' ),
 				'saved'         => __( 'Saved.', 'slate-commerce' ),
+				/* translators: 1: phone number, 2: word to reply */
+				'textsInvited'  => __( 'We sent a text to %1$s. Reply %2$s to it to get our texts.', 'slate-commerce' ),
+				/* translators: %s: phone number */
+				'textsJoined'   => __( 'You get our texts at %s.', 'slate-commerce' ),
+				/* translators: 1: phone number, 2: the store's phone number */
+				'textsStopped'  => __( 'You stopped texts to %1$s. Text START to %2$s from that phone to get them again.', 'slate-commerce' ),
 				'gettingReady'  => __( 'Getting ready', 'slate-commerce' ),
 				'partlySent'    => __( 'Partly sent', 'slate-commerce' ),
 				'sent'          => __( 'Sent', 'slate-commerce' ),

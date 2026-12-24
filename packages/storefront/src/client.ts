@@ -26,6 +26,7 @@ export type ReviewQuery = NonNullable<operations['listReviews']['parameters']['q
 export type ReviewInput = operations['submitReview']['requestBody']['content']['application/json'];
 /** A customer's points, and what they can get for them. */
 export type Rewards = components['schemas']['Rewards'];
+export type Texts = components['schemas']['Texts'];
 export type Account = components['schemas']['Account'];
 export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
 /** The business account that a customer buys for. */
@@ -181,6 +182,21 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             setBirthday: (birthday: string) => own<Rewards>('PUT', '/account/birthday', { birthday }),
             /** Enters the code of the friend who brought this customer. */
             enterReferral: (code: string) => own<Rewards>('POST', '/account/referral', { code }),
+            /** Whether the customer gets text messages, or null when the store sends none. */
+            texts: async (): Promise<Texts | null> => {
+                try {
+                    return await own<Texts>('GET', '/account/texts');
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
+            /** Texts the phone, whose owner agrees by replying. Show the wording next to your form. */
+            requestTexts: (phone: string) => own<Texts>('POST', '/account/texts', { phone }),
+            stopTexts: () => own<Texts>('DELETE', '/account/texts'),
             reviews: (params: { page?: number } = {}) =>
                 own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
             deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),

@@ -47,7 +47,7 @@ Staff can enter a birthday and who brought someone on the customer's page under 
 
 Someone is new until 30 days after their first order. After that, nobody can be entered as the friend who brought them.
 
-To write to customers on their birthday too, switch on **Birthdays** under [Marketing](marketing.md#automatic-emails).
+To write to customers on their birthday too, switch on **Birthdays** under [Marketing](marketing.md#automatic-emails). [Text messages](texts.md) can do that too, and tell customers when they have enough points for a reward.
 
 > [!NOTE]
 > Someone with several email addresses can join more than once, so keep those points low. Slate doesn't take back points for bringing a friend when the friend returns their order. You can do that by hand.

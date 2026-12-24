@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
 // Work lists the background work that the system monitor follows.
@@ -23,5 +24,6 @@ var Work = []monitor.Work{
 	{Name: "Card prices", Path: "/admin/singles", Count: singles.Backlog},
 	{Name: "Marketing emails", Path: "/admin/marketing", Count: marketing.Backlog},
 	{Name: "Social media posts", Path: "/admin/marketing/social", Count: social.Backlog},
+	{Name: "Text messages", Path: "/admin/marketing/texts", Count: texts.Backlog},
 	{Name: "Points for orders", Path: "/admin/rewards", Count: rewards.Backlog},
 }
