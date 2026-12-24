@@ -239,6 +239,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the customer pays for some products
+         * @description Products have the prices that everyone pays, so that they can be cached.
+         *     Someone who buys for a business account can have other prices and case
+         *     quantities, when the account's own_prices is true. Ask for them after
+         *     the customer signed in, and show these instead. A cart has them already.
+         */
+        get: operations["listPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/reviews": {
         parameters: {
             query?: never;
@@ -594,6 +617,30 @@ export interface components {
             accepts_marketing: boolean;
             /** @description The default one comes first */
             addresses: components["schemas"]["SavedAddress"][];
+            /** @description The business account that the customer buys for */
+            company: components["schemas"]["Company"] | null;
+        };
+        Company: {
+            name: string;
+            /** @description Whether the account's prices may differ from everyone's */
+            own_prices: boolean;
+            /** @description The least that the items of an order have to come to, or 0 */
+            minimum_order: number;
+            tax_exempt: boolean;
+        };
+        OwnPrice: {
+            product_id: number;
+            variant_id: number;
+            /** @description The price of one unit when buying the minimum quantity */
+            price: number;
+            minimum_quantity: number;
+            /** @description The quantity has to be a multiple of this. 1 means any quantity. */
+            case_quantity: number;
+            /** @description The price of one unit from each quantity up, the smallest first */
+            tiers: {
+                quantity: number;
+                price: number;
+            }[];
         };
         SavedAddress: {
             id: number;
@@ -727,6 +774,10 @@ export interface components {
             /** @description The price of one unit */
             price: number;
             quantity: number;
+            /** @description The least that this customer can order */
+            minimum_quantity: number;
+            /** @description The quantity has to be a multiple of this */
+            case_quantity: number;
             discount: number;
             tax: number;
             total: number;
@@ -1222,6 +1273,33 @@ export interface operations {
                 };
             };
             401: components["responses"]["SignedOut"];
+        };
+    };
+    listPrices: {
+        parameters: {
+            query: {
+                /** @description The IDs of up to 100 products, such as 12,15 */
+                products: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The price of each variant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnPrice"][];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Invalid"];
         };
     };
     listOwnReviews: {

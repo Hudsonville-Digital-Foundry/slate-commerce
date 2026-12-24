@@ -23,6 +23,10 @@ export type ReviewQuery = NonNullable<operations['listReviews']['parameters']['q
 export type ReviewInput = operations['submitReview']['requestBody']['content']['application/json'];
 export type Account = components['schemas']['Account'];
 export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
+/** The business account that a customer buys for. */
+export type Company = components['schemas']['Company'];
+/** What the signed-in customer pays for a variant. */
+export type OwnPrice = components['schemas']['OwnPrice'];
 export type SavedAddress = components['schemas']['SavedAddress'];
 export type AddressInput = components['requestBodies']['Address']['content']['application/json'];
 export type Order = components['schemas']['Order'];
@@ -144,6 +148,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
                 own<Account>('PUT', `/account/addresses/${id}`, address),
             deleteAddress: (id: number) => own<Account>('DELETE', `/account/addresses/${id}`),
             orders: (params: { page?: number } = {}) => own<Page<Order>>('GET', `/account/orders${query(params)}`),
+            /** What the customer pays for up to 100 products, when their company has own_prices. */
+            prices: async (productIds: number[]) =>
+                (await own<{ data: OwnPrice[] }>('GET', `/account/prices${query({ products: productIds.join(',') })}`))
+                    .data,
             reviews: (params: { page?: number } = {}) =>
                 own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
             deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),

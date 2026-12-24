@@ -40,7 +40,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	customer, err := model.Query[models.Customer]().With("addresses").FromRoute(r)
+	customer, err := model.Query[models.Customer]().With("addresses", "company").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
