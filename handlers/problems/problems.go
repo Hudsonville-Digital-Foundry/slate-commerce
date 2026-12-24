@@ -21,6 +21,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
@@ -78,6 +79,10 @@ func Fail(err error) *web.Response {
 	}
 
 	if p, ok := errors.AsType[*marketing.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*social.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
 	}
 

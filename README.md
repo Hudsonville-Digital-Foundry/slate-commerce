@@ -72,6 +72,7 @@ Running your store:
 - [Discount codes](docs/discounts.md)
 - [Emails to customers](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
+- [Social media](docs/social-media.md)
 - [Staff and roles](docs/staff.md)
 
 Payments:
