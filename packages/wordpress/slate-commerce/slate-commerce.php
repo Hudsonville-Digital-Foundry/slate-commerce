@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Slate Commerce
  * Plugin URI:        https://github.com/Hudsonville-Digital-Foundry/slate-commerce/tree/main/packages/wordpress
- * Description:       Sell on this site with your own Slate store: product lists, product pages and a cart, in any theme.
+ * Description:       Sell on this site with your own Slate store: product lists, product pages, a cart and customer accounts, in any theme.
  * Version:           0.0.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
@@ -27,6 +27,8 @@ require __DIR__ . '/includes/pages.php';
 require __DIR__ . '/includes/redirects.php';
 require __DIR__ . '/includes/seo.php';
 require __DIR__ . '/includes/render.php';
+require __DIR__ . '/includes/reviews.php';
+require __DIR__ . '/includes/account.php';
 require __DIR__ . '/includes/blocks.php';
 
 if ( is_admin() ) {

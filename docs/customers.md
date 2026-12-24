@@ -28,7 +28,7 @@ Nobody has to sign in to order. Each order has a page of its own, which the emai
 
 A code works for 15 minutes and can be tried five times. Someone stays signed in on their device until they sign out, or for 90 days after their last visit.
 
-The [Astro starter](../templates/astro) has an account page. The [WordPress plugin](wordpress.md) doesn't have one yet, so its shoppers order as guests.
+The [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md) have an account page.
 
 ## Marketing emails
 

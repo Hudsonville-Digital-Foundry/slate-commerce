@@ -87,6 +87,7 @@
         controls: toggle('Let shoppers search and sort', 'Also adds links to more pages.'),
         paginate: toggle('Link to more pages'),
         title: select('Product name', { auto: 'Automatic', show: 'Show', hide: 'Hide' }),
+        reviews: select('Reviews', { auto: 'Automatic', show: 'Show', hide: 'Hide' }),
     };
 
     for (const [name, { options }] of Object.entries(settings.blocks)) {

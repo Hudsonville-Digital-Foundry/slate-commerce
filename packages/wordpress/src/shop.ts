@@ -1,4 +1,5 @@
 import {
+    createAccount,
     createCart,
     createClient,
     createGallery,
@@ -8,32 +9,10 @@ import {
     SlateError,
 } from '@slate-commerce/storefront';
 
-interface Settings {
-    url: string;
-    cartUrl: string;
-    shopUrl: string;
-    /** A product's address, with SLATE-HANDLE where its handle goes. */
-    itemUrl: string;
-    messages: Record<
-        | 'add'
-        | 'soldOut'
-        | 'notAvailable'
-        | 'added'
-        | 'viewCart'
-        | 'empty'
-        | 'shop'
-        | 'remove'
-        | 'quantity'
-        | 'discount'
-        | 'discountCode'
-        | 'apply'
-        | 'subtotal'
-        | 'atCheckout'
-        | 'checkOut'
-        | 'unreachable',
-        string
-    >;
-}
+import { showAccount } from './account.js';
+import { alert, element, link, paragraph } from './dom.js';
+import { showReviews } from './reviews.js';
+import type { Settings, Shop } from './shared.js';
 
 type ShownProduct = Pick<Product, 'handle' | 'currency' | 'options' | 'variants'>;
 
@@ -47,12 +26,26 @@ if (window.slateCommerce) {
     start(window.slateCommerce);
 }
 
-function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
+function start(settings: Settings) {
+    const { url, cartUrl, shopUrl, itemUrl, messages } = settings;
     const slate = createClient({ url });
     const cart = createCart(slate);
+    // On every page, so that a new cart belongs to whoever is signed in...
+    const account = createAccount(slate, { cart });
     const locale = document.documentElement.lang || undefined;
     const money = (amount: number, currency: string) => formatMoney(amount, currency, locale);
     const explain = (error: unknown) => (error instanceof SlateError ? error.message : messages.unreachable);
+    const productUrl = (handle: string) => new URL(itemUrl.replace('SLATE-HANDLE', encodeURIComponent(handle)));
+    const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
+    const shop: Shop = {
+        ...settings,
+        slate,
+        account,
+        money,
+        explain,
+        productUrl,
+        date: (moment) => dates.format(new Date(moment)),
+    };
     // A change that fails is shown from the cart's state...
     const ignore = () => undefined;
 
@@ -194,7 +187,7 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
                 cart.remove(line.variant_id, line.properties).catch(ignore);
             });
 
-            const address = new URL(itemUrl.replace('SLATE-HANDLE', encodeURIComponent(line.handle)));
+            const address = productUrl(line.handle);
             address.searchParams.set('variant', String(line.variant_id));
 
             root.append(
@@ -263,6 +256,9 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
         form.querySelector('select')?.addEventListener('change', () => form.requestSubmit());
     });
 
+    document.querySelectorAll<HTMLElement>('[data-slate-reviews]').forEach((root) => showReviews(root, shop));
+    document.querySelectorAll<HTMLElement>('[data-slate-account]').forEach((root) => showAccount(root, shop));
+
     const carts = document.querySelectorAll<HTMLElement>('[data-slate-cart]');
     const counts = document.querySelectorAll<HTMLElement>('[data-slate-count]');
 
@@ -283,30 +279,4 @@ function start({ url, cartUrl, shopUrl, itemUrl, messages }: Settings) {
     window.addEventListener('pageshow', (event) => event.persisted && load());
     window.addEventListener('storage', (event) => event.key === 'slate-cart' && load());
     void load();
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(
-    name: K,
-    properties: Partial<HTMLElementTagNameMap[K]> = {},
-    children: (Node | string)[] = [],
-): HTMLElementTagNameMap[K] {
-    const made = Object.assign(document.createElement(name), properties);
-    made.append(...children);
-
-    return made;
-}
-
-function link(href: string, textContent: string) {
-    return element('a', { href, textContent });
-}
-
-function paragraph(...children: (Node | string)[]) {
-    return element('p', {}, children);
-}
-
-function alert(message: string) {
-    const made = paragraph(message);
-    made.setAttribute('role', 'alert');
-
-    return made;
 }

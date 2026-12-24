@@ -13,13 +13,14 @@ You need WordPress 6.4 or later and a Slate store that shoppers can reach, such 
 2. Open **Settings**, **Slate**, and enter the address of your store.
 3. In Slate's environment, set `STOREFRONT_URL` to the address of your WordPress site, so that the checkout and emails link back to it.
 
-The plugin adds four pages:
+The plugin adds five pages:
 
 | Page | What it does |
 | :-- | :-- |
 | Shop | Lists your products, with search and sorting |
 | Cart | Shows the cart and leads to the checkout |
-| Product | Shows every product, at addresses such as `/product/stoneware-mug/` |
+| Your account | Lets customers [sign in](customers.md#accounts), and shows their orders, addresses and reviews |
+| Product | Shows every product with its [reviews](reviews.md), at addresses such as `/product/stoneware-mug/` |
 | Collection | Shows every collection, at addresses such as `/product-category/kitchen/` |
 
 They are normal pages. Add your own text or blocks around the shop, or choose other pages under **Settings**, **Slate**. What you add to the Product page shows with every product. Visitors don't find the Product and Collection pages in menus or search.
@@ -31,22 +32,32 @@ In the block editor, add one of the blocks that start with **Slate**. In the cla
 | Shortcode | Shows | Options |
 | :-- | :-- | :-- |
 | `[slate_products]` | A list of products | `collection`, `tag`, `search`, `sort` (`newest`, `title`, `price` or `-price`), `limit`, `columns`, `paginate="1"`, `controls="1"` for search and sorting |
-| `[slate_product handle="stoneware-mug"]` | One product with its buy button | `title="hide"` |
+| `[slate_product handle="stoneware-mug"]` | One product with its buy button | `title="hide"`, `reviews="show"` for all its reviews, or `reviews="hide"` for no stars either |
 | `[slate_collections]` | Links to your collections | `columns` |
 | `[slate_cart_link]` | A link to the cart with the number of items, for your header | |
 | `[slate_cart]` | The cart | |
+| `[slate_account_link]` | A link to the customer's account, for your header | |
+| `[slate_account]` | The account | |
 
 ## Next to WooCommerce
 
 You can set up Slate while WooCommerce keeps selling. Slate's product and collection addresses start with `slate-` meanwhile, such as `/slate-product/stoneware-mug/`, and search engines are told to skip Slate's pages.
 
-When you deactivate WooCommerce, Slate takes over its addresses. `/product/stoneware-mug/` then shows the product with the handle `stoneware-mug` from Slate, so links and search results keep working for products and collections whose handles match WooCommerce's slugs. The plugin copies the product and category addresses that you set in WooCommerce. WooCommerce's shop, cart and checkout pages lead to Slate's.
+When you deactivate WooCommerce, Slate takes over its addresses. `/product/stoneware-mug/` then shows the product with the handle `stoneware-mug` from Slate, so links and search results keep working for products and collections whose handles match WooCommerce's slugs. The plugin copies the product and category addresses that you set in WooCommerce. WooCommerce's shop, cart, checkout and account pages lead to Slate's.
 
 For other addresses that changed, such as a product with a new name, add [redirects](redirects.md) in Slate. They work on your WordPress site for pages that don't exist there.
 
 Activate WooCommerce again to go back.
 
 Slate can [import your products from WooCommerce](woocommerce.md), and keeps their slugs as handles.
+
+## Accounts and reviews
+
+Customers sign in to Slate, not to WordPress, so they don't become users of your site. They get a code by email, for which Slate has to [send emails](emails.md#sending-them).
+
+Reviews appear below each product once you [publish them in Slate](reviews.md). To leave them out, edit the Product page, select the block **Slate product** and set **Reviews** to **Hide**. They have nothing to do with WordPress's comments.
+
+If you used the plugin before it had accounts, it adds the page **Your account** the next time an administrator opens the dashboard. Put it in your menu, or add the block **Slate account link** to your header.
 
 ## Changes and downtime
 
@@ -56,6 +67,6 @@ If Slate is down, WordPress keeps showing the products it already knows for up t
 
 ## Search engines
 
-Product pages have a title, description, canonical address, preview for social media and structured data with price and stock. Products and collections are in WordPress's own sitemap at `/wp-sitemap.xml`. The plugin passes the title, description and address to Yoast SEO and Rank Math, but their sitemaps don't list Slate's products.
+Product pages have a title, description, canonical address, preview for social media and structured data with price, stock and rating. Products and collections are in WordPress's own sitemap at `/wp-sitemap.xml`. The plugin passes the title, description and address to Yoast SEO and Rank Math, but their sitemaps don't list Slate's products.
 
 For [Google Shopping](google-shopping.md), set **Product page address** to `/product/{handle}`.
