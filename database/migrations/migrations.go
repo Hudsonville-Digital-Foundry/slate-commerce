@@ -49,4 +49,5 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000030_create_social_tables", Run: createSocialTables},
 	{Name: "2026_12_24_000035_create_stores_table", Run: createStoresTable},
 	{Name: "2026_12_24_000200_create_card_tables", Run: createCardTables},
+	{Name: "2026_12_24_000900_create_article_tables", Run: createArticleTables},
 }
