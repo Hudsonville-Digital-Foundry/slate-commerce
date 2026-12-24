@@ -4,13 +4,17 @@ info:
   version: 0.1.0
   license: { name: Apache 2.0, identifier: Apache-2.0 }
   description: |
-    What a storefront needs to show products and fill a cart. It needs no key
-    and can be called from a browser.
+    What a storefront needs to show products and reviews, fill a cart, and let
+    customers use their account. It needs no key and can be called from a
+    browser.
 
     Amounts are whole numbers in the currency's smallest unit, so 1250 with USD
     is $12.50. Prices don't include tax.
 
-    The token of a cart is a secret: whoever has it can change that cart.
+    The token of a cart is a secret: whoever has it can change that cart, and
+    its checkout shows the email and addresses of a customer who is signed in.
+
+    Requests about an account need the token of a session as a bearer token.
 servers:
   - url: /api/storefront
 paths:
@@ -58,6 +62,213 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /products/{handle}/reviews:
+    parameters: [{ $ref: '#/components/parameters/Handle' }]
+    get:
+      operationId: listReviews
+      summary: The published reviews of a product
+      parameters:
+        - { name: sort, in: query, schema: { type: string, enum: [newest, highest, lowest], default: newest } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200':
+          description: One page of reviews, and what all of them come to
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewPage' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: submitReview
+      summary: Review a product
+      description: |
+        The shop shows a review once staff published it. A customer has one review
+        of each product, so another one replaces it and has to be published again.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                title: { type: string, maxLength: 150 }
+                body: { type: string, maxLength: 5000 }
+                name: { type: string, maxLength: 60, description: 'How the shop shows the customer. When it is empty, their first name and an initial.' }
+      responses:
+        '201':
+          description: The review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnReview' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/sign-ins:
+    post:
+      operationId: startSignIn
+      summary: Email someone a code to sign in with
+      description: |
+        Anyone with an email address can sign in. Someone who hasn't ordered
+        before becomes a customer. The code works for 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+      responses:
+        '201':
+          description: The email was sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignIn' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503':
+          description: The email couldn't be sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /account/sessions:
+    post:
+      operationId: createSession
+      summary: Sign in with the emailed code
+      description: A code can be tried five times.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, code]
+              properties:
+                token: { type: string, description: The token of the sign-in }
+                code: { type: string, maxLength: 20 }
+      responses:
+        '201':
+          description: The customer is signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: endSession
+      summary: Sign out
+      security: [{ session: [] }]
+      responses:
+        '204': { description: The session has ended }
+  /account:
+    get:
+      operationId: getAccount
+      summary: The customer who is signed in
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+    put:
+      operationId: updateAccount
+      summary: Change the customer's details
+      description: What you leave out becomes empty. The email address can't be changed.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, phone, accepts_marketing]
+              properties:
+                first_name: { type: string, maxLength: 100 }
+                last_name: { type: string, maxLength: 100 }
+                phone: { type: string, maxLength: 30 }
+                accepts_marketing: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/addresses:
+    post:
+      operationId: addAddress
+      summary: Add an address
+      security: [{ session: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Address' }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/addresses/{id}:
+    parameters: [{ $ref: '#/components/parameters/ID' }]
+    put:
+      operationId: updateAddress
+      summary: Change an address
+      security: [{ session: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Address' }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: deleteAddress
+      summary: Delete an address
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /account/orders:
+    get:
+      operationId: listOrders
+      summary: The customer's orders, newest first, 20 at a time
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+  /account/reviews:
+    get:
+      operationId: listOwnReviews
+      summary: What the customer wrote, 100 at a time
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/OwnReview' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+  /account/reviews/{id}:
+    delete:
+      operationId: deleteReview
+      summary: Delete one of the customer's reviews
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/ID' }]
+      responses:
+        '204': { description: The review is gone }
+        '401': { $ref: '#/components/responses/SignedOut' }
         '404': { $ref: '#/components/responses/NotFound' }
   /collections:
     get:
@@ -111,6 +322,8 @@ paths:
     post:
       operationId: createCart
       summary: Start an empty cart
+      description: With the token of a session, the cart belongs to that customer.
+      security: [{}, { session: [] }]
       responses:
         '201':
           description: The new cart
@@ -163,6 +376,25 @@ paths:
         '200': { $ref: '#/components/responses/Cart' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Invalid' }
+  /carts/{token}/customer:
+    parameters: [{ $ref: '#/components/parameters/Token' }]
+    put:
+      operationId: setCustomer
+      summary: Give a cart to the customer who is signed in
+      description: The checkout then has their email and addresses, and the order is in their account.
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: removeCustomer
+      summary: Make a cart anonymous again, such as after signing out
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /carts/{token}/contact:
     put:
       operationId: setContact
@@ -205,7 +437,10 @@ paths:
               schema: { $ref: '#/components/schemas/Quote' }
         '404': { $ref: '#/components/responses/NotFound' }
 components:
+  securitySchemes:
+    session: { type: http, scheme: bearer, description: The token of a session }
   parameters:
+    ID: { name: id, in: path, required: true, schema: { type: integer } }
     Handle: { name: handle, in: path, required: true, schema: { type: string } }
     Token: { name: token, in: path, required: true, schema: { type: string } }
   requestBodies:
@@ -227,7 +462,28 @@ components:
                 type: array
                 maxItems: 20
                 items: { $ref: '#/components/schemas/Property' }
+    Address:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/Address' }
+              - type: object
+                required: [first_name, last_name, address1, city, country]
+                properties:
+                  is_default: { type: boolean, description: The first address is always the default. }
   responses:
+    Account:
+      description: The account
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Account' }
+    SignedOut:
+      description: The session doesn't exist or has ended
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     Cart:
       description: The cart
       content:
@@ -324,10 +580,121 @@ components:
       properties:
         provider: { type: string, enum: [youtube, vimeo] }
         url: { type: string, description: 'For an iframe. It starts right away, so load it when a shopper clicks on the cover.' }
+    Rating:
+      type: object
+      description: What the published reviews of a product come to
+      required: [average, count]
+      properties:
+        average: { type: [number, 'null'], description: 'From 1 to 5, or null without reviews' }
+        count: { type: integer }
+    Review:
+      type: object
+      required: [id, name, rating, title, body, verified, reply, reviewed_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        title: { type: string }
+        body: { type: string, description: Plain text }
+        verified: { type: boolean, description: Whether this person bought the product }
+        reply: { type: string, description: 'What the store answered, or empty' }
+        reviewed_at: { type: string, format: date-time }
+    OwnReview:
+      allOf:
+        - { $ref: '#/components/schemas/Review' }
+        - type: object
+          required: [status, product]
+          properties:
+            status: { type: string, enum: [pending, published, rejected] }
+            product:
+              type: object
+              required: [id, handle, title]
+              properties:
+                id: { type: integer }
+                handle: { type: string }
+                title: { type: string }
+    ReviewPage:
+      type: object
+      required: [data, meta, average, stars]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Review' } }
+        meta: { $ref: '#/components/schemas/PageMeta' }
+        average: { type: [number, 'null'] }
+        stars:
+          description: How many reviews have one star, two stars, and so on up to five
+          type: array
+          items: { type: integer }
+    SignIn:
+      type: object
+      required: [token, expires_at]
+      properties:
+        token: { type: string, description: Send it with the code }
+        expires_at: { type: string, format: date-time }
+    Session:
+      type: object
+      required: [token, account]
+      properties:
+        token: { type: string, description: 'A secret. It works until 90 days after it was last used.' }
+        account: { $ref: '#/components/schemas/Account' }
+    Account:
+      type: object
+      required: [email, first_name, last_name, phone, accepts_marketing, addresses]
+      properties:
+        email: { type: string }
+        first_name: { type: string }
+        last_name: { type: string }
+        phone: { type: string }
+        accepts_marketing: { type: boolean }
+        addresses:
+          description: The default one comes first
+          type: array
+          items: { $ref: '#/components/schemas/SavedAddress' }
+    SavedAddress:
+      type: object
+      required: [id, is_default, first_name, last_name, company, address1, address2, city, region, postal_code, country, phone]
+      properties:
+        id: { type: integer }
+        is_default: { type: boolean }
+        first_name: { type: string }
+        last_name: { type: string }
+        company: { type: string }
+        address1: { type: string }
+        address2: { type: string }
+        city: { type: string }
+        region: { type: string }
+        postal_code: { type: string }
+        country: { type: string }
+        phone: { type: string }
+    Order:
+      type: object
+      required: [number, placed_at, status, payment_status, fulfillment_status, currency, total, refunded_total, items, url]
+      properties:
+        number: { type: string }
+        placed_at: { type: string, format: date-time }
+        status: { type: string, enum: [pending, open, completed, canceled] }
+        payment_status:
+          type: string
+          enum: [pending, authorized, partially_paid, paid, partially_refunded, refunded, voided, expired]
+        fulfillment_status: { type: string, enum: [unfulfilled, partial, fulfilled] }
+        currency: { type: string }
+        total: { type: integer }
+        refunded_total: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            required: [product_id, title, variant_title, quantity, total]
+            properties:
+              product_id: { type: [integer, 'null'] }
+              title: { type: string }
+              variant_title: { type: string }
+              quantity: { type: integer }
+              total: { type: integer }
+        url: { type: string, description: 'The page with everything about the order, such as its delivery and files' }
     Product:
       type: object
       required:
-        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, media, variants, currency, price_min, price_max, available]
+        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, media, variants, currency, price_min, price_max, available, rating]
       properties:
         id: { type: integer }
         handle: { type: string }
@@ -360,6 +727,7 @@ components:
         price_min: { type: integer }
         price_max: { type: integer }
         available: { type: boolean, description: Whether any variant can be bought now }
+        rating: { $ref: '#/components/schemas/Rating' }
     Variant:
       type: object
       required: [id, title, sku, price, compare_at_price, option_values, available, weight_grams, image]

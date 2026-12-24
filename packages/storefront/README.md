@@ -86,3 +86,30 @@ function CartLink() {
 ```
 
 `cart` works in the browser only. Create it in a module that your client components share.
+
+## Accounts
+
+`createAccount` signs customers in with a code from their email, and remembers them between visits. Give it the cart, so that the checkout knows who is ordering.
+
+```ts
+import { createAccount } from '@slate-commerce/storefront';
+
+const account = createAccount(slate, { cart });
+
+account.subscribe(() => render(account.getState())); // { account, ready, busy, error }
+await account.load();
+
+await account.requestCode('ada@example.com');
+await account.signIn('123456');
+```
+
+`account.getState().account` is `null` for a guest. `update`, `saveAddress`, `deleteAddress` and `signOut` change it. While someone is signed in, `slate.account.orders()` and `slate.account.reviews()` list what is theirs. In React, use `useAccount(account)`.
+
+## Reviews
+
+```ts
+const { data, average, stars, meta } = await slate.reviews.list('stoneware-mug', { sort: 'highest' });
+await slate.reviews.submit('stoneware-mug', { rating: 5, title: 'My favorite mug' }); // when signed in
+```
+
+A new review isn't in the list until the staff publish it. What customers write is plain text, so never use it as HTML.

@@ -50,6 +50,11 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	reviews, err := model.Query[models.Review]().With("product").WhereEq("customer_id", customer.ID).OrderByDesc("reviewed_at").Limit(20).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	unsubscribed := false
 	if customer.Email != nil {
 		if unsubscribed, err = marketing.Suppressed(r, *customer.Email); err != nil {
@@ -57,7 +62,7 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
-	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders, "unsubscribed": unsubscribed})
+	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders, "reviews": reviews, "unsubscribed": unsubscribed})
 }
 
 type subscriptionForm struct {

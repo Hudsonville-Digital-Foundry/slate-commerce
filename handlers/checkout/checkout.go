@@ -3,8 +3,8 @@ package checkout
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
-	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -13,9 +13,12 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -53,6 +56,11 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	customer, err := customerOf(r, cart, countries)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	settings, err := marketing.LoadSettings(r)
 	if err != nil {
 		return web.Fail(err)
@@ -72,11 +80,41 @@ func Show(r *web.Request) *web.Response {
 		"consent":   consent,
 		"reminds":   reminds,
 		"cart":      cart.Token,
+		"customer":  customer,
 		"quote":     quote,
 		"payments":  payments,
 		"countries": countries,
 		"store":     storeProps(r),
 	}))
+}
+
+type customer struct {
+	Email string `json:"email"`
+	// Addresses are the ones that the store delivers to, the default one first.
+	Addresses []models.Address `json:"addresses"`
+}
+
+// customerOf returns what a signed-in shopper doesn't have to type again.
+func customerOf(r *web.Request, cart models.Cart, countries []string) (*customer, error) {
+	if cart.CustomerID == nil {
+		return nil, nil
+	}
+
+	found, err := model.Find[models.Customer](r, *cart.CustomerID)
+	if err != nil || found.Email == nil {
+		return nil, err
+	}
+
+	book, err := accounts.Addresses(r, found.ID)
+	known := &customer{Email: *found.Email, Addresses: []models.Address{}}
+
+	for _, a := range book {
+		if len(countries) == 0 || slices.Contains(countries, a.Country) {
+			known.Addresses = append(known.Addresses, a.Address())
+		}
+	}
+
+	return known, err
 }
 
 // countries lists where the flat rates deliver. An empty list means that
@@ -102,42 +140,19 @@ func countries(r *web.Request) ([]string, error) {
 }
 
 type form struct {
-	Email   string  `json:"email"`
-	Address address `json:"address"`
+	Email   string        `json:"email"`
+	Address forms.Address `json:"address"`
 	// Billing is only sent when it is another address.
-	Billing        *address `json:"billing_address"`
-	ShippingRateID string   `json:"shipping_rate_id"`
-	Provider       string   `json:"provider"`
-	ExpectedTotal  int64    `json:"expected_total"`
+	Billing        *forms.Address `json:"billing_address"`
+	ShippingRateID string         `json:"shipping_rate_id"`
+	Provider       string         `json:"provider"`
+	ExpectedTotal  int64          `json:"expected_total"`
 	// AcceptsMarketing is true when the shopper ticked the box for news.
 	AcceptsMarketing bool `json:"accepts_marketing"`
 }
 
 func (f *form) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
-}
-
-type address struct{ models.Address }
-
-func (a *address) Rules() validation.Rules {
-	return validation.For(a,
-		rule.Field(&a.FirstName, rule.Required, rule.Max(100)),
-		rule.Field(&a.LastName, rule.Required, rule.Max(100)),
-		rule.Field(&a.Company, rule.Max(100)),
-		rule.Field(&a.Address1, rule.Required, rule.Max(255)),
-		rule.Field(&a.Address2, rule.Max(255)),
-		rule.Field(&a.City, rule.Required, rule.Max(100)),
-		rule.Field(&a.Region, rule.Max(100)),
-		rule.Field(&a.PostalCode, rule.Max(20)),
-		rule.Field(&a.Country, rule.Required, rule.Regex(`^[A-Za-z]{2}$`)),
-		rule.Field(&a.Phone, rule.Max(30)),
-	)
-}
-
-func (a address) tidy() models.Address {
-	a.Country, a.Region = strings.ToUpper(a.Country), strings.ToUpper(a.Region)
-
-	return a.Address
 }
 
 func Store(r *web.Request) *web.Response {
@@ -152,7 +167,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	details := checkout.Details{
-		Destination:   checkout.Destination{Address: f.Address.tidy(), ShippingRateID: f.ShippingRateID},
+		Destination:   checkout.Destination{Address: f.Address.Tidy(), ShippingRateID: f.ShippingRateID},
 		Email:         f.Email,
 		Provider:      f.Provider,
 		ExpectedTotal: f.ExpectedTotal,
@@ -160,7 +175,7 @@ func Store(r *web.Request) *web.Response {
 		AcceptsMarketing: f.AcceptsMarketing,
 	}
 	if f.Billing != nil {
-		details.Billing = new(f.Billing.tidy())
+		details.Billing = new(f.Billing.Tidy())
 	}
 
 	next, err := checkout.Place(r, cart, details)
@@ -216,13 +231,104 @@ func ShowOrder(r *web.Request) *web.Response {
 		files = append(files, file{d.Filename(), d.Size, checkout.DownloadURL(checkout.OrderURL(r, order), d)})
 	}
 
+	reviewable, err := reviewsOf(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return private(inertia.Render("Checkout/Order", inertia.Props{
+		"reviews":     reviewable,
+		"token":       order.Token,
 		"downloads":   files,
 		"order":       describe(order),
 		"cart_url":    cartURL,
 		"payment_url": paymentURL,
 		"store":       storeProps(r),
 	}))
+}
+
+// reviewable is a product in an order that the customer can review.
+type reviewable struct {
+	ProductID int64          `json:"product_id"`
+	Title     string         `json:"title"`
+	Review    *writtenReview `json:"review"`
+}
+
+type writtenReview struct {
+	Rating int    `json:"rating"`
+	Title  string `json:"title"`
+	Body   string `json:"body"`
+	Name   string `json:"name"`
+	Status string `json:"status"`
+}
+
+// reviewsOf lists the products of an order that has arrived, or is on its way.
+func reviewsOf(r *web.Request, order models.Order) ([]reviewable, error) {
+	found := []reviewable{}
+
+	if order.CustomerID == nil || !order.Collected() || order.PaymentStatus == models.PaymentRefunded || order.FulfillmentStatus == models.Unfulfilled {
+		return found, nil
+	}
+
+	var ids []int64
+	for _, item := range order.Items {
+		if item.ProductID != nil && item.FulfilledQuantity > 0 {
+			ids = append(ids, *item.ProductID)
+		}
+	}
+
+	products, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).WhereIn("id", ids).OrderBy("title").Get(r)
+	if err != nil {
+		return nil, err
+	}
+
+	written, err := model.Query[models.Review]().WhereEq("customer_id", *order.CustomerID).WhereIn("product_id", ids).Get(r)
+
+	for _, p := range products {
+		item := reviewable{ProductID: p.ID, Title: p.Title}
+		if at := slices.IndexFunc(written, func(w models.Review) bool { return w.ProductID == p.ID }); at >= 0 {
+			own := written[at]
+			item.Review = &writtenReview{own.Rating, own.Title, own.Body, own.Name, own.Status}
+		}
+
+		found = append(found, item)
+	}
+
+	return found, err
+}
+
+type reviewForm struct {
+	ProductID int64 `json:"product_id"`
+	forms.Review
+}
+
+// StoreReview takes a review from whoever has the address of an order, so that
+// customers can write one without signing in.
+func StoreReview(r *web.Request) *web.Response {
+	order, err := model.Query[models.Order]().With("items", "customer").FromRouteBy(r, "order", "token")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[reviewForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	open, err := reviewsOf(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if !slices.ContainsFunc(open, func(o reviewable) bool { return o.ProductID == f.ProductID }) {
+		return web.Invalid("rating", "You can't review this product yet.")
+	}
+
+	if _, err := reviews.Submit(r, f.ProductID, *order.Customer, f.Describe()); err != nil {
+		return problems.Fail(err)
+	}
+
+	return web.Back()
 }
 
 type file struct {

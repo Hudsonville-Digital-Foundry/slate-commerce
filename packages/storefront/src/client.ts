@@ -13,6 +13,21 @@ export type Property = components['schemas']['Property'];
 export type Quote = components['schemas']['Quote'];
 type Redirect = components['schemas']['Redirect'];
 export type Address = components['schemas']['Address'];
+/** What the published reviews of a product come to. */
+export type Rating = components['schemas']['Rating'];
+export type Review = components['schemas']['Review'];
+export type ReviewPage = components['schemas']['ReviewPage'];
+/** A review with its status, for whoever wrote it. */
+export type OwnReview = components['schemas']['OwnReview'];
+export type ReviewQuery = NonNullable<operations['listReviews']['parameters']['query']>;
+export type ReviewInput = operations['submitReview']['requestBody']['content']['application/json'];
+export type Account = components['schemas']['Account'];
+export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
+export type SavedAddress = components['schemas']['SavedAddress'];
+export type AddressInput = components['requestBodies']['Address']['content']['application/json'];
+export type Order = components['schemas']['Order'];
+type SignIn = components['schemas']['SignIn'];
+type Session = components['schemas']['Session'];
 export type ProductQuery = NonNullable<operations['listProducts']['parameters']['query']>;
 
 export interface Page<T> {
@@ -46,12 +61,18 @@ export type Client = ReturnType<typeof createClient>;
 export function createClient({ url = '', fetch: send = globalThis.fetch }: ClientOptions = {}) {
     const base = `${url.replace(/\/+$/, '')}/api/storefront`;
 
-    async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let session: string | null = null;
+
+    /** Says who is signed in only when it matters, so that answers for everyone can be cached. */
+    const signed = (): Record<string, string> => (session ? { Authorization: `Bearer ${session}` } : {});
+
+    async function call<T>(method: string, path: string, body?: unknown, headers = {}): Promise<T> {
         const response = await send(base + path, {
             method,
             headers: {
                 Accept: 'application/json',
                 ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+                ...headers,
             },
             body: body === undefined ? undefined : JSON.stringify(body),
         });
@@ -70,6 +91,8 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
         return answer as T;
     }
 
+    /** A call about the customer who is signed in. */
+    const own = <T>(method: string, path: string, body?: unknown) => call<T>(method, path, body, signed());
     const part = encodeURIComponent;
     const query = (params: object) => {
         const given = Object.entries(params).filter(([, value]) => value !== undefined && value !== '');
@@ -81,6 +104,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
         call<Page<Collection>>('GET', `/collections${query(params)}`);
 
     return {
+        /** Makes the next calls as the customer with this session, or as a guest. createAccount does it for you. */
+        setSession: (token: string | null) => {
+            session = token;
+        },
         store: () => call<Store>('GET', '/store'),
         products: {
             list: listProducts,
@@ -88,6 +115,30 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             /** Every product, for building a static site. */
             all: (params: Omit<ProductQuery, 'page' | 'per_page'> = {}) =>
                 every((page) => listProducts({ ...params, page, per_page: 100 })),
+        },
+        reviews: {
+            /** The published reviews of a product, and what all of them come to. */
+            list: (handle: string, params: ReviewQuery = {}) =>
+                call<ReviewPage>('GET', `/products/${part(handle)}/reviews${query(params)}`),
+            /** Reviews a product, or replaces the customer's earlier review. Staff publish it. */
+            submit: (handle: string, review: ReviewInput) =>
+                own<OwnReview>('POST', `/products/${part(handle)}/reviews`, review),
+        },
+        account: {
+            /** Emails a code. Pass the token of the answer to signIn, with the code. */
+            requestCode: (email: string) => call<SignIn>('POST', '/account/sign-ins', { email }),
+            signIn: (token: string, code: string) => call<Session>('POST', '/account/sessions', { token, code }),
+            signOut: () => own<null>('DELETE', '/account/sessions'),
+            get: () => own<Account>('GET', '/account'),
+            update: (profile: Profile) => own<Account>('PUT', '/account', profile),
+            addAddress: (address: AddressInput) => own<Account>('POST', '/account/addresses', address),
+            updateAddress: (id: number, address: AddressInput) =>
+                own<Account>('PUT', `/account/addresses/${id}`, address),
+            deleteAddress: (id: number) => own<Account>('DELETE', `/account/addresses/${id}`),
+            orders: (params: { page?: number } = {}) => own<Page<Order>>('GET', `/account/orders${query(params)}`),
+            reviews: (params: { page?: number } = {}) =>
+                own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
+            deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),
         },
         collections: {
             list: listCollections,
@@ -109,7 +160,11 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             },
         },
         carts: {
-            create: () => call<Cart>('POST', '/carts', {}),
+            /** The cart belongs to whoever is signed in. */
+            create: () => own<Cart>('POST', '/carts', {}),
+            /** Gives a cart to whoever is signed in, so that the checkout knows them. */
+            setCustomer: (token: string) => own<Cart>('PUT', `/carts/${part(token)}/customer`, {}),
+            removeCustomer: (token: string) => call<Cart>('DELETE', `/carts/${part(token)}/customer`),
             get: (token: string) => call<Cart>('GET', `/carts/${part(token)}`),
             add: (token: string, variantId: number, quantity = 1, properties: Property[] = []) =>
                 call<Cart>('POST', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),

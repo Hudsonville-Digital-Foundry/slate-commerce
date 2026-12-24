@@ -38,8 +38,9 @@ The page lists what Slate skipped or couldn't copy exactly, and why.
 | Orders | Orders for reference. They can't be refunded from Slate and don't change stock. They keep their billing address and all their coupons. Failed payments are left out. |
 | Guests | Customers, made from their orders |
 | Coupons | Discount codes. Those for some products or customers only are skipped, because Slate can't check that yet. |
+| Reviews | [Reviews](reviews.md), when your store shows them and they have stars. Replies stay behind. |
 
-Not imported: passwords, reviews, shipping rates and tax rates. Set up delivery and tax under **Settings**. Customers who bought a download in WooCommerce can't get it from Slate, so send them their files another way if they still need them.
+Not imported: passwords, shipping rates and tax rates. Customers [sign in with a code](customers.md#accounts) instead of a password, and find the orders you imported. Set up delivery and tax under **Settings**. Customers who bought a download in WooCommerce can't get it from Slate, so send them their files another way if they still need them.
 
 Add the [usual redirects for WooCommerce](redirects.md) too, unless your storefront keeps WooCommerce's addresses.
 

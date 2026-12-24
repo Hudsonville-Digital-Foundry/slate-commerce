@@ -7,6 +7,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/date"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
@@ -57,6 +58,10 @@ func prune(ctx context.Context) error {
 	}
 
 	if err := videos.Prune(ctx); err != nil {
+		return err
+	}
+
+	if err := accounts.Prune(ctx); err != nil {
 		return err
 	}
 

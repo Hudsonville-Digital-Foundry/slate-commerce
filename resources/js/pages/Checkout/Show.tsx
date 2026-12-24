@@ -11,6 +11,8 @@ import type { Address } from '@/types';
 interface Props {
     cart: string;
     quote: Quote;
+    /** Whoever is signed in, with the addresses that the store delivers to. */
+    customer: { email: string; addresses: Address[] } | null;
     payments: { id: string; label: string }[];
     countries: string[];
     /** What the box for marketing emails says. Empty when the store doesn't ask. */
@@ -35,15 +37,17 @@ const emptyAddress: Address = {
 
 const countryNames = new Intl.DisplayNames(undefined, { type: 'region' });
 
-export default function Show({ cart, quote: initial, payments, countries, consent, reminds, store }: Props) {
+export default function Show({ cart, quote: initial, customer, payments, countries, consent, reminds, store }: Props) {
+    const addresses = customer?.addresses ?? [];
     const [quote, setQuote] = useState(initial);
-    const [pricing, setPricing] = useState(false);
+    // The first quote doesn't have the saved address in it yet...
+    const [pricing, setPricing] = useState(addresses.length > 0);
     const [offline, setOffline] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [code, setCode] = useState(initial.discount_code);
     const form = useForm({
-        email: '',
-        address: { ...emptyAddress, country: countries.length === 1 ? (countries[0] ?? '') : '' },
+        email: customer?.email ?? '',
+        address: addresses[0] ?? { ...emptyAddress, country: countries.length === 1 ? (countries[0] ?? '') : '' },
         billing_address: null as Address | null,
         shipping_rate_id: '',
         provider: payments[0]?.id ?? '',
@@ -109,6 +113,14 @@ export default function Show({ cart, quote: initial, payments, countries, consen
         }
     };
 
+    // Whoever is signed in doesn't type their address, so it is never left either...
+    useEffect(() => {
+        if (customer) {
+            remember(customer.email, false);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.transform((now) => ({
@@ -161,6 +173,22 @@ export default function Show({ cart, quote: initial, payments, countries, consen
                             />
                         )}
                     </div>
+                    {addresses.length > 1 && (
+                        <SelectField
+                            label="Your addresses"
+                            value={String(addresses.findIndex((address) => sameAddress(address, data.address)))}
+                            options={[
+                                ...addresses.map((address, index): [string, string] => [
+                                    String(index),
+                                    [address.address1, address.city, address.region].filter(Boolean).join(', '),
+                                ]),
+                                ['-1', 'Another address'],
+                            ]}
+                            onChange={(index) =>
+                                form.setData('address', addresses[Number(index)] ?? { ...emptyAddress, country })
+                            }
+                        />
+                    )}
                     <AddressFields
                         kind="shipping"
                         legend={quote.needs_shipping ? 'Delivery address' : 'Your address'}
@@ -303,6 +331,10 @@ export default function Show({ cart, quote: initial, payments, countries, consen
             </form>
         </CheckoutPage>
     );
+}
+
+function sameAddress(a: Address, b: Address) {
+    return (Object.keys(emptyAddress) as (keyof Address)[]).every((key) => a[key] === b[key]);
 }
 
 interface AddressFieldsProps {
