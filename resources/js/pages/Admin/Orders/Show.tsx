@@ -255,6 +255,7 @@ function Origin({ order }: { order: Order }) {
                     <p className="font-medium">
                         Copied from {originOf(order)}
                         {order.origin_place && ` (${order.origin_place})`}
+                        {order.external_buyer && `, bought by ${order.external_buyer}`}
                     </p>
                     <p className="text-muted-foreground">
                         Send and refund it in {order.origin}. What happens to it there shows up here.

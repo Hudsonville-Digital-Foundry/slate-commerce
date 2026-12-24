@@ -44,7 +44,7 @@ func StoreConnection(r *web.Request) *web.Response {
 
 	c, err := syncing.Connect(r, f.Connector, f.Name, f.Settings)
 
-	return respond.Moved(r, err, page(c), "Connection added. Slate only reads from it until you say otherwise.")
+	return respond.Moved(r, err, page(c), "Connection added. Nothing changes there until you say so.")
 }
 
 func EditConnection(r *web.Request) *web.Response {

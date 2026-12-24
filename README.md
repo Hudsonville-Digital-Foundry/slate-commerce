@@ -87,6 +87,7 @@ Selling in more places:
 
 - [Selling with Square](docs/square.md)
 - [Listing products on Google](docs/google-shopping.md)
+- [Selling on eBay](docs/ebay.md)
 - [Setting up sync](docs/sync.md)
 - [Rules, stock and orders](docs/sync-rules.md)
 - [Following your syncs](docs/sync-monitoring.md)

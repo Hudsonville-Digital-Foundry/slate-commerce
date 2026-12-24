@@ -34,10 +34,24 @@ func UpdateLocations(ctx context.Context, connectionID int64, client connector.C
 		}
 
 		first := len(places) == 0
-		if !first && e.connections[connectionID].Connector != SlateConnector {
+		if e.traits[connectionID].Lists {
+			// A marketplace sells from places that the other systems have, so it
+			// waits for theirs...
+			if first {
+				return nil
+			}
+		} else if !first && e.connections[connectionID].Connector != SlateConnector {
+			marketplaces := []int64{}
+			for id, traits := range e.traits {
+				if traits.Lists {
+					marketplaces = append(marketplaces, id)
+				}
+			}
+
 			others, err := db.SelectOne[int](ctx, `
 				select count(*) from sync_locations l join sync_connections c on c.id = l.sync_connection_id
-				where l.sync_place_id is not null and c.connector <> ? and c.id <> ?`, SlateConnector, connectionID)
+				where l.sync_place_id is not null and c.connector <> ? and c.id <> ? and c.id <> all(?)`,
+				SlateConnector, connectionID, marketplaces)
 			if err != nil {
 				return err
 			}
