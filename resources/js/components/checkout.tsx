@@ -34,6 +34,8 @@ export interface Quote {
     shipping_rate: ShippingRate | null;
     shipping_total: number;
     tax_total: number;
+    /** The address isn't complete enough to know the tax. */
+    tax_pending: boolean;
     total: number;
     problems: { field: string; message: string }[];
 }

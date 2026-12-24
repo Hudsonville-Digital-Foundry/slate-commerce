@@ -63,7 +63,7 @@ export default defineConfig({
                 },
                 {
                     label: 'Payments',
-                    items: ['docs/stripe', 'docs/paypal'],
+                    items: ['docs/stripe', 'docs/paypal', 'docs/stripe-tax'],
                 },
                 {
                     label: 'Selling in more places',

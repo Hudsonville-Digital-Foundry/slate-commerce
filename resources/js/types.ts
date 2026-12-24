@@ -15,6 +15,7 @@ export interface ProductInput {
     status: string;
     vendor: string;
     product_type: string;
+    tax_code: string | null;
     tags: string[];
     options: string[];
     metafields: Record<string, string>;

@@ -28,6 +28,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
@@ -89,6 +90,8 @@ func managers(route *routing.Router) {
 	route.Get("/products/{product}", products.Edit)
 	route.Put("/products/{product}", products.Update).Limits(productLimits)
 	route.Delete("/products/{product}", products.Destroy)
+
+	route.Get("/tax-codes", taxcodes.Index)
 
 	route.Get("/collections", collections.Index)
 	route.Post("/collections", collections.Store)

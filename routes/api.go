@@ -45,7 +45,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/carts/{cart}/customer", storefront.UpdateCustomer)
 	shop.Delete("/carts/{cart}/customer", storefront.DestroyCustomer)
 	shop.Put("/carts/{cart}/contact", storefront.UpdateContact)
-	shop.Post("/carts/{cart}/quote", storefront.Quote)
+	// A tax service may charge for every new address...
+	shop.Post("/carts/{cart}/quote", storefront.Quote).Middleware(middleware.ThrottlePerMinute(60).WithBucket("quotes"))
 
 	shop.Get("/products/{product}/reviews", storefront.IndexReviews)
 	shop.Post("/products/{product}/reviews", storefront.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
