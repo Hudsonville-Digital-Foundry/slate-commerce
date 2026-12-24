@@ -295,6 +295,36 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/Order' } }
                   meta: { $ref: '#/components/schemas/PageMeta' }
         '401': { $ref: '#/components/responses/SignedOut' }
+  /account/rewards:
+    get:
+      operationId: getRewards
+      summary: The customer's points, and what they can get for them
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /account/redemptions:
+    post:
+      operationId: redeemReward
+      summary: Turn points into store credit
+      description: Only works for rewards with an amount. Staff give the others in person. Sending the same key again changes nothing.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reward_id, key]
+              properties:
+                reward_id: { type: integer }
+                key: { type: string, maxLength: 100, description: A new random text for each redemption }
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /account/prices:
     get:
       operationId: listPrices
@@ -558,6 +588,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Account' }
+    Rewards:
+      description: The customer's points
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Rewards' }
     SignedOut:
       description: The session doesn't exist or has ended
       content:
@@ -719,6 +754,33 @@ components:
       properties:
         token: { type: string, description: 'A secret. It works until 90 days after it was last used.' }
         account: { $ref: '#/components/schemas/Account' }
+    Rewards:
+      type: object
+      required: [points, currency, rewards, changes]
+      properties:
+        points: { type: integer, description: Below zero when an order was refunded after its points were spent }
+        currency: { type: string, description: The currency of the amounts }
+        rewards:
+          description: What the store offers, cheapest first
+          type: array
+          items:
+            type: object
+            required: [id, name, points, amount]
+            properties:
+              id: { type: integer }
+              name: { type: string }
+              points: { type: integer, description: What it takes }
+              amount: { type: integer, description: The store credit it gives, or 0 for something that is only given in person }
+        changes:
+          description: The latest 50 changes, newest first
+          type: array
+          items:
+            type: object
+            required: [points, note, happened_at]
+            properties:
+              points: { type: integer, description: Below zero for points that were spent or taken back }
+              note: { type: string }
+              happened_at: { type: string, format: date-time }
     Account:
       type: object
       required: [email, first_name, last_name, phone, accepts_marketing, store_credit, currency, addresses, company]

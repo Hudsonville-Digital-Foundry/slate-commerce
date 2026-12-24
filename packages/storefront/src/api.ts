@@ -256,6 +256,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's points, and what they can get for them */
+        get: operations["getRewards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn points into store credit
+         * @description Only works for rewards with an amount. Staff give the others in person. Sending the same key again changes nothing.
+         */
+        post: operations["redeemReward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/prices": {
         parameters: {
             query?: never;
@@ -626,6 +663,29 @@ export interface components {
             token: string;
             account: components["schemas"]["Account"];
         };
+        Rewards: {
+            /** @description Below zero when an order was refunded after its points were spent */
+            points: number;
+            /** @description The currency of the amounts */
+            currency: string;
+            /** @description What the store offers, cheapest first */
+            rewards: {
+                id: number;
+                name: string;
+                /** @description What it takes */
+                points: number;
+                /** @description The store credit it gives */
+                amount: number;
+            }[];
+            /** @description The latest 50 changes, newest first */
+            changes: {
+                /** @description Below zero for points that were spent or taken back */
+                points: number;
+                note: string;
+                /** Format: date-time */
+                happened_at: string;
+            }[];
+        };
         Account: {
             email: string;
             first_name: string;
@@ -887,6 +947,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Account"];
+            };
+        };
+        /** @description The customer's points */
+        Rewards: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Rewards"];
             };
         };
         /** @description The session doesn't exist or has ended */
@@ -1371,6 +1440,43 @@ export interface operations {
                 };
             };
             401: components["responses"]["SignedOut"];
+        };
+    };
+    getRewards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    redeemReward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reward_id: number;
+                    /** @description A new random text for each redemption */
+                    key: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
         };
     };
     listPrices: {

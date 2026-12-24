@@ -28,6 +28,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/meta"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/scryfall"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shippo"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
@@ -71,6 +72,7 @@ func Options() laravel.Options {
 				tradeins.New(),
 				consignment.New(),
 				repairs.New(),
+				rewards.New(),
 				scryfall.New(),
 				tcgdex.New(),
 				justtcg.New(),

@@ -217,6 +217,15 @@ add_action(
 				'order'         => __( 'Order %s', 'slate-commerce' ),
 				/* translators: %s: an amount of money */
 				'credit'        => __( 'You have %s of store credit. You can use it at checkout.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'points'        => __( 'You have %s points. You\'ll earn more when you buy something.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'takes'         => __( '%s points', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'toGo'          => __( '%s to go', 'slate-commerce' ),
+				'inStore'       => __( 'Ask for it at the counter', 'slate-commerce' ),
+				/* translators: %s: an amount of money */
+				'redeem'        => __( 'Get %s of store credit', 'slate-commerce' ),
 				'noOrders'      => __( 'You haven’t ordered anything yet.', 'slate-commerce' ),
 				'noAddresses'   => __( 'You have no addresses yet.', 'slate-commerce' ),
 				'default'       => __( 'Default', 'slate-commerce' ),

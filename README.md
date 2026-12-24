@@ -12,7 +12,7 @@ Slate is open-source commerce for a business that sells online, at the counter, 
 - **Orders**: fulfillment, [shipping labels](docs/shipping-labels.md), refunds, cancellation, and emails.
 - **Wholesale**: [business accounts](docs/wholesale.md) with their own prices and case quantities, from the same stock.
 - **Marketing**: [campaigns, segments, and automatic emails](docs/marketing.md), and a [social media calendar](docs/social-media.md).
-- **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate.
+- **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate. [Rewards](docs/rewards.md) give them points for what they buy.
 - **At the counter**: [store credit](docs/store-credit.md), [trade-ins](docs/trade-ins.md), [consignment](docs/consignment.md), and [repairs](docs/repairs.md) with an online estimate.
 - **Selling in person**: products, stock, and sales stay in step with [Square](docs/square.md) and [Lightspeed R-Series](docs/sync.md). Slate has no register of its own.
 - **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series, or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
@@ -73,6 +73,7 @@ Running your store:
 - [Orders](docs/orders.md)
 - [Shipping labels](docs/shipping-labels.md)
 - [Customers](docs/customers.md)
+- [Rewards](docs/rewards.md)
 - [Product reviews](docs/reviews.md)
 - [Checkout, delivery, and tax](docs/checkout.md)
 - [Discount codes](docs/discounts.md)

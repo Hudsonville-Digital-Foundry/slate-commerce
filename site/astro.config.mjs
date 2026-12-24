@@ -57,6 +57,7 @@ export default defineConfig({
                         'docs/shipping-labels',
                         'docs/customers',
                         'docs/store-credit',
+                        'docs/rewards',
                         'docs/trade-ins',
                         'docs/consignment',
                         'docs/repairs',
