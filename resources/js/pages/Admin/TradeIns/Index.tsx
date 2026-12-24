@@ -149,12 +149,6 @@ function RatesCard({ rates }: { rates: Rates }) {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableRow>
-                            <TableCell>Everything else</TableCell>
-                            <TableCell className="text-right">{percent(rates.cash_ppm)}</TableCell>
-                            <TableCell className="text-right">{percent(rates.credit_ppm)}</TableCell>
-                            <TableCell />
-                        </TableRow>
                         {rates.types.map((rate) => (
                             <TableRow key={rate.id}>
                                 <TableCell className="font-medium">{describe(rate, money)}</TableCell>
@@ -170,6 +164,12 @@ function RatesCard({ rates }: { rates: Rates }) {
                                 </TableCell>
                             </TableRow>
                         ))}
+                        <TableRow>
+                            <TableCell>Everything else</TableCell>
+                            <TableCell className="text-right">{percent(rates.cash_ppm)}</TableCell>
+                            <TableCell className="text-right">{percent(rates.credit_ppm)}</TableCell>
+                            <TableCell />
+                        </TableRow>
                     </TableBody>
                 </Table>
                 <RateDialog

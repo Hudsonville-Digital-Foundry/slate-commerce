@@ -122,6 +122,21 @@ func TestConsignedSalesFromAnotherSystemCount(t *testing.T) {
 	must(t, client.Tick("module:consignment:sales"))
 	owes(t, ctx, owner.ID, 450, 450)
 	client.AssertDatabaseHas("consignment_items", db.Values{"id": item.ID, "sold_quantity": 1})
+
+	// A register can also sell a returned item for a negative price. That comes
+	// off at once when the sale could be paid already...
+	client.Travel(time.Minute)
+	back := models.Order{
+		Number: "78", Token: "back", Source: "lightspeed", Origin: "Till", Currency: "USD", Total: -750, Subtotal: -750,
+		Status: models.OrderCompleted, PaymentStatus: models.PaymentPaid, FulfillmentStatus: models.Fulfilled, PlacedAt: date.Now(ctx),
+	}
+	must(t, model.Create(ctx, &back))
+	must(t, model.Create(ctx, &models.OrderItem{OrderID: back.ID, VariantID: &item.VariantID, Title: "Rare game", Price: -750, Quantity: 1, Total: -750, FulfilledQuantity: 1}))
+	for range 2 {
+		must(t, client.Tick("module:consignment:sales"))
+	}
+	owes(t, ctx, owner.ID, 0, 0)
+	client.AssertDatabaseHas("consignment_items", db.Values{"id": item.ID, "sold_quantity": 0})
 }
 
 func TestStaffTakeInExtendAndGiveBackConsignedItems(t *testing.T) {

@@ -14,6 +14,8 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Orders: sending in one or more parcels, refunds, cancellation and emails
 - [Shipping labels](shipping-labels.md) that you buy, print and void from an order
 - [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses and past orders
+- [Store credit](store-credit.md) that customers spend at checkout
+- [Trade-ins](trade-ins.md), [consignment](consignment.md) and [repairs](repairs.md), with an online estimate and payment
 - [Product reviews](reviews.md) that you publish and answer
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts and other automatic emails
 - Imports of Shopify's CSV exports
@@ -50,6 +52,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Prices that include tax, which stores in Europe need
 - Filing sales tax, and customers who are exempt from it
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
+- Taking repair parts out of stock, and paying consignment owners by bank transfer
 - Gift cards, subscriptions and wholesale prices
 - Discounts without a code, or for some products or customers only
 - Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series

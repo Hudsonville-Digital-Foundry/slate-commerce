@@ -29,6 +29,11 @@ func earned(order models.Order, line models.OrderItem, ppm int64) (quantity, amo
 		net -= line.Tax
 	}
 
+	// Registers such as Lightspeed's sell a returned item for a negative price...
+	if line.Price < 0 {
+		return -kept, -share(money.MulDiv(-net, kept, line.Quantity), ppm)
+	}
+
 	return kept, share(money.MulDiv(net, kept, line.Quantity), ppm)
 }
 
@@ -110,16 +115,27 @@ func reconcile(ctx context.Context, order models.Order, lines []models.OrderItem
 		entry.Kind = models.ConsignmentReturn
 	}
 
-	if len(known) == 0 {
+	// A return takes the money away on the day it would have counted, so that it
+	// never touches what other sales earned...
+	if len(known) > 0 {
+		entry.HappenedAt, entry.PayableAt = date.Now(ctx), known[0].PayableAt
+	} else {
 		entry.HappenedAt = order.PlacedAt
 		if order.PaidAt != nil {
 			entry.HappenedAt = *order.PaidAt
 		}
 		entry.PayableAt = entry.HappenedAt.AddDate(0, 0, int(agreement.WaitingDays))
-	} else {
-		// A return takes the money away on the day it would have counted, so that
-		// it never touches what other sales earned...
-		entry.HappenedAt, entry.PayableAt = date.Now(ctx), known[0].PayableAt
+
+		if entry.Kind == models.ConsignmentReturn {
+			sale, err := model.Query[models.ConsignmentEntry]().WhereEq("consignment_item_id", item.ID).
+				WhereEq("kind", models.ConsignmentSale).WhereRaw("happened_at <= ?", entry.HappenedAt).OrderByDesc("happened_at").First(ctx)
+			if err != nil && !db.IsNotFound(err) {
+				return err
+			}
+			if err == nil {
+				entry.PayableAt = sale.PayableAt
+			}
+		}
 	}
 
 	if err := model.Create(ctx, &entry); err != nil {
