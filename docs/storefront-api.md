@@ -1,12 +1,14 @@
 # The storefront API
 
-Everything a shop needs to show products and fill a cart. It needs no key, and browsers may call it from any site. Read [APIs](api.md) for what it shares with the admin API.
+Everything a shop needs to show products and fill a cart. It needs no key, and browsers may call it from any site. Shoppers can also [sign in](#accounts) with it. Read [APIs](api.md) for what it shares with the admin API.
 
 | Request | |
 | :-- | :-- |
 | `GET /store` | The store's name and currency |
 | `GET /products` | Active products |
 | `GET /products/{handle}` | One product |
+| `GET /products/{handle}/reviews` | Its published reviews |
+| `POST /products/{handle}/reviews` | Review it, when signed in |
 | `GET /collections` | Collections, 100 at a time |
 | `GET /collections/{handle}` | One collection |
 | `POST /carts` | Start a cart |
@@ -16,6 +18,9 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 | `PUT /carts/{token}/discount` | Apply a discount code, or remove it with an empty one |
 | `PUT /carts/{token}/contact` | Remember who is shopping, for [abandoned cart emails](marketing.md) |
 | `POST /carts/{token}/quote` | Price the cart for an address, without saving it |
+| `PUT /carts/{token}/customer` | Tell the checkout who is signed in. `DELETE` makes it a guest's cart again. |
+| `POST /account/sign-ins`, `POST /account/sessions` | [Sign in](#accounts) |
+| `GET /account` and below | The account of whoever is signed in |
 | `GET /redirects?path=/old/address` | Where an old address leads now, or 404 |
 
 All of them start with `/api/storefront`.
@@ -35,7 +40,7 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, videos, options, metafields, variants with their price, weight and own image, and `available`, which says whether it can be bought now. The number of units left isn't shown.
+A product has everything its page needs: images, videos, options, metafields, variants with their price, weight and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
 
@@ -116,3 +121,58 @@ curl -X POST -H 'Content-Type: application/json' -d '{"address": {"country": "US
 ```
 
 The answer has the `shipping_rates` for that address. The cheapest is used, unless you send a `shipping_rate_id`.
+
+## Accounts
+
+Customers sign in with a code from their email. A new email address makes a new customer, so there is no separate way to sign up.
+
+1. Ask for a code. Keep the `token` from the answer.
+
+   ```shell
+   curl -X POST -H 'Content-Type: application/json' -d '{"email": "ada@example.com"}' \
+     https://shop.example.com/api/storefront/account/sign-ins
+   ```
+
+2. Send the token back with the code that the shopper typed.
+
+   ```shell
+   curl -X POST -H 'Content-Type: application/json' -d '{"token": "'$SIGN_IN'", "code": "123456"}' \
+     https://shop.example.com/api/storefront/account/sessions
+   ```
+
+3. Send the `token` of that answer with every request about the account, as `Authorization: Bearer $SESSION`.
+
+| Request | |
+| :-- | :-- |
+| `GET /account` | Their details and addresses |
+| `PUT /account` | Change their name, phone number and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
+| `POST /account/addresses` | Add an address |
+| `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |
+| `GET /account/orders` | Their orders, newest first. `url` is the page of an order. |
+| `GET /account/reviews` | Their reviews, also those that aren't published |
+| `DELETE /account/reviews/{id}` | Delete one |
+| `DELETE /account/sessions` | Sign out |
+
+The answer is 401 when the session has ended. That happens after 90 days without a visit.
+
+The session is a secret, like a password. Anyone who has it can read that customer's orders and addresses.
+
+To have the checkout fill in the customer's details, send the same header when you start a cart, or call `PUT /carts/{token}/customer` once they sign in. After they sign out, call `DELETE` on the same address.
+
+## Reviews
+
+```shell
+curl 'https://shop.example.com/api/storefront/products/stoneware-mug/reviews?sort=highest'
+```
+
+`sort` is `newest`, `highest` or `lowest`. There are 10 on a page, or up to 100 with `per_page`.
+
+Customers write reviews as plain text, so escape it before you put it in a page. To send one, use a customer's session:
+
+```shell
+curl -X POST -H "Authorization: Bearer $SESSION" -H 'Content-Type: application/json' \
+  -d '{"rating": 5, "title": "My favorite mug", "body": "It feels good in the hand.", "name": "Ada L."}' \
+  https://shop.example.com/api/storefront/products/stoneware-mug/reviews
+```
+
+Only `rating` is required. The review appears once the staff [publish it](reviews.md). Another one from the same customer replaces it.

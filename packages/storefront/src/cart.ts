@@ -1,4 +1,5 @@
 import { type Cart, type Client, type Property, SlateError } from './client.js';
+import { browserStorage, type Memory } from './storage.js';
 
 export interface CartState {
     /** Null until the shopper adds something. */
@@ -21,9 +22,9 @@ export interface CartStore {
     setQuantity: (variantId: number, quantity: number, properties?: Property[]) => Promise<void>;
     remove: (variantId: number, properties?: Property[]) => Promise<void>;
     setDiscount: (code: string) => Promise<void>;
+    /** Gives the cart, if there is one, to whoever is signed in now, or to nobody. createAccount does it for you. */
+    setCustomer: (signedIn: boolean) => Promise<void>;
 }
-
-type Memory = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export interface CartOptions {
     /** Where the cart's token is kept between visits. The browser's local storage by default. */
@@ -124,26 +125,25 @@ export function createCart(client: Client, { storage, key = 'slate-cart' }: Cart
             change((token) => client.carts.setQuantity(token, variantId, quantity, properties)),
         remove: (variantId, properties) => change((token) => client.carts.setQuantity(token, variantId, 0, properties)),
         setDiscount: (code) => change((token) => client.carts.setDiscount(token, code)),
+        setCustomer: (signedIn) =>
+            enqueue(async () => {
+                const token = state.cart?.token ?? memory.getItem(key);
+
+                try {
+                    return token
+                        ? await (signedIn ? client.carts.setCustomer(token) : client.carts.removeCustomer(token))
+                        : null;
+                } catch (error) {
+                    if (isGone(error)) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            }),
     };
 }
 
 function isGone(error: unknown) {
     return error instanceof SlateError && (error.status === 404 || 'cart' in error.errors);
-}
-
-/** Falls back to memory on a server, and where the browser blocks storage. */
-function browserStorage(): Memory {
-    try {
-        globalThis.localStorage.getItem('');
-
-        return globalThis.localStorage;
-    } catch {
-        const values = new Map<string, string>();
-
-        return {
-            getItem: (name) => values.get(name) ?? null,
-            setItem: (name, value) => void values.set(name, value),
-            removeItem: (name) => void values.delete(name),
-        };
-    }
 }

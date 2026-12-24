@@ -1,22 +1,25 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { TextAreaField } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
+import { Stars } from '@/components/stars';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatDate } from '@/lib/money';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
-import type { Customer, Order, Paginated } from '@/types';
+import type { Customer, Order, Paginated, Review } from '@/types';
 
 interface Props {
     customer: Customer;
     orders: Paginated<Order>;
+    reviews: Review[];
     /** Whether marketing emails to this address are stopped. */
     unsubscribed: boolean;
 }
 
-export default function Show({ customer, orders, unsubscribed }: Props) {
+export default function Show({ customer, orders, reviews, unsubscribed }: Props) {
     const subscribed = customer.accepts_marketing && !unsubscribed;
     const form = useForm({ note: customer.note });
 
@@ -80,6 +83,26 @@ export default function Show({ customer, orders, unsubscribed }: Props) {
                             )}
                             {customer.email && !subscribed && <Subscribe customer={customer} />}
                         </div>
+                        <p>
+                            {customer.signed_in_at
+                                ? `Last signed in on ${formatDate(customer.signed_in_at)}`
+                                : 'Has never signed in to an account'}
+                        </p>
+                        {reviews.length > 0 && (
+                            <div className="grid gap-2">
+                                <p className="text-muted-foreground">Reviews</p>
+                                {reviews.map((review) => (
+                                    <Link
+                                        key={review.id}
+                                        href={`/admin/reviews?search=${encodeURIComponent(review.product?.title ?? '')}`}
+                                        className="flex flex-wrap items-center gap-2 underline-offset-4 hover:underline"
+                                    >
+                                        <Stars rating={review.rating} />
+                                        {review.product?.title}
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
                         <form onSubmit={submit} className="grid gap-3">
                             <TextAreaField
                                 label="Note for staff"

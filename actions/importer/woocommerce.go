@@ -30,6 +30,7 @@ const (
 	WooCommerce = "woocommerce"
 
 	Coupons = "coupons"
+	Reviews = "reviews"
 
 	// An import is taken over when its server wasn't heard of for this long...
 	abandonedAfter = 5 * time.Minute
@@ -40,7 +41,7 @@ const (
 )
 
 // WooCommerceParts can be imported from a WooCommerce store.
-var WooCommerceParts = []string{Products, Customers, Orders, Coupons}
+var WooCommerceParts = []string{Products, Customers, Orders, Coupons, Reviews}
 
 // Problem is something that whoever starts an import has to correct.
 type Problem struct {
@@ -236,7 +237,7 @@ func (w *wooImport) run(ctx context.Context) error {
 		name string
 		run  func(context.Context) error
 	}{
-		{Products, w.products}, {Customers, w.customers}, {Orders, w.orders}, {Coupons, w.coupons},
+		{Products, w.products}, {Customers, w.customers}, {Orders, w.orders}, {Coupons, w.coupons}, {Reviews, w.reviews},
 		// The files come last, because everything else works without them...
 		{Products, w.images}, {Products, w.downloads},
 	} {

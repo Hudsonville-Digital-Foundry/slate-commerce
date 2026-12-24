@@ -4,6 +4,8 @@ import { formatMoney, mediaOf, type Product } from '@slate-commerce/storefront';
 import Icon from '../../components/Icon.astro';
 import Gallery from '../../components/Gallery.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
+import Reviews from '../../components/Reviews.astro';
+import Stars from '../../components/Stars.astro';
 import { shop } from '../../config';
 import Page from '../../layouts/Page.astro';
 import { slate } from '../../lib/build';
@@ -24,9 +26,29 @@ interface Props {
 
 const { product, others } = Astro.props;
 const [image] = product.images;
+const { average, count } = product.rating;
+
+// Search engines show these stars next to the page.
+const facts = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    image: product.images.map(({ url }) => url),
+    aggregateRating: { '@type': 'AggregateRating', ratingValue: average, reviewCount: count },
+};
 ---
 
 <Page title={product.seo_title || product.title} description={product.seo_description} image={image?.url}>
+    {
+        count > 0 && (
+            <script
+                slot="head"
+                is:inline
+                type="application/ld+json"
+                set:html={JSON.stringify(facts).replaceAll('<', '\\u003c')}
+            />
+        )
+    }
     <div class="wrap">
         <nav class="crumbs" aria-label="You are here">
             <ol>
@@ -40,6 +62,13 @@ const [image] = product.images;
                 <div>
                     {product.vendor && <span class="eyebrow">{product.vendor}</span>}
                     <h1>{product.title}</h1>
+                    {
+                        average !== null && (
+                            <a class="rating" href="#reviews">
+                                <Stars rating={average} /> {count === 1 ? '1 review' : `${count} reviews`}
+                            </a>
+                        )
+                    }
                 </div>
                 <p id="price" class="price">{formatMoney(product.price_min, product.currency)}</p>
                 <form id="buy" data-handle={product.handle}>
@@ -88,6 +117,7 @@ const [image] = product.images;
                 </ul>
             </div>
         </article>
+        <Reviews product={product} />
         {
             others.length > 0 && (
                 <section class="section" aria-labelledby="more" style="margin-top: 2rem">

@@ -1,0 +1,381 @@
+---
+import Page from '../layouts/Page.astro';
+---
+
+<Page title="Your account">
+    <div class="wrap account" id="account" aria-busy="true">
+        <p id="loading" class="quiet">Loading your account</p>
+
+        <section id="guest" class="sign-in" hidden>
+            <h1>Sign in</h1>
+            <p class="quiet">
+                Enter your email address and we'll send you a code. You don't need a password, and it works the same when
+                you're new here.
+            </p>
+            <form id="email-form" class="fields">
+                <label>Email <input name="email" type="email" autocomplete="email" required maxlength="255" /></label>
+                <button>Send me a code</button>
+            </form>
+            <form id="code-form" class="fields" hidden>
+                <p>We sent a code to <strong id="sent-to"></strong>. It works for 15 minutes.</p>
+                <label>
+                    Code
+                    <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="20" class="code" />
+                </label>
+                <button>Sign in</button>
+                <button type="button" class="plain" id="again">Use another email address, or get a new code</button>
+            </form>
+        </section>
+
+        <div id="customer" hidden>
+            <div class="heading">
+                <div>
+                    <h1 id="hello"></h1>
+                    <p class="quiet" id="who"></p>
+                </div>
+                <button type="button" class="light" id="sign-out">Sign out</button>
+            </div>
+            <section class="section" aria-labelledby="orders-title">
+                <h2 id="orders-title">Your orders</h2>
+                <ul id="orders" class="rows"></ul>
+                <button type="button" class="light" id="more-orders" hidden>Show older orders</button>
+            </section>
+            <section class="section" aria-labelledby="addresses-title">
+                <div class="heading">
+                    <h2 id="addresses-title">Your addresses</h2>
+                    <button type="button" class="light" id="new-address">Add an address</button>
+                </div>
+                <ul id="addresses" class="tiles addresses"></ul>
+                <form id="address-form" class="fields two" hidden>
+                    <label>First name <input name="first_name" autocomplete="given-name" required maxlength="100" /></label>
+                    <label>Last name <input name="last_name" autocomplete="family-name" required maxlength="100" /></label>
+                    <label class="wide">Address <input name="address1" autocomplete="address-line1" required maxlength="255" /></label>
+                    <label class="wide">
+                        Apartment or suite (optional)
+                        <input name="address2" autocomplete="address-line2" maxlength="255" />
+                    </label>
+                    <label>City <input name="city" autocomplete="address-level2" required maxlength="100" /></label>
+                    <label>
+                        State or province code (optional)
+                        <input name="region" autocomplete="address-level1" maxlength="100" />
+                    </label>
+                    <label>Postal code (optional) <input name="postal_code" autocomplete="postal-code" maxlength="20" /></label>
+                    <label>
+                        Country code, such as US
+                        <input name="country" autocomplete="country" required maxlength="2" pattern="[A-Za-z]{2}" />
+                    </label>
+                    <label class="wide">Phone (optional) <input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
+                    <label class="check wide"><input name="is_default" type="checkbox" /> Use this one by default</label>
+                    <div class="row wide">
+                        <button>Save address</button>
+                        <button type="button" class="light" id="cancel-address">Cancel</button>
+                    </div>
+                </form>
+            </section>
+            <section class="section" id="own-reviews" aria-labelledby="own-reviews-title" hidden>
+                <h2 id="own-reviews-title">Your reviews</h2>
+                <ul id="reviews" class="rows"></ul>
+            </section>
+            <section class="section" aria-labelledby="details-title">
+                <h2 id="details-title">Your details</h2>
+                <form id="profile-form" class="fields two">
+                    <label>First name <input name="first_name" autocomplete="given-name" maxlength="100" /></label>
+                    <label>Last name <input name="last_name" autocomplete="family-name" maxlength="100" /></label>
+                    <label class="wide">Phone <input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
+                    <label class="check wide">
+                        <input name="accepts_marketing" type="checkbox" /> Send me news and offers by email
+                    </label>
+                    <div class="row wide"><button>Save</button></div>
+                </form>
+            </section>
+        </div>
+        <p id="message" role="status"></p>
+    </div>
+</Page>
+
+<script>
+    import { formatMoney, type Order, type SavedAddress } from '@slate-commerce/storefront';
+
+    import { account, make, slate } from '../lib/browser';
+
+    const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+    const root = find('#account');
+    const guest = find('#guest');
+    const customer = find('#customer');
+    const emailForm = find<HTMLFormElement>('#email-form');
+    const codeForm = find<HTMLFormElement>('#code-form');
+    const profileForm = find<HTMLFormElement>('#profile-form');
+    const addressForm = find<HTMLFormElement>('#address-form');
+    const message = find('#message');
+    const date = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
+    let editing: number | undefined;
+    let shownFor = '';
+
+    const say = (text: string, wrong = false) => {
+        message.textContent = text;
+        message.classList.toggle('wrong', wrong);
+    };
+
+    const text = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '').trim();
+    const input = (form: HTMLFormElement, name: string) => form.elements.namedItem(name) as HTMLInputElement;
+
+    /** Does something with the button off, and says what went wrong. */
+    const attempt = async (button: HTMLButtonElement, work: () => Promise<unknown>, done = '') => {
+        button.disabled = true;
+        say('');
+
+        try {
+            await work();
+            say(done);
+        } catch (error) {
+            say(error instanceof Error ? error.message : 'Something went wrong. Try again.', true);
+        }
+
+        button.disabled = false;
+    };
+
+    const onSubmit = (form: HTMLFormElement, work: () => Promise<unknown>, done?: string) =>
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            void attempt(form.querySelector('button')!, work, done);
+        });
+
+    /** Where the shopper was before they had to sign in, if that is a page of this shop. */
+    const next = () => {
+        const asked = new URLSearchParams(location.search).get('next');
+        const address = asked && new URL(asked, location.origin);
+
+        return address && address.origin === location.origin ? address.pathname + address.search + address.hash : null;
+    };
+
+    const askForCode = (open: boolean) => {
+        codeForm.hidden = !open;
+        emailForm.hidden = open;
+        (open ? input(codeForm, 'code') : input(emailForm, 'email')).focus();
+    };
+
+    onSubmit(emailForm, async () => {
+        await account.requestCode(text(emailForm, 'email'));
+        find('#sent-to').textContent = text(emailForm, 'email');
+        askForCode(true);
+    });
+    onSubmit(codeForm, async () => {
+        await account.signIn(text(codeForm, 'code'));
+        codeForm.reset();
+        askForCode(false);
+
+        const page = next();
+        if (page) {
+            location.replace(page);
+        }
+    });
+    find('#again').addEventListener('click', () => {
+        say('');
+        askForCode(false);
+    });
+    find('#sign-out').addEventListener('click', (event) =>
+        attempt(event.currentTarget as HTMLButtonElement, account.signOut),
+    );
+
+    // Orders
+
+    const states: Record<string, string> = { unfulfilled: 'Getting ready', partial: 'Partly sent', fulfilled: 'Sent' };
+    const stateOf = (order: Order) => {
+        if (order.status === 'canceled') {
+            return 'Canceled';
+        }
+
+        return order.payment_status === 'refunded' ? 'Refunded' : (states[order.fulfillment_status] ?? '');
+    };
+
+    const showOrders = async (page: number) => {
+        const { data, meta } = await slate.account.orders({ page });
+        const rows = data.map((order) => {
+            const row = make('li');
+            const about = make('div');
+            const link = make('a', 'title', `Order ${order.number}`);
+            link.href = order.url;
+            const items = order.items.map((item) => (item.quantity > 1 ? `${item.quantity} × ${item.title}` : item.title));
+            about.append(link, make('div', 'quiet', items.join(', ')));
+            const facts = make('div', 'facts');
+            facts.append(
+                make('div', '', formatMoney(order.total, order.currency)),
+                make('div', 'quiet', `${stateOf(order)} · ${date.format(new Date(order.placed_at))}`),
+            );
+            row.append(about, facts);
+
+            return row;
+        });
+
+        find('#orders')[page === 1 ? 'replaceChildren' : 'append'](
+            ...(meta.total === 0 ? [make('li', 'quiet', "You haven't ordered anything yet.")] : rows),
+        );
+
+        const more = find<HTMLButtonElement>('#more-orders');
+        more.hidden = page >= meta.last_page;
+        more.onclick = () => attempt(more, () => showOrders(page + 1));
+    };
+
+    // Reviews
+
+    const verdicts = { pending: 'Waiting for the store', published: 'Published', rejected: 'Not shown' };
+
+    const showReviews = async () => {
+        const { data } = await slate.account.reviews();
+        find('#own-reviews').hidden = data.length === 0;
+        find('#reviews').replaceChildren(
+            ...data.map((review) => {
+                const row = make('li');
+                const about = make('div');
+                const link = make('a', 'title', review.product.title);
+                link.href = `/products/${review.product.handle}#reviews`;
+                about.append(link, make('div', 'quiet', `${review.rating} of 5 stars · ${verdicts[review.status]}`));
+                const remove = make('button', 'plain', 'Delete');
+                remove.type = 'button';
+                remove.setAttribute('aria-label', `Delete your review of ${review.product.title}`);
+                remove.addEventListener('click', () =>
+                    attempt(remove, async () => {
+                        await slate.account.deleteReview(review.id);
+                        await showReviews();
+                    }),
+                );
+                row.append(about, remove);
+
+                return row;
+            }),
+        );
+    };
+
+    // Addresses
+
+    const editAddress = (address?: SavedAddress) => {
+        editing = address?.id;
+        addressForm.reset();
+
+        if (address) {
+            for (const field of addressForm.querySelectorAll('input')) {
+                const value = address[field.name as keyof SavedAddress];
+
+                if (typeof value === 'boolean') {
+                    field.checked = value;
+                } else {
+                    field.value = String(value);
+                }
+            }
+        }
+
+        addressForm.hidden = false;
+        input(addressForm, 'first_name').focus();
+    };
+
+    const addressTile = (address: SavedAddress) => {
+        const tile = make('li', 'tile');
+        const lines = make('address');
+        [
+            `${address.first_name} ${address.last_name}`,
+            address.address1,
+            address.address2,
+            [address.city, address.region, address.postal_code].filter(Boolean).join(', '),
+            address.country,
+        ]
+            .filter((line) => line.trim())
+            .forEach((line) => lines.append(make('div', '', line)));
+
+        if (address.is_default) {
+            lines.append(make('div', 'quiet', 'Default'));
+        }
+
+        const actions = make('div', 'row');
+        const change = make('button', 'plain', 'Change');
+        const remove = make('button', 'plain', 'Delete');
+        change.type = remove.type = 'button';
+        change.setAttribute('aria-label', `Change ${address.address1}`);
+        remove.setAttribute('aria-label', `Delete ${address.address1}`);
+        change.addEventListener('click', () => editAddress(address));
+        remove.addEventListener('click', () => attempt(remove, () => account.deleteAddress(address.id)));
+        actions.append(change, remove);
+        tile.append(lines, actions);
+
+        return tile;
+    };
+
+    find('#new-address').addEventListener('click', () => editAddress());
+    find('#cancel-address').addEventListener('click', () => (addressForm.hidden = true));
+    onSubmit(
+        addressForm,
+        async () => {
+            const value = (name: string) => text(addressForm, name);
+            await account.saveAddress(
+                {
+                    first_name: value('first_name'),
+                    last_name: value('last_name'),
+                    address1: value('address1'),
+                    address2: value('address2'),
+                    city: value('city'),
+                    region: value('region'),
+                    postal_code: value('postal_code'),
+                    country: value('country'),
+                    phone: value('phone'),
+                    is_default: input(addressForm, 'is_default').checked,
+                },
+                editing,
+            );
+            addressForm.hidden = true;
+        },
+        'Address saved.',
+    );
+
+    onSubmit(
+        profileForm,
+        () =>
+            account.update({
+                first_name: text(profileForm, 'first_name'),
+                last_name: text(profileForm, 'last_name'),
+                phone: text(profileForm, 'phone'),
+                accepts_marketing: input(profileForm, 'accepts_marketing').checked,
+            }),
+        'Your details are saved.',
+    );
+
+    account.subscribe(() => {
+        const { account: found, ready, busy } = account.getState();
+
+        if (!ready || busy) {
+            return;
+        }
+
+        root.removeAttribute('aria-busy');
+        find('#loading').hidden = true;
+        guest.hidden = found !== null;
+        customer.hidden = found === null;
+
+        if (!found) {
+            shownFor = '';
+
+            return;
+        }
+
+        find('#hello').textContent = found.first_name ? `Hello, ${found.first_name}` : 'Your account';
+        find('#who').textContent = found.email;
+        find('#addresses').replaceChildren(
+            ...(found.addresses.length > 0 ? found.addresses.map(addressTile) : [make('li', 'quiet', 'You have no addresses yet.')]),
+        );
+
+        // What someone is typing in the details stays when an address changes...
+        if (shownFor !== found.email) {
+            shownFor = found.email;
+            input(profileForm, 'first_name').value = found.first_name;
+            input(profileForm, 'last_name').value = found.last_name;
+            input(profileForm, 'phone').value = found.phone;
+            input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
+            Promise.all([showOrders(1), showReviews()]).catch(() =>
+                say("We couldn't load your orders. Reload the page to try again.", true),
+            );
+        }
+    });
+
+    account.load().catch(() => {
+        find('#loading').hidden = true;
+        say("We can't reach the store right now. Try again in a moment.", true);
+    });
+</script>
