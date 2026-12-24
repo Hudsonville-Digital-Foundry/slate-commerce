@@ -30,7 +30,7 @@ You can set up Slate next to the store you have now, fill it, and only switch wh
 | Discount codes | | Yes | | |
 | Redirects | Yes | | | |
 
-"Buyers" are customers with an email address on a sale. No guide covers passwords, gift cards, subscriptions, reviews, or your theme. Shoppers order as guests in Slate, so they don't need a password.
+"Buyers" are customers with an email address on a sale. No guide covers passwords, gift cards, subscriptions, reviews, or your theme. The [WooCommerce import](woocommerce.md) does bring reviews. Customers don't need their old password, because Slate [emails them a code](customers.md#accounts) to sign in.
 
 ## Import once, or keep both in step
 

@@ -1,6 +1,6 @@
 # Astro starter for Slate
 
-A static shop with a home page, collections, product pages, a cart and a 404 page. Checkout is Slate's.
+A static shop with a home page, collections, product pages with reviews, a cart, an account page and a 404 page. Checkout is Slate's.
 
 To make it yours, change the words on the home page in `src/config.ts` and the colors at the top of `src/styles/global.css`. They start out as Slate's own palette, so the shop matches the checkout. It follows the visitor's light or dark setting.
 
@@ -22,4 +22,6 @@ cd ../.. && go run . site:deploy templates/astro/dist
 
 [Building a storefront](../../docs/storefronts.md) lists the other ways to deploy.
 
-Pages are built ahead of time, so build again after you add products. Prices and stock on a product page are refreshed in the browser. To use the starter outside this repository, copy the folder and change the path of `@slate-commerce/storefront` in `package.json`.
+Pages are built ahead of time, so build again after you add products. Prices, stock and reviews on a product page are refreshed in the browser. The stars in product lists aren't.
+
+The account page emails shoppers a code. On a test installation, the code is in Slate's log. To use the starter outside this repository, copy the folder and change the path of `@slate-commerce/storefront` in `package.json`.
