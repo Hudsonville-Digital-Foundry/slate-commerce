@@ -502,6 +502,26 @@ func TestEbayForgetsBuyersWhoCloseTheirAccount(t *testing.T) {
 	s.want("customers", customers, 0)
 }
 
+func TestEbayBuyersOfABusinessAccountStayCustomers(t *testing.T) {
+	s := newSync(t)
+	card := s.sellPictured("Charizard", 2000, 3)
+	s.list(s.connectEbay(), card, "Charizard")
+	s.ebay.buy(card.SKU, 1)
+	s.run()
+
+	company := models.Company{Name: "Card Shop"}
+	must(t, model.Create(s.ctx, &company))
+	_, err := model.Query[models.Customer]().Update(s.ctx, db.Values{"company_id": company.ID})
+	must(t, err)
+
+	must(t, syncing.ForgetBuyer(s.ctx, "ebay", []string{"card_fan"}))
+	s.want("buyer", s.orders()[0].ExternalBuyer+s.orders()[0].Email, "")
+
+	customers, err := model.Query[models.Customer]().WhereEq("company_id", company.ID).Count(s.ctx)
+	must(t, err)
+	s.want("customers", customers, 1)
+}
+
 func TestListingsAreMadeInTheAdmin(t *testing.T) {
 	s := newSync(t)
 	card := s.sellPictured("Charizard", 2000, 1)

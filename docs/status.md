@@ -16,6 +16,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses and past orders
 - [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
+- [Wholesale](wholesale.md) prices, case quantities and tax exemption for business accounts
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts and other automatic emails
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
@@ -51,9 +52,10 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 ## Not there yet
 
 - Prices that include tax, which stores in Europe need
-- Filing sales tax, and customers who are exempt from it
+- Filing sales tax
+- Wholesale customers who pay later or apply for an account themselves
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
-- Gift cards, subscriptions and wholesale prices
+- Gift cards and subscriptions
 - Discounts without a code, or for some products or customers only
 - Marketplaces other than eBay, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.

@@ -356,7 +356,7 @@ import Page from '../layouts/Page.astro';
         }
 
         find('#hello').textContent = found.first_name ? `Hello, ${found.first_name}` : 'Your account';
-        find('#who').textContent = found.email;
+        find('#who').textContent = found.company ? `${found.company.name}, ${found.email}` : found.email;
         find('#addresses').replaceChildren(
             ...(found.addresses.length > 0 ? found.addresses.map(addressTile) : [make('li', 'quiet', 'You have no addresses yet.')]),
         );

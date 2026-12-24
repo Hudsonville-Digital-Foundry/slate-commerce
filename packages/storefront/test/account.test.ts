@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createAccount, createCart, createClient } from '../src/index.js';
+import { createAccount, createCart, createClient, type Product, withPrices } from '../src/index.js';
 
 /** Stands in for Slate, where 123456 signs anyone in. */
 function fakeSlate() {
@@ -32,6 +32,8 @@ function fakeSlate() {
                 sessions.delete(session ?? '');
 
                 return answer(204);
+            case 'GET /account/prices?products=1%2C2':
+                return answer(200, { data: [{ variant_id: 11, price: 150 }] });
             case 'GET /products':
                 return answer(200, { data: [], meta: {} });
         }
@@ -84,6 +86,32 @@ describe('the account', () => {
         expect(account.getState().account).toBeNull();
         expect(storage.values.has('slate-session')).toBe(false);
         expect(calls.at(-1)).toBe('DELETE /carts/cart-1/customer');
+    });
+
+    it('shows the prices of a business account', async () => {
+        const { calls, client } = fakeSlate();
+        client.setSession('secret');
+
+        const prices = await client.account.prices([1, 2]);
+        expect(calls).toEqual(['GET /account/prices?products=1%2C2 secret']);
+
+        const product = {
+            price_min: 200,
+            price_max: 300,
+            variants: [
+                { id: 11, price: 200, compare_at_price: 250 },
+                { id: 12, price: 300, compare_at_price: 350 },
+            ],
+        } as Product;
+        expect(withPrices(product, prices)).toEqual({
+            price_min: 150,
+            price_max: 300,
+            variants: [
+                { id: 11, price: 150, compare_at_price: null },
+                { id: 12, price: 300, compare_at_price: 350 },
+            ],
+        });
+        expect(product.price_min).toBe(200);
     });
 
     it('leaves the cart alone when there is none', async () => {

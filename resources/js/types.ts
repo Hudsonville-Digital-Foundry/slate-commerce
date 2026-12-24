@@ -211,6 +211,10 @@ export interface Order {
     note: string;
     placed_at: string;
     customer_id: number | null;
+    /** The business account that the order was placed for. */
+    company?: { id: number; name: string } | null;
+    tax_exempt: boolean;
+    tax_certificate: string;
     shipping_address: Address | null;
     /** Null when it is the same as the shipping address. */
     billing_address: Address | null;
@@ -241,6 +245,8 @@ export interface Customer {
     /** Null when they never signed in to their account. */
     signed_in_at: string | null;
     created_at: string;
+    /** The business account that this person buys for. */
+    company?: { id: number; name: string } | null;
 }
 
 export interface Review {

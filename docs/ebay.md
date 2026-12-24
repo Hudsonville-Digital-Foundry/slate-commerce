@@ -60,4 +60,4 @@ Slate reads eBay's count right before it writes a new one, so it doesn't undo a 
 
 Orders appear in **Orders** with the buyer's eBay name. [Send and refund them on eBay](sync-rules.md#orders). Tax that eBay collects and pays itself isn't part of the total. eBay remembers orders for two years.
 
-When someone closes their eBay account, eBay tells Slate. Slate then removes their name, address, email and the order's note, and the customer if they have no other orders or account. What was sold, and for how much, stays.
+When someone closes their eBay account, eBay tells Slate. Slate then removes their name, address, email and the order's note, and the customer if they have no other orders, no account and no business account. What was sold, and for how much, stays.

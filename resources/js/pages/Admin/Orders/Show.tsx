@@ -203,6 +203,22 @@ export default function Show({ order, desk }: { order: Order; desk: PackingDesk 
                                     {order.email || (order.origin ? 'No email address' : 'Sold in person')}
                                 </p>
                             )}
+                            {order.company &&
+                                (manages ? (
+                                    <Link
+                                        href={`/admin/wholesale/accounts/${order.company.id}`}
+                                        className="w-fit underline"
+                                    >
+                                        {order.company.name}
+                                    </Link>
+                                ) : (
+                                    <p>{order.company.name}</p>
+                                ))}
+                            {order.tax_exempt && (
+                                <p className="text-muted-foreground">
+                                    Tax exempt{order.tax_certificate && `, certificate ${order.tax_certificate}`}
+                                </p>
+                            )}
                             {order.shipping_address && <AddressLines address={order.shipping_address} />}
                             {order.billing_address && (
                                 <div>

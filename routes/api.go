@@ -68,6 +68,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/account/addresses/{address}", storefront.UpdateAddress)
 	shop.Delete("/account/addresses/{address}", storefront.DestroyAddress)
 	shop.Get("/account/orders", storefront.IndexOrders)
+	shop.Get("/account/prices", storefront.IndexPrices)
 	shop.Get("/account/reviews", storefront.IndexOwnReviews)
 	shop.Delete("/account/reviews/{review}", storefront.DestroyOwnReview)
 

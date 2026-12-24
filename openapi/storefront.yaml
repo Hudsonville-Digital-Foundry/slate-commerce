@@ -295,6 +295,30 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/Order' } }
                   meta: { $ref: '#/components/schemas/PageMeta' }
         '401': { $ref: '#/components/responses/SignedOut' }
+  /account/prices:
+    get:
+      operationId: listPrices
+      summary: What the customer pays for some products
+      description: |
+        Products have the prices that everyone pays, so that they can be cached.
+        Someone who buys for a business account can have other prices and case
+        quantities, when the account's own_prices is true. Ask for them after
+        the customer signed in, and show these instead. A cart has them already.
+      security: [{ session: [] }]
+      parameters:
+        - { name: products, in: query, required: true, description: 'The IDs of up to 100 products, such as 12,15', schema: { type: string } }
+      responses:
+        '200':
+          description: The price of each variant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/OwnPrice' } }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /account/reviews:
     get:
       operationId: listOwnReviews
@@ -507,7 +531,7 @@ components:
             required: [variant_id, quantity]
             properties:
               variant_id: { type: integer }
-              quantity: { type: integer, minimum: 0, maximum: 1000 }
+              quantity: { type: integer, minimum: 0, maximum: 10000 }
               properties:
                 description: |
                   What the shopper asked for, such as a name to engrave. The same
@@ -696,7 +720,7 @@ components:
         account: { $ref: '#/components/schemas/Account' }
     Account:
       type: object
-      required: [email, first_name, last_name, phone, accepts_marketing, addresses]
+      required: [email, first_name, last_name, phone, accepts_marketing, addresses, company]
       properties:
         email: { type: string }
         first_name: { type: string }
@@ -707,6 +731,35 @@ components:
           description: The default one comes first
           type: array
           items: { $ref: '#/components/schemas/SavedAddress' }
+        company:
+          description: The business account that the customer buys for
+          oneOf: [{ $ref: '#/components/schemas/Company' }, { type: 'null' }]
+    Company:
+      type: object
+      required: [name, own_prices, minimum_order, tax_exempt]
+      properties:
+        name: { type: string }
+        own_prices: { type: boolean, description: "Whether the account's prices may differ from everyone's" }
+        minimum_order: { type: integer, description: 'The least that the items of an order have to come to, or 0' }
+        tax_exempt: { type: boolean }
+    OwnPrice:
+      type: object
+      required: [product_id, variant_id, price, minimum_quantity, case_quantity, tiers]
+      properties:
+        product_id: { type: integer }
+        variant_id: { type: integer }
+        price: { type: integer, description: The price of one unit when buying the minimum quantity }
+        minimum_quantity: { type: integer }
+        case_quantity: { type: integer, description: 'The quantity has to be a multiple of this. 1 means any quantity.' }
+        tiers:
+          description: The price of one unit from each quantity up, the smallest first
+          type: array
+          items:
+            type: object
+            required: [quantity, price]
+            properties:
+              quantity: { type: integer }
+              price: { type: integer }
     SavedAddress:
       type: object
       required: [id, is_default, first_name, last_name, company, address1, address2, city, region, postal_code, country, phone]
@@ -885,7 +938,7 @@ components:
         value: { type: string, maxLength: 1000 }
     Line:
       type: object
-      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, discount, tax, total]
+      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total]
       properties:
         id: { type: integer }
         properties: { type: array, description: What the shopper asked for on this line, items: { $ref: '#/components/schemas/Property' } }
@@ -898,6 +951,8 @@ components:
         image_url: { type: string }
         price: { type: integer, description: The price of one unit }
         quantity: { type: integer }
+        minimum_quantity: { type: integer, description: The least that this customer can order }
+        case_quantity: { type: integer, description: The quantity has to be a multiple of this }
         discount: { type: integer }
         tax: { type: integer }
         total: { type: integer }
