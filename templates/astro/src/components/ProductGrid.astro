@@ -24,7 +24,7 @@ const before = (product: Product) => {
                     <div class="frame">
                         {product.images[0] ? (
                             <img
-                                class="picture"
+                                class:list={['picture', product.card && 'whole']}
                                 src={product.images[0].url}
                                 srcset={srcset(product.images[0])}
                                 sizes="(min-width: 40rem) 17rem, 50vw"

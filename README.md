@@ -65,6 +65,7 @@ Running your store:
 
 - [Products and collections](docs/products.md)
 - [Stock and locations](docs/inventory.md)
+- [Trading card singles](docs/singles.md)
 - [Orders](docs/orders.md)
 - [Customers](docs/customers.md)
 - [Product reviews](docs/reviews.md)
