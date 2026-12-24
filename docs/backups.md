@@ -60,15 +60,15 @@ A backup isn't encrypted. Anyone who has one can read your customers' names and 
 
 You don't really know a backup works until you've restored it. Do that on another machine before you open, and again every six months or so.
 
+A restored copy has your real keys, so it starts out [paused](updating.md#switching-a-restored-store-on). It won't sync, email or text your customers, publish posts, or take payments while your real store carries on.
+
 > [!WARNING]
-> A restored copy is your store, with your real keys, and it starts at once. For as long as it runs it can sync with your other systems, send emails that were waiting, and publish scheduled posts, next to the real store. Slate has no way yet to restore a copy that stays quiet.
+> Leave the copy paused. If you run `./slate resume` in it, or restore it with `--live`, it does all of those things next to your real store.
 
-Until it has, keep the rehearsal short:
-
-1. Pick a quiet hour. [Install Slate](install.md) on a spare machine.
+1. [Install Slate](install.md) on a spare machine.
 2. Copy last night's backup from the place where you keep the copies, not from the server. That tests the copy too.
 3. Run `./slate restore` with it, and time it.
-4. Check with `./slate status` that it runs, then stop it with `./slate stop`.
+4. Check with `./slate status` that it runs, and that it says the store is paused.
 5. Delete the machine, or its `slate` folder and Docker volumes. They hold your customers' details.
 
 The spare can't show the admin under your domain, because the domain points at the real store. What the rehearsal proves is that the file is complete, that the keys to it work, and how long the restore takes.

@@ -100,6 +100,8 @@ The package can live in `modules/` or in a Go module of its own.
 
 A module can also keep links between Slate's records and another system's (`Link`, `Links`), remember how far a sync got (`Remember`, `State`), and list a problem that staff should look at (`Issue`, `Settle`). Modules can't add their own screens to the admin yet.
 
+Send requests with the framework's `httpclient`. In a [restored store that is still paused](updating.md#switching-a-restored-store-on), Slate stops those requests and doesn't run `Every` or `Subscribe`, so a module needs nothing of its own for that.
+
 ## Social networks
 
 A module that registers a `network.Network` can be connected under **Marketing**, **Social media**, once for each account. Slate keeps the calendar, checks the length of a text, prepares the images, and tries again after errors. The module only posts.

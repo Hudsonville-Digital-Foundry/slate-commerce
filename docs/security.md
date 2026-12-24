@@ -22,7 +22,6 @@ What Slate doesn't have yet:
 - A second step when staff sign in, such as a code from an app
 - A record of what each member of staff changed
 - Backups that are encrypted by themselves
-- A restore that keeps the copy quiet. See [Rehearsing a restore](backups.md#rehearsing-a-restore).
 
 Slate hasn't had a security review by an outside party.
 
