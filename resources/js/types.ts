@@ -190,6 +190,8 @@ export interface Order {
     origin: string;
     origin_place: string;
     external_number: string;
+    /** What the other system calls the buyer, or empty. */
+    external_buyer: string;
     external_url: string;
     email: string;
     currency: string;

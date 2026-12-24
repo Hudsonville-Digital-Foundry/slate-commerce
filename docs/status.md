@@ -34,6 +34,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Shipping labels.** Slate has never bought one from Shippo itself. [Try a test token first](shipping-labels.md#trying-it).
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
+- **eBay.** Slate has never listed anything on eBay itself. [Try the sandbox first](ebay.md).
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2 or a real CDN.
 - **YouTube and Vimeo.** Links, their covers and their players were tried without reaching the real sites.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
@@ -50,7 +51,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
 - Gift cards, subscriptions and wholesale prices
 - Discounts without a code, or for some products or customers only
-- Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
+- Marketplaces other than eBay, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.

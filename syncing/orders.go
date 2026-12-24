@@ -176,6 +176,7 @@ func digestOf(o connector.Order) (string, error) {
 
 func describeOrder(ctx context.Context, order *models.Order, o connector.Order) {
 	order.ExternalNumber, order.OriginPlace, order.ExternalURL = clean(o.Number, 255), clean(o.Place, 255), o.URL
+	order.ExternalBuyer = clean(o.Buyer, 255)
 	order.PlacedAt, order.PaidAt, order.CanceledAt = o.Placed, o.PaidAt, o.Canceled
 
 	if order.Currency = strings.ToUpper(o.Currency); len(order.Currency) != 3 {

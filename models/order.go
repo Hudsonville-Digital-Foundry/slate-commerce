@@ -144,6 +144,8 @@ type Order struct {
 	OriginPlace      string `json:"origin_place"`
 	ExternalNumber   string `json:"external_number"`
 	ExternalURL      string `json:"external_url"`
+	// ExternalBuyer is what the other system calls the buyer.
+	ExternalBuyer string `json:"external_buyer"`
 	// ExternalDigest tells whether anything about the original changed.
 	ExternalDigest string `json:"-"`
 
