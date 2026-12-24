@@ -2,6 +2,8 @@
 
 If you're going to look after the server yourself, this is how we'd set it up: what to get, where to put it, and what to do on the first day. If you rent the server from a cloud provider, read [Hosting Slate in the cloud](cloud-hosting.md) as well.
 
+If you'd rather not look after a server at all, Hudsonville Digital Foundry, the studio that makes Slate, can [host and run your store for you](https://hudsonvilledigital.com/managed-stores).
+
 > [!NOTE]
 > Slate is in early development. The setup below is what the installer builds and what our tests run, but no live store has run on it yet. See [what's ready](status.md).
 
