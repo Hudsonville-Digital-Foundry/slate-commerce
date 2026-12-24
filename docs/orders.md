@@ -1,6 +1,6 @@
 # Orders
 
-**Orders** lists what was sold online, [with Square](square.md) and in [the systems you sync with](sync-rules.md#orders), and what you imported. Each order says where it came from. Filter by status, payment, delivery or where it came from, or search by order number, PO number or the customer's full email address.
+**Orders** lists what was sold online, [with Square](square.md), and in [the systems you sync with](sync-rules.md#orders), and what you imported. Each order says where it came from. Filter by status, payment, delivery, or where it came from, or search by order number, PO number, or the customer's full email address.
 
 ## Status
 
@@ -17,11 +17,11 @@ Slate always asks the payment provider whether an order was paid. Neither the sh
 
 ## Entering an order
 
-Choose **Enter an order** for someone who orders by phone or email. See [Entering an order yourself](wholesale.md#entering-an-order-yourself).
+When someone calls or emails you their order, choose **Enter an order**. See [Entering an order yourself](wholesale.md#entering-an-order-yourself).
 
 ## Sending an order
 
-Open the order and choose **Send items**. Lower the quantities to send part of it, and send the rest later. Add the carrier, its service, the tracking number and the tracking link if you have them.
+Open the order and choose **Send items**. Lower the quantities to send part of it, and send the rest later. Add the carrier, its service, the tracking number, and the tracking link if you have them.
 
 The customer gets an email, and the page where they follow the order shows the tracking.
 
@@ -31,7 +31,9 @@ To buy the postage in Slate too, see [Shipping labels](shipping-labels.md).
 
 ## Refunding
 
-Choose **Refund**, enter an amount up to what is left, and say how many of each item to put back in stock. The money goes back the way it was paid. If you marked the order as paid with a check, a transfer or cash, return the money yourself. Slate only writes it down.
+Choose **Refund**, enter an amount up to what is left, and say how many of each item to put back in stock. The money goes back the way it was paid. An order that was partly paid with [store credit](store-credit.md#refunds) gets that back as store credit. You can also give all of it as store credit, if the customer agrees.
+
+If you marked the order as paid with a check, a transfer, or cash, return the money yourself. Slate only writes it down.
 
 If the payment provider doesn't answer, the refund shows as still sending. Slate finishes it by itself and never sends it twice.
 
@@ -57,4 +59,4 @@ Write a **Note for staff** on an order to tell your colleagues something. Custom
 
 ## Emails
 
-Customers get an email when an order is paid, sent or refunded, and when they have to pay for it later. See [Emails to customers](emails.md) to set up sending.
+Customers get an email when an order is paid, sent, or refunded, and when they still have to pay for it. See [Emails to customers](emails.md) to set up sending.

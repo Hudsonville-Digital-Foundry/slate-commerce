@@ -13,70 +13,29 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/card"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 )
 
-type Filters struct {
-	Search    string `json:"search"`
-	Game      string `json:"game"`
-	Condition string `json:"condition"`
-	// Show is empty for what is in stock, or all, or waiting for the prices that
-	// staff have to look at.
-	Show string `json:"show"`
-}
-
-const (
-	graded  = "graded"
-	inStock = `variant_id in (select l.variant_id from inventory_levels l join locations o on o.id = l.location_id
-		where l.on_hand > 0 and o.deleted_at is null)`
-)
-
-func (f Filters) query() *model.Builder[models.CardVariant] {
-	q := singles.Kept()
-
-	if f.Search != "" {
-		// All words have to be somewhere, so "bolt m10" finds one printing...
-		q = q.WhereRaw(`not exists (select 1 from regexp_split_to_table(lower(trim(?)), '\s+') word where position(word in (
-			select lower(concat_ws(' ', c.name, c.set_name, c.set_code, c.number, card_variants.cert_number, v.sku))
-			from cards c, variants v where c.id = card_variants.card_id and v.id = card_variants.variant_id)) = 0)`, f.Search)
-	}
-	if f.Game != "" {
-		q = q.WhereRaw("card_id in (select id from cards where game = ?)", f.Game)
-	}
-	if f.Condition == graded {
-		q = q.WhereNe("grader", "")
-	} else if f.Condition != "" {
-		q = q.WhereEq("condition", f.Condition)
-	}
-
-	switch f.Show {
-	case "":
-		q = q.WhereRaw(inStock)
-	case "waiting":
-		q = q.WhereNotNull("proposed_price")
-	}
-
-	return q
-}
-
 func Index(r *web.Request) *web.Response {
-	f, err := r.Query[Filters]()
+	f, err := r.Query[singles.Filter]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	found, err := f.query().With("card.product.media.stored_image", "card.product.media.video.poster", "variant.levels").
+	found, err := f.Query().With("card.product.media.stored_image", "card.product.media.video.poster", "variant.levels").
 		OrderByRaw("(select concat(c.name, c.set_name, c.number) from cards c where c.id = card_variants.card_id)").
 		OrderBy("card_id").OrderBy("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	waiting, err := Filters{Show: "waiting"}.query().Count(r)
+	waiting, err := singles.Filter{Show: "waiting"}.Query().Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -134,6 +93,8 @@ type search struct {
 	Set      string `json:"set"`
 	Number   string `json:"number"`
 	Language string `json:"language"`
+	// Lot is the one that the cards came in with, or 0.
+	Lot int64 `json:"lot"`
 }
 
 func (s *search) Rules() validation.Rules {
@@ -170,9 +131,18 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	var lot *models.Lot
+	if s.Lot != 0 {
+		found, err := lots.Open(r, s.Lot)
+		if err != nil {
+			return problems.Fail(err)
+		}
+		lot = &found
+	}
+
 	return inertia.Render("Admin/Singles/Create", inertia.Props{
 		"games": games, "filters": s, "results": results, "problem": problem, "locations": locations,
-		"conditions": card.Conditions, "languages": card.Languages, "graders": singles.Graders,
+		"conditions": card.Conditions, "languages": card.Languages, "graders": singles.Graders, "lot": lot,
 	})
 }
 
@@ -245,6 +215,8 @@ type form struct {
 	Copies     []singles.Copies `json:"copies"`
 	LocationID int64            `json:"location_id"`
 	Key        string           `json:"key"`
+	// LotID is the lot that the cards came in with, or 0.
+	LotID int64 `json:"lot_id"`
 }
 
 type manual struct {
@@ -283,7 +255,23 @@ func Store(r *web.Request) *web.Response {
 		}
 	}
 
-	added, err := singles.Add(r, singles.Intake{Card: c, Copies: f.Copies, LocationID: location.ID, Key: f.Key, UserID: &models.CurrentUser(r).ID})
+	if f.LotID != 0 {
+		if _, err := lots.Open(r, f.LotID); err != nil {
+			return problems.Fail(err)
+		}
+	}
+
+	userID := &models.CurrentUser(r).ID
+
+	added, err := singles.Add(r, singles.Intake{Card: c, Copies: f.Copies, LocationID: location.ID, Key: f.Key, UserID: userID})
+	if err == nil && f.LotID != 0 {
+		cards := make([]lots.Wanted, len(f.Copies))
+		for i, id := range added.VariantIDs {
+			cards[i] = lots.Wanted{VariantID: id, Quantity: f.Copies[i].Quantity}
+		}
+
+		err = lots.Receive(r, f.LotID, location.ID, f.Key, cards, userID)
+	}
 
 	return respond.Saved(r, err, "Added to stock: "+added.Product.Title+".")
 }
@@ -303,7 +291,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 type following struct {
-	Filters
+	singles.Filter
 	Follow bool `json:"follow"`
 }
 
@@ -314,7 +302,7 @@ func UpdateFollowing(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = singles.Follow(r, f.query(), f.Follow)
+	_, err = singles.Follow(r, f.Query(), f.Follow)
 	message := "These prices stay as they are."
 	if f.Follow {
 		message = "These prices will follow the market. New ones appear within a few minutes."

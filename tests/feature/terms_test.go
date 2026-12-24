@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -253,5 +254,30 @@ func TestStripeTaxHearsAboutOrdersThatArePaidLater(t *testing.T) {
 	must(t, client.Tick("deliver-events"))
 	if len(stripe.sales) != 1 || len(stripe.reversals) != 1 || stripe.reversals[0]["mode"] != "full" || stripe.reversals[0]["original_transaction"] != "tax_sale1" {
 		t.Fatalf("%d sales, reversals: %v", len(stripe.sales), stripe.reversals)
+	}
+}
+
+func TestStoreCreditStaysWhenABusinessPaysLater(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 500)
+	cola := sell(t, ctx, "Cola", 300, 100)
+	company(t, ctx, models.Company{Name: "Corner Shop", PaymentDays: 30}, "shop@example.com")
+	buyer, err := model.Query[models.Customer]().WhereEq("email", "shop@example.com").First(ctx)
+	must(t, err)
+	must(t, credit.Add(ctx, credit.Entry{CustomerID: buyer.ID, Amount: 1000, Kind: models.CreditAdjusted, Key: "start"}))
+
+	form := checkoutForm(3500)
+	form["email"], form["provider"], form["use_store_credit"] = "shop@example.com", checkout.PayLater, true
+	client.WithoutRedirects().WithHeader("X-Inertia", "true").
+		PostJSON("/checkout/"+newCart(t, customer(t, client, "shop@example.com"), cola.ID, 10), form).AssertStatus(409)
+
+	if order := onlyOrder(t, ctx); !order.Owed() || order.Total != 3500 {
+		t.Fatalf("the order is %+v", order)
+	}
+	must(t, model.Refresh(ctx, &buyer))
+	if buyer.StoreCredit != 1000 {
+		t.Fatalf("%d of store credit is left", buyer.StoreCredit)
 	}
 }

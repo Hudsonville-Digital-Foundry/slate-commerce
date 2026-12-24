@@ -35,6 +35,7 @@ When a system can't be reached, Slate tries again by itself, first after 30 seco
 | Slate | Within seconds | |
 | Shopify | Within seconds through notifications, and every minute | |
 | WooCommerce | Within seconds through notifications, and every minute | |
+| eBay | Every 30 seconds | |
 | Lightspeed | Every minute, because it has no notifications | About six changes a minute when many are waiting |
 
 Because of Lightspeed's limit, a new price for 600 products takes well over an hour to arrive there. Stock goes first.

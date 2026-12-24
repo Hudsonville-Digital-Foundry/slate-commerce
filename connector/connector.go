@@ -30,6 +30,9 @@ type Traits struct {
 	Writes []Field `json:"writes"`
 	// Creates says whether products can be added.
 	Creates bool `json:"creates"`
+	// Lists says that this is a marketplace, where only what staff choose is for
+	// sale. Its client is a Lister.
+	Lists bool `json:"lists"`
 	// Single connectors can only be connected once.
 	Single bool `json:"single"`
 	// Every is how often to look for changes.
@@ -113,6 +116,9 @@ type Order struct {
 	Total    int64
 	Refunded int64
 
+	// Buyer is what the other system calls the buyer. It is left out when empty,
+	// so that orders which were copied before it existed count as unchanged.
+	Buyer   string `json:",omitempty"`
 	Email   string
 	Address Address
 	// Billing is empty when it is the same, or when the system doesn't say.
@@ -303,6 +309,9 @@ type Product struct {
 	Variants []Variant
 	// Partial says that the product may have variants that aren't listed.
 	Partial bool
+	// Ended says that a marketplace doesn't offer this anymore, and that Read
+	// passes it on for the last time.
+	Ended bool
 }
 
 type Variant struct {

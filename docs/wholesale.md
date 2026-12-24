@@ -8,18 +8,25 @@ Sell to other businesses at their own prices, from the same products and the sam
 2. Go back to **Wholesale** and add an account for each business, with that price list.
 3. On the account, add the email address of everyone who orders. Slate doesn't email them, so tell them to [sign in](customers.md#accounts) to your shop with that address.
 
-Businesses can also [apply for an account](#applications) themselves.
+You don't have to add everyone yourself, because businesses can also [apply for an account](#applications) in your shop.
 
 ## Applications
 
-Open **Wholesale**, **Applications**, then **Form settings** to let businesses apply in your shop. Write the text that stands above the form, say who gets an email about a new application, and choose the price list that new accounts usually get.
+The application form is off until you want it. To turn it on:
 
-The form asks for the business, a person, an address, and if they want a website, the number of a resale certificate and a message. Applying gives nobody an account or a look at your wholesale prices.
+1. Open **Wholesale**, then **Applications**, then **Form settings**.
+2. Turn on **Businesses can apply in your shop**, and write the text that goes above the form.
+3. Say who gets an email when someone applies.
+4. Choose the price list that you give most new accounts. You can still pick another one each time.
 
-- **Approve** opens an account with the price list and the [days to pay](#paying-later) that you choose. Slate emails the person, with your message in it, and they can sign in and order right away. A certificate number that they entered only counts after you check it and turn on **Doesn't pay sales tax**.
-- **Decline** emails them too, unless you turn that off, such as for spam. You can still approve it later.
+The form asks for the business, who you'll be dealing with, and their address. There's also room for a website, a resale certificate number, and a message, if they want to add them. Filling in the form doesn't open an account or show anyone your wholesale prices. That only happens when you say yes.
 
-Someone who already buys for an account can't get a second one. To let another person order for a business that has an account, add them on its page.
+When an application comes in, open it and decide:
+
+- **Approve** opens an account with the price list and the [days to pay](#paying-later) you choose. Slate emails them the good news, along with your message if you wrote one, and they can sign in and order right away. If they gave you a certificate number, check it first. They pay sales tax until you turn on **Doesn't pay sales tax**.
+- **Decline** emails them too. If it's spam, turn that email off first. You can still approve them later if you change your mind.
+
+Each person can only buy for one account. If someone new at a business you already sell to wants to order, add them on that account's page instead.
 
 ## Price lists
 
@@ -51,41 +58,41 @@ The exemption counts for every state that you deliver to. If a certificate is on
 
 ## Paying later
 
-An account pays at the checkout, unless you set **Days to pay** on it, such as 30. Then its people can choose to pay later at the checkout, and the order is placed right away. They can still pay at once if they like.
+Accounts pay at the checkout, unless you set **Days to pay** on one, such as 30. Then its people can choose to pay later, and you get the order right away. They can still pay at once if they like.
 
-- The items are held, and you can send them before you have the money.
-- Slate emails the customer what they owe and by when, with a link to pay online.
-- When a check or a bank transfer comes in, open the order and choose **Mark as paid**. Add a reference, such as the number of the check, to find it later.
-- **Send reminder** emails the customer the amount and the link again. Slate doesn't send reminders by itself.
+- Slate holds the items, and you can send them before you have the money.
+- The customer gets an email that says what they owe and by when, with a link to pay online.
+- When a check or a bank transfer comes in, open the order and choose **Mark as paid**. Add a reference, such as the number of the check, so that you can find it later.
+- If you're still waiting, choose **Send reminder** to email them the amount and the link again. Slate won't send reminders by itself.
 
-**Home** says how many orders are overdue. Find them under **Orders** with the payment filter. An order is overdue a day after the date it was due.
+**Home** tells you how many orders are overdue, which they are a day after the date they were due. To see them, open **Orders** and choose **Overdue** in the payment filter.
 
-An order is paid in full or not at all, so wait for the whole amount before you mark it. There is no limit to what an account can owe you. Changing the days counts for new orders only.
+An order is paid in full or not at all, so wait until you have the whole amount before you mark it. [Store credit](store-credit.md) can't go toward an order that's paid later. Slate doesn't limit how much an account can owe you, so keep an eye on that yourself. When you change the days, it counts for new orders only.
 
 ## Purchase order numbers
 
-Someone who orders for an account can enter a PO number at the checkout. It is on the order, in the emails, and you can search **Orders** for it.
+Someone who orders for an account can type in their PO number at the checkout. You'll see it on the order, they'll see it in their emails, and you can search **Orders** for it.
 
 ## Entering an order yourself
 
-Choose **Enter an order** under **Orders**, on an account or on a customer, for someone who orders by phone or email.
+When someone calls or emails you their order, choose **Enter an order** under **Orders**, or on the page of the account or the customer.
 
-1. Choose who it is for. Add a new business under **Wholesale** first.
-2. Find the products and enter the quantities. Each has the customer's own price, unless you type an agreed price. Case quantities and the smallest order don't apply to you.
+1. Choose who it's for. If the business is new, add it under **Wholesale** first.
+2. Find the products and enter the quantities. You'll see the customer's own prices, and you can type another one that you agreed on. Case quantities and the smallest order don't apply to you.
 3. Check the address, and enter what you charge for the delivery.
 4. Choose **Place order**. The customer gets an email.
 
-An account with days to pay has that long. Everyone else gets a link to pay, and you can send the order once they have paid. The items stay held until then, so cancel the order if they don't. This works for customers without a business account too.
+If the account has days to pay, they have that long. Everyone else gets a link to pay, and you can send the order once they have. Slate holds the items until then, so cancel the order if the money never comes. This works for any customer with an email address, not only for businesses.
 
 ## Orders
 
-Orders of an account are listed on its page. They work like all other [orders](orders.md).
+You'll find everything an account ordered on its page. These work like all your other [orders](orders.md).
 
 An account that has ordered can't be deleted. Remove its people instead. They stay customers, and pay the usual prices from then on.
 
 ## In your storefront
 
-The [Astro starter](../templates/astro) shows an account's prices, cases and larger quantities after someone signs in. It also has the application form, at `/wholesale`, with a link at the bottom of every page. Build the site again after you turn the form on or change its text. With your own storefront, [ask for the prices](storefront-api.md#prices-of-a-business-account) and [send applications](storefront-api.md#applications-for-a-business-account) yourself.
+The [Astro starter](../templates/astro) shows an account's prices, cases, and larger quantities after someone signs in. It also has the application form, at `/wholesale`, with a link at the bottom of every page. After you turn the form on or change its text, build the site again so that your shop shows it. With your own storefront, [ask for the prices](storefront-api.md#prices-of-a-business-account) and [send applications](storefront-api.md#applications-for-a-business-account) yourself.
 
 The [WordPress plugin](wordpress.md) still shows the usual prices to everyone, and has no application form. The cart and the checkout have the right prices.
 

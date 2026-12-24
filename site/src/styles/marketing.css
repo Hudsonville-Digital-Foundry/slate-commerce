@@ -667,3 +667,197 @@ details p {
         grid-template-columns: 1fr;
     }
 }
+
+/* Lists inside a dark band, and two links under one feature */
+
+.band .files {
+    border-top-color: #37444a;
+}
+
+.band .files li {
+    border-bottom-color: #37444a;
+}
+
+.band .files span {
+    color: var(--band-muted);
+}
+
+.feature-copy .more + .more {
+    margin-left: 20px;
+}
+
+/* Pages besides the home page */
+
+.page-hero {
+    padding-bottom: 64px;
+}
+
+.page-hero .wrap > * {
+    max-width: 46rem;
+}
+
+.eyebrow {
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 0.6em;
+}
+
+.h3 {
+    font-size: 1.5rem;
+}
+
+.files.plain li {
+    display: block;
+    color: var(--muted);
+}
+
+.cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.cards a,
+.cards .card {
+    display: block;
+    height: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.cards a:hover {
+    border-color: var(--accent);
+}
+
+.cards strong {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.cards span {
+    color: var(--muted);
+}
+
+.cards .tag {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 0.82rem;
+}
+
+.group {
+    padding: 40px 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 80px;
+}
+
+.group > h2 {
+    font-size: 1.7rem;
+}
+
+.group > p {
+    color: var(--muted);
+    max-width: 44em;
+    margin-bottom: 24px;
+}
+
+.managed {
+    border-top: 1px solid var(--line);
+    padding: 56px 0;
+}
+
+.managed-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    flex-wrap: wrap;
+}
+
+.managed-inner > div {
+    max-width: 44em;
+}
+
+.managed h2 {
+    font-size: 1.7rem;
+}
+
+.managed p {
+    color: var(--muted);
+    margin: 0;
+}
+
+.cards em.tag {
+    font-style: normal;
+}
+
+.cards a .tag {
+    display: table;
+}
+
+.jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 28px;
+    max-width: none !important;
+}
+
+.jump a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.jump a:hover {
+    text-decoration: underline;
+}
+
+/* Built in */
+
+.built {
+    border-top: 1px solid var(--line);
+    padding: 80px 0;
+}
+
+.built p {
+    max-width: 46rem;
+}
+
+.built > .wrap > p:first-of-type {
+    color: var(--muted);
+    font-size: 1.08rem;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 28px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chips a {
+    display: block;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.chips a:hover {
+    border-color: var(--accent);
+}

@@ -33,7 +33,7 @@ export default function ShowApplication({ application, price_lists: lists, price
                 <Status value={status === 'pending' ? 'waiting' : status} />
                 <Confirm
                     label="Delete"
-                    question="Delete this application? An account that came from it stays."
+                    question="Delete this application? If you opened an account from it, you'll keep that."
                     href={path}
                 />
             </PageHeader>
@@ -194,7 +194,7 @@ function ApprovalForm({
             />
             <CheckField
                 label="Doesn't pay sales tax"
-                help="Only when you have checked their certificate."
+                help="Turn this on once you've checked their certificate."
                 checked={data.tax_exempt}
                 onChange={(exempt) => form.setData('tax_exempt', exempt)}
             />
@@ -213,7 +213,7 @@ function ApprovalForm({
             />
             <TextAreaField
                 label="Message to them (optional)"
-                help="Goes in the email that says their account is ready."
+                help="We'll put it in the email that tells them their account is ready."
                 value={data.reply}
                 error={errors.reply}
                 onChange={(reply) => form.setData('reply', reply)}

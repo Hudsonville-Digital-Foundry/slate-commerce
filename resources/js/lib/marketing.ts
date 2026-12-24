@@ -83,6 +83,16 @@ const kinds: Record<string, FlowKind> = {
         shows: '',
         button: "See what's new",
     },
+    birthday: {
+        name: 'Birthdays',
+        description: 'Wishes customers a happy birthday. They can enter it in their account, or you can under Rewards.',
+        who: 'Customers whose birthday you know, and',
+        after: 'after 9 in the morning on their birthday',
+        counts: 'Counted from 9 in the morning on their birthday, in the time zone of your store. Up to 30 days.',
+        empty: 'a customer has their birthday',
+        shows: '',
+        button: 'Visit the shop',
+    },
     back_in_stock: {
         name: 'Back in stock',
         description: 'Tells shoppers who asked that a product is back.',

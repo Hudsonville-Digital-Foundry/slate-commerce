@@ -74,10 +74,21 @@ type Customer struct {
 	Tags             db.JSON[[]string] `json:"tags"`
 	// SignedInAt is when the customer last signed in to their account.
 	SignedInAt *time.Time `json:"signed_in_at"`
+	// StoreCredit is the sum of their credit entries. It is below zero when they
+	// spent credit in two places before either knew of the other.
+	StoreCredit int64 `json:"store_credit"`
+	// Points is the sum of their points entries. It is below zero when an order
+	// was refunded after its points were spent.
+	Points int64 `json:"points"`
 	// CompanyID is set for someone who buys for a business account.
-	CompanyID *int64    `json:"company_id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CompanyID *int64 `json:"company_id"`
+	// Birthday is a month and a day, such as 02-29, or empty.
+	Birthday string `json:"-"`
+	// ReferralCode is what the customer gives to friends. It is made when they
+	// first need it.
+	ReferralCode *string   `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`
@@ -148,6 +159,8 @@ type Order struct {
 	OriginPlace      string `json:"origin_place"`
 	ExternalNumber   string `json:"external_number"`
 	ExternalURL      string `json:"external_url"`
+	// ExternalBuyer is what the other system calls the buyer.
+	ExternalBuyer string `json:"external_buyer"`
 	// ExternalDigest tells whether anything about the original changed.
 	ExternalDigest string `json:"-"`
 
@@ -387,16 +400,18 @@ type Refund struct {
 	ID      int64 `json:"id"`
 	OrderID int64 `json:"-"`
 	// PaymentID is the payment that the money goes back to.
-	PaymentID   *int64    `json:"payment_id"`
-	UserID      *int64    `json:"user_id"`
-	Key         string    `json:"-"`
-	Amount      int64     `json:"amount"`
-	Reason      string    `json:"reason"`
-	Status      string    `json:"status"`
-	ProviderRef string    `json:"-"`
-	Error       string    `json:"error"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"-"`
+	PaymentID   *int64 `json:"payment_id"`
+	UserID      *int64 `json:"user_id"`
+	Key         string `json:"-"`
+	Amount      int64  `json:"amount"`
+	Reason      string `json:"reason"`
+	Status      string `json:"status"`
+	ProviderRef string `json:"-"`
+	Error       string `json:"error"`
+	// AsCredit says that the customer got store credit for it.
+	AsCredit  bool      `json:"as_credit"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"-"`
 
 	Items []RefundItem `json:"items,omitzero" model:"has_many"`
 	User  *User        `json:"user,omitzero" model:"belongs_to"`

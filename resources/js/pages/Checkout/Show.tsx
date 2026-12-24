@@ -57,6 +57,8 @@ export default function Show({
         provider: choices[0]?.id ?? '',
         expected_total: initial.total,
         po_number: '',
+        use_store_credit: false,
+        expected_credit: 0,
         accepts_marketing: false,
     });
     const { data } = form;
@@ -74,8 +76,9 @@ export default function Show({
         const timer = setTimeout(() => {
             setPricing(true);
             const address = { country, region, postal_code: postalCode, city, address1 };
+            const body = { address, shipping_rate_id: data.shipping_rate_id, use_store_credit: data.use_store_credit };
 
-            send<Quote>('POST', `${api}/quote`, { address, shipping_rate_id: data.shipping_rate_id }, stop.signal)
+            send<Quote>('POST', `${api}/quote`, body, stop.signal)
                 .then((next) => {
                     // A rate that isn't offered for this address can't stay chosen...
                     if (data.shipping_rate_id && !next.shipping_rates.some((r) => r.id === data.shipping_rate_id)) {
@@ -98,7 +101,7 @@ export default function Show({
             stop.abort();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [api, country, region, postalCode, city, address1, data.shipping_rate_id, attempt]);
+    }, [api, country, region, postalCode, city, address1, data.shipping_rate_id, data.use_store_credit, attempt]);
 
     const applyCode = async () => {
         try {
@@ -132,6 +135,7 @@ export default function Show({
             ...now,
             shipping_rate_id: quote.shipping_rate?.id ?? '',
             expected_total: quote.total,
+            expected_credit: quote.store_credit,
         }));
         form.post(`/checkout/${cart}`, { onError: () => setAttempt((n) => n + 1) });
     };
@@ -143,6 +147,15 @@ export default function Show({
         ([key]) => !['email', 'po_number'].includes(key) && !/^(billing_)?address\./.test(key),
     );
     const known = country.length === 2;
+    const covered = data.use_store_credit && known && quote.amount_due === 0;
+    const offered = data.use_store_credit ? payments : choices;
+    const useCredit = (use: boolean) =>
+        form.setData((now) => ({
+            ...now,
+            use_store_credit: use,
+            // Store credit doesn't go with paying later...
+            provider: use && now.provider === payLater ? (payments[0]?.id ?? '') : now.provider,
+        }));
 
     return (
         <CheckoutPage store={store}>
@@ -253,16 +266,29 @@ export default function Show({
                     )}
                     <fieldset className="grid gap-2">
                         <legend className="mb-3 text-base font-semibold">Payment</legend>
-                        {choices.length === 0 && <p>This store can't take payments yet.</p>}
-                        {choices.map((payment) => (
-                            <Choice
-                                key={payment.id}
-                                name="provider"
-                                checked={payment.id === data.provider}
-                                onChange={() => form.setData('provider', payment.id)}
-                                label={payment.label}
-                            />
-                        ))}
+                        {quote.store_credit_available > 0 && (
+                            <div className="mb-2">
+                                <CheckField
+                                    label={`Use my store credit (${money(quote.store_credit_available)})`}
+                                    checked={data.use_store_credit}
+                                    onChange={useCredit}
+                                />
+                            </div>
+                        )}
+                        {offered.length === 0 && !covered && <p>This store can't take payments yet.</p>}
+                        {covered ? (
+                            <p className="text-muted-foreground">Your store credit pays for the whole order.</p>
+                        ) : (
+                            offered.map((payment) => (
+                                <Choice
+                                    key={payment.id}
+                                    name="provider"
+                                    checked={payment.id === data.provider}
+                                    onChange={() => form.setData('provider', payment.id)}
+                                    label={payment.label}
+                                />
+                            ))
+                        )}
                     </fieldset>
                     {business && (
                         <TextField
@@ -322,6 +348,11 @@ export default function Show({
                             ['Tax', known && !quote.tax_pending ? money(quote.tax_total) : 'Next'],
                         ]}
                         total={money(quote.total)}
+                        credit={
+                            quote.store_credit > 0
+                                ? { used: money(-quote.store_credit), due: money(quote.amount_due) }
+                                : undefined
+                        }
                     />
                     {[...problems.map((p) => p.message), ...refused.map(([, message]) => message ?? '')]
                         .filter((message, index, all) => all.indexOf(message) === index)
@@ -340,9 +371,15 @@ export default function Show({
                     )}
                     <Button
                         size="lg"
-                        disabled={form.processing || pricing || offline || problems.length > 0 || choices.length === 0}
+                        disabled={
+                            form.processing ||
+                            pricing ||
+                            offline ||
+                            problems.length > 0 ||
+                            (offered.length === 0 && !covered)
+                        }
                     >
-                        {data.provider === payLater ? 'Place order' : 'Continue to payment'}
+                        {covered || data.provider === payLater ? 'Place order' : 'Continue to payment'}
                     </Button>
                 </aside>
             </form>

@@ -24,7 +24,7 @@ interface Props {
         | 'customer_id'
         | 'tax_lines'
         | 'payments'
-    > & { owed: boolean };
+    > & { owed: boolean; store_credit: number };
     /** What the customer can review, with what they wrote before. */
     reviews: { product_id: number; title: string; review: OwnReview | null }[];
     token: string;
@@ -169,7 +169,18 @@ export default function Order({
                 )}
                 <div className="grid gap-5 rounded-xl border bg-canvas p-5">
                     <Lines currency={order.currency} lines={order.items} />
-                    <Totals rows={rows} total={money(order.total)} />
+                    <Totals
+                        rows={rows}
+                        total={money(order.total)}
+                        credit={
+                            order.store_credit > 0
+                                ? {
+                                      used: money(-order.store_credit),
+                                      due: money(order.status === 'pending' ? order.total - order.store_credit : 0),
+                                  }
+                                : undefined
+                        }
+                    />
                 </div>
                 {reviews.length > 0 && (
                     <section className="grid gap-4 rounded-xl border p-5" aria-labelledby="reviews">

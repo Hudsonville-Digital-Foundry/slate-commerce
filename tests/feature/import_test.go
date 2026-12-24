@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,6 +38,7 @@ func productByHandle(t testing.TB, ctx context.Context, handle string) models.Pr
 	t.Helper()
 	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("variants", "media", "collections").First(ctx)
 	must(t, err)
+	slices.SortFunc(product.Variants, func(a, b models.Variant) int { return a.Position - b.Position })
 
 	return product
 }

@@ -1,50 +1,57 @@
 # What's ready
 
-Slate is in early development and isn't ready for live stores yet. This page says what you can rely on, what still has to be proven, and what Slate doesn't do.
+Slate is in early development and isn't ready for live stores yet. This page says what you can rely on, what's new and still needs a real-world test, and what Slate doesn't do.
 
 ## Works today
 
-- Products with variants, collections and images, also for each variant
+- Products with variants, collections, and images, also for each variant
 - [Galleries](products.md#images-and-videos) that mix images, animations, videos, and links to YouTube and Vimeo
 - [Smaller versions of images](images.md) for phones
 - Selling downloads, such as e-books and patterns
 - Stock at several locations, held while a shopper pays
-- Checkout with delivery rates by order size, country and weight, fixed tax rates, discount codes and a separate billing address
+- Checkout with delivery rates by order size, country, and weight, fixed tax rates, discount codes, and a separate billing address
 - Personalized items, such as a name to engrave, for storefronts that ask for one
-- Orders: entering them for a customer, sending in one or more parcels, refunds, cancellation and emails
-- [Shipping labels](shipping-labels.md) that you buy, print and void from an order
-- [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses and past orders
+- Orders: entering them for a customer, sending in one or more parcels, refunds, cancellation, and emails
+- [Shipping labels](shipping-labels.md) that you buy, print, and void from an order
+- [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses, and past orders
+- [Store credit](store-credit.md) that customers spend at checkout
+- [Trade-ins](trade-ins.md), [consignment](consignment.md), and [repairs](repairs.md), with an online estimate and payment
 - [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
-- [Wholesale](wholesale.md) prices, case quantities, tax exemption and paying later for business accounts, which businesses can apply for
-- [Marketing emails](marketing.md): campaigns, segments, abandoned carts and other automatic emails
+- [Wholesale](wholesale.md) prices, case quantities, tax exemption, and paying later for business accounts, which businesses can apply for
+- [Marketing emails](marketing.md): campaigns, segments, abandoned carts, and other automatic emails
+- [Rewards](rewards.md): points for orders online and in person, birthdays and friends, levels, and what customers get for their points
+- [Text messages](texts.md) to customers who asked for them
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - [Redirects](redirects.md) from your old store's addresses
-- The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
+- The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter, and hosting for static sites
 - [Selling on a WordPress site](wordpress.md) with your own theme
 - Staff roles, and modules that you switch on in the admin
 - A [system monitor](monitor.md) for the server and the background work
-- Updating without closing the store, by hand or [every night by itself](updating.md#automatic-updates), and going back, backing up and restoring with one command each. Installing takes one command too, once the first release is out.
+- Updating without closing the store, by hand or [every night by itself](updating.md#automatic-updates), and going back, backing up, and restoring with one command each. Installing takes one command too, once the first release is out.
 
-## Works, but not proven yet
+## New, and you can help test it
 
-These parts were tested against simulated versions of the services they talk to, not real accounts:
+These parts pass our own tests, but those tests talk to simulated versions of the services, not real accounts. So nobody has tried them for real yet, and you shouldn't trust them with real money or real customers until someone has. You don't need to write code to help: [Help test Slate](help-test.md) says how to try one with a test account and tell us what happened.
 
 - **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
 - **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Shipping labels.** Slate has never bought one from Shippo itself. [Try a test token first](shipping-labels.md#trying-it).
-- **Social media.** Posts have never gone to a real Facebook, Instagram, Threads or Bluesky account. [Start with one post](social-media.md) on each.
+- **Text messages.** Slate has never sent one through Twilio itself. [Start with your own phone](texts.md#setting-it-up).
+- **Social media.** Posts have never gone to a real Facebook, Instagram, Threads, or Bluesky account. [Start with one post](social-media.md) on each.
 - **Square.** Start with a Square sandbox.
-- **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
-- **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2 or a real CDN.
-- **YouTube and Vimeo.** Links, their covers and their players were tried without reaching the real sites.
-- **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
+- **Sync** with Shopify, Lightspeed R-Series, and WooCommerce. Start with a development store or a few products.
+- **eBay.** Slate has never listed anything on eBay itself. [Try the sandbox first](ebay.md).
+- **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2, or a real CDN.
+- **YouTube and Vimeo.** Links, their covers, and their players were tried without reaching the real sites.
+- **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG, and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
-- **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.
+- **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins, or SEO plugins, or on a live site.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
+- **A real server.** Installing, updating, and going back were tested in containers on one machine. The installer's own setup of Docker, a nightly update from cron, and a real HTTPS certificate haven't been tried. No live store has run on the [setup we recommend](self-hosting.md) yet.
 
 Slate is built on Laravel Go, which is in beta and still changes between versions.
 
@@ -54,13 +61,17 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Filing sales tax
 - Invoices as a PDF, orders that are paid in parts, and orders that repeat
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
+- Taking repair parts out of stock, and paying consignment owners by bank transfer
 - Gift cards and subscriptions
 - Discounts without a code, or for some products or customers only
-- Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
+- Marketplaces other than eBay, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
-- Videos in social media posts, and networks other than Facebook, Instagram, Threads and Bluesky
+- Videos in social media posts, and networks other than Facebook, Instagram, Threads, and Bluesky
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.
 - Editing or deleting customers in the admin, and changing many products at once
+- A point of sale of Slate's own. At the counter, Slate works with Square and Lightspeed R-Series.
+- Running on [several servers](availability.md#why-not-several-servers), with a managed database or on Kubernetes
+- A second step when staff sign in, and backups that are encrypted by themselves. See [Keeping your store secure](security.md).
 
 To ask for something or report a problem, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues).

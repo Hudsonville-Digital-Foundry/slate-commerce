@@ -14,14 +14,15 @@ import (
 	"go.laravel.com/laraveltest"
 )
 
-// systems pretends to be a Shopify store, a Lightspeed account and a
-// WooCommerce store. Each keeps what is written to it, like the real ones do.
+// systems pretends to be a Shopify store, a Lightspeed account, a WooCommerce
+// store and an eBay seller. Each keeps what is written to it, like the real ones do.
 type systems struct {
 	*httpclienttest.Fake
 
 	shopify    *fakeShopify
 	lightspeed *fakeLightspeed
 	woo        *fakeWoo
+	ebay       *fakeEbay
 }
 
 func newSystems(client *laraveltest.Client) *systems {
@@ -30,11 +31,14 @@ func newSystems(client *laraveltest.Client) *systems {
 		shopify:    &fakeShopify{},
 		lightspeed: &fakeLightspeed{refreshToken: "refresh-1", changed: map[string]bool{}},
 		woo:        &fakeWoo{},
+		ebay:       newFakeEbay(client),
 	}
 
 	s.Respond("my-shop.myshopify.com/*", httpclienttest.AnswerFunc(s.shopify.answer))
 	s.Respond("lightspeedapp.com/*", httpclienttest.AnswerFunc(s.lightspeed.answer))
 	s.Respond("woo.example.com/*", httpclienttest.AnswerFunc(s.woo.answer))
+
+	s.Respond("*.ebay.com/*", httpclienttest.AnswerFunc(s.ebay.answer))
 
 	return s
 }

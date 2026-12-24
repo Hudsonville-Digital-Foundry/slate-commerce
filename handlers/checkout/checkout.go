@@ -23,6 +23,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -150,6 +151,8 @@ type form struct {
 	Provider       string         `json:"provider"`
 	ExpectedTotal  int64          `json:"expected_total"`
 	PONumber       string         `json:"po_number"`
+	UseStoreCredit bool           `json:"use_store_credit"`
+	ExpectedCredit int64          `json:"expected_credit"`
 	// AcceptsMarketing is true when the shopper ticked the box for news.
 	AcceptsMarketing bool `json:"accepts_marketing"`
 }
@@ -173,11 +176,12 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	details := checkout.Details{
-		Destination:   checkout.Destination{Address: f.Address.Tidy(), ShippingRateID: f.ShippingRateID},
-		Email:         f.Email,
-		Provider:      f.Provider,
-		ExpectedTotal: f.ExpectedTotal,
-		PONumber:      f.PONumber,
+		Destination:    checkout.Destination{Address: f.Address.Tidy(), ShippingRateID: f.ShippingRateID, UseStoreCredit: f.UseStoreCredit},
+		Email:          f.Email,
+		Provider:       f.Provider,
+		ExpectedTotal:  f.ExpectedTotal,
+		ExpectedCredit: f.ExpectedCredit,
+		PONumber:       f.PONumber,
 
 		AcceptsMarketing: f.AcceptsMarketing,
 	}
@@ -208,7 +212,7 @@ func ShowOrder(r *web.Request) *web.Response {
 		order = settled
 	}
 
-	if err := model.Load(r, &order, "items", "fulfillments.items", "discounts"); err != nil {
+	if err := model.Load(r, &order, "items", "fulfillments.items", "discounts", "payments"); err != nil {
 		return web.Fail(err)
 	}
 
@@ -414,8 +418,15 @@ func describe(order models.Order) map[string]any {
 		discounts = append(discounts, map[string]any{"code": d.Code, "title": d.Title, "amount": d.Amount})
 	}
 
+	var credit int64
+	for _, p := range order.Payments {
+		if p.Provider == models.PaidWithCredit && p.Status == string(payment.Paid) {
+			credit += p.Amount
+		}
+	}
+
 	return map[string]any{
-		"number": order.Number, "email": order.Email, "currency": order.Currency, "subtotal": order.Subtotal,
+		"store_credit": credit, "number": order.Number, "email": order.Email, "currency": order.Currency, "subtotal": order.Subtotal,
 		"discount_total": order.DiscountTotal, "discounts": discounts, "shipping_total": order.ShippingTotal,
 		"shipping_method": order.ShippingMethod, "tax_total": order.TaxTotal, "total": order.Total,
 		"refunded_total": order.RefundedTotal, "status": order.Status, "payment_status": order.PaymentStatus,

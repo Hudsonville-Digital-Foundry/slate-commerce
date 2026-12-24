@@ -1,6 +1,7 @@
 package models
 
 import (
+	"strconv"
 	"time"
 
 	"go.laravel.com/crypt"
@@ -243,3 +244,38 @@ type SyncChange struct {
 
 	Product *SyncProduct `json:"product,omitzero" model:"belongs_to,foreign_key=sync_product_id"`
 }
+
+const (
+	// ListingWaiting is a listing that has to be sent, for the first time or
+	// because it changed.
+	ListingWaiting = "waiting"
+	ListingLive    = "live"
+	// ListingRefused needs a person. It may still be for sale the way it was
+	// before, which it is when ExternalID is set.
+	ListingRefused = "refused"
+	ListingEnding  = "ending"
+	ListingEnded   = "ended"
+)
+
+// SyncListing is something that staff put up for sale on a marketplace: a
+// product, or only one of its variants.
+type SyncListing struct {
+	model.Model
+
+	ID               int64                             `json:"id"`
+	SyncConnectionID int64                             `json:"connection_id"`
+	ProductID        int64                             `json:"product_id"`
+	VariantID        *int64                            `json:"variant_id"`
+	Details          db.JSON[connector.ListingDetails] `json:"details"`
+	Status           string                            `json:"status"`
+	ExternalID       string                            `json:"external_id"`
+	URL              string                            `json:"url"`
+	Error            string                            `json:"error"`
+	Attempts         int                               `json:"-"`
+	RetryAt          *time.Time                        `json:"-"`
+	CreatedAt        time.Time                         `json:"-"`
+	UpdatedAt        time.Time                         `json:"updated_at"`
+}
+
+// Key is what the listing is called in the other system.
+func (l SyncListing) Key() string { return "slate-" + strconv.FormatInt(l.ID, 10) }

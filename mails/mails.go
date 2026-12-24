@@ -26,7 +26,9 @@ type Order struct {
 	Order       models.Order
 	Fulfillment *models.Fulfillment
 	Refunded    string
-	Downloads   []models.Download
+	// AsCredit says that the refund is store credit.
+	AsCredit  bool
+	Downloads []models.Download
 	// Reminder is true when they got an email about this order before.
 	Reminder bool
 
@@ -98,6 +100,11 @@ func (Package) Register(app *laravel.Registrar) error {
 		Handle: send,
 	})
 	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "repair-emails",
+		Topics: []string{outbox.RepairReceived, outbox.RepairEstimated, outbox.RepairReady},
+		Handle: sendRepair,
+	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
 		Name:   "application-emails",
 		Topics: []string{outbox.ApplicationReceived, outbox.ApplicationDecided},
 		Handle: sendApplication,
@@ -119,6 +126,7 @@ func send(ctx context.Context, event outbox.Event) error {
 		Amount        int64  `json:"amount"`
 		Currency      string `json:"currency"`
 		Reminder      bool   `json:"reminder"`
+		AsCredit      bool   `json:"as_credit"`
 	}
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return err
@@ -166,7 +174,7 @@ func send(ctx context.Context, event outbox.Event) error {
 		message.Fulfillment = &fulfillment
 		message.subject, message.view = fmt.Sprintf("Order %s is on its way", order.Number), "mails.order-fulfilled"
 	case outbox.OrderRefunded:
-		message.Refunded = money.Format(data.Amount, data.Currency)
+		message.Refunded, message.AsCredit = money.Format(data.Amount, data.Currency), data.AsCredit
 		message.subject, message.view = fmt.Sprintf("Refund for order %s", order.Number), "mails.order-refunded"
 	}
 

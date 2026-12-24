@@ -46,6 +46,12 @@ func (r *run) send(ctx context.Context) error {
 		}
 
 		if !sent {
+			if sent, err = r.sendListings(ctx); err != nil {
+				return err
+			}
+		}
+
+		if !sent {
 			held, err := r.hold(ctx)
 			if err != nil || held {
 				return err

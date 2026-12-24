@@ -444,7 +444,7 @@ func removeVariants(ctx context.Context, ids []int64) error {
 	}
 
 	if promised {
-		return &Problem{"variants", "An order is waiting for one of the variants you removed. Fulfill or cancel it first."}
+		return &Problem{"variants", "An order or a lot has one of the variants you removed. Fulfill or cancel the order first, or take it out of the lot."}
 	}
 
 	if _, err := model.Query[models.CartItem]().WhereIn("variant_id", ids).Delete(ctx); err != nil {

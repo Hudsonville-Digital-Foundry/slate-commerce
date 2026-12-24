@@ -25,7 +25,7 @@ export default function Applications({ applications, settings, price_lists: list
         <>
             <PageHeader
                 title="Applications"
-                description="Businesses that want to buy from you at wholesale prices."
+                description="Businesses that would like to buy from you at wholesale prices."
                 back={{ href: '/admin/wholesale', label: 'Wholesale' }}
             >
                 <EditDialog title="Application form" trigger={<Button variant="outline">Form settings</Button>}>
@@ -33,7 +33,9 @@ export default function Applications({ applications, settings, price_lists: list
                 </EditDialog>
             </PageHeader>
             {!settings.takes_applications && (
-                <Notice tone="info">Your shop has no application form yet. Turn it on in the form settings.</Notice>
+                <Notice tone="info">
+                    Your shop doesn't have an application form yet. You can turn it on in the form settings.
+                </Notice>
             )}
             <Search path="/admin/wholesale/applications" placeholder="Business or email" filters={filters}>
                 <Select
@@ -55,7 +57,7 @@ export default function Applications({ applications, settings, price_lists: list
                 >
                     {filtered
                         ? 'Try another search, or clear the filters.'
-                        : 'When a business fills in the form in your shop, you decide here.'}
+                        : "When a business fills in the form in your shop, you'll find it here."}
                 </Empty>
             ) : (
                 <Card>
@@ -122,7 +124,7 @@ function SettingsForm({
         <form onSubmit={submit} className="grid gap-4">
             <CheckField
                 label="Businesses can apply in your shop"
-                help="A shop that is built ahead of time shows the form after you build it again."
+                help="If your shop is a site that you build, such as the Astro starter, build it again to show the form."
                 checked={data.takes_applications}
                 onChange={(takes) => form.setData('takes_applications', takes)}
             />
@@ -134,7 +136,7 @@ function SettingsForm({
             />
             <TextField
                 label="Email about new applications"
-                help="Replies from businesses go here too. Leave it empty to only see them in Slate."
+                help="When a business replies to an email about its application, that goes here too. Leave this empty if you'd rather just check Slate."
                 type="email"
                 value={data.notify_email}
                 error={errors.notify_email}
@@ -142,7 +144,7 @@ function SettingsForm({
             />
             <SelectField
                 label="Default price list"
-                help="Chosen for you when you approve a business. You can change it each time."
+                help="We'll pick this one for you when you approve a business. You can change it each time."
                 value={String(data.price_list_id ?? '')}
                 error={errors.price_list_id}
                 options={listOptions(lists)}
