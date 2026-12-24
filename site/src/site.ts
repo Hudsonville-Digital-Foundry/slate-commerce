@@ -10,4 +10,4 @@ export function url(path = '') {
  * Where people ask Hudsonville Digital Foundry to run a store for them. While this is empty, the
  * site doesn't mention a managed store at all, so set it only once that page is live.
  */
-export const managedUrl = '';
+export const managedUrl = 'https://hudsonvilledigital.com/managed-stores';

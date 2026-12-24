@@ -41,6 +41,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/twilio"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
 	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/services"
@@ -116,7 +117,9 @@ func Options() laravel.Options {
 
 		Commands: commands.All,
 		Schedule: commands.Schedule,
-		Ticks:    commands.Ticks,
+		Ticks:    pause.Quiet(commands.Ticks...),
+
+		HTTP: pause.Client,
 
 		Services: laravel.BuildServices(services.New),
 	}
@@ -135,6 +138,7 @@ func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{"store": map[string]any{"id": s.ID, "name": s.Name, "currency": s.Currency, "url": s.SiteURL}}
 
 	if user := models.CurrentUser(r); user != nil {
+		props["paused"] = pause.On(r)
 		props["auth"] = map[string]any{
 			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
 		}

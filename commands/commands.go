@@ -10,4 +10,6 @@ var All = []laravel.Command{
 	&CopyImages{},
 	&ProcessImages{},
 	&ListStores{},
+	&Pause{},
+	&Resume{},
 }

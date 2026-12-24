@@ -29,6 +29,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pauses"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pricelists"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
@@ -92,6 +93,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	desk.Get("/trade-ins/{trade_in}", tradeins.Show)
 	desk.Put("/trade-ins/{trade_in}", tradeins.Update).Limits(tradeInLimits)
 	desk.Post("/trade-ins/{trade_in}/decision", tradeins.StoreDecision)
+	desk.Middleware(manager).Post("/trade-ins/{trade_in}/lot", lots.StoreTradeIn)
 	desk.Middleware(manager).Post("/trade-in-rates", tradeins.StoreRate)
 	desk.Middleware(manager).Delete("/trade-in-rates/{trade_in_rate}", tradeins.DestroyRate)
 
@@ -366,6 +368,9 @@ func owners(route *routing.Router) {
 	route.Post("/stores", stores.Store)
 	route.Put("/stores/{store}", stores.Update)
 	route.Delete("/stores/{store}", stores.Destroy)
+
+	route.Get("/pause", pauses.Show)
+	route.Delete("/pause", pauses.Destroy)
 
 	route.Get("/staff", staff.Index)
 	route.Post("/staff", staff.Store)

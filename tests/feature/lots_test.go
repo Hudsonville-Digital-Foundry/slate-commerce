@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -197,4 +199,43 @@ func TestOnlyManagersSeeLots(t *testing.T) {
 	client = signIn(client, models.RoleFulfillment)
 
 	client.Get(lotsPath).AssertForbidden()
+}
+
+func TestCardsOfATradeInGoInALot(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "trade_ins", nil)
+	bolts := addSingles(t, ctx, "a", bolt(), nearMint(1, 200)).VariantIDs[0]
+	game := sell(t, ctx, "Star Racer", 2000, 1)
+	tradeIn, err := tradeins.Record(ctx, tradeins.Offer{
+		Key: "k", CustomerID: person(t, ctx, "seller@example.com").ID, LocationID: mainLocation(t, ctx),
+		Items: []tradeins.Item{
+			{VariantID: &bolts, Title: "Lightning Bolt", Quantity: 5, Price: 200, Cash: 100, Credit: 130},
+			{VariantID: &game.ID, Title: "Star Racer", Quantity: 1, Price: 2000, Cash: 800, Credit: 1000},
+		},
+	}, models.PayoutCash, time.Now())
+	must(t, err)
+	path := "/admin/trade-ins/" + text(tradeIn.ID)
+
+	signIn(client, models.RoleFulfillment).PostJSON(path+"/lot", obj{"lot_id": 0}).AssertForbidden()
+	client = signIn(client, models.RoleManager)
+	lot := createLot(t, client, obj{"cost": 50})
+	client.Get(path).AssertProp("has_cards", true).AssertProp("lots.0.id", lot.ID)
+
+	client.PostJSON(path+"/lot", obj{"lot_id": lot.ID}).AssertValid()
+	client.PostJSON(path+"/lot", obj{"lot_id": lot.ID}).AssertInvalid("lot_id")
+	assertLevel(t, client, bolts, 6, 5)
+	assertLevel(t, client, game.ID, 2, 0)
+	if card := lotCard(t, client, lot); card.Bought != 5 {
+		t.Fatalf("lot card = %+v", card)
+	}
+	client.AssertDatabaseHas("lots", db.Values{"id": lot.ID, "cost": 550})
+	client.Get(path).AssertProp("has_cards", false).AssertProp("trade_in.lot.id", lot.ID)
+
+	// Without the lot, the cards can go in another one. One was sold...
+	client.DeleteJSON(lotPath(lot)).AssertValid()
+	_, err = db.Exec(ctx, "update inventory_levels set on_hand = 4 where variant_id = ?", bolts)
+	must(t, err)
+	client.PostJSON(path+"/lot", obj{"lot_id": 0}).AssertValid()
+	client.AssertDatabaseHas("lots", db.Values{"name": "Trade-in " + tradeIn.Number, "cost": 400})
 }

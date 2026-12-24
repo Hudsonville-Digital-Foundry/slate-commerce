@@ -12,11 +12,11 @@ const friendly: Record<number, string> = {
     404: "We can't find that page",
     419: 'This page sat open too long. Go back and try again',
     500: 'Something went wrong on our side',
-    503: 'Back in a moment',
 };
 
 export default function Error({ error }: Props) {
-    const message = friendly[error.status] ?? error.message;
+    const message =
+        friendly[error.status] ?? (error.message === 'Service Unavailable' ? 'Back in a moment' : error.message);
 
     return (
         <main className="grid min-h-screen place-items-center p-6">
