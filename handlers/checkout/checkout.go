@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -60,7 +61,24 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	settings, err := marketing.LoadSettings(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	consent := ""
+	if settings.AskAtCheckout {
+		consent = settings.ConsentText
+	}
+
+	reminds, err := marketing.Active(r, models.FlowAbandonedCart)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return private(inertia.Render("Checkout/Show", inertia.Props{
+		"consent":   consent,
+		"reminds":   reminds,
 		"cart":      cart.Token,
 		"customer":  customer,
 		"quote":     quote,
@@ -129,6 +147,8 @@ type form struct {
 	ShippingRateID string         `json:"shipping_rate_id"`
 	Provider       string         `json:"provider"`
 	ExpectedTotal  int64          `json:"expected_total"`
+	// AcceptsMarketing is true when the shopper ticked the box for news.
+	AcceptsMarketing bool `json:"accepts_marketing"`
 }
 
 func (f *form) Rules() validation.Rules {
@@ -151,6 +171,8 @@ func Store(r *web.Request) *web.Response {
 		Email:         f.Email,
 		Provider:      f.Provider,
 		ExpectedTotal: f.ExpectedTotal,
+
+		AcceptsMarketing: f.AcceptsMarketing,
 	}
 	if f.Billing != nil {
 		details.Billing = new(f.Billing.Tidy())

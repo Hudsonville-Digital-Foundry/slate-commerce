@@ -34,8 +34,13 @@ type account struct {
 
 func describeAccount(r *web.Request, c models.Customer) (account, error) {
 	addresses, err := accounts.Addresses(r, c.ID)
+	if err != nil {
+		return account{}, err
+	}
+
+	subscribed, err := accounts.Subscribed(r, c)
 	described := account{
-		FirstName: c.FirstName, LastName: c.LastName, Phone: c.Phone, AcceptsMarketing: c.AcceptsMarketing,
+		FirstName: c.FirstName, LastName: c.LastName, Phone: c.Phone, AcceptsMarketing: subscribed,
 		Addresses: append([]models.CustomerAddress{}, addresses...),
 	}
 	if c.Email != nil {

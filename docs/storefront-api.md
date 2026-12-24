@@ -16,6 +16,7 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 | `POST /carts/{token}/items` | Add units of a variant |
 | `PUT /carts/{token}/items` | Set how many units there are. 0 removes the line. |
 | `PUT /carts/{token}/discount` | Apply a discount code, or remove it with an empty one |
+| `PUT /carts/{token}/contact` | Remember who is shopping, for [abandoned cart emails](marketing.md) |
 | `POST /carts/{token}/quote` | Price the cart for an address, without saving it |
 | `PUT /carts/{token}/customer` | Tell the checkout who is signed in. `DELETE` makes it a guest's cart again. |
 | `POST /account/sign-ins`, `POST /account/sessions` | [Sign in](#accounts) |

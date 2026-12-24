@@ -34,9 +34,11 @@ const paymentWindow = 35 * time.Minute
 type Details struct {
 	Destination
 	// Billing is nil when it is the same as the address of the destination.
-	Billing  *models.Address
-	Email    string
-	Provider string
+	Billing *models.Address
+	Email   string
+	// AcceptsMarketing says that the shopper agreed to marketing emails.
+	AcceptsMarketing bool
+	Provider         string
 	// ExpectedTotal is the total the shopper saw. Nobody is asked to pay
 	// anything else.
 	ExpectedTotal int64
@@ -96,6 +98,11 @@ func openOrder(ctx context.Context, cartID int64) (*models.Order, error) {
 func place(ctx context.Context, cart models.Cart, details Details) (order models.Order, items []models.OrderItem, err error) {
 	err = db.Transaction(ctx, func(ctx context.Context) error {
 		if cart, err = model.Query[models.Cart]().LockForUpdate().Find(ctx, cart.ID); err != nil {
+			return err
+		}
+
+		err = model.Update(ctx, &cart, db.Values{"email": normalizeEmail(details.Email), "accepts_marketing": details.AcceptsMarketing})
+		if err != nil {
 			return err
 		}
 
@@ -177,7 +184,7 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		return models.Order{}, err
 	}
 
-	email := strings.ToLower(strings.TrimSpace(details.Email))
+	email := normalizeEmail(details.Email)
 
 	customer, err := buyer(ctx, cart, email, details.Address)
 	if err != nil {

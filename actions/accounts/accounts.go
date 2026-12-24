@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -163,10 +164,40 @@ type Profile struct {
 }
 
 func Update(ctx context.Context, customer *models.Customer, p Profile) error {
-	return model.Update(ctx, customer, db.Values{
-		"first_name": strings.TrimSpace(p.FirstName), "last_name": strings.TrimSpace(p.LastName), "phone": strings.TrimSpace(p.Phone),
-		"accepts_marketing": p.AcceptsMarketing,
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		err := model.Update(ctx, customer, db.Values{
+			"first_name": strings.TrimSpace(p.FirstName), "last_name": strings.TrimSpace(p.LastName), "phone": strings.TrimSpace(p.Phone),
+		})
+		if err != nil {
+			return err
+		}
+
+		// Saving a new name says nothing about marketing emails...
+		subscribed, err := Subscribed(ctx, *customer)
+		if err != nil || subscribed == p.AcceptsMarketing {
+			return err
+		}
+
+		if p.AcceptsMarketing {
+			err = marketing.Subscribe(ctx, *customer.Email, marketing.SourceAccount, "")
+		} else {
+			err = marketing.Unsubscribe(ctx, *customer.Email, marketing.SourceAccount)
+		}
+		customer.AcceptsMarketing = p.AcceptsMarketing
+
+		return err
 	})
+}
+
+// Subscribed reports whether a customer gets marketing emails.
+func Subscribed(ctx context.Context, customer models.Customer) (bool, error) {
+	if !customer.AcceptsMarketing || customer.Email == nil {
+		return false, nil
+	}
+
+	suppressed, err := marketing.Suppressed(ctx, *customer.Email)
+
+	return !suppressed, err
 }
 
 // Prune deletes codes and sessions that don't work anymore.

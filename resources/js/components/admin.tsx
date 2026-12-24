@@ -70,6 +70,7 @@ const tones: Record<string, Tone> = {
     partially_paid: 'waiting',
     partially_refunded: 'waiting',
     failed: 'bad',
+    sent: 'good',
 };
 
 const toneClasses: Record<Tone, string> = {

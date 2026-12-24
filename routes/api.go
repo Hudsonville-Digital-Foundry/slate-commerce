@@ -15,6 +15,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/adminapi"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/payments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/storefront"
 	"github.com/hudsonville-digital-foundry/slate-commerce/openapi"
@@ -25,6 +26,10 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/openapi/admin.yaml", openapi.Admin)
 
 	route.Post("/webhooks/payments/{provider}", payments.Webhook)
+
+	// Mail apps unsubscribe people with this, without opening a page...
+	route.Get("/email/{message}/unsubscribe", emails.RedirectToUnsubscribe)
+	route.Post("/email/{message}/unsubscribe", emails.StoreOneClick)
 
 	shop := route.Prefix("/storefront").Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront"))
 	shop.Get("/store", storefront.ShowStore)
@@ -39,6 +44,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
 	shop.Put("/carts/{cart}/customer", storefront.UpdateCustomer)
 	shop.Delete("/carts/{cart}/customer", storefront.DestroyCustomer)
+	shop.Put("/carts/{cart}/contact", storefront.UpdateContact)
 	shop.Post("/carts/{cart}/quote", storefront.Quote)
 
 	shop.Get("/products/{product}/reviews", storefront.IndexReviews)

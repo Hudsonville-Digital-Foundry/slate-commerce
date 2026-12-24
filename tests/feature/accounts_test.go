@@ -13,6 +13,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -106,6 +107,32 @@ func TestCodesAndSessionsEnd(t *testing.T) {
 	must(t, client.Tick("prune"))
 	client.AssertDatabaseCount("customer_sessions", 0)
 	client.AssertDatabaseCount("customer_sign_ins", 0)
+}
+
+func TestCustomersChooseMarketingEmailsInTheirAccount(t *testing.T) {
+	client := tests.New(t)
+	robin := customer(t, client, "robin@example.com")
+	profile := obj{"first_name": "Robin", "last_name": "Vale", "accepts_marketing": false}
+
+	robin.PutJSON(api+"/account", profile).AssertOK().AssertJSONPath("accepts_marketing", false)
+	client.AssertDatabaseCount("marketing_consents", 0)
+	client.AssertDatabaseCount("email_suppressions", 0)
+
+	profile["accepts_marketing"] = true
+	robin.PutJSON(api+"/account", profile).AssertOK().AssertJSONPath("accepts_marketing", true)
+	robin.PutJSON(api+"/account", profile).AssertOK()
+	client.AssertDatabaseCount("marketing_consents", 1)
+	client.AssertDatabaseHas("marketing_consents", db.Values{"email": "robin@example.com", "source": "account", "granted": true})
+
+	// The link in an email counts here too...
+	must(t, marketing.Unsubscribe(client.Context(), "robin@example.com", marketing.SourceEmail))
+	robin.GetJSON(api+"/account").AssertOK().AssertJSONPath("accepts_marketing", false)
+	robin.PutJSON(api+"/account", profile).AssertOK().AssertJSONPath("accepts_marketing", true)
+	client.AssertDatabaseCount("email_suppressions", 0)
+
+	profile["accepts_marketing"] = false
+	robin.PutJSON(api+"/account", profile).AssertOK().AssertJSONPath("accepts_marketing", false)
+	client.AssertDatabaseHas("email_suppressions", db.Values{"email": "robin@example.com"})
 }
 
 func TestCustomersChangeTheirProfileAndAddresses(t *testing.T) {

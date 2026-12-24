@@ -1,7 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Empty, PageHeader, Pager } from '@/components/admin';
+import { EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { TextAreaField } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
 import { Stars } from '@/components/stars';
@@ -15,9 +15,12 @@ interface Props {
     customer: Customer;
     orders: Paginated<Order>;
     reviews: Review[];
+    /** Whether marketing emails to this address are stopped. */
+    unsubscribed: boolean;
 }
 
-export default function Show({ customer, orders, reviews }: Props) {
+export default function Show({ customer, orders, reviews, unsubscribed }: Props) {
+    const subscribed = customer.accepts_marketing && !unsubscribed;
     const form = useForm({ note: customer.note });
 
     const submit = (event: FormEvent) => {
@@ -55,9 +58,31 @@ export default function Show({ customer, orders, reviews }: Props) {
                                     <AddressLines address={address} />
                                 </div>
                             ))}
-                        <p>
-                            {customer.accepts_marketing ? 'Wants marketing emails' : 'Does not want marketing emails'}
-                        </p>
+                        <div className="grid justify-items-start gap-2">
+                            <p>
+                                {subscribed
+                                    ? 'Wants marketing emails'
+                                    : unsubscribed
+                                      ? 'Unsubscribed from marketing emails'
+                                      : 'Has not agreed to marketing emails'}
+                            </p>
+                            {customer.email && subscribed && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.put(
+                                            `/admin/customers/${customer.id}/subscription`,
+                                            { subscribed: false },
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                >
+                                    Unsubscribe
+                                </Button>
+                            )}
+                            {customer.email && !subscribed && <Subscribe customer={customer} />}
+                        </div>
                         <p>
                             {customer.signed_in_at
                                 ? `Last signed in on ${formatDate(customer.signed_in_at)}`
@@ -93,5 +118,35 @@ export default function Show({ customer, orders, reviews }: Props) {
                 </Card>
             </div>
         </>
+    );
+}
+
+function Subscribe({ customer }: { customer: Customer }) {
+    return (
+        <EditDialog
+            title="Subscribe this customer?"
+            trigger={
+                <Button variant="outline" size="sm">
+                    Subscribe
+                </Button>
+            }
+        >
+            {(close) => (
+                <div className="grid gap-4 text-sm">
+                    <p>Only do this if they asked you to. Slate keeps a record that staff subscribed them.</p>
+                    <Button
+                        onClick={() =>
+                            router.put(
+                                `/admin/customers/${customer.id}/subscription`,
+                                { subscribed: true },
+                                { preserveScroll: true, onSuccess: close },
+                            )
+                        }
+                    >
+                        They asked for it
+                    </Button>
+                </div>
+            )}
+        </EditDialog>
     );
 }

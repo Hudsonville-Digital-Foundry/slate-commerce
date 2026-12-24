@@ -2,7 +2,7 @@
 
 **Customers** lists everyone who ordered online or [signed in](#accounts) to your shop, everyone you [imported](moving.md), and buyers from [systems you sync with](sync.md) whose email address is known. Search by name or email.
 
-Open a customer to see their orders, their addresses, their [reviews](reviews.md), when they last signed in, whether they want marketing emails, and a note that only staff can read.
+Open a customer to see their orders, their addresses, their [reviews](reviews.md), when they last signed in, whether they agreed to marketing emails, and a note that only staff can read.
 
 ## How customers are made
 
@@ -32,7 +32,7 @@ The [Astro starter](../templates/astro) has an account page. The [WordPress plug
 
 ## Marketing emails
 
-Slate doesn't send marketing emails. It keeps whether someone agreed to them when you import customers from Shopify or a CSV file, so that you don't lose it, and customers can change it in their account. The checkout doesn't ask.
+A customer's page says whether they agreed to [marketing emails](marketing.md). They can agree at checkout, if you turn that on, and change their mind in [their account](#accounts). Slate also keeps it when you import customers from Shopify or a CSV file. Use the button there only for customers who ask you to add or remove them.
 
 ## Good to know
 
