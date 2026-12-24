@@ -72,7 +72,33 @@ To make one every night at 2, add this line with `crontab -e`:
 
 This replaces the whole store with the backup, including the version of Slate it was made with. Automatic updates then skip the version you had. Orders placed since then are lost, so make a new backup first if the store still works.
 
-Try a restore on another machine once, before you need it.
+### Switching a restored store on
+
+A restored store starts paused, because it has the same keys as the store it came from. You can sign in and look around, but nothing leaves it:
+
+- It doesn't sync, and it calls no webhooks
+- It sends no emails or text messages, and publishes no posts
+- It takes no payments, makes no refunds and buys no shipping labels
+- Imports, video conversions and all other background work wait
+- New images stay on the server instead of going to your [bucket](images.md)
+
+When it replaces your real store, make sure that the old one is off, then switch everything on:
+
+```shell
+./slate resume
+```
+
+Or select **Switch everything on** at the top of the admin, as an owner. That page also lists the work that has been waiting. The old store may have done some of it after the backup was made. Look for campaigns and posts that were planned since then, and cancel the ones that already went out. Reminders about abandoned carts from the last day can go out a second time.
+
+In a hurry, `./slate restore <file> --live` skips the pause. A backup of a paused store stays paused even then.
+
+A backup from a version of Slate that can't pause is only restored with `--live`. Don't do that for a copy while the real store runs.
+
+If you copy a store in another way than with `./slate restore`, such as with a snapshot of the server, it isn't paused. Run `./slate pause` in the copy right after it starts, or start it without internet access first.
+
+### Trying a restore
+
+Restore a backup on another machine once, before you need it. Leave that copy paused. Delete it afterwards, because it holds your customers' details.
 
 ## Moving to another server
 
@@ -80,3 +106,4 @@ Try a restore on another machine once, before you need it.
 2. Stop the old store with `./slate stop`, after a last backup.
 3. Copy the backup to the new server and restore it there.
 4. Point the domain at the new server.
+5. Run `./slate resume` on the new server. Until then it is [paused](#switching-a-restored-store-on).

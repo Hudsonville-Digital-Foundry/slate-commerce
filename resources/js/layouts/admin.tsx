@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import { Notice } from '@/components/admin';
 import { Mark } from '@/components/mark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -187,6 +188,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <main id="content" className="mx-auto w-full max-w-6xl min-w-0 space-y-6 p-4 pb-16 md:p-8 md:pb-16">
                 {flash.success && dismissed !== flash && (
                     <Flash message={flash.success} secret={flash.secret} dismiss={() => setDismissed(flash)} />
+                )}
+                {props.paused && path !== '/admin/pause' && (
+                    <Notice>
+                        This copy of the store is paused. It doesn't sync, send emails, publish posts or take payments.{' '}
+                        {role === 'owner' ? (
+                            <Link href="/admin/pause">Switch everything on</Link>
+                        ) : (
+                            'The owner can switch everything on.'
+                        )}
+                    </Notice>
                 )}
                 {children}
             </main>

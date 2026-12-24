@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/label"
 	"github.com/hudsonville-digital-foundry/slate-commerce/network"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
@@ -139,7 +140,7 @@ func (r *Registrar) Subscribe(handle func(ctx context.Context, event outbox.Even
 func (r *Registrar) Every(interval time.Duration, name string, work func(ctx context.Context) error) {
 	id := r.info.ID
 
-	r.app.Ticks(laravel.Tick{
+	r.app.Ticks(pause.Quiet(laravel.Tick{
 		Name:   "module:" + id + ":" + name,
 		Every:  interval,
 		Jitter: interval / 10,
@@ -154,7 +155,7 @@ func (r *Registrar) Every(interval time.Duration, name string, work func(ctx con
 
 			return err
 		},
-	})
+	})...)
 }
 
 // Exclusively runs work unless another process is already running it, and

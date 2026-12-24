@@ -43,6 +43,7 @@ An update runs the old and the new version side by side on one database, and `./
 - `database/compatibility/check.sh` compares with the last release in CI, and before a release is published. It can't see a new kind of value in an old column, such as another status, so think of that yourself. `check.sh` explains what to do before a major version, and when a problem it reports is harmless.
 - Give new tables `TimestampsTZ()`, and new moments `TimestampTZ()`.
 - Never delete a row of `products`, `variants` or `locations`: orders and the stock ledger refer to them. Use `models.Delete`, and start queries with `models.Kept` to leave out what was deleted.
+- A restored backup starts paused (`pause/pause.go`). Send every request to another service with `httpclient`, and wrap ticks that a package adds in `pause.Quiet`, so that the pause covers them.
 - Background work may run in both versions at once. Take work with a lock or a claim, and let it start over when the server stops halfway.
 
 ## Skills

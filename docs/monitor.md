@@ -32,6 +32,6 @@ This works in Docker, on Kubernetes, as a systemd service and directly on a Linu
 | Memory is almost used up | Raise the container's limit, or get a server with more memory |
 | The CPU has been busy for five minutes | Check **Background work**. A large import, sync or video passes by itself. If it is always busy, get a faster server. |
 | The database is almost out of connections | Raise `max_connections` in Postgres, or find what else uses the database |
-| The first in line should have started a while ago | Look at `./slate logs`, then restart Slate |
+| The first in line should have started a while ago | Look at `./slate logs`, then restart Slate. A [paused](updating.md#switching-a-restored-store-on) store doesn't warn about this. |
 
 It warns from 90% on, and only in the admin. It doesn't send emails, and it can't warn you when Slate itself is down. Have an outside service check `/up` for that.

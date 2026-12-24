@@ -34,6 +34,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -69,13 +70,13 @@ type Package struct{}
 
 func (Package) Register(app *laravel.Registrar) error {
 	for lane := range lanes {
-		app.Ticks(laravel.Tick{
+		app.Ticks(pause.Quiet(laravel.Tick{
 			Name:   "sync-" + strconv.Itoa(lane+1),
 			Every:  3 * time.Second,
 			Jitter: time.Second,
 			When:   func(host laravel.Host) bool { return host.IsServer() },
 			Run:    Work,
-		})
+		})...)
 	}
 
 	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{

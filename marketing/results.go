@@ -7,17 +7,24 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 )
 
-// Backlog counts the emails that still have to be sent.
+// Backlog counts the emails that still have to be sent, and the campaigns that
+// should have started.
 func Backlog(ctx context.Context) (monitor.Counts, error) {
 	return db.SelectOne[monitor.Counts](ctx, `
 		select count(*) filter (where status in ('waiting', 'planned', 'queued')) as waiting, 0 as running,
 			count(*) filter (where status = 'failed') as failed,
 			min(next_attempt_at) filter (where status in ('waiting', 'planned', 'queued') and next_attempt_at <= ?) as oldest
-		from marketing_messages where status in ('waiting', 'planned', 'queued') or status = 'failed' and updated_at > ?`,
-		date.Now(ctx), date.Now(ctx).AddDate(0, 0, -1))
+		from (
+			select status, next_attempt_at from marketing_messages
+			where status in ('waiting', 'planned', 'queued') or status = 'failed' and updated_at > ?
+			union all
+			select 'planned', scheduled_at from marketing_campaigns where status = ? and scheduled_at <= ?
+		) work`,
+		date.Now(ctx), date.Now(ctx).AddDate(0, 0, -1), models.CampaignScheduled, date.Now(ctx))
 }
 
 // Results is what came of some emails, such as those of a flow's step.
