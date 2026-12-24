@@ -52,31 +52,36 @@ func CopyImages(ctx context.Context, report func(copied int, address string, fai
 }
 
 func copyImage(ctx context.Context, image *models.ProductMedium) error {
+	stored, err := FetchImage(ctx, image.URL)
+	if err != nil {
+		return err
+	}
+
+	return model.Update(ctx, image, db.Values{"url": images.URL(stored), "stored_image_id": stored.ID})
+}
+
+// FetchImage keeps an image of another website in this store.
+func FetchImage(ctx context.Context, address string) (models.StoredImage, error) {
 	request := httpclient.Timeout(time.Minute)
 	if store.From(ctx).Production {
 		request = request.Transport(webhooks.PublicOnly)
 	}
 
-	res, err := request.Get(ctx, image.URL)
+	res, err := request.Get(ctx, address)
 	if err != nil {
-		return err
+		return models.StoredImage{}, err
 	}
 
 	if res.Failed() {
-		return fmt.Errorf("status %d", res.Status)
+		return models.StoredImage{}, fmt.Errorf("status %d", res.Status)
 	}
 
 	kind, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
 	extension := strings.TrimPrefix(kind, "image/")
 
 	if !slices.Contains([]string{"jpeg", "png", "webp", "gif", "avif"}, extension) || len(res.Body) > images.Largest {
-		return fmt.Errorf("this isn't an image that Slate can keep")
+		return models.StoredImage{}, fmt.Errorf("this isn't an image that Slate can keep")
 	}
 
-	stored, err := images.Keep(ctx, res.Body, extension)
-	if err != nil {
-		return err
-	}
-
-	return model.Update(ctx, image, db.Values{"url": images.URL(stored), "stored_image_id": stored.ID})
+	return images.Keep(ctx, res.Body, extension)
 }

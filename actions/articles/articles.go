@@ -10,11 +10,11 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -61,10 +61,10 @@ func (t *Text) check(ctx context.Context) error {
 		return &Problem{"body", "This is too long. Split it into several."}
 	}
 
-	t.Body = Clean(t.Body)
-	if file, ok := images.Name(ctx, t.ImageURL); ok {
-		t.ImageURL = images.URL(models.StoredImage{Path: file})
-	}
+	t.Body = eachImage(Clean(t.Body), func(attributes map[string]string) {
+		attributes["src"] = shorten(ctx, attributes["src"])
+	})
+	t.ImageURL = shorten(ctx, t.ImageURL)
 
 	tags := []string{}
 	for _, tag := range t.Tags {
@@ -120,8 +120,9 @@ func Save(ctx context.Context, article *models.Article, text Text) error {
 // person saved the current one a moment ago and nobody published it.
 func draft(ctx context.Context, article models.Article) (models.ArticleRevision, error) {
 	fresh := models.ArticleRevision{ArticleID: article.ID}
-	if user := models.CurrentUser(ctx); user != nil {
-		fresh.UserID = &user.ID
+	// An import from the command line has no user...
+	if auth.ID(ctx) != "" {
+		fresh.UserID = &models.CurrentUser(ctx).ID
 	}
 
 	if article.CurrentRevisionID == nil || article.PublishedRevisionID != nil && !article.Changed() {

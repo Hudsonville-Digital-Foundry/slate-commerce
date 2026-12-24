@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/console"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 )
 
@@ -14,25 +15,32 @@ type CopyImages struct{}
 
 func (*CopyImages) Name() string { return "images:copy" }
 func (*CopyImages) Description() string {
-	return "Copy product images from other websites into this store"
+	return "Copy the images of products, pages and posts from other websites into this store"
 }
 
 func (*CopyImages) Run(ctx context.Context, c *console.Console) error {
 	failed := 0
 
-	copied, err := catalog.CopyImages(ctx, func(_ int, address string, failure error) error {
+	report := func(_ int, address string, failure error) error {
 		if failure != nil {
 			failed++
 			c.Warnf("%s: %v", address, failure)
 		}
 
 		return nil
-	})
+	}
+
+	products, err := catalog.CopyImages(ctx, report)
 	if err != nil {
 		return err
 	}
 
-	c.Successf("Copied %d images. %d could not be copied.", copied, failed)
+	written, err := articles.CopyImages(ctx, report)
+	if err != nil {
+		return err
+	}
+
+	c.Successf("Copied %d images. %d could not be copied.", products+written, failed)
 
 	return nil
 }

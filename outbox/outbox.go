@@ -31,12 +31,16 @@ const (
 	OrderCanceled    = "order.canceled"
 	OrderFulfilled   = "order.fulfilled"
 	OrderRefunded    = "order.refunded"
+
+	ArticlePublished   = "article.published"
+	ArticleUnpublished = "article.unpublished"
 )
 
 // Topics lists every event that Slate publishes.
 var Topics = []string{
 	ProductCreated, ProductUpdated, ProductDeleted, InventoryChanged,
 	OrderPlaced, OrderPaid, OrderCanceled, OrderFulfilled, OrderRefunded,
+	ArticlePublished, ArticleUnpublished,
 }
 
 // Backoff is how long to wait after each failed attempt. A delivery that
