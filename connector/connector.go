@@ -113,10 +113,12 @@ type Order struct {
 	Total    int64
 	Refunded int64
 
-	Email          string
-	Address        Address
+	Email   string
+	Address Address
+	// Billing is empty when it is the same, or when the system doesn't say.
+	Billing        Address
 	ShippingMethod string
-	DiscountCode   string
+	Discounts      []Discount
 	Note           string
 	Items          []OrderItem
 
@@ -130,7 +132,18 @@ type Address struct {
 	FirstName, LastName, Company, Address1, Address2, City, Region, PostalCode, Country, Phone string
 }
 
+// Discount is something that took money off an order. Give it a code, a title,
+// or both.
+type Discount struct {
+	Code, Title string
+	// Amount is 0 when the system doesn't say what this one took off.
+	Amount int64
+}
+
 type OrderItem struct {
+	// ID is what the other system calls the line. Without one, lines are told
+	// apart by their position.
+	ID string
 	// VariantID is empty for something that isn't a product.
 	VariantID    string
 	Title        string

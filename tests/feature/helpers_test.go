@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -38,7 +39,9 @@ func sell(t testing.TB, ctx context.Context, title string, price, stock int64) m
 
 	variant, err := model.Query[models.Variant]().WhereEq("product_id", product.ID).First(ctx)
 	must(t, err)
-	must(t, inventory.SetOnHand(ctx, variant.ID, mainLocation(t, ctx), stock, "counted", inventory.SourceSlate, fmt.Sprintf("test:%d", variant.ID)))
+	must(t, inventory.SetOnHand(ctx, stock, inventory.Movement{
+		VariantID: variant.ID, LocationID: mainLocation(t, ctx), Key: fmt.Sprintf("test:%d", variant.ID),
+	}))
 
 	return variant
 }
@@ -108,3 +111,9 @@ func signIn(client *laraveltest.Client, role string) *laraveltest.Client {
 }
 
 func text(id int64) string { return strconv.FormatInt(id, 10) }
+
+func addDiscount(ctx context.Context, discount models.Discount, codes ...string) error {
+	_, err := checkout.SaveDiscount(ctx, discount, codes)
+
+	return err
+}

@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+
 import { PageHeader, Pager } from '@/components/admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -8,11 +10,26 @@ interface Movement {
     id: number;
     on_hand_delta: number;
     committed_delta: number;
+    kind: string;
     reason: string;
     source: string;
     created_at: string;
     location: Location;
+    order: { id: number; number: string } | null;
+    user: { name: string } | null;
 }
+
+const kinds: Record<string, string> = {
+    reserved: 'Promised',
+    released: 'No longer promised',
+    sent: 'Sent',
+    returned: 'Came back',
+    sold: 'Sold',
+    counted: 'Counted',
+    adjusted: 'Adjusted',
+    received: 'Received',
+    transferred: 'Moved',
+};
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n === 0 ? '' : String(n));
 
@@ -52,7 +69,27 @@ export default function Show({ variant, movements }: { variant: Variant; movemen
                             {movements.data.map((movement) => (
                                 <TableRow key={movement.id}>
                                     <TableCell>{formatDate(movement.created_at)}</TableCell>
-                                    <TableCell>{movement.reason}</TableCell>
+                                    <TableCell>
+                                        {kinds[movement.kind] ?? movement.kind}
+                                        {movement.order && (
+                                            <>
+                                                {', '}
+                                                <Link
+                                                    href={`/admin/orders/${movement.order.id}`}
+                                                    className="underline underline-offset-4"
+                                                >
+                                                    order {movement.order.number}
+                                                </Link>
+                                            </>
+                                        )}
+                                        {(movement.reason || movement.user) && (
+                                            <p className="text-xs text-muted-foreground">
+                                                {[movement.reason, movement.user && `by ${movement.user.name}`]
+                                                    .filter(Boolean)
+                                                    .join(', ')}
+                                            </p>
+                                        )}
+                                    </TableCell>
                                     <TableCell>{movement.location.name}</TableCell>
                                     <TableCell>{movement.source}</TableCell>
                                     <TableCell className="text-right tabular-nums">

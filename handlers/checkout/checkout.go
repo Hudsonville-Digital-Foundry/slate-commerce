@@ -84,18 +84,23 @@ func countries(r *web.Request) ([]string, error) {
 }
 
 type form struct {
-	Email          string         `json:"email"`
-	Address        models.Address `json:"address"`
-	ShippingRateID string         `json:"shipping_rate_id"`
-	Provider       string         `json:"provider"`
-	ExpectedTotal  int64          `json:"expected_total"`
+	Email   string  `json:"email"`
+	Address address `json:"address"`
+	// Billing is only sent when it is another address.
+	Billing        *address `json:"billing_address"`
+	ShippingRateID string   `json:"shipping_rate_id"`
+	Provider       string   `json:"provider"`
+	ExpectedTotal  int64    `json:"expected_total"`
 }
 
 func (f *form) Rules() validation.Rules {
-	a := &f.Address
+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
+}
 
-	return validation.For(f,
-		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
+type address struct{ models.Address }
+
+func (a *address) Rules() validation.Rules {
+	return validation.For(a,
 		rule.Field(&a.FirstName, rule.Required, rule.Max(100)),
 		rule.Field(&a.LastName, rule.Required, rule.Max(100)),
 		rule.Field(&a.Company, rule.Max(100)),
@@ -109,6 +114,12 @@ func (f *form) Rules() validation.Rules {
 	)
 }
 
+func (a address) tidy() models.Address {
+	a.Country, a.Region = strings.ToUpper(a.Country), strings.ToUpper(a.Region)
+
+	return a.Address
+}
+
 func Store(r *web.Request) *web.Response {
 	f, err := r.Validate[form]()
 	if err != nil {
@@ -120,15 +131,17 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	f.Address.Country = strings.ToUpper(f.Address.Country)
-	f.Address.Region = strings.ToUpper(f.Address.Region)
-
-	next, err := checkout.Place(r, cart, checkout.Details{
-		Destination:   checkout.Destination{Address: f.Address, ShippingRateID: f.ShippingRateID},
+	details := checkout.Details{
+		Destination:   checkout.Destination{Address: f.Address.tidy(), ShippingRateID: f.ShippingRateID},
 		Email:         f.Email,
 		Provider:      f.Provider,
 		ExpectedTotal: f.ExpectedTotal,
-	})
+	}
+	if f.Billing != nil {
+		details.Billing = new(f.Billing.tidy())
+	}
+
+	next, err := checkout.Place(r, cart, details)
 	if err != nil {
 		return problems.Fail(err)
 	}
@@ -151,7 +164,7 @@ func ShowOrder(r *web.Request) *web.Response {
 		order = settled
 	}
 
-	if err := model.Load(r, &order, "items", "fulfillments"); err != nil {
+	if err := model.Load(r, &order, "items", "fulfillments.items", "discounts"); err != nil {
 		return web.Fail(err)
 	}
 
@@ -171,6 +184,11 @@ func ShowOrder(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	paymentURL, err := checkout.PaymentURL(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	files := []file{}
 	for _, d := range downloads {
 		files = append(files, file{d.Filename(), d.Size, checkout.DownloadURL(checkout.OrderURL(r, order), d)})
@@ -180,7 +198,7 @@ func ShowOrder(r *web.Request) *web.Response {
 		"downloads":   files,
 		"order":       describe(order),
 		"cart_url":    cartURL,
-		"payment_url": pendingURL(order),
+		"payment_url": paymentURL,
 		"store":       storeProps(r),
 	}))
 }
@@ -214,21 +232,24 @@ func ShowDownload(r *web.Request) *web.Response {
 
 // describe leaves out what only staff should see.
 func describe(order models.Order) map[string]any {
+	parcels, discounts := []map[string]any{}, []map[string]any{}
+	for _, f := range order.Fulfillments {
+		parcels = append(parcels, map[string]any{
+			"id": f.ID, "tracking_company": f.TrackingCompany, "service": f.Service, "tracking_number": f.TrackingNumber,
+			"tracking_url": f.TrackingURL, "items": f.Items, "created_at": f.CreatedAt,
+		})
+	}
+	for _, d := range order.Discounts {
+		discounts = append(discounts, map[string]any{"code": d.Code, "title": d.Title, "amount": d.Amount})
+	}
+
 	return map[string]any{
 		"number": order.Number, "email": order.Email, "currency": order.Currency, "subtotal": order.Subtotal,
-		"discount_total": order.DiscountTotal, "discount_code": order.DiscountCode, "shipping_total": order.ShippingTotal,
+		"discount_total": order.DiscountTotal, "discounts": discounts, "shipping_total": order.ShippingTotal,
 		"shipping_method": order.ShippingMethod, "tax_total": order.TaxTotal, "total": order.Total,
-		"refunded_total": order.RefundedTotal, "payment_status": order.PaymentStatus,
-		"fulfillment_status": order.FulfillmentStatus, "items": order.Items, "fulfillments": order.Fulfillments,
+		"refunded_total": order.RefundedTotal, "status": order.Status, "payment_status": order.PaymentStatus,
+		"fulfillment_status": order.FulfillmentStatus, "items": order.Items, "fulfillments": parcels,
 	}
-}
-
-func pendingURL(order models.Order) string {
-	if order.PaymentStatus != models.PaymentPending {
-		return ""
-	}
-
-	return order.PaymentURL
 }
 
 func storeProps(r *web.Request) map[string]string {

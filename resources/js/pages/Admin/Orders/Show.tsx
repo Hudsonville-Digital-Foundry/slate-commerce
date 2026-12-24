@@ -5,6 +5,7 @@ import { type FormEvent, useState } from 'react';
 import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
 import { MoneyField, TextAreaField, TextField } from '@/components/field';
 import { originOf } from '@/components/orders-table';
+import { Properties } from '@/components/properties';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
@@ -22,24 +23,33 @@ export default function Show({ order }: { order: Order }) {
         0,
     );
     const toSend = order.items.some((item) => left(item) > 0);
+    const open = order.status === 'open';
+    const untouched = order.items.every((item) => item.fulfilled_quantity === 0);
+    const titleOf = (id: number) => order.items.find((item) => item.id === id)?.title;
 
     return (
         <>
             <PageHeader title={`Order ${order.number}`} back={{ href: '/admin/orders', label: 'Orders' }}>
-                {order.payment_status === 'pending' && order.channel === 'online' && manages && (
+                {(order.status === 'pending' || (open && untouched)) && !order.origin && manages && (
                     <Confirm
                         label="Cancel order"
-                        question="Cancel this order? The customer won't be able to pay for it anymore."
+                        question={
+                            order.status === 'pending'
+                                ? "Cancel this order? The customer won't be able to pay for it anymore."
+                                : order.source === 'online'
+                                  ? 'Cancel this order? The customer gets back what they paid, and the items go back on sale.'
+                                  : "Cancel this order? Slate can't return the money, because it wasn't paid here."
+                        }
                         method="post"
                         href={`/admin/orders/${order.id}/cancel`}
                     />
                 )}
-                {collected && order.channel === 'online' && order.refunded_total < order.total && manages && (
+                {collected && order.source === 'online' && order.refunded_total < order.total && manages && (
                     <EditDialog title="Refund" trigger={<Button variant="outline">Refund</Button>}>
                         {(close) => <RefundForm order={order} close={close} />}
                     </EditDialog>
                 )}
-                {collected && toSend && !order.origin && (
+                {collected && toSend && open && !order.origin && (
                     <EditDialog title="Send items" trigger={<Button>Send items</Button>}>
                         {(close) => <ShipmentForm order={order} close={close} />}
                     </EditDialog>
@@ -47,7 +57,7 @@ export default function Show({ order }: { order: Order }) {
             </PageHeader>
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <Status value={order.payment_status} />
-                {order.payment_status !== 'canceled' && <Status value={order.fulfillment_status} />}
+                <Status value={order.status === 'canceled' ? 'canceled' : order.fulfillment_status} />
                 {originOf(order)}, {formatDate(order.placed_at)}
             </p>
             {order.origin && <Origin order={order} />}
@@ -82,6 +92,7 @@ export default function Show({ order }: { order: Order }) {
                                             <p className="text-muted-foreground">
                                                 {[item.variant_title, item.sku].filter(Boolean).join(', ')}
                                             </p>
+                                            <Properties of={item.properties} />
                                             <p className="text-muted-foreground">{progress(item)}</p>
                                         </div>
                                         <p className="text-right tabular-nums">
@@ -95,16 +106,13 @@ export default function Show({ order }: { order: Order }) {
                             <dl className="grid grid-cols-[1fr_auto] gap-2 border-t pt-4 tabular-nums">
                                 <Line label="Subtotal" value={amount(order.subtotal)} />
                                 {order.discount_total > 0 && (
-                                    <Line
-                                        label={`Discount ${order.discount_code}`}
-                                        value={amount(-order.discount_total)}
-                                    />
+                                    <Line label={discountLabel(order)} value={amount(-order.discount_total)} />
                                 )}
                                 <Line
                                     label={order.shipping_method || 'Delivery'}
                                     value={amount(order.shipping_total)}
                                 />
-                                <Line label="Tax" value={amount(order.tax_total)} />
+                                <Line label={taxLabel(order)} value={amount(order.tax_total)} />
                                 <Line label="Total" value={amount(order.total)} strong />
                                 {order.refunded_total > 0 && (
                                     <Line label="Refunded" value={amount(-order.refunded_total)} />
@@ -123,9 +131,19 @@ export default function Show({ order }: { order: Order }) {
                                 <ul className="grid gap-3 text-sm">
                                     {order.fulfillments.map((f) => (
                                         <li key={`f${f.id}`}>
-                                            <p>Sent {f.items.map((i) => `${i.title} × ${i.quantity}`).join(', ')}</p>
+                                            <p>
+                                                Sent{' '}
+                                                {f.items
+                                                    .map((i) => `${titleOf(i.order_item_id)} × ${i.quantity}`)
+                                                    .join(', ')}
+                                            </p>
                                             <p className="text-muted-foreground">
-                                                {[formatDate(f.created_at), f.tracking_company, f.tracking_number]
+                                                {[
+                                                    formatDate(f.created_at),
+                                                    f.user && `by ${f.user.name}`,
+                                                    `${f.tracking_company} ${f.service}`.trim(),
+                                                    f.tracking_number,
+                                                ]
                                                     .filter(Boolean)
                                                     .join(', ')}
                                             </p>
@@ -137,7 +155,12 @@ export default function Show({ order }: { order: Order }) {
                                                 {refundText[r.status]} {amount(r.amount)}
                                             </p>
                                             <p className="text-muted-foreground">
-                                                {[formatDate(r.created_at), r.reason, r.error]
+                                                {[
+                                                    formatDate(r.created_at),
+                                                    r.user && `by ${r.user.name}`,
+                                                    r.reason,
+                                                    r.error,
+                                                ]
                                                     .filter(Boolean)
                                                     .join(', ')}
                                             </p>
@@ -166,6 +189,19 @@ export default function Show({ order }: { order: Order }) {
                                 </p>
                             )}
                             {order.shipping_address && <AddressLines address={order.shipping_address} />}
+                            {order.billing_address && (
+                                <div>
+                                    <p className="text-muted-foreground">Billing address</p>
+                                    <AddressLines address={order.billing_address} />
+                                </div>
+                            )}
+                            {order.payments
+                                .filter((p) => p.status === 'paid')
+                                .map((p) => (
+                                    <p key={p.id} className="text-muted-foreground">
+                                        Paid {amount(p.amount)} with {providers[p.provider] ?? p.provider}
+                                    </p>
+                                ))}
                             {weight > 0 && (
                                 <p className="text-muted-foreground">
                                     {fromGrams(weight, unit)} {unit} to send
@@ -206,11 +242,30 @@ function Origin({ order }: { order: Order }) {
     );
 }
 
+const providers: Record<string, string> = {
+    stripe: 'Stripe',
+    paypal: 'PayPal',
+    test_payments: 'test payments',
+};
+
 const refundText: Record<string, string> = {
     pending: 'Still sending a refund of',
     succeeded: 'Refunded',
     failed: 'Could not refund',
 };
+
+function discountLabel({ discounts }: Order) {
+    const names = discounts.map((d) => d.title || d.code).join(', ');
+
+    return names ? `Discount (${names})` : 'Discount';
+}
+
+/** Names the taxes, such as "Tax (State, City)". */
+function taxLabel({ tax_lines: lines }: Order) {
+    const names = [...new Set(lines.map((line) => line.name))].join(', ');
+
+    return names && names !== 'Tax' ? `Tax (${names})` : 'Tax';
+}
 
 function left(item: OrderItem) {
     return item.quantity - item.fulfilled_quantity - item.removed_quantity;
@@ -305,6 +360,7 @@ function ShipmentForm({ order, close }: { order: Order; close: () => void }) {
     const form = useForm({
         quantities: Object.fromEntries(order.items.map((item) => [item.id, left(item)])) as Record<string, number>,
         tracking_company: '',
+        service: '',
         tracking_number: '',
         tracking_url: '',
     });
@@ -328,6 +384,13 @@ function ShipmentForm({ order, close }: { order: Order; close: () => void }) {
                 value={form.data.tracking_company}
                 error={form.errors.tracking_company}
                 onChange={(value) => form.setData('tracking_company', value)}
+            />
+            <TextField
+                label="Service"
+                help="Such as Ground or Express. You can leave it empty."
+                value={form.data.service}
+                error={form.errors.service}
+                onChange={(value) => form.setData('service', value)}
             />
             <TextField
                 label="Tracking number"

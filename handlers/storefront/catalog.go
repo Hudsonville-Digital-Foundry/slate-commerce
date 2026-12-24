@@ -55,7 +55,7 @@ type image struct {
 	Sources []images.Source `json:"sources"`
 }
 
-func describeImage(ctx context.Context, i models.ProductImage) image {
+func describeImage(ctx context.Context, i models.ProductMedium) image {
 	described := image{URL: images.Address(ctx, i), Alt: i.Alt, Sources: images.Sources(ctx, i)}
 
 	if stored := i.StoredImage; stored != nil && stored.Width > 0 {
@@ -88,7 +88,7 @@ type embed struct {
 	URL      string `json:"url"`
 }
 
-func describeMedium(ctx context.Context, i models.ProductImage) medium {
+func describeMedium(ctx context.Context, i models.ProductMedium) medium {
 	if i.Video == nil {
 		return medium{Alt: i.Alt, Image: new(describeImage(ctx, i))}
 	}
@@ -161,7 +161,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := model.Query[models.Product]().WhereEq("status", models.ProductActive).
+	query := models.Kept[models.Product]().WhereEq("status", models.ProductActive).
 		WhereContainsIf(q.Search != "", "title", q.Search)
 
 	if q.Collection != "" {
@@ -172,7 +172,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		query = query.WhereJSONContains("tags", q.Tag)
 	}
 
-	const lowest = "(select min(v.price) from variants v where v.product_id = products.id)"
+	const lowest = "(select min(v.price) from variants v where v.product_id = products.id and v.deleted_at is null)"
 
 	switch q.Sort {
 	case "title":
@@ -199,7 +199,7 @@ func IndexProducts(r *web.Request) *web.Response {
 }
 
 func ShowProduct(r *web.Request) *web.Response {
-	found, err := model.Query[models.Product]().WhereEq("status", models.ProductActive).FromRouteBy(r, "product", "handle")
+	found, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).FromRouteBy(r, "product", "handle")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -248,7 +248,7 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 		d.Images = append(d.Images, describeImage(ctx, i))
 	}
 
-	for _, i := range p.Images {
+	for _, i := range p.Media {
 		if i.Video == nil || i.Video.Ready() {
 			d.Media = append(d.Media, describeMedium(ctx, i))
 		}

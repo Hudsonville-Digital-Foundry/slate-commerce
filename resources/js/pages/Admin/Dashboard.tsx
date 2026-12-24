@@ -76,7 +76,7 @@ export default function Dashboard({ summary, recent, setup, test_payments: testP
                     label="Orders to send"
                     hint="Paid and waiting"
                     value={summary.unfulfilled}
-                    href="/admin/orders?fulfillment=unfulfilled"
+                    href="/admin/orders?status=open"
                 />
                 <Figure
                     icon={Boxes}

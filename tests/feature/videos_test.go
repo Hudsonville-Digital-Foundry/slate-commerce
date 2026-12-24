@@ -64,11 +64,11 @@ func uploadVideo(client *laraveltest.Client, contents []byte) *webtest.Response 
 	return client.Upload("/admin/videos", nil, webtest.File{Field: "video", Name: "clip.mov", Content: contents})
 }
 
-func showMug(t testing.TB, ctx context.Context, media ...catalog.Image) models.Product {
+func showMug(t testing.TB, ctx context.Context, media ...catalog.Medium) models.Product {
 	t.Helper()
 
 	product, err := catalog.Save(ctx, catalog.Product{
-		Title: "Mug", Status: models.ProductActive, Images: media, Variants: []catalog.Variant{{Price: 1000}},
+		Title: "Mug", Status: models.ProductActive, Media: media, Variants: []catalog.Variant{{Price: 1000}},
 	})
 	must(t, err)
 
@@ -108,8 +108,8 @@ func TestUploadedVideosAreConvertedInTheBackground(t *testing.T) {
 	}
 
 	sent := uploadVideo(signIn(client, models.RoleManager), file).AssertCreated().
-		AssertJSONPath("video.status", "waiting").JSON[catalog.Image]()
-	product := showMug(t, client.Context(), catalog.Image{URL: sent.URL, Alt: "Pouring", Loops: true})
+		AssertJSONPath("video.status", "waiting").JSON[catalog.Medium]()
+	product := showMug(t, client.Context(), catalog.Medium{URL: sent.URL, Alt: "Pouring", Loops: true})
 
 	if got := gallery(client); len(got.Media) != 0 || len(got.Images) != 0 {
 		t.Fatalf("shoppers see a video that isn't ready: %+v", got)
@@ -149,7 +149,7 @@ func TestUploadedVideosAreConvertedInTheBackground(t *testing.T) {
 	}
 
 	withKey(t, client, apikeys.ReadProducts).GetJSON("/api/admin/products/"+text(product.ID)).
-		AssertJSONPath("images.0.url", "http://localhost:8000"+sent.URL).AssertJSONPath("images.0.video.status", "ready")
+		AssertJSONPath("media.0.url", "http://localhost:8000"+sent.URL).AssertJSONPath("media.0.video.status", "ready")
 }
 
 func TestUprightVideosStayUpright(t *testing.T) {
@@ -160,7 +160,7 @@ func TestUprightVideosStayUpright(t *testing.T) {
 	must(t, os.WriteFile(lying, clip(t, "640x360"), 0o600))
 	turned := film(t, "phone.mov", "-display_rotation", "90", "-i", lying, "-c", "copy")
 
-	showMug(t, client.Context(), catalog.Image{URL: uploadVideo(signIn(client, models.RoleManager), turned).AssertCreated().JSON[catalog.Image]().URL})
+	showMug(t, client.Context(), catalog.Medium{URL: uploadVideo(signIn(client, models.RoleManager), turned).AssertCreated().JSON[catalog.Medium]().URL})
 	must(t, client.Tick("convert"))
 
 	video, err := ffmpeg.Probe(client.Context(), storedFile(t, client, gallery(client).Media[0].Video.Sources[0].URL))
@@ -190,7 +190,7 @@ func TestFilesThatArentVideosAreRefused(t *testing.T) {
 
 func TestAFailedConversionCanBeTriedAgain(t *testing.T) {
 	client := signIn(tests.New(t, laraveltest.FakeDisk("public", "local")), models.RoleManager)
-	sent := uploadVideo(client, clip(t, "320x180")).AssertCreated().JSON[catalog.Image]()
+	sent := uploadVideo(client, clip(t, "320x180")).AssertCreated().JSON[catalog.Medium]()
 	path := "/admin/videos/" + text(sent.Video.ID)
 
 	video, err := model.Find[models.Video](client.Context(), sent.Video.ID)
@@ -210,7 +210,7 @@ func TestAFailedConversionCanBeTriedAgain(t *testing.T) {
 
 func TestAConversionThatWasInterruptedStartsOver(t *testing.T) {
 	client := signIn(tests.New(t, laraveltest.FakeDisk("public", "local")), models.RoleManager)
-	sent := uploadVideo(client, clip(t, "320x180")).AssertCreated().JSON[catalog.Image]()
+	sent := uploadVideo(client, clip(t, "320x180")).AssertCreated().JSON[catalog.Medium]()
 	path := "/admin/videos/" + text(sent.Video.ID)
 
 	set := func(attempts int, seen time.Time) {
@@ -241,9 +241,9 @@ func TestLinkedVideosGetACover(t *testing.T) {
 	manager := signIn(client, models.RoleManager)
 
 	sent := manager.PostJSON("/admin/videos", obj{"link": "https://youtu.be/dQw4w9WgXcQ?si=abc"}).AssertCreated().
-		AssertJSONPath("url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ").JSON[catalog.Image]()
+		AssertJSONPath("url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ").JSON[catalog.Medium]()
 	// Every way to write the address is the same video, and an address in a product is enough to add one...
-	showMug(t, client.Context(), catalog.Image{URL: "https://www.youtube.com/shorts/dQw4w9WgXcQ"}, catalog.Image{URL: "https://vimeo.com/76979871/8272103f6e"})
+	showMug(t, client.Context(), catalog.Medium{URL: "https://www.youtube.com/shorts/dQw4w9WgXcQ"}, catalog.Medium{URL: "https://vimeo.com/76979871/8272103f6e"})
 
 	must(t, client.Tick("convert"))
 	must(t, client.Tick("convert"))
@@ -267,13 +267,13 @@ func TestAVideoKeepsItsPlaceAndCover(t *testing.T) {
 	cover, err := images.Keep(client.Context(), photo(t, 300, 300, 0), "jpg")
 	must(t, err)
 
-	first, second := catalog.Image{URL: "https://img.example.com/a.jpg", Alt: "A"}, catalog.Image{URL: "https://img.example.com/b.jpg", Alt: "B"}
-	saved := showMug(t, client.Context(), first, catalog.Image{URL: "https://vimeo.com/1", CoverURL: images.URL(cover)}, second)
+	first, second := catalog.Medium{URL: "https://img.example.com/a.jpg", Alt: "A"}, catalog.Medium{URL: "https://img.example.com/b.jpg", Alt: "B"}
+	saved := showMug(t, client.Context(), first, catalog.Medium{URL: "https://vimeo.com/1", CoverURL: images.URL(cover)}, second)
 
 	products := []models.Product{saved}
 	must(t, catalog.Load(client.Context(), products, "collections"))
 	described := catalog.Describe(products[0])
-	described.SetPictures([]catalog.Image{second})
+	described.SetPictures([]catalog.Medium{second})
 	_, err = catalog.Save(client.Context(), described)
 	must(t, err)
 
@@ -296,8 +296,8 @@ func TestAnimationsGetSmallerSizes(t *testing.T) {
 	animation := film(t, "spin.gif", "-f", "lavfi", "-i", "testsrc2=duration=1:rate=10:size=500x250")
 
 	sent := signIn(client, models.RoleManager).Upload("/admin/products/images", nil,
-		webtest.File{Field: "image", Name: "spin.gif", Content: animation}).AssertCreated().JSON[catalog.Image]()
-	showMug(t, client.Context(), catalog.Image{URL: sent.URL})
+		webtest.File{Field: "image", Name: "spin.gif", Content: animation}).AssertCreated().JSON[catalog.Medium]()
+	showMug(t, client.Context(), catalog.Medium{URL: sent.URL})
 
 	if got := gallery(client).Images[0]; got.URL != "http://localhost:8000"+sent.URL || len(got.Sources) != 0 {
 		t.Fatalf("before: %+v", got)
@@ -317,8 +317,8 @@ func TestAnimationsGetSmallerSizes(t *testing.T) {
 
 func TestUnusedVideosAreDeleted(t *testing.T) {
 	client := signIn(tests.New(t, laraveltest.FakeDisk("public", "local")), models.RoleManager)
-	kept := uploadVideo(client, clip(t, "64x64")).AssertCreated().JSON[catalog.Image]()
-	removed := uploadVideo(client, clip(t, "64x64")).AssertCreated().JSON[catalog.Image]()
+	kept := uploadVideo(client, clip(t, "64x64")).AssertCreated().JSON[catalog.Medium]()
+	removed := uploadVideo(client, clip(t, "64x64")).AssertCreated().JSON[catalog.Medium]()
 	must(t, client.Tick("convert"))
 	must(t, client.Tick("convert"))
 	showMug(t, client.Context(), kept)
@@ -348,7 +348,7 @@ func TestVideosFromBeforeMoveToTheBucket(t *testing.T) {
 		Path: "products/tour.mp4", Disk: "public", PosterID: &cover.ID, UsedAt: time.Now(),
 		Sizes: db.NewJSON([]models.VideoSize{{Width: 1280, Height: 720}, {Width: 1920, Height: 1080}}),
 	}))
-	showMug(t, ctx, catalog.Image{URL: "/storage/products/tour.mp4"})
+	showMug(t, ctx, catalog.Medium{URL: "/storage/products/tour.mp4"})
 
 	client.Command("images:process").AssertSuccessful()
 
@@ -382,8 +382,8 @@ func TestSyncBringsVideosFromShopify(t *testing.T) {
 	s.run()
 	s.healthy()
 
-	media := func() []models.ProductImage {
-		found, err := model.Query[models.ProductImage]().With("video").OrderBy("position").Get(s.ctx)
+	media := func() []models.ProductMedium {
+		found, err := model.Query[models.ProductMedium]().With("video").OrderBy("position").Get(s.ctx)
 		must(t, err)
 
 		return found
@@ -400,7 +400,7 @@ func TestSyncBringsVideosFromShopify(t *testing.T) {
 	products := []models.Product{product}
 	must(t, catalog.Load(s.ctx, products, "collections"))
 	input := catalog.Describe(products[0])
-	input.SetPictures([]catalog.Image{{URL: "https://img.example.com/new.jpg"}, {URL: "https://img.example.com/other.jpg"}})
+	input.SetPictures([]catalog.Medium{{URL: "https://img.example.com/new.jpg"}, {URL: "https://img.example.com/other.jpg"}})
 	_, err = catalog.Save(s.ctx, input)
 	must(t, err)
 	s.rule(slate, models.SyncOneWay, connector.Images)
@@ -439,7 +439,7 @@ func TestTheMonitorCountsConversions(t *testing.T) {
 	}
 
 	product := showMug(t, ctx)
-	must(t, model.Create(ctx, &models.ProductImage{ProductID: product.ID, VideoID: &failed.ID}))
+	must(t, model.Create(ctx, &models.ProductMedium{ProductID: product.ID, VideoID: &failed.ID}))
 	add(models.ConversionRunning)
 
 	if got := count(); got.Running != 1 || got.Failed != 1 || got.Oldest != nil {

@@ -2,7 +2,7 @@
 
 **Customers** lists everyone who ordered online, everyone you [imported](moving.md), and buyers from [systems you sync with](sync.md) whose email address is known. Search by name or email.
 
-Open a customer to see their orders, their address, whether they want marketing emails, and a note that only staff can read.
+Open a customer to see their orders, their addresses, whether they want marketing emails, and a note that only staff can read.
 
 ## How customers are made
 

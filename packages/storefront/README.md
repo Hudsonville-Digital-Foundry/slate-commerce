@@ -64,6 +64,13 @@ await cart.load();
 await cart.add(medium.id);
 ```
 
+To pass on what a shopper asks for, such as a name to engrave, add properties. Pass a line's own `properties` when you change or remove it, because the same variant with others is another line:
+
+```ts
+await cart.add(ring.id, 1, [{ name: 'Engraving', value: 'Ada' }]);
+await cart.setQuantity(line.variant_id, 2, line.properties);
+```
+
 Send the shopper to `cart.getState().cart.checkout_url` to pay.
 
 In React:

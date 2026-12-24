@@ -43,24 +43,30 @@ type Quote struct {
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
-	discount *models.Discount
+	discount      *models.Discount
+	shippingTaxes []tax.Tax
 }
 
 type Line struct {
+	ID           int64  `json:"id"`
 	VariantID    int64  `json:"variant_id"`
 	ProductID    int64  `json:"product_id"`
 	Handle       string `json:"handle"`
 	Title        string `json:"title"`
 	VariantTitle string `json:"variant_title"`
 	SKU          string `json:"sku"`
-	ImageURL     string `json:"image_url"`
-	Price        int64  `json:"price"`
-	Quantity     int64  `json:"quantity"`
-	Discount     int64  `json:"discount"`
-	Tax          int64  `json:"tax"`
-	Total        int64  `json:"total"`
+	// Properties are what the shopper asked for on this line.
+	Properties models.Properties `json:"properties"`
+	ImageURL   string            `json:"image_url"`
+	Price      int64             `json:"price"`
+	Quantity   int64             `json:"quantity"`
+	Discount   int64             `json:"discount"`
+	Tax        int64             `json:"tax"`
+	Total      int64             `json:"total"`
 
 	variant models.Variant
+	options models.Properties
+	taxes   []tax.Tax
 }
 
 type Problem struct {
@@ -120,7 +126,7 @@ func (q *Quote) problem(field, message string) {
 
 func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 	items, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).OrderBy("id").
-		With("variant.product.images.stored_image", "variant.product.images.video.poster").Get(ctx)
+		With("variant.product.media.stored_image", "variant.product.media.video.poster").Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -129,9 +135,10 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		q.problem("cart", "Your cart is empty.")
 	}
 
-	ids := make([]int64, len(items))
+	ids, wanted := make([]int64, len(items)), map[int64]int64{}
 	for i, item := range items {
 		ids[i] = item.VariantID
+		wanted[item.VariantID] += item.Quantity
 	}
 
 	available, err := availableTo(ctx, cart, ids)
@@ -143,22 +150,30 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		variant, product := *item.Variant, *item.Variant.Product
 
 		line := Line{
-			VariantID: variant.ID,
-			ProductID: product.ID,
-			Handle:    product.Handle,
-			Title:     product.Title,
-			SKU:       variant.SKU,
-			Price:     variant.Price,
-			Quantity:  item.Quantity,
-			variant:   variant,
+			ID:         item.ID,
+			VariantID:  variant.ID,
+			ProductID:  product.ID,
+			Handle:     product.Handle,
+			Title:      product.Title,
+			SKU:        variant.SKU,
+			Price:      variant.Price,
+			Quantity:   item.Quantity,
+			Properties: item.Properties.V,
+			variant:    variant,
 		}
 
 		if len(product.Options.V) > 0 {
 			line.VariantTitle = variant.Title
 		}
 
+		for i, value := range variant.OptionValues.V {
+			if i < len(product.Options.V) {
+				line.options = append(line.options, models.Property{Name: product.Options.V[i].Name, Value: value})
+			}
+		}
+
 		if pictures := images.Of(product); len(pictures) > 0 {
-			first := slices.MinFunc(pictures, func(a, b models.ProductImage) int { return cmp.Compare(a.Position, b.Position) })
+			first := slices.MinFunc(pictures, func(a, b models.ProductMedium) int { return cmp.Compare(a.Position, b.Position) })
 			line.ImageURL = images.AtLeast(ctx, first, cartImageWidth)
 		}
 		if own := product.ImageOf(variant); own != nil {
@@ -166,13 +181,15 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		}
 
 		left, tracked := available[variant.ID]
+		// Two lines can ask for the same variant, but one message is enough...
+		delete(available, variant.ID)
 
 		switch {
-		case product.Status != models.ProductActive:
+		case product.Status != models.ProductActive || variant.DeletedAt != nil:
 			q.problem("cart", product.Title+" is no longer for sale. Remove it to continue.")
 		case tracked && left <= 0:
 			q.problem("cart", product.Title+" is out of stock. Remove it to continue.")
-		case tracked && left < item.Quantity:
+		case tracked && left < wanted[variant.ID]:
 			q.problem("cart", "There are only "+strconv.FormatInt(left, 10)+" of "+product.Title+" left.")
 		}
 
@@ -189,9 +206,14 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 		return nil
 	}
 
-	discount, err := model.Query[models.Discount]().WhereEq("code", NormalizeCode(code)).First(ctx)
+	found, err := model.Query[models.DiscountCode]().WhereEq("code", NormalizeCode(code)).With("discount").First(ctx)
 	if err != nil && !db.IsNotFound(err) {
 		return err
+	}
+
+	discount := models.Discount{}
+	if err == nil {
+		discount = *found.Discount
 	}
 
 	now := date.Now(ctx)
@@ -229,14 +251,9 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 		q.Lines[i].Discount = share
 	}
 
-	q.DiscountCode, q.discount = discount.Code, &discount
+	q.DiscountCode, q.discount = found.Code, &discount
 
 	return nil
-}
-
-// NormalizeCode lets shoppers type a code in any case.
-func NormalizeCode(code string) string {
-	return strings.ToUpper(strings.TrimSpace(code))
 }
 
 func (q *Quote) ship(ctx context.Context, to Destination) error {
@@ -358,10 +375,10 @@ func (q *Quote) addTax(ctx context.Context, address models.Address) error {
 		return errors.New("the tax provider didn't answer for every line")
 	}
 
-	q.TaxTotal = result.Shipping
-	for i, amount := range result.Lines {
-		q.Lines[i].Tax = amount
-		q.TaxTotal += amount
+	q.shippingTaxes, q.TaxTotal = result.Shipping, tax.Sum(result.Shipping)
+	for i, taxes := range result.Lines {
+		q.Lines[i].taxes, q.Lines[i].Tax = taxes, tax.Sum(taxes)
+		q.TaxTotal += q.Lines[i].Tax
 	}
 
 	return nil
@@ -376,17 +393,26 @@ func (fixedRates) Calculate(ctx context.Context, sale tax.Sale) (tax.Result, err
 		return tax.Result{}, err
 	}
 
-	result := tax.Result{Lines: make([]int64, len(sale.Lines))}
+	result := tax.Result{Lines: make([][]tax.Tax, len(sale.Lines))}
 
 	for _, rate := range rates {
+		on := func(amount int64) tax.Tax {
+			place := rate.Country
+			if rate.Region != "" {
+				place += "-" + rate.Region
+			}
+
+			return tax.Tax{Name: rate.Name, Jurisdiction: place, RatePPM: &rate.RatePPM, Amount: money.MulDiv(amount, rate.RatePPM, 1_000_000)}
+		}
+
 		for i, line := range sale.Lines {
 			if line.Taxable {
-				result.Lines[i] += money.MulDiv(line.Amount, rate.RatePPM, 1_000_000)
+				result.Lines[i] = append(result.Lines[i], on(line.Amount))
 			}
 		}
 
-		if rate.AppliesToShipping {
-			result.Shipping += money.MulDiv(sale.Shipping, rate.RatePPM, 1_000_000)
+		if rate.AppliesToShipping && sale.Shipping > 0 {
+			result.Shipping = append(result.Shipping, on(sale.Shipping))
 		}
 	}
 

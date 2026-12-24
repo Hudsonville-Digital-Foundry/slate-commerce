@@ -247,7 +247,7 @@ func move(ctx context.Context, video models.Video, disk string) error {
 // Prune deletes the videos that no product has had for a while.
 func Prune(ctx context.Context) error {
 	unused := model.Query[models.Video]().WhereLt("used_at", date.Now(ctx).Add(-unusedAfter)).
-		WhereRaw("not exists (select 1 from product_images i where i.video_id = videos.id)")
+		WhereRaw("not exists (select 1 from product_media i where i.video_id = videos.id)")
 
 	for video, err := range unused.LazyByID(ctx, 100) {
 		if err != nil {

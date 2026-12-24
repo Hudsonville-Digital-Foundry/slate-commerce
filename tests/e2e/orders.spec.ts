@@ -71,5 +71,5 @@ test('staff refund part of an order, then the rest', async ({ page, admin, slate
     expect(await slate.stock(variant.id)).toEqual({ onHand: 5, committed: 0 });
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'This order was refunded' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'This order was canceled' })).toBeVisible();
 });

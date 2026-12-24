@@ -45,6 +45,9 @@ func ShowCart(r *web.Request) *web.Response {
 type itemForm struct {
 	VariantID int64 `json:"variant_id"`
 	Quantity  int64 `json:"quantity"`
+	// Properties belong to the line, so the same variant with other properties
+	// is another line.
+	Properties models.Properties `json:"properties"`
 }
 
 func (f *itemForm) Rules() validation.Rules {
@@ -64,7 +67,9 @@ func changeItem(r *web.Request, add bool) *web.Response {
 	}
 
 	return withCart(r, func(cart models.Cart) error {
-		return checkout.SetQuantity(r, cart, form.VariantID, form.Quantity, add)
+		choice := checkout.Choice{VariantID: form.VariantID, Properties: form.Properties}
+
+		return checkout.SetQuantity(r, cart, choice, form.Quantity, add)
 	})
 }
 

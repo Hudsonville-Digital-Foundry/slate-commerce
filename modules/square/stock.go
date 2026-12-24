@@ -78,7 +78,9 @@ func (c client) takeCounts(ctx context.Context, locations map[string]int64) erro
 		}
 
 		key := saleKeyPrefix + "first:" + run + ":" + n.VariationID + ":" + n.LocationID
-		if err := inventory.SetAvailable(ctx, variantID, locations[n.LocationID], quantity, "first count from Square", id, key); err != nil {
+		if err := inventory.SetAvailable(ctx, quantity, inventory.Movement{
+			VariantID: variantID, LocationID: locations[n.LocationID], Reason: "first count from Square", Source: id, Key: key,
+		}); err != nil {
 			return err
 		}
 
@@ -244,14 +246,14 @@ func applyChange(ctx context.Context, ch change, variants, locations map[string]
 			delta -= quantity
 		}
 
-		reason := "adjusted in Square"
+		kind, reason := models.MovementAdjusted, "adjusted in Square"
 		if a.ToState == "SOLD" {
-			reason = "sold in person"
+			kind, reason = models.MovementSold, "sold in person"
 		}
 
 		return inventory.Apply(ctx, inventory.Movement{
 			VariantID: variants[a.VariationID], LocationID: locations[a.LocationID], OnHand: delta,
-			Reason: reason, Source: id, Key: saleKeyPrefix + a.ID,
+			Kind: kind, Reason: reason, Source: id, Key: saleKeyPrefix + a.ID,
 		})
 	case ch.Count != nil:
 		n := ch.Count
@@ -261,7 +263,9 @@ func applyChange(ctx context.Context, ch change, variants, locations map[string]
 			return nil
 		}
 
-		return inventory.SetAvailable(ctx, variants[n.VariationID], locations[n.LocationID], quantity, "counted in Square", id, saleKeyPrefix+n.ID)
+		return inventory.SetAvailable(ctx, quantity, inventory.Movement{
+			VariantID: variants[n.VariationID], LocationID: locations[n.LocationID], Reason: "counted in Square", Source: id, Key: saleKeyPrefix + n.ID,
+		})
 	}
 
 	return nil
@@ -293,7 +297,7 @@ func (c client) pullSales(ctx context.Context, locations map[string]int64) error
 // saveSale lists a sale among the orders. It doesn't touch stock, because
 // Square reports that separately.
 func saveSale(ctx context.Context, s sale, variants map[string]int64) error {
-	known, err := model.Query[models.Order]().WhereEq("channel", id).WhereEq("external_id", s.ID).Exists(ctx)
+	known, err := model.Query[models.Order]().WhereEq("source", id).WhereEq("external_id", s.ID).Exists(ctx)
 	if err != nil || known || s.ClosedAt == nil {
 		return err
 	}
@@ -305,9 +309,9 @@ func saveSale(ctx context.Context, s sale, variants map[string]int64) error {
 		}
 
 		order := models.Order{
-			Number: number, Token: rand.Text(), Channel: id, ExternalID: &s.ID, Currency: s.Total.Currency,
+			Number: number, Token: rand.Text(), Source: id, ExternalID: &s.ID, Currency: s.Total.Currency,
 			Subtotal: s.Total.Amount - s.Tax.Amount + s.Discount.Amount, DiscountTotal: s.Discount.Amount, TaxTotal: s.Tax.Amount,
-			Total: s.Total.Amount, PaymentStatus: models.PaymentPaid, FulfillmentStatus: models.Fulfilled,
+			Total: s.Total.Amount, Status: models.OrderCompleted, PaymentStatus: models.PaymentPaid, FulfillmentStatus: models.Fulfilled,
 			PlacedAt: *s.ClosedAt, PaidAt: s.ClosedAt,
 		}
 		if err := model.Create(ctx, &order); err != nil {

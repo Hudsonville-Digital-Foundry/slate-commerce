@@ -3,6 +3,7 @@ package models
 import (
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
 
@@ -21,12 +22,13 @@ type Cart struct {
 type CartItem struct {
 	model.Model
 
-	ID        int64     `json:"id"`
-	CartID    int64     `json:"-"`
-	VariantID int64     `json:"variant_id"`
-	Quantity  int64     `json:"quantity"`
-	CreatedAt time.Time `json:"-"`
-	UpdatedAt time.Time `json:"-"`
+	ID         int64               `json:"id"`
+	CartID     int64               `json:"-"`
+	VariantID  int64               `json:"variant_id"`
+	Quantity   int64               `json:"quantity"`
+	Properties db.JSON[Properties] `json:"properties"`
+	CreatedAt  time.Time           `json:"-"`
+	UpdatedAt  time.Time           `json:"-"`
 
 	Variant *Variant `json:"variant,omitzero" model:"belongs_to"`
 }

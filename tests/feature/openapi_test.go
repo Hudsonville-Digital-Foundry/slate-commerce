@@ -95,7 +95,7 @@ func TestAPIAnswersMatchTheirDescriptions(t *testing.T) {
 		Path: "products/tour.mp4", Disk: "public", PosterID: &picture.ID, Sizes: db.NewJSON([]models.VideoSize{{Width: 640, Height: 360}}),
 	}
 	must(t, model.Create(client.Context(), &tour))
-	mug := showMug(t, client.Context(), catalog.Image{URL: images.URL(picture)}, catalog.Image{URL: "/storage/products/tour.mp4"}, catalog.Image{URL: "https://vimeo.com/1"})
+	mug := showMug(t, client.Context(), catalog.Medium{URL: images.URL(picture)}, catalog.Medium{URL: "/storage/products/tour.mp4"}, catalog.Medium{URL: "https://vimeo.com/1"})
 	storefront.check(t, "Product", client.GetJSON("/api/storefront/products/mug").JSON[any]())
 	admin.check(t, "Product", reader.GetJSON("/api/admin/products/" + text(mug.ID)).JSON[any]())
 	admin.check(t, "Video", reader.GetJSON("/api/admin/videos/" + text(tour.ID)).JSON[any]())

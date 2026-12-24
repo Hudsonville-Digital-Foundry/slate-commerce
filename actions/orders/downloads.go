@@ -59,7 +59,7 @@ func Deliver(ctx context.Context, order *models.Order) error {
 			continue
 		}
 
-		if err := inventory.Ship(ctx, item, quantity, "download"); err != nil {
+		if err := inventory.Ship(ctx, item, quantity, "download", inventory.Cause{}); err != nil {
 			return err
 		}
 
@@ -68,5 +68,5 @@ func Deliver(ctx context.Context, order *models.Order) error {
 		}
 	}
 
-	return refreshFulfillment(ctx, order, items)
+	return refresh(ctx, order, items, nil)
 }

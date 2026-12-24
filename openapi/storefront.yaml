@@ -138,7 +138,7 @@ paths:
     put:
       operationId: setItem
       summary: Set how many units of a variant the cart has
-      description: A quantity of 0 removes the variant.
+      description: A quantity of 0 removes the line.
       requestBody: { $ref: '#/components/requestBodies/Item' }
       responses:
         '200': { $ref: '#/components/responses/Cart' }
@@ -199,6 +199,14 @@ components:
             properties:
               variant_id: { type: integer }
               quantity: { type: integer, minimum: 0, maximum: 1000 }
+              properties:
+                description: |
+                  What the shopper asked for, such as a name to engrave. The same
+                  variant with other properties is another line, so send the
+                  properties of a line again to change it. Empty values are left out.
+                type: array
+                maxItems: 20
+                items: { $ref: '#/components/schemas/Property' }
   responses:
     Cart:
       description: The cart
@@ -380,10 +388,18 @@ components:
         id: { type: string }
         name: { type: string }
         amount: { type: integer }
+    Property:
+      type: object
+      required: [name, value]
+      properties:
+        name: { type: string, maxLength: 100 }
+        value: { type: string, maxLength: 1000 }
     Line:
       type: object
-      required: [variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, discount, tax, total]
+      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, discount, tax, total]
       properties:
+        id: { type: integer }
+        properties: { type: array, description: What the shopper asked for on this line, items: { $ref: '#/components/schemas/Property' } }
         variant_id: { type: integer }
         product_id: { type: integer }
         handle: { type: string }

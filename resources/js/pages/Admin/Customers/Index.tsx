@@ -11,6 +11,12 @@ interface Props {
     filters: { search: string };
 }
 
+function placeOf({ addresses }: Customer) {
+    const address = addresses.find((a) => a.is_default);
+
+    return [address?.city, address?.country].filter(Boolean).join(', ');
+}
+
 export default function Index({ customers, filters }: Props) {
     return (
         <>
@@ -49,11 +55,7 @@ export default function Index({ customers, filters }: Props) {
                                             </Link>
                                         </TableCell>
                                         <TableCell>{customer.email}</TableCell>
-                                        <TableCell>
-                                            {[customer.address?.city, customer.address?.country]
-                                                .filter(Boolean)
-                                                .join(', ')}
-                                        </TableCell>
+                                        <TableCell>{placeOf(customer)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

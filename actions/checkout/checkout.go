@@ -23,6 +23,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
 )
 
 // paymentWindow is how long stock is held for a shopper who is paying. Stripe
@@ -32,6 +33,8 @@ const paymentWindow = 35 * time.Minute
 // Details is what a shopper fills in at checkout.
 type Details struct {
 	Destination
+	// Billing is nil when it is the same as the address of the destination.
+	Billing  *models.Address
 	Email    string
 	Provider string
 	// ExpectedTotal is the total the shopper saw. Nobody is asked to pay
@@ -82,7 +85,7 @@ func DownloadURL(orderURL string, download models.Download) string {
 }
 
 func openOrder(ctx context.Context, cartID int64) (*models.Order, error) {
-	order, err := model.Query[models.Order]().WhereEq("cart_id", cartID).WhereNe("payment_status", models.PaymentCanceled).First(ctx)
+	order, err := model.Query[models.Order]().WhereEq("cart_id", cartID).WhereNe("status", models.OrderCanceled).First(ctx)
 	if db.IsNotFound(err) {
 		return nil, nil
 	}
@@ -127,11 +130,11 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return err
 		}
 
-		if err := useDiscount(ctx, quote.DiscountCode); err != nil {
+		if err := useDiscount(ctx, order, quote); err != nil {
 			return err
 		}
 
-		if err := outbox.Publish(ctx, outbox.OrderPlaced, orderEvent(order)); err != nil {
+		if err := outbox.Publish(ctx, outbox.OrderPlaced, orders.Event(order)); err != nil {
 			return err
 		}
 
@@ -139,7 +142,9 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return markPaid(ctx, &order)
 		}
 
-		return nil
+		return model.Create(ctx, &models.Payment{
+			OrderID: order.ID, Provider: details.Provider, Status: string(payment.Pending), Amount: order.Total, Currency: order.Currency,
+		})
 	})
 
 	if short, ok := errors.AsType[*inventory.OutOfStock](err); ok {
@@ -183,7 +188,7 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 	order := models.Order{
 		Number:            number,
 		Token:             rand.Text(),
-		Channel:           models.ChannelOnline,
+		Source:            models.SourceOnline,
 		CartID:            &cart.ID,
 		CustomerID:        &customer.ID,
 		Email:             email,
@@ -193,20 +198,20 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		ShippingTotal:     quote.ShippingTotal,
 		TaxTotal:          quote.TaxTotal,
 		Total:             quote.Total,
-		DiscountCode:      quote.DiscountCode,
 		ShippingAddress:   new(db.NewJSON(details.Address)),
+		Status:            models.OrderPending,
 		PaymentStatus:     models.PaymentPending,
 		FulfillmentStatus: models.Unfulfilled,
 		PlacedAt:          now,
 		ExpiresAt:         new(now.Add(paymentWindow)),
 	}
 
-	if quote.ShippingRate != nil {
-		order.ShippingMethod = quote.ShippingRate.Name
+	if details.Billing != nil && *details.Billing != details.Address {
+		order.BillingAddress = new(db.NewJSON(*details.Billing))
 	}
 
-	if quote.Total > 0 {
-		order.PaymentProvider = details.Provider
+	if quote.ShippingRate != nil {
+		order.ShippingMethod, order.ShippingRateID = quote.ShippingRate.Name, quote.ShippingRate.ID
 	}
 
 	err = model.Create(ctx, &order)
@@ -221,13 +226,52 @@ func NextNumber(ctx context.Context) (string, error) {
 	return strconv.FormatInt(number, 10), err
 }
 
-// Customer finds the customer with an email address, or creates one.
+// Customer finds the customer with an email address, or creates one. A new
+// customer's address book starts with the given address.
 func Customer(ctx context.Context, email string, address models.Address) (models.Customer, error) {
-	customer, _, err := model.FirstOrCreate[models.Customer](ctx, db.Values{"email": email}, db.Values{
-		"first_name": address.FirstName, "last_name": address.LastName, "phone": address.Phone, "address": db.NewJSON(address),
+	customer, created, err := model.FirstOrCreate[models.Customer](ctx, db.Values{"email": email}, db.Values{
+		"first_name": address.FirstName, "last_name": address.LastName, "phone": address.Phone,
 	})
+	if err != nil || !created {
+		return customer, err
+	}
 
-	return customer, err
+	return customer, SaveAddress(ctx, customer.ID, address)
+}
+
+// SaveAddress makes an address the default one in a customer's address book.
+func SaveAddress(ctx context.Context, customerID int64, a models.Address) error {
+	if a.Empty() {
+		return nil
+	}
+
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if _, err := model.Query[models.Customer]().LockForUpdate().Find(ctx, customerID); err != nil {
+			return err
+		}
+
+		known, err := model.Query[models.CustomerAddress]().WhereEq("customer_id", customerID).OrderBy("id").Get(ctx)
+		if err != nil {
+			return err
+		}
+
+		_, err = model.Query[models.CustomerAddress]().WhereEq("customer_id", customerID).WhereEq("is_default", true).
+			Update(ctx, db.Values{"is_default": false})
+		if err != nil {
+			return err
+		}
+
+		if at := slices.IndexFunc(known, func(k models.CustomerAddress) bool { return k.Address() == a }); at >= 0 {
+			_, err := model.Query[models.CustomerAddress]().WhereEq("id", known[at].ID).Update(ctx, db.Values{"is_default": true})
+
+			return err
+		}
+
+		return model.Create(ctx, &models.CustomerAddress{
+			CustomerID: customerID, FirstName: a.FirstName, LastName: a.LastName, Company: a.Company, Address1: a.Address1, Address2: a.Address2,
+			City: a.City, Region: a.Region, PostalCode: a.PostalCode, Country: a.Country, Phone: a.Phone, IsDefault: true,
+		})
+	})
 }
 
 func createItems(ctx context.Context, order models.Order, quote Quote) ([]models.OrderItem, error) {
@@ -236,10 +280,13 @@ func createItems(ctx context.Context, order models.Order, quote Quote) ([]models
 	for i, line := range quote.Lines {
 		items[i] = models.OrderItem{
 			OrderID:          order.ID,
+			ProductID:        &line.ProductID,
 			VariantID:        &line.VariantID,
 			Title:            line.Title,
 			VariantTitle:     line.VariantTitle,
 			SKU:              line.SKU,
+			Options:          db.NewJSON(line.options),
+			Properties:       db.NewJSON(line.Properties),
 			Price:            line.Price,
 			Quantity:         line.Quantity,
 			Discount:         line.Discount,
@@ -252,32 +299,67 @@ func createItems(ctx context.Context, order models.Order, quote Quote) ([]models
 		if err := model.Create(ctx, &items[i]); err != nil {
 			return nil, err
 		}
+
+		if err := saveTaxes(ctx, order.ID, &items[i].ID, line.taxes); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := saveTaxes(ctx, order.ID, nil, quote.shippingTaxes); err != nil {
+		return nil, err
 	}
 
 	return items, orders.RememberDownloads(ctx, order.ID)
 }
 
-func useDiscount(ctx context.Context, code string) error {
-	if code == "" {
-		return nil
-	}
-
-	result, err := db.Exec(ctx, `
-		update discounts set used_count = used_count + 1
-		where code = ? and (usage_limit is null or used_count < usage_limit)`, code)
-	if err != nil {
-		return err
-	}
-
-	if used, err := result.RowsAffected(); err != nil || used == 0 {
-		return errors.Join(err, &Problem{"discount_code", "This discount code has been used up."})
+func saveTaxes(ctx context.Context, orderID int64, itemID *int64, taxes []tax.Tax) error {
+	for _, t := range taxes {
+		err := model.Create(ctx, &models.TaxLine{
+			OrderID: orderID, OrderItemID: itemID, Name: t.Name, Jurisdiction: t.Jurisdiction, RatePPM: t.RatePPM, Amount: t.Amount,
+		})
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
 }
 
+func useDiscount(ctx context.Context, order models.Order, quote Quote) error {
+	if quote.discount == nil {
+		return nil
+	}
+
+	used, err := model.Query[models.Discount]().WhereEq("id", quote.discount.ID).
+		WhereRaw("(usage_limit is null or used_count < usage_limit)").Increment(ctx, "used_count", 1)
+	if err != nil {
+		return err
+	}
+
+	if used == 0 {
+		return &Problem{"discount_code", "This discount code has been used up."}
+	}
+
+	if _, err := model.Query[models.DiscountCode]().WhereEq("code", quote.DiscountCode).Increment(ctx, "used_count", 1); err != nil {
+		return err
+	}
+
+	return model.Create(ctx, &models.OrderDiscount{
+		OrderID: order.ID, DiscountID: &quote.discount.ID, Code: quote.DiscountCode, Title: quote.discount.Title, Amount: quote.DiscountTotal,
+	})
+}
+
 func startPayment(ctx context.Context, order models.Order, items []models.OrderItem) (string, error) {
-	provider, _ := module.From(ctx).Payment(order.PaymentProvider)
+	due, err := pendingPayment(ctx, order.ID)
+	if err != nil {
+		return "", err
+	}
+
+	if due == nil {
+		return "", errReplaced
+	}
+
+	provider, _ := module.From(ctx).Payment(due.Provider)
 	orderURL := OrderURL(ctx, order)
 
 	req := payment.Request{
@@ -309,17 +391,17 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 
 	session, err := provider.Start(ctx, req)
 	if err != nil {
-		slog.ErrorContext(ctx, "a payment could not be started", "order", order.Number, "provider", order.PaymentProvider, "error", err)
+		slog.ErrorContext(ctx, "a payment could not be started", "order", order.Number, "provider", due.Provider, "error", err)
 
-		if err := cancel(ctx, order.ID); err != nil {
+		if err := cancel(ctx, order.ID, models.PaymentVoided); err != nil {
 			return "", err
 		}
 
 		return "", &Problem{"provider", "We couldn't reach the payment service. You haven't been charged. Please try again."}
 	}
 
-	saved, err := model.Query[models.Order]().WhereEq("id", order.ID).WhereEq("payment_status", models.PaymentPending).
-		Update(ctx, db.Values{"payment_ref": session.Ref, "payment_url": session.URL})
+	saved, err := model.Query[models.Payment]().WhereEq("id", due.ID).WhereEq("status", payment.Pending).
+		Update(ctx, db.Values{"ref": session.Ref, "url": session.URL})
 	if err != nil {
 		return "", err
 	}
@@ -330,32 +412,65 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 			return "", err
 		}
 
-		return "", &Problem{"cart", "This cart was checked out again in another window. Continue there, or try again."}
+		return "", errReplaced
 	}
 
 	return session.URL, nil
+}
+
+var errReplaced = &Problem{"cart", "This cart was checked out again in another window. Continue there, or try again."}
+
+// pendingPayment returns the payment that an order is waiting for, or nil.
+func pendingPayment(ctx context.Context, orderID int64) (*models.Payment, error) {
+	found, err := model.Query[models.Payment]().WhereEq("order_id", orderID).WhereEq("status", payment.Pending).OrderByDesc("id").First(ctx)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+
+	return &found, err
+}
+
+// PaymentURL is where a shopper can still pay for an order, or empty.
+func PaymentURL(ctx context.Context, order models.Order) (string, error) {
+	if order.Status != models.OrderPending {
+		return "", nil
+	}
+
+	due, err := pendingPayment(ctx, order.ID)
+	if err != nil || due == nil {
+		return "", err
+	}
+
+	return due.URL, nil
 }
 
 // Settle asks the payment provider what became of an order's payment and
 // records the answer. Webhooks and shoppers coming back only trigger it, so
 // neither can say that an order was paid.
 func Settle(ctx context.Context, order models.Order) (models.Order, error) {
-	provider, ok := module.From(ctx).Payment(order.PaymentProvider)
-	if order.PaymentStatus != models.PaymentPending || order.PaymentRef == "" || !ok {
+	due, err := pendingPayment(ctx, order.ID)
+	if err != nil || due == nil || due.Ref == "" {
+		return order, err
+	}
+
+	provider, ok := module.From(ctx).Payment(due.Provider)
+	if !ok {
 		return order, nil
 	}
 
-	paid, err := provider.Lookup(ctx, order.PaymentRef)
+	paid, err := provider.Lookup(ctx, due.Ref)
 	if err != nil {
 		return order, err
 	}
 
-	return record(ctx, order.ID, paid)
+	return record(ctx, *due, paid, models.PaymentVoided)
 }
 
 // SettleRef settles the order that a payment belongs to, if there is one.
 func SettleRef(ctx context.Context, provider, ref string) error {
-	order, err := model.Query[models.Order]().WhereEq("payment_provider", provider).WhereEq("payment_ref", ref).First(ctx)
+	order, err := model.Query[models.Order]().HasWhere("payments", func(q *model.Builder[models.Payment]) *model.Builder[models.Payment] {
+		return q.WhereEq("provider", provider).WhereEq("ref", ref)
+	}).First(ctx)
 	if db.IsNotFound(err) {
 		return nil
 	}
@@ -371,24 +486,33 @@ func SettleRef(ctx context.Context, provider, ref string) error {
 // CancelPending stops an order from being paid and gives its stock back,
 // unless it turns out that the shopper paid first.
 func CancelPending(ctx context.Context, order models.Order) (models.Order, error) {
-	if order.PaymentStatus != models.PaymentPending {
+	return endPending(ctx, order, models.PaymentVoided)
+}
+
+func endPending(ctx context.Context, order models.Order, outcome string) (models.Order, error) {
+	if order.Status != models.OrderPending {
 		return order, nil
 	}
 
-	if order.PaymentRef == "" {
-		if err := cancel(ctx, order.ID); err != nil {
+	due, err := pendingPayment(ctx, order.ID)
+	if err != nil {
+		return order, err
+	}
+
+	if due == nil || due.Ref == "" {
+		if err := cancel(ctx, order.ID, outcome); err != nil {
 			return order, err
 		}
 
 		return model.Find[models.Order](ctx, order.ID)
 	}
 
-	provider, ok := module.From(ctx).Payment(order.PaymentProvider)
+	provider, ok := module.From(ctx).Payment(due.Provider)
 	if !ok {
 		return order, fmt.Errorf("the module that took the payment for order %s isn't installed", order.Number)
 	}
 
-	ended, err := provider.Cancel(ctx, order.PaymentRef)
+	ended, err := provider.Cancel(ctx, due.Ref)
 	if err != nil {
 		return order, err
 	}
@@ -397,13 +521,13 @@ func CancelPending(ctx context.Context, order models.Order) (models.Order, error
 		return order, &Problem{"cart", "The payment for order " + order.Number + " is still being processed, so it can't be canceled yet. Try again later."}
 	}
 
-	return record(ctx, order.ID, ended)
+	return record(ctx, *due, ended, outcome)
 }
 
 // ExpireOverdue cancels orders whose shoppers never paid.
 func ExpireOverdue(ctx context.Context) error {
 	overdue, err := model.Query[models.Order]().
-		WhereEq("payment_status", models.PaymentPending).WhereLe("expires_at", date.Now(ctx)).
+		WhereEq("status", models.OrderPending).WhereLe("expires_at", date.Now(ctx)).
 		OrderBy("expires_at").Limit(100).Get(ctx)
 	if err != nil {
 		return err
@@ -411,7 +535,7 @@ func ExpireOverdue(ctx context.Context) error {
 
 	var failures []error
 	for _, order := range overdue {
-		if _, err := CancelPending(ctx, order); err != nil {
+		if _, err := endPending(ctx, order, models.PaymentExpired); err != nil {
 			failures = append(failures, fmt.Errorf("order %s: %w", order.Number, err))
 		}
 	}
@@ -419,31 +543,40 @@ func ExpireOverdue(ctx context.Context) error {
 	return errors.Join(failures...)
 }
 
-func record(ctx context.Context, orderID int64, result payment.Payment) (models.Order, error) {
+// record writes down what became of a payment. The outcome is the payment
+// status of an order that ends because nobody paid.
+func record(ctx context.Context, due models.Payment, result payment.Payment, outcome string) (models.Order, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Order, error) {
-		order, err := model.Query[models.Order]().LockForUpdate().Find(ctx, orderID)
+		order, err := model.Query[models.Order]().LockForUpdate().Find(ctx, due.OrderID)
 		if err != nil {
 			return order, err
 		}
 
 		switch {
-		case result.Status == payment.Canceled && order.PaymentStatus == models.PaymentPending:
-			err = cancelLocked(ctx, &order)
+		case result.Status == payment.Canceled && order.Status == models.OrderPending:
+			err = cancelLocked(ctx, &order, outcome)
 
 			return order, err
 		case result.Status != payment.Paid || order.Collected():
 			return order, nil
-		case order.PaymentStatus == models.PaymentCanceled:
-			err = model.Update(ctx, &order, db.Values{
-				"attention": "This order was paid after it was canceled. Refund it at the payment provider, or fulfill it by hand.",
-			})
-
-			return order, err
 		case result.Amount != order.Total || result.Currency != order.Currency:
 			err = model.Update(ctx, &order, db.Values{
 				"attention": "The payment is " + money.Format(result.Amount, result.Currency) + ", but the order is " +
 					money.Format(order.Total, order.Currency) + ". Check it at the payment provider.",
 				"expires_at": nil,
+			})
+
+			return order, err
+		}
+
+		if err := model.Update(ctx, &due, db.Values{"status": payment.Paid, "paid_at": date.Now(ctx)}); err != nil {
+			return order, err
+		}
+
+		if order.Status == models.OrderCanceled {
+			err = model.Update(ctx, &order, db.Values{
+				"payment_status": models.PaymentPaid, "paid_at": date.Now(ctx),
+				"attention": "This order was paid after it was canceled. Refund it.",
 			})
 
 			return order, err
@@ -457,7 +590,7 @@ func record(ctx context.Context, orderID int64, result payment.Payment) (models.
 
 func markPaid(ctx context.Context, order *models.Order) error {
 	err := model.Update(ctx, order, db.Values{
-		"payment_status": models.PaymentPaid, "paid_at": date.Now(ctx), "expires_at": nil,
+		"status": models.OrderOpen, "payment_status": models.PaymentPaid, "paid_at": date.Now(ctx), "expires_at": nil,
 	})
 	if err != nil {
 		return err
@@ -467,51 +600,28 @@ func markPaid(ctx context.Context, order *models.Order) error {
 		return err
 	}
 
-	return outbox.Publish(ctx, outbox.OrderPaid, orderEvent(*order))
+	return outbox.Publish(ctx, outbox.OrderPaid, orders.Event(*order))
 }
 
-func cancel(ctx context.Context, orderID int64) error {
+func cancel(ctx context.Context, orderID int64, outcome string) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		order, err := model.Query[models.Order]().LockForUpdate().Find(ctx, orderID)
-		if err != nil || order.PaymentStatus != models.PaymentPending {
+		if err != nil || order.Status != models.OrderPending {
 			return err
 		}
 
-		return cancelLocked(ctx, &order)
+		return cancelLocked(ctx, &order, outcome)
 	})
 }
 
-func cancelLocked(ctx context.Context, order *models.Order) error {
-	items, err := model.Query[models.OrderItem]().WhereEq("order_id", order.ID).OrderBy("variant_id").Get(ctx)
+func cancelLocked(ctx context.Context, order *models.Order, outcome string) error {
+	_, err := model.Query[models.Payment]().WhereEq("order_id", order.ID).WhereEq("status", payment.Pending).
+		Update(ctx, db.Values{"status": payment.Canceled})
 	if err != nil {
 		return err
 	}
 
-	for _, item := range items {
-		if err := inventory.Release(ctx, item, item.Quantity, "cancel"); err != nil {
-			return err
-		}
-	}
-
-	if order.DiscountCode != "" {
-		_, err := db.Exec(ctx, "update discounts set used_count = greatest(used_count - 1, 0) where code = ?", order.DiscountCode)
-		if err != nil {
-			return err
-		}
-	}
-
-	err = model.Update(ctx, order, db.Values{
-		"payment_status": models.PaymentCanceled, "canceled_at": date.Now(ctx), "expires_at": nil,
-	})
-	if err != nil {
-		return err
-	}
-
-	return outbox.Publish(ctx, outbox.OrderCanceled, orderEvent(*order))
-}
-
-func orderEvent(order models.Order) map[string]any {
-	return map[string]any{"order_id": order.ID, "number": order.Number, "channel": order.Channel, "total": order.Total, "currency": order.Currency}
+	return orders.End(ctx, order, outcome, nil)
 }
 
 // availableTo is the stock a cart can order: what is for sale, and what the
@@ -526,7 +636,7 @@ func availableTo(ctx context.Context, cart models.Cart, variantIDs []int64) (map
 		select a.* from allocations a
 		join order_items i on i.id = a.order_item_id
 		join orders o on o.id = i.order_id
-		where o.cart_id = ? and o.payment_status = 'pending'`, cart.ID)
+		where o.cart_id = ? and o.status = 'pending'`, cart.ID)
 
 	for _, a := range held {
 		if _, tracked := available[a.VariantID]; tracked {

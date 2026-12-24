@@ -77,7 +77,7 @@ func TestStaffSignIn(t *testing.T) {
 func productForm() obj {
 	return obj{
 		"title": "Linen Shirt", "status": "active", "options": []string{"Size"}, "tags": []string{"linen"},
-		"images": []obj{{"url": "/storage/a.jpg", "alt": "A shirt"}},
+		"media": []obj{{"url": "/storage/a.jpg", "alt": "A shirt"}},
 		"variants": []obj{
 			{"option_values": []string{"S"}, "price": 2900, "sku": "S", "track_inventory": true, "requires_shipping": true, "taxable": true},
 			{"option_values": []string{"L"}, "price": 3100, "sku": "L", "track_inventory": true, "requires_shipping": true, "taxable": true},
@@ -104,7 +104,9 @@ func TestManagersEditProducts(t *testing.T) {
 	variants[0]["id"], variants[0]["price"] = shirt.Variants[0].ID, 2700
 	form["variants"] = variants[:1]
 	manager.WithoutRedirects().PutJSON(path, form).AssertFound()
-	client.AssertDatabaseCount("variants", 1)
+	if kept, err := models.Kept[models.Variant]().Count(ctx); err != nil || kept != 1 {
+		t.Fatalf("%d variants, %v", kept, err)
+	}
 	client.AssertDatabaseHas("variants", db.Values{"id": shirt.Variants[0].ID, "price": 2700})
 
 	// A variant of another product can't be taken over...
@@ -117,7 +119,9 @@ func TestManagersEditProducts(t *testing.T) {
 	manager.Upload("/admin/products/images", nil, webtest.FakeFile("image", "a.svg", 1)).AssertInvalid("image")
 
 	manager.WithoutRedirects().Delete(path).AssertFound()
-	client.AssertDatabaseCount("products", 1)
+	if kept, err := models.Kept[models.Product]().Count(ctx); err != nil || kept != 1 {
+		t.Fatalf("%d products, %v", kept, err)
+	}
 }
 
 func TestImagesOutliveTheAddressOfTheStore(t *testing.T) {
@@ -125,13 +129,13 @@ func TestImagesOutliveTheAddressOfTheStore(t *testing.T) {
 	manager := signIn(client, models.RoleManager)
 
 	stored := manager.Upload("/admin/products/images", nil, webtest.FakeImage("image", "a.png", 10, 10)).AssertCreated().
-		JSON[catalog.Image]()
+		JSON[catalog.Medium]()
 
 	form := productForm()
-	form["images"] = []obj{{"url": stored.URL, "alt": ""}, {"url": "https://cdn.example.com/b.png", "alt": ""}}
+	form["media"] = []obj{{"url": stored.URL, "alt": ""}, {"url": "https://cdn.example.com/b.png", "alt": ""}}
 	manager.PostJSON("/admin/products", form).AssertInertia("Admin/Products/Edit")
 
-	images := productByHandle(t, client.Context(), "linen-shirt").Images
+	images := productByHandle(t, client.Context(), "linen-shirt").Media
 	if !strings.HasPrefix(images[0].URL, "/storage/products/") || images[1].URL != "https://cdn.example.com/b.png" {
 		t.Fatalf("images: %+v", images)
 	}
@@ -151,10 +155,12 @@ func TestManagersSetUpTheStore(t *testing.T) {
 	manager.PostJSON("/admin/collections", obj{"title": "Summer"}).AssertFound()
 	client.AssertDatabaseHas("collections", db.Values{"handle": "summer"})
 
-	manager.PostJSON("/admin/discounts", obj{"code": "ten", "kind": "percentage", "value": 1000, "active": true}).AssertFound()
-	client.AssertDatabaseHas("discounts", db.Values{"code": "TEN"})
-	manager.PostJSON("/admin/discounts", obj{"code": "TEN", "kind": "percentage", "value": 1000, "active": true}).AssertInvalid("code")
-	manager.PostJSON("/admin/discounts", obj{"code": "BIG", "kind": "percentage", "value": 10001, "active": true}).AssertInvalid("value")
+	manager.PostJSON("/admin/discounts", obj{"title": "Ten percent", "codes": []string{"ten", "Ten ", "tien"}, "kind": "percentage", "value": 1000, "active": true}).AssertFound()
+	client.AssertDatabaseHas("discounts", db.Values{"title": "Ten percent"})
+	client.AssertDatabaseCount("discount_codes", 2)
+	client.AssertDatabaseHas("discount_codes", db.Values{"code": "TEN"})
+	manager.PostJSON("/admin/discounts", obj{"codes": []string{"NEW", "TEN"}, "kind": "percentage", "value": 1000, "active": true}).AssertInvalid("codes")
+	manager.PostJSON("/admin/discounts", obj{"codes": []string{"BIG"}, "kind": "percentage", "value": 10001, "active": true}).AssertInvalid("value")
 
 	shipping, err := model.Query[models.ShippingRate]().First(client.Context())
 	must(t, err)

@@ -97,9 +97,9 @@ func StoreConversion(r *web.Request) *web.Response {
 	return web.Created(described)
 }
 
-func describe(r *web.Request, video *models.Video) (catalog.Image, error) {
+func describe(r *web.Request, video *models.Video) (catalog.Medium, error) {
 	if err := model.Load(r, video, "poster", "conversion"); err != nil {
-		return catalog.Image{}, err
+		return catalog.Medium{}, err
 	}
 
 	return catalog.DescribeVideo(r, *video), nil

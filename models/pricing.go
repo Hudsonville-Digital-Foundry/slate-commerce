@@ -13,13 +13,13 @@ const (
 	DiscountFreeShipping = "free_shipping"
 )
 
-// Discount is a code shoppers enter. Value is in hundredths of a percent for
+// Discount applies to a cart when a shopper enters one of its codes. Value is in hundredths of a percent for
 // a percentage, and in the currency's smallest unit for a fixed amount.
 type Discount struct {
 	model.Model
 
 	ID              int64      `json:"id"`
-	Code            string     `json:"code"`
+	Title           string     `json:"title"`
 	Kind            string     `json:"kind"`
 	Value           int64      `json:"value"`
 	MinimumSubtotal int64      `json:"minimum_subtotal"`
@@ -30,6 +30,21 @@ type Discount struct {
 	EndsAt          *time.Time `json:"ends_at"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+
+	Codes []DiscountCode `json:"codes,omitzero" model:"has_many"`
+}
+
+type DiscountCode struct {
+	model.Model
+
+	ID         int64     `json:"id"`
+	DiscountID int64     `json:"-"`
+	Code       string    `json:"code"`
+	UsedCount  int       `json:"used_count"`
+	CreatedAt  time.Time `json:"-"`
+	UpdatedAt  time.Time `json:"-"`
+
+	Discount *Discount `json:"-" model:"belongs_to"`
 }
 
 // ShippingRate is a flat price for delivery. No countries means everywhere.

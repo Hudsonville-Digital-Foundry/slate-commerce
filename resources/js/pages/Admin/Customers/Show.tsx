@@ -37,7 +37,16 @@ export default function Show({ customer, orders }: { customer: Customer; orders:
                 <Card>
                     <CardContent className="grid gap-4 text-sm">
                         <p className="break-all">{customer.email}</p>
-                        {customer.address && <AddressLines address={customer.address} />}
+                        {customer.addresses
+                            .toSorted((a, b) => Number(b.is_default) - Number(a.is_default))
+                            .map((address) => (
+                                <div key={address.id}>
+                                    {address.is_default && customer.addresses.length > 1 && (
+                                        <p className="text-muted-foreground">Default address</p>
+                                    )}
+                                    <AddressLines address={address} />
+                                </div>
+                            ))}
                         <p>
                             {customer.accepts_marketing ? 'Wants marketing emails' : 'Does not want marketing emails'}
                         </p>

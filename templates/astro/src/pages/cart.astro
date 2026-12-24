@@ -98,7 +98,7 @@ import Page from '../layouts/Page.astro';
             const image = row.querySelector('img')!;
             const title = row.querySelector<HTMLAnchorElement>('.title')!;
             const quantity = row.querySelector('input')!;
-            const change = (to: number) => cart.setQuantity(line.variant_id, Math.max(0, to)).catch(ignore);
+            const change = (to: number) => cart.setQuantity(line.variant_id, Math.max(0, to), line.properties).catch(ignore);
 
             if (line.image_url) {
                 image.src = line.image_url;
@@ -111,6 +111,9 @@ import Page from '../layouts/Page.astro';
             row.querySelector('.variant')!.textContent = [line.variant_title, formatMoney(line.price, current.currency)]
                 .filter((part) => part && part !== 'Default')
                 .join(', ');
+            row.querySelector('.variant')!.append(
+                ...line.properties.map(({ name, value }) => make('div', '', `${name}: ${value}`)),
+            );
             row.querySelector('.amount')!.textContent = formatMoney(line.price * line.quantity, current.currency);
             quantity.value = String(line.quantity);
             quantity.setAttribute('aria-label', `Quantity of ${line.title}`);
@@ -121,7 +124,7 @@ import Page from '../layouts/Page.astro';
                 step.addEventListener('click', () => change(line.quantity + by));
             });
             row.querySelector<HTMLButtonElement>('.remove')!.setAttribute('aria-label', `Remove ${line.title}`);
-            row.querySelector('.remove')!.addEventListener('click', () => cart.remove(line.variant_id).catch(ignore));
+            row.querySelector('.remove')!.addEventListener('click', () => cart.remove(line.variant_id, line.properties).catch(ignore));
             list.append(row);
         }
 

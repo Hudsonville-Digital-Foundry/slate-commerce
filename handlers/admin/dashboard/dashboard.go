@@ -28,24 +28,24 @@ func Show(r *web.Request) *web.Response {
 			(select coalesce(sum(total - refunded_total), 0)::bigint from orders
 				where payment_status in ('paid', 'partially_refunded', 'refunded') and currency = ? and placed_at > ?) as sales,
 			(select count(*) from orders
-				where payment_status in ('paid', 'partially_refunded', 'refunded') and placed_at > ?) as orders,
+				where payment_status in ('paid', 'partially_refunded', 'refunded') and status <> 'canceled' and placed_at > ?) as orders,
 			(select count(*) from orders
-				where payment_status in ('paid', 'partially_refunded') and fulfillment_status <> 'fulfilled' and channel = 'online') as unfulfilled,
+				where status = 'open' and payment_status in ('paid', 'partially_refunded') and source = 'online') as unfulfilled,
 			(select count(*) from orders where attention <> '') as attention,
 			(select count(*) from (
 				select v.id from variants v join products p on p.id = v.product_id
 				left join inventory_levels l on l.variant_id = v.id
-				where v.track_inventory and p.status = 'active'
+				where v.track_inventory and v.deleted_at is null and p.status = 'active'
 				group by v.id having coalesce(sum(l.on_hand - l.committed), 0) <= 3
 			) low) as low_stock,
-			(select count(*) from products) as products,
+			(select count(*) from products where deleted_at is null) as products,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems`,
 		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), date.Now(r).AddDate(0, 0, -30))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	recent, err := model.Query[models.Order]().WhereNe("payment_status", models.PaymentCanceled).OrderByDesc("placed_at").Limit(8).Get(r)
+	recent, err := model.Query[models.Order]().WhereNe("status", models.OrderCanceled).OrderByDesc("placed_at").Limit(8).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}

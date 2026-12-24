@@ -35,7 +35,7 @@ func importCSV(t testing.TB, ctx context.Context, kind, csv string) models.Impor
 
 func productByHandle(t testing.TB, ctx context.Context, handle string) models.Product {
 	t.Helper()
-	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("variants", "images", "collections").First(ctx)
+	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("variants", "media", "collections").First(ctx)
 	must(t, err)
 
 	return product
@@ -51,11 +51,11 @@ func TestProductsAreImportedFromShopify(t *testing.T) {
 	}
 
 	shirt := productByHandle(t, ctx, "linen-shirt")
-	if shirt.Status != models.ProductActive || len(shirt.Variants) != 2 || shirt.Images[0].URL != "https://cdn.example.com/1.jpg" || shirt.Collections[0].Handle != "summer" {
+	if shirt.Status != models.ProductActive || len(shirt.Variants) != 2 || shirt.Media[0].URL != "https://cdn.example.com/1.jpg" || shirt.Collections[0].Handle != "summer" {
 		t.Fatalf("shirt: %+v", shirt)
 	}
 	client.AssertDatabaseHas("variants", db.Values{"sku": "LS-S", "price": 2900, "compare_at_price": 3500, "barcode": "012345678905", "title": "Small"})
-	if own := shirt.ImageOf(shirt.Variants[1]); shirt.Variants[0].WeightGrams != 250 || own == nil || own.URL != "https://cdn.example.com/large.jpg" || len(shirt.Images) != 3 {
+	if own := shirt.ImageOf(shirt.Variants[1]); shirt.Variants[0].WeightGrams != 250 || own == nil || own.URL != "https://cdn.example.com/large.jpg" || len(shirt.Media) != 3 {
 		t.Fatalf("weights or images: %+v", shirt)
 	}
 	client.AssertDatabaseHas("inventory_levels", db.Values{"on_hand": 6})

@@ -35,7 +35,7 @@ The page lists what Slate skipped or couldn't copy exactly, and why.
 | Weights | Weights, in whole grams |
 | Downloadable files | [Downloads](products.md#selling-downloads), when Slate can copy them. WooCommerce usually protects these files, so expect to upload some yourself. The import lists them, and the product shows which are missing. Limits on how often or how long customers can download aren't kept. |
 | Drafts, private and hidden products | Drafts |
-| Orders | Orders for reference. They can't be refunded from Slate and don't change stock. Failed payments are left out. |
+| Orders | Orders for reference. They can't be refunded from Slate and don't change stock. They keep their billing address and all their coupons. Failed payments are left out. |
 | Guests | Customers, made from their orders |
 | Coupons | Discount codes. Those for some products or customers only are skipped, because Slate can't check that yet. |
 

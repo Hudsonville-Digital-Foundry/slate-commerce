@@ -88,7 +88,7 @@ func TestStockIsGivenBackWhenAShopperDoesNotPay(t *testing.T) {
 	client.Travel(36 * time.Minute)
 	must(t, client.Tick("expire-orders"))
 
-	if status := onlyOrder(t, client.Context()).PaymentStatus; status != models.PaymentCanceled {
+	if status := onlyOrder(t, client.Context()).Status; status != models.OrderCanceled {
 		t.Fatalf("status is %s", status)
 	}
 	if onHand, committed := level(t, ctx, shirt.ID); onHand != 1 || committed != 0 {
@@ -183,7 +183,7 @@ func TestManyShoppersCannotOversell(t *testing.T) {
 			order = []int64{mug.ID, shirt.ID}
 		}
 		for _, id := range order {
-			must(t, checkout.SetQuantity(ctx, cart, id, 1, true))
+			must(t, checkout.SetQuantity(ctx, cart, checkout.Choice{VariantID: id}, 1, true))
 		}
 
 		group.Go(func() {
@@ -220,9 +220,9 @@ func TestDiscounts(t *testing.T) {
 	enable(t, ctx, "test_payments", nil)
 	flatRate(t, ctx, 500)
 	shirt := sell(t, ctx, "Shirt", 1999, 10)
-	must(t, model.Create(ctx, &models.Discount{Code: "SAVE15", Kind: models.DiscountPercentage, Value: 1500, UsageLimit: new(1), Active: true}))
-	must(t, model.Create(ctx, &models.Discount{Code: "SHIPFREE", Kind: models.DiscountFreeShipping, MinimumSubtotal: 5000, Active: true}))
-	must(t, model.Create(ctx, &models.Discount{Code: "OLD", Kind: models.DiscountFixedAmount, Value: 100, Active: true, EndsAt: new(date.Now(ctx).Add(-time.Hour))}))
+	must(t, addDiscount(ctx, models.Discount{Kind: models.DiscountPercentage, Value: 1500, UsageLimit: new(1), Active: true}, "SAVE15"))
+	must(t, addDiscount(ctx, models.Discount{Kind: models.DiscountFreeShipping, MinimumSubtotal: 5000, Active: true}, "SHIPFREE"))
+	must(t, addDiscount(ctx, models.Discount{Kind: models.DiscountFixedAmount, Value: 100, Active: true, EndsAt: new(date.Now(ctx).Add(-time.Hour))}, "OLD"))
 
 	cart := newCart(t, client, shirt.ID, 1)
 	path := "/api/storefront/carts/" + cart
@@ -232,7 +232,7 @@ func TestDiscounts(t *testing.T) {
 	client.PutJSON(path+"/discount", obj{"code": "save15"}).AssertJSONPath("discount_total", 300).AssertJSONCount("problems", 0)
 
 	page := place(t, client, cart, 1999-300+500)
-	client.AssertDatabaseHas("discounts", db.Values{"code": "SAVE15", "used_count": 1})
+	client.AssertDatabaseHas("discount_codes", db.Values{"code": "SAVE15", "used_count": 1})
 
 	other := newCart(t, client, shirt.ID, 1)
 	client.PutJSON("/api/storefront/carts/"+other+"/discount", obj{"code": "SAVE15"}).
@@ -240,8 +240,8 @@ func TestDiscounts(t *testing.T) {
 
 	// Giving up on the order frees the code for someone else...
 	pay(client, page, "no")
-	client.Get("/checkout/orders/"+onlyOrder(t, ctx).Token).AssertProp("order.payment_status", "canceled")
-	client.AssertDatabaseHas("discounts", db.Values{"code": "SAVE15", "used_count": 0})
+	client.Get("/checkout/orders/"+onlyOrder(t, ctx).Token).AssertProp("order.status", "canceled")
+	client.AssertDatabaseHas("discount_codes", db.Values{"code": "SAVE15", "used_count": 0})
 }
 
 func TestAFreeOrderNeedsNoPayment(t *testing.T) {
@@ -252,4 +252,82 @@ func TestAFreeOrderNeedsNoPayment(t *testing.T) {
 
 	next := place(t, client, newCart(t, client, sample.ID, 1), 0)
 	client.Get(next).AssertProp("order.payment_status", "paid")
+}
+
+func TestLinesWithOtherPropertiesStayApart(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	ring := sell(t, ctx, "Ring", 1000, 3)
+	cart := newCart(t, client, ring.ID, 1)
+	items := "/api/storefront/carts/" + cart + "/items"
+	engraved := func(name string, quantity int) obj {
+		return obj{"variant_id": ring.ID, "quantity": quantity, "properties": []obj{{"name": "Engraving", "value": name}}}
+	}
+
+	client.PostJSON(items, engraved("Ada", 1)).AssertJSONCount("lines", 2).AssertJSONPath("lines.1.properties.0.value", "Ada")
+	client.PostJSON(items, engraved("Ada", 1)).AssertJSONCount("lines", 2).AssertJSONPath("lines.1.quantity", 2)
+
+	// Together they can't take more than there is...
+	client.PostJSON(items, engraved("Bob", 1)).AssertJSONCount("lines", 3).AssertJSONPath("problems.0.field", "cart")
+	client.PutJSON(items, engraved("Bob", 0)).AssertJSONCount("lines", 2).AssertJSONCount("problems", 0)
+	client.PostJSON(items, obj{"variant_id": ring.ID, "quantity": 1, "properties": []obj{{"name": "", "value": "x"}}}).AssertInvalid("properties")
+
+	place(t, client, cart, 3000)
+	order := onlyOrder(t, ctx)
+	if len(order.Items) != 2 || len(order.Items[0].Properties.V) != 0 || order.Items[1].Properties.V[0].Value != "Ada" {
+		t.Fatalf("items: %+v", order.Items)
+	}
+}
+
+func TestOrdersKeepTheirTaxesAndBillingAddress(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 500)
+	must(t, model.Create(ctx, &models.TaxRate{Name: "Sales tax", Country: "US", Region: "MI", RatePPM: 60_000, AppliesToShipping: true}))
+	shirt := sell(t, ctx, "Shirt", 2500, 5)
+	cart := newCart(t, client, shirt.ID, 2)
+
+	form := checkoutForm(5000 + 500 + 330)
+	billing := obj{"first_name": "Ada", "last_name": "Vale", "address1": "2 Bill St", "city": "Zeeland", "region": "mi", "country": "us"}
+	form["billing_address"] = obj{"first_name": "Ada"}
+	client.PostJSON("/checkout/"+cart, form).AssertInvalid("billing_address.city")
+	form["billing_address"] = billing
+	client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON("/checkout/"+cart, form).AssertStatus(409)
+
+	order := onlyOrder(t, ctx)
+	must(t, model.Load(ctx, &order, "tax_lines", "payments", "customer.addresses"))
+	if order.BillingAddress == nil || order.BillingAddress.V.Address1 != "2 Bill St" || order.BillingAddress.V.Country != "US" || order.ShippingRateID == "" {
+		t.Fatalf("order: %+v", order)
+	}
+	if lines := order.TaxLines; len(lines) != 2 || lines[0].Amount != 300 || *lines[0].OrderItemID != order.Items[0].ID || *lines[0].RatePPM != 60_000 ||
+		lines[0].Jurisdiction != "US-MI" || lines[1].Amount != 30 || lines[1].OrderItemID != nil {
+		t.Fatalf("taxes: %+v", lines)
+	}
+	if len(order.Payments) != 1 || order.Payments[0].Provider != "test_payments" || order.Payments[0].Amount != order.Total {
+		t.Fatalf("payments: %+v", order.Payments)
+	}
+	if book := order.Customer.Addresses; len(book) != 1 || book[0].Address1 != "1 Main St" || !book[0].IsDefault {
+		t.Fatalf("addresses: %+v", book)
+	}
+}
+
+func TestADiscountCountsAllItsCodesTogether(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	shirt := sell(t, ctx, "Shirt", 1000, 5)
+	must(t, addDiscount(ctx, models.Discount{Title: "Friends", Kind: models.DiscountPercentage, Value: 1000, UsageLimit: new(1), Active: true}, "ADA", "BOB"))
+
+	first, second := newCart(t, client, shirt.ID, 1), newCart(t, client, shirt.ID, 1)
+	client.PutJSON("/api/storefront/carts/"+first+"/discount", obj{"code": "bob"}).AssertJSONPath("discount_total", 100)
+	place(t, client, first, 900)
+
+	client.PutJSON("/api/storefront/carts/"+second+"/discount", obj{"code": "ada"}).
+		AssertJSONPath("problems.0.message", "This discount code has been used up.")
+	client.AssertDatabaseHas("discount_codes", db.Values{"code": "BOB", "used_count": 1})
+	client.AssertDatabaseHas("order_discounts", db.Values{"code": "BOB", "title": "Friends", "amount": 100})
 }

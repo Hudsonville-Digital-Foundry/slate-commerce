@@ -12,7 +12,7 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 | `POST /carts` | Start a cart |
 | `GET /carts/{token}` | A cart with current prices |
 | `POST /carts/{token}/items` | Add units of a variant |
-| `PUT /carts/{token}/items` | Set how many units there are. 0 removes the variant. |
+| `PUT /carts/{token}/items` | Set how many units there are. 0 removes the line. |
 | `PUT /carts/{token}/discount` | Apply a discount code, or remove it with an empty one |
 | `POST /carts/{token}/quote` | Price the cart for an address, without saving it |
 | `GET /redirects?path=/old/address` | Where an old address leads now, or 404 |
@@ -84,6 +84,16 @@ A video that is still being converted isn't in the list yet. The [SDK](../packag
 When `completed` is true, the cart was ordered. Start a new one.
 
 The token is a secret: whoever has it can change that cart. Carts are kept for 60 days.
+
+### Personalized items
+
+Send `properties` with an item to pass on what the shopper asks for, such as a name to engrave:
+
+```json
+{ "variant_id": 9, "quantity": 1, "properties": [{ "name": "Engraving", "value": "Ada" }] }
+```
+
+The checkout, the order and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
 
 ### Problems
 

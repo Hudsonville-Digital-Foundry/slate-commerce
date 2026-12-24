@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -65,7 +66,7 @@ func demo(ctx context.Context) error {
 		return err
 	}
 
-	location, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").First(ctx)
+	location, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").First(ctx)
 	if err != nil {
 		return err
 	}
@@ -89,7 +90,8 @@ func demo(ctx context.Context) error {
 		return err
 	}
 
-	if err := model.Create(ctx, &models.Discount{Code: "WELCOME10", Kind: models.DiscountPercentage, Value: 1000, Active: true}); err != nil {
+	welcome := models.Discount{Title: "Welcome discount", Kind: models.DiscountPercentage, Value: 1000, Active: true}
+	if _, err := checkout.SaveDiscount(ctx, welcome, []string{"WELCOME10"}); err != nil {
 		return err
 	}
 
@@ -104,19 +106,19 @@ func add(ctx context.Context, p product, locationID int64) error {
 
 	saved, err := catalog.Save(ctx, catalog.Product{
 		Title: p.title, Description: p.description, Status: models.ProductActive, Vendor: "Slate Goods", Options: p.options,
-		Images: []catalog.Image{{URL: "/demo/" + p.image + ".svg", Alt: p.title}}, Variants: p.variants, CollectionIDs: []int64{collection.ID},
+		Media: []catalog.Medium{{URL: "/demo/" + p.image + ".svg", Alt: p.title}}, Variants: p.variants, CollectionIDs: []int64{collection.ID},
 	})
 	if err != nil {
 		return err
 	}
 
-	ids, err := model.Query[models.Variant]().WhereEq("product_id", saved.ID).Pluck[int64](ctx, "id")
+	ids, err := models.Kept[models.Variant]().WhereEq("product_id", saved.ID).Pluck[int64](ctx, "id")
 	if err != nil {
 		return err
 	}
 
 	for _, id := range ids {
-		if err := inventory.SetOnHand(ctx, id, locationID, p.stock, "counted", inventory.SourceSlate, fmt.Sprintf("demo:%d", id)); err != nil {
+		if err := inventory.SetOnHand(ctx, p.stock, inventory.Movement{VariantID: id, LocationID: locationID, Key: fmt.Sprintf("demo:%d", id)}); err != nil {
 			return err
 		}
 	}

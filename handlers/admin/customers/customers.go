@@ -23,7 +23,7 @@ func Index(r *web.Request) *web.Response {
 
 	type query = *model.Builder[models.Customer]
 
-	found, err := model.Query[models.Customer]().
+	found, err := model.Query[models.Customer]().With("addresses").
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {
 				return q.WhereContains("email", f.Search).
@@ -39,7 +39,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	customer, err := model.FromRoute[models.Customer](r)
+	customer, err := model.Query[models.Customer]().With("addresses").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}

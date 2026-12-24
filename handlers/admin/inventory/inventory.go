@@ -1,9 +1,9 @@
 package inventory
 
 import (
-	"cmp"
 	"crypto/rand"
 
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -25,7 +25,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	variants, err := model.Query[models.Variant]().WhereEq("track_inventory", true).
+	variants, err := models.Kept[models.Variant]().WhereEq("track_inventory", true).
 		When(f.Search != "", func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
 			return q.WhereGroup(func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
 				return q.WhereContains("sku", f.Search).
@@ -39,7 +39,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	locations, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").Get(r)
+	locations, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -55,7 +55,7 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	movements, err := model.Query[models.InventoryMovement]().WhereEq("variant_id", variant.ID).
-		With("location").OrderByDesc("id").Paginate(r, r.Page(50))
+		With("location", "order", "user").OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -72,8 +72,8 @@ type count struct {
 
 func (c *count) Rules() validation.Rules {
 	return validation.For(c,
-		rule.Field(&c.VariantID, rule.Required, rule.Exists("variants", "id")),
-		rule.Field(&c.LocationID, rule.Required, rule.Exists("locations", "id")),
+		rule.Field(&c.VariantID, rule.Required, rule.Exists("variants", "id").WhereGroup(kept)),
+		rule.Field(&c.LocationID, rule.Required, rule.Exists("locations", "id").WhereGroup(kept)),
 		rule.Field(&c.OnHand, rule.Between(int64(-1_000_000), int64(1_000_000))),
 		rule.Field(&c.Reason, rule.Max(100)),
 	)
@@ -85,7 +85,12 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = inventory.SetOnHand(r, f.VariantID, f.LocationID, f.OnHand, cmp.Or(f.Reason, "counted"), inventory.SourceSlate, "count:"+rand.Text())
+	err = inventory.SetOnHand(r, f.OnHand, inventory.Movement{
+		VariantID: f.VariantID, LocationID: f.LocationID, Reason: f.Reason, Key: "count:" + rand.Text(),
+		Cause: inventory.Cause{UserID: &models.CurrentUser(r).ID},
+	})
 
 	return respond.Saved(r, err, "Stock updated.")
 }
+
+func kept(q *db.Query) *db.Query { return q.WhereNull("deleted_at") }

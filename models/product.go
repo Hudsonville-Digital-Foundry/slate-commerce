@@ -36,29 +36,30 @@ type Product struct {
 	SEODescription string                     `json:"seo_description" db:"seo_description"`
 	CreatedAt      time.Time                  `json:"created_at"`
 	UpdatedAt      time.Time                  `json:"updated_at"`
+	DeletedAt      *time.Time                 `json:"-"`
 
-	Images      []ProductImage `json:"images,omitzero" model:"has_many"`
-	Variants    []Variant      `json:"variants,omitzero" model:"has_many"`
-	Collections []Collection   `json:"collections,omitzero" model:"belongs_to_many"`
+	Media       []ProductMedium `json:"media,omitzero" model:"has_many"`
+	Variants    []Variant       `json:"variants,omitzero" model:"has_many,scope=NotDeleted"`
+	Collections []Collection    `json:"collections,omitzero" model:"belongs_to_many"`
 }
 
 // ImageOf returns the image that shows a variant, if it has one of its own.
 // The product has to be loaded with its images.
-func (p Product) ImageOf(v Variant) *ProductImage {
+func (p Product) ImageOf(v Variant) *ProductMedium {
 	if v.ImageID == nil {
 		return nil
 	}
 
-	for i := range p.Images {
-		if p.Images[i].ID == *v.ImageID {
-			return &p.Images[i]
+	for i := range p.Media {
+		if p.Media[i].ID == *v.ImageID {
+			return &p.Media[i]
 		}
 	}
 
 	return nil
 }
 
-type ProductImage struct {
+type ProductMedium struct {
 	model.Model
 
 	ID        int64     `json:"id"`
@@ -125,9 +126,10 @@ type Variant struct {
 	WeightGrams      int64             `json:"weight_grams"`
 	CreatedAt        time.Time         `json:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at"`
+	DeletedAt        *time.Time        `json:"-"`
 
 	Product   *Product         `json:"product,omitzero" model:"belongs_to"`
-	Levels    []InventoryLevel `json:"levels,omitzero" model:"has_many"`
+	Levels    []InventoryLevel `json:"levels,omitzero" model:"has_many,scope=NotDeleted"`
 	Downloads []Download       `json:"downloads,omitzero" model:"has_many"`
 }
 
@@ -141,5 +143,7 @@ type Collection struct {
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 
-	Products []Product `json:"products,omitzero" model:"belongs_to_many"`
+	Products []Product `json:"products,omitzero" model:"belongs_to_many,scope=NotDeleted"`
 }
+
+func (ProductMedium) TableName() string { return "product_media" }

@@ -51,6 +51,21 @@ func (m Order) Ships() bool {
 	return slices.ContainsFunc(m.Order.Items, func(i models.OrderItem) bool { return i.RequiresShipping })
 }
 
+// Sent lists what is in the parcel, with how many of each.
+func (m Order) Sent() []models.OrderItem {
+	var sent []models.OrderItem
+
+	for _, f := range m.Fulfillment.Items {
+		if at := slices.IndexFunc(m.Order.Items, func(i models.OrderItem) bool { return i.ID == f.OrderItemID }); at >= 0 {
+			item := m.Order.Items[at]
+			item.Quantity = f.Quantity
+			sent = append(sent, item)
+		}
+	}
+
+	return sent
+}
+
 // Package sends emails when something happens to an order.
 type Package struct{}
 
@@ -80,7 +95,7 @@ func send(ctx context.Context, event outbox.Event) error {
 		return err
 	}
 
-	if order.Email == "" || order.Channel != models.ChannelOnline {
+	if order.Email == "" || order.Source != models.SourceOnline {
 		return nil
 	}
 
@@ -95,7 +110,7 @@ func send(ctx context.Context, event outbox.Event) error {
 
 		message.subject, message.view = fmt.Sprintf("Order %s is confirmed", order.Number), "mails.order-paid"
 	case outbox.OrderFulfilled:
-		fulfillment, err := model.Find[models.Fulfillment](ctx, data.FulfillmentID)
+		fulfillment, err := model.Query[models.Fulfillment]().With("items").Find(ctx, data.FulfillmentID)
 		if err != nil {
 			return err
 		}

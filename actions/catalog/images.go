@@ -24,7 +24,7 @@ import (
 func CopyImages(ctx context.Context, report func(copied int, address string, failure error) error) (int, error) {
 	copied := 0
 
-	for image, err := range model.Query[models.ProductImage]().WhereNull("video_id").LazyByID(ctx, 100) {
+	for image, err := range model.Query[models.ProductMedium]().WhereNull("video_id").LazyByID(ctx, 100) {
 		if err != nil {
 			return copied, err
 		}
@@ -51,7 +51,7 @@ func CopyImages(ctx context.Context, report func(copied int, address string, fai
 	return copied, nil
 }
 
-func copyImage(ctx context.Context, image *models.ProductImage) error {
+func copyImage(ctx context.Context, image *models.ProductMedium) error {
 	request := httpclient.Timeout(time.Minute)
 	if store.From(ctx).Production {
 		request = request.Transport(webhooks.PublicOnly)

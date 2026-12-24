@@ -150,6 +150,7 @@ func TestARefundThatGetsNoAnswerIsRetried(t *testing.T) {
 
 	// The pending refund counts, so nobody can send the money twice...
 	owner.PostJSON(path, obj{"key": "other", "amount": 3000}).AssertInvalid("amount")
+	owner.Post(strings.TrimSuffix(path, "refunds")+"cancel", nil).AssertInvalid("order")
 
 	client.Travel(10 * time.Minute)
 	must(t, client.Tick("retry-refunds"))
@@ -209,7 +210,7 @@ func TestOrdersWaitingForATestPaymentEndWhenTheStoreGoesLive(t *testing.T) {
 	client.Travel(time.Hour)
 	must(t, client.Tick("expire-orders"))
 
-	if order := onlyOrder(t, ctx); order.PaymentStatus != models.PaymentCanceled {
+	if order := onlyOrder(t, ctx); order.Status != models.OrderCanceled {
 		t.Fatalf("status is %s", order.PaymentStatus)
 	}
 	if _, committed := level(t, ctx, variant.ID); committed != 0 {

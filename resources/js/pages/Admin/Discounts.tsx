@@ -12,7 +12,8 @@ import type { Paginated } from '@/types';
 
 interface Discount {
     id: number;
-    code: string;
+    title: string;
+    codes: { id: number; code: string; used_count: number }[];
     kind: string;
     value: number;
     minimum_subtotal: number;
@@ -50,7 +51,7 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Code</TableHead>
+                                    <TableHead>Discount</TableHead>
                                     <TableHead>Gives</TableHead>
                                     <TableHead>Used</TableHead>
                                     <TableHead>State</TableHead>
@@ -62,7 +63,12 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
                             <TableBody>
                                 {discounts.data.map((discount) => (
                                     <TableRow key={discount.id}>
-                                        <TableCell className="font-medium">{discount.code}</TableCell>
+                                        <TableCell>
+                                            <p className="font-medium">{discount.title}</p>
+                                            {codesOf(discount) && (
+                                                <p className="text-xs text-muted-foreground">{codesOf(discount)}</p>
+                                            )}
+                                        </TableCell>
                                         <TableCell>
                                             {worth(discount)}
                                             {discount.minimum_subtotal > 0 &&
@@ -75,7 +81,7 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
                                         <TableCell>{discount.active ? 'On' : 'Off'}</TableCell>
                                         <TableCell className="text-right">
                                             <EditDialog
-                                                title={discount.code}
+                                                title={discount.title}
                                                 trigger={
                                                     <Button variant="ghost" size="sm">
                                                         Edit
@@ -86,7 +92,7 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
                                             </EditDialog>
                                             <Confirm
                                                 label="Delete"
-                                                question={`Delete ${discount.code}?`}
+                                                question={`Delete ${discount.title}?`}
                                                 href={`/admin/discounts/${discount.id}`}
                                             />
                                         </TableCell>
@@ -100,6 +106,15 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
             <Pager page={discounts} />
         </>
     );
+}
+
+/** Lists a discount's codes, unless its name says enough. */
+function codesOf({ title, codes }: Discount) {
+    if (codes.length === 1) {
+        return codes[0]?.code === title ? '' : codes[0]?.code;
+    }
+
+    return codes.map(({ code, used_count: used }) => `${code} (${used})`).join(', ');
 }
 
 /** Turns a stored time into what a date and time input shows, in local time. */
@@ -116,7 +131,8 @@ function toInput(value: string | null) {
 function DiscountForm({ discount, close }: { discount?: Discount; close: () => void }) {
     const { currency } = useMoney();
     const form = useForm({
-        code: discount?.code ?? '',
+        title: discount?.title ?? '',
+        codes: discount?.codes.map(({ code }) => code).join(', ') ?? '',
         kind: discount?.kind ?? 'percentage',
         value: discount?.value ?? 1000,
         minimum_subtotal: discount?.minimum_subtotal ?? 0,
@@ -129,6 +145,7 @@ function DiscountForm({ discount, close }: { discount?: Discount; close: () => v
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        form.transform((now) => ({ ...now, codes: now.codes.split(/[\s,]+/) }));
         form.submit(discount ? 'put' : 'post', `/admin/discounts${discount ? `/${discount.id}` : ''}`, {
             onSuccess: close,
         });
@@ -147,11 +164,19 @@ function DiscountForm({ discount, close }: { discount?: Discount; close: () => v
     return (
         <form onSubmit={submit} className="grid gap-4">
             <TextField
-                label="Code"
+                label="Codes"
+                help="Put a comma between several codes. They share the limit below."
                 required
-                value={data.code}
-                error={form.errors.code}
-                onChange={(code) => form.setData('code', code.toUpperCase())}
+                value={data.codes}
+                error={form.errors.codes}
+                onChange={(codes) => form.setData('codes', codes.toUpperCase())}
+            />
+            <TextField
+                label="Name"
+                help="Shown on orders. Without one, it's the first code."
+                value={data.title}
+                error={form.errors.title}
+                onChange={(title) => form.setData('title', title)}
             />
             <SelectField
                 label="Gives"

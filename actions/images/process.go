@@ -86,7 +86,7 @@ func names(ctx context.Context) iter.Seq2[string, error] {
 	return func(yield func(string, error) bool) {
 		seen := map[string]bool{}
 
-		for image, err := range model.Query[models.ProductImage]().WhereNull("video_id").LazyByID(ctx, 100) {
+		for image, err := range model.Query[models.ProductMedium]().WhereNull("video_id").LazyByID(ctx, 100) {
 			name, own := strings.CutPrefix(image.URL, mount)
 			if err == nil && (!own || !strings.HasPrefix(name, folder) || seen[name]) {
 				continue

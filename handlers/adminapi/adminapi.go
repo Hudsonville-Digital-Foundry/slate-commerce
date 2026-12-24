@@ -2,10 +2,10 @@
 package adminapi
 
 import (
-	"cmp"
 	"context"
 	"net/http"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/pagination"
 	"go.laravel.com/validation"
@@ -51,7 +51,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := model.Query[models.Product]().WhereEqIf(f.Handle != "", "handle", f.Handle).WhereEqIf(f.Status != "", "status", f.Status)
+	query := models.Kept[models.Product]().WhereEqIf(f.Handle != "", "handle", f.Handle).WhereEqIf(f.Status != "", "status", f.Status)
 	if f.SKU != "" {
 		query = query.WhereRelationEq("variants", "sku", f.SKU)
 	}
@@ -69,7 +69,7 @@ func IndexProducts(r *web.Request) *web.Response {
 }
 
 func ShowProduct(r *web.Request) *web.Response {
-	return showProduct(r, http.StatusOK, func() (models.Product, error) { return model.FromRoute[models.Product](r) })
+	return showProduct(r, http.StatusOK, func() (models.Product, error) { return models.Kept[models.Product]().FromRoute(r) })
 }
 
 func StoreProduct(r *web.Request) *web.Response {
@@ -87,7 +87,7 @@ func StoreProduct(r *web.Request) *web.Response {
 
 func UpdateProduct(r *web.Request) *web.Response {
 	return showProduct(r, http.StatusOK, func() (models.Product, error) {
-		product, err := model.FromRoute[models.Product](r)
+		product, err := models.Kept[models.Product]().FromRoute(r)
 		if err != nil {
 			return product, err
 		}
@@ -126,11 +126,11 @@ func load(ctx context.Context, products []models.Product) error {
 	}
 
 	for _, p := range products {
-		for i := range p.Images {
-			if p.Images[i].Video != nil {
-				p.Images[i].URL = store.From(ctx).Absolute(p.Images[i].URL)
+		for i := range p.Media {
+			if p.Media[i].Video != nil {
+				p.Media[i].URL = store.From(ctx).Absolute(p.Media[i].URL)
 			} else {
-				p.Images[i].URL = images.Address(ctx, p.Images[i])
+				p.Media[i].URL = images.Address(ctx, p.Media[i])
 			}
 		}
 	}
@@ -139,7 +139,7 @@ func load(ctx context.Context, products []models.Product) error {
 }
 
 func DestroyProduct(r *web.Request) *web.Response {
-	product, err := model.FromRoute[models.Product](r)
+	product, err := models.Kept[models.Product]().FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -162,7 +162,7 @@ func IndexInventory(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	found, err := model.Query[models.InventoryLevel]().
+	found, err := model.Query[models.InventoryLevel]().Scope(models.InventoryLevel{}.NotDeleted).
 		WhereEqIf(f.VariantID != 0, "variant_id", f.VariantID).
 		WhereEqIf(f.LocationID != 0, "location_id", f.LocationID).
 		OrderBy("id").Paginate(r, r.Page(100))
@@ -184,8 +184,8 @@ type adjustment struct {
 func (f *adjustment) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Key, rule.Required, rule.Max(100)),
-		rule.Field(&f.VariantID, rule.Required, rule.Exists("variants", "id")),
-		rule.Field(&f.LocationID, rule.Required, rule.Exists("locations", "id")),
+		rule.Field(&f.VariantID, rule.Required, rule.Exists("variants", "id").WhereGroup(kept)),
+		rule.Field(&f.LocationID, rule.Required, rule.Exists("locations", "id").WhereGroup(kept)),
 		rule.Field(&f.Delta, rule.Between(int64(-1_000_000), int64(1_000_000))),
 		rule.Field(&f.Reason, rule.Max(100)),
 	)
@@ -201,7 +201,7 @@ func StoreAdjustment(r *web.Request) *web.Response {
 
 	err = inventory.Apply(r, inventory.Movement{
 		VariantID: f.VariantID, LocationID: f.LocationID, OnHand: f.Delta,
-		Reason: cmp.Or(f.Reason, "adjusted"), Source: "api", Key: "api:" + f.Key,
+		Kind: models.MovementAdjusted, Reason: f.Reason, Source: "api", Key: "api:" + f.Key,
 	})
 	if err != nil {
 		return web.Fail(err)
@@ -211,10 +211,13 @@ func StoreAdjustment(r *web.Request) *web.Response {
 }
 
 type orderFilters struct {
+	Status            string `json:"status"`
 	PaymentStatus     string `json:"payment_status"`
 	FulfillmentStatus string `json:"fulfillment_status"`
-	Channel           string `json:"channel"`
+	Source            string `json:"source"`
 }
+
+var orderRelations = []string{"items", "fulfillments.items", "refunds.items", "payments", "tax_lines", "discounts"}
 
 func IndexOrders(r *web.Request) *web.Response {
 	f, err := r.Query[orderFilters]()
@@ -223,10 +226,11 @@ func IndexOrders(r *web.Request) *web.Response {
 	}
 
 	found, err := model.Query[models.Order]().
+		WhereEqIf(f.Status != "", "status", f.Status).
 		WhereEqIf(f.PaymentStatus != "", "payment_status", f.PaymentStatus).
 		WhereEqIf(f.FulfillmentStatus != "", "fulfillment_status", f.FulfillmentStatus).
-		WhereEqIf(f.Channel != "", "channel", f.Channel).
-		With("items", "fulfillments", "refunds").
+		WhereEqIf(f.Source != "", "source", f.Source).
+		With(orderRelations...).
 		OrderBy("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
@@ -236,7 +240,7 @@ func IndexOrders(r *web.Request) *web.Response {
 }
 
 func ShowOrder(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().With("items", "fulfillments", "refunds").FromRoute(r)
+	order, err := model.Query[models.Order]().With(orderRelations...).FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -246,6 +250,7 @@ func ShowOrder(r *web.Request) *web.Response {
 
 type shipment struct {
 	TrackingCompany string            `json:"tracking_company"`
+	Service         string            `json:"service"`
 	TrackingNumber  string            `json:"tracking_number"`
 	TrackingURL     string            `json:"tracking_url"`
 	Quantities      orders.Quantities `json:"quantities"`
@@ -254,6 +259,7 @@ type shipment struct {
 func (f *shipment) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.TrackingCompany, rule.Max(100)),
+		rule.Field(&f.Service, rule.Max(100)),
 		rule.Field(&f.TrackingNumber, rule.Max(100)),
 		rule.Field(&f.TrackingURL, rule.URLSchemes("http", "https")),
 	)
@@ -270,7 +276,7 @@ func StoreFulfillment(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	fulfillment, err := orders.Fulfill(r, order.ID, orders.Shipment(f))
+	fulfillment, err := orders.Fulfill(r, order.ID, orders.Shipment(f), nil)
 	if err != nil {
 		return problems.Fail(err)
 	}
@@ -286,3 +292,5 @@ func StoreRelease(r *web.Request) *web.Response {
 
 	return web.Created(release)
 }
+
+func kept(q *db.Query) *db.Query { return q.WhereNull("deleted_at") }

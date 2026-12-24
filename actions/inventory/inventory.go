@@ -26,11 +26,24 @@ type Movement struct {
 	LocationID int64
 	OnHand     int64
 	Committed  int64
-	Reason     string
+	// Kind is one of the kinds in models, such as models.MovementCounted.
+	Kind string
+	// Reason is what a person or another system says about it.
+	Reason string
 	// Source says which system the change came from, so that a module doesn't
 	// send a change back to where it came from.
 	Source string
 	Key    string
+	Cause
+}
+
+// Cause is what a movement belongs to. Everything is optional.
+type Cause struct {
+	OrderID       *int64
+	FulfillmentID *int64
+	RefundID      *int64
+	// UserID is the member of staff who did it.
+	UserID *int64
 }
 
 // Changed is the data of an inventory.changed event.
@@ -42,8 +55,10 @@ type Changed struct {
 	CommittedDelta int64  `json:"committed_delta"`
 	OnHand         int64  `json:"on_hand"`
 	Available      int64  `json:"available"`
+	Kind           string `json:"kind"`
 	Reason         string `json:"reason"`
 	Source         string `json:"source"`
+	OrderID        *int64 `json:"order_id"`
 }
 
 // Apply makes movements that haven't been made yet, all or none. A movement
@@ -73,11 +88,13 @@ func apply(ctx context.Context, m Movement) error {
 	}
 
 	ids, err := db.Select[int64](ctx, `
-		insert into inventory_movements (variant_id, location_id, on_hand_delta, committed_delta, reason, source, key, created_at)
-		values (?, ?, ?, ?, ?, ?, ?, ?)
+		insert into inventory_movements (variant_id, location_id, on_hand_delta, committed_delta, kind, reason, source, key,
+			order_id, fulfillment_id, refund_id, user_id, created_at)
+		values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		on conflict (key) do nothing
 		returning id`,
-		m.VariantID, m.LocationID, m.OnHand, m.Committed, m.Reason, m.Source, m.Key, date.Now(ctx))
+		m.VariantID, m.LocationID, m.OnHand, m.Committed, m.Kind, m.Reason, m.Source, m.Key,
+		m.OrderID, m.FulfillmentID, m.RefundID, m.UserID, date.Now(ctx))
 	if err != nil || len(ids) == 0 {
 		return err
 	}
@@ -102,39 +119,35 @@ func apply(ctx context.Context, m Movement) error {
 		CommittedDelta: m.Committed,
 		OnHand:         level.OnHand,
 		Available:      level.Available(),
+		Kind:           m.Kind,
 		Reason:         m.Reason,
 		Source:         m.Source,
+		OrderID:        m.OrderID,
 	})
 }
 
-// SetOnHand records a count of the units on the shelf.
-func SetOnHand(ctx context.Context, variantID, locationID, count int64, reason, source, key string) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		level, err := lock(ctx, variantID, locationID)
-		if err != nil {
-			return err
-		}
-
-		return Apply(ctx, Movement{
-			VariantID: variantID, LocationID: locationID, OnHand: count - level.OnHand,
-			Reason: reason, Source: source, Key: key,
-		})
-	})
+// SetOnHand records a count of the units on the shelf, with the rest of the
+// movement as given.
+func SetOnHand(ctx context.Context, count int64, m Movement) error {
+	return set(ctx, m, func(level models.InventoryLevel) int64 { return count - level.OnHand })
 }
 
 // SetAvailable records a count of the units for sale, for systems that don't
 // know which units are promised to orders.
-func SetAvailable(ctx context.Context, variantID, locationID, count int64, reason, source, key string) error {
+func SetAvailable(ctx context.Context, count int64, m Movement) error {
+	return set(ctx, m, func(level models.InventoryLevel) int64 { return count - level.Available() })
+}
+
+func set(ctx context.Context, m Movement, difference func(models.InventoryLevel) int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		level, err := lock(ctx, variantID, locationID)
+		level, err := lock(ctx, m.VariantID, m.LocationID)
 		if err != nil {
 			return err
 		}
 
-		return Apply(ctx, Movement{
-			VariantID: variantID, LocationID: locationID, OnHand: count - level.Available(),
-			Reason: reason, Source: source, Key: key,
-		})
+		m.Kind, m.OnHand = models.MovementCounted, difference(level)
+
+		return Apply(ctx, m)
 	})
 }
 
@@ -176,7 +189,7 @@ func Reserve(ctx context.Context, items []models.OrderItem) error {
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		tracked, err := model.Query[models.Variant]().WhereIn("id", ids).WhereEq("track_inventory", true).Pluck[int64](ctx, "id")
+		tracked, err := models.Kept[models.Variant]().WhereIn("id", ids).WhereEq("track_inventory", true).Pluck[int64](ctx, "id")
 		if err != nil {
 			return err
 		}
@@ -191,7 +204,7 @@ func Reserve(ctx context.Context, items []models.OrderItem) error {
 		levels, err := db.Select[stock](ctx, `
 			select l.variant_id, l.location_id, l.on_hand - l.committed as available, o.position
 			from inventory_levels l join locations o on o.id = l.location_id
-			where l.variant_id = any(?) and o.sells_online
+			where l.variant_id = any(?) and o.sells_online and o.deleted_at is null
 			order by l.variant_id, l.location_id
 			for update of l`, tracked)
 		if err != nil {
@@ -224,7 +237,7 @@ func Reserve(ctx context.Context, items []models.OrderItem) error {
 
 				movements = append(movements, Movement{
 					VariantID: allocation.VariantID, LocationID: allocation.LocationID, Committed: take,
-					Reason: "order placed", Key: fmt.Sprintf("reserve:%d", allocation.ID),
+					Kind: models.MovementReserved, Key: fmt.Sprintf("reserve:%d", allocation.ID), Cause: Cause{OrderID: &item.OrderID},
 				})
 				levels[i].Available -= take
 				needed -= take
@@ -244,16 +257,18 @@ func Reserve(ctx context.Context, items []models.OrderItem) error {
 }
 
 // Ship takes units of an order item off the shelf.
-func Ship(ctx context.Context, item models.OrderItem, quantity int64, key string) error {
-	return draw(ctx, item, quantity, key, "order fulfilled", -1)
+func Ship(ctx context.Context, item models.OrderItem, quantity int64, key string, cause Cause) error {
+	return draw(ctx, item, quantity, models.MovementSent, key, cause)
 }
 
 // Release gives up units of an order item that won't be sent.
-func Release(ctx context.Context, item models.OrderItem, quantity int64, key string) error {
-	return draw(ctx, item, quantity, key, "order canceled", 0)
+func Release(ctx context.Context, item models.OrderItem, quantity int64, key string, cause Cause) error {
+	return draw(ctx, item, quantity, models.MovementReleased, key, cause)
 }
 
-func draw(ctx context.Context, item models.OrderItem, quantity int64, key, reason string, onHand int64) error {
+func draw(ctx context.Context, item models.OrderItem, quantity int64, kind, key string, cause Cause) error {
+	cause.OrderID = &item.OrderID
+
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		allocations, err := model.Query[models.Allocation]().
 			WhereEq("order_item_id", item.ID).WhereGt("quantity", 0).
@@ -274,10 +289,15 @@ func draw(ctx context.Context, item models.OrderItem, quantity int64, key, reaso
 				return err
 			}
 
-			movements = append(movements, Movement{
-				VariantID: a.VariantID, LocationID: a.LocationID, OnHand: onHand * take, Committed: -take,
-				Reason: reason, Key: fmt.Sprintf("%s:%d", key, a.ID),
-			})
+			m := Movement{
+				VariantID: a.VariantID, LocationID: a.LocationID, Committed: -take,
+				Kind: kind, Key: fmt.Sprintf("%s:%d", key, a.ID), Cause: cause,
+			}
+			if kind == models.MovementSent {
+				m.OnHand = -take
+			}
+
+			movements = append(movements, m)
 			quantity -= take
 		}
 
@@ -285,8 +305,9 @@ func draw(ctx context.Context, item models.OrderItem, quantity int64, key, reaso
 	})
 }
 
-// Return puts units that a customer sent back on the shelf they came from.
-func Return(ctx context.Context, item models.OrderItem, quantity int64, key string) error {
+// Return puts units that a customer sent back on the shelf they came from, or
+// on another one when that location is gone.
+func Return(ctx context.Context, item models.OrderItem, quantity int64, key string, cause Cause) error {
 	if quantity == 0 {
 		return nil
 	}
@@ -299,9 +320,20 @@ func Return(ctx context.Context, item models.OrderItem, quantity int64, key stri
 		return err
 	}
 
+	locations, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Pluck[int64](ctx, "id")
+	if err != nil {
+		return err
+	}
+
+	locationID := allocation.LocationID
+	if !slices.Contains(locations, locationID) && len(locations) > 0 {
+		locationID = locations[0]
+	}
+
+	cause.OrderID = &item.OrderID
+
 	return Apply(ctx, Movement{
-		VariantID: allocation.VariantID, LocationID: allocation.LocationID, OnHand: quantity,
-		Reason: "returned", Key: key,
+		VariantID: allocation.VariantID, LocationID: locationID, OnHand: quantity, Kind: models.MovementReturned, Key: key, Cause: cause,
 	})
 }
 
@@ -314,11 +346,11 @@ func Available(ctx context.Context, variantIDs []int64) (map[int64]int64, error)
 	}
 
 	rows, err := db.Select[row](ctx, `
-		select v.id as variant_id, coalesce(sum(greatest(l.on_hand - l.committed, 0)) filter (where o.sells_online), 0)::bigint as available
+		select v.id as variant_id, coalesce(sum(greatest(l.on_hand - l.committed, 0)) filter (where o.sells_online and o.deleted_at is null), 0)::bigint as available
 		from variants v
 		left join inventory_levels l on l.variant_id = v.id
 		left join locations o on o.id = l.location_id
-		where v.id = any(?) and v.track_inventory
+		where v.id = any(?) and v.track_inventory and v.deleted_at is null
 		group by v.id`, variantIDs)
 
 	available := make(map[int64]int64, len(rows))

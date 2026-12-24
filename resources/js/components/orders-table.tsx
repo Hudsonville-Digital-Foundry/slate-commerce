@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDate, useMoney } from '@/lib/money';
 import type { Order } from '@/types';
 
-export const channels: Record<string, string> = {
+export const sources: Record<string, string> = {
     online: 'Online store',
     shopify: 'Shopify',
     lightspeed: 'Lightspeed R-Series',
@@ -14,13 +14,13 @@ export const channels: Record<string, string> = {
     import: 'Imported',
 };
 
-export function channelName(channel: string) {
-    return channels[channel] ?? channel;
+export function sourceName(source: string) {
+    return sources[source] ?? source;
 }
 
 /** Says where an order came from, such as "Shopify #1001". */
 export function originOf(order: Order) {
-    return order.origin ? `${order.origin} ${order.external_number}`.trim() : channelName(order.channel);
+    return order.origin ? `${order.origin} ${order.external_number}`.trim() : sourceName(order.source);
 }
 
 export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: boolean }) {
@@ -59,7 +59,7 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                         {!compact && <TableCell>{order.email}</TableCell>}
                         {!compact && (
                             <TableCell>
-                                {order.origin || channelName(order.channel)}
+                                {order.origin || sourceName(order.source)}
                                 {order.origin && (
                                     <p className="text-xs text-muted-foreground">
                                         {[order.external_number, order.origin_place].filter(Boolean).join(', ')}
@@ -71,7 +71,7 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                             <Status value={order.payment_status} />
                         </TableCell>
                         <TableCell>
-                            {order.payment_status !== 'canceled' && <Status value={order.fulfillment_status} />}
+                            <Status value={order.status === 'canceled' ? 'canceled' : order.fulfillment_status} />
                         </TableCell>
                         <TableCell className="text-right tabular-nums">{money(order.total, order.currency)}</TableCell>
                     </TableRow>

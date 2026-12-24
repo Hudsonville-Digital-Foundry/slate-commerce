@@ -2,13 +2,13 @@ import { SearchX, ShoppingBag } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Select } from '@/components/field';
-import { channels, OrdersTable } from '@/components/orders-table';
+import { OrdersTable, sources } from '@/components/orders-table';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Order, Paginated } from '@/types';
 
 interface Props {
     orders: Paginated<Order>;
-    filters: { search: string; payment: string; fulfillment: string; channel: string };
+    filters: { search: string; payment: string; status: string; fulfillment: string; source: string };
 }
 
 export default function Index({ orders, filters }: Props) {
@@ -19,6 +19,18 @@ export default function Index({ orders, filters }: Props) {
             <PageHeader title="Orders" />
             <Search path="/admin/orders" placeholder="Order number or email" filters={filters}>
                 <Select
+                    name="status"
+                    aria-label="Status"
+                    defaultValue={filters.status}
+                    options={[
+                        ['', 'Any status'],
+                        ['open', 'Open'],
+                        ['pending', 'Waiting for payment'],
+                        ['completed', 'Completed'],
+                        ['canceled', 'Canceled'],
+                    ]}
+                />
+                <Select
                     name="payment"
                     aria-label="Payment"
                     defaultValue={filters.payment}
@@ -28,7 +40,6 @@ export default function Index({ orders, filters }: Props) {
                         ['pending', 'Payment pending'],
                         ['partially_refunded', 'Partly refunded'],
                         ['refunded', 'Refunded'],
-                        ['canceled', 'Canceled'],
                     ]}
                 />
                 <Select
@@ -43,10 +54,10 @@ export default function Index({ orders, filters }: Props) {
                     ]}
                 />
                 <Select
-                    name="channel"
+                    name="source"
                     aria-label="From"
-                    defaultValue={filters.channel}
-                    options={[['', 'From anywhere'], ...Object.entries(channels)]}
+                    defaultValue={filters.source}
+                    options={[['', 'From anywhere'], ...Object.entries(sources)]}
                 />
             </Search>
             {orders.data.length > 0 ? (

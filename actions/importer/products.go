@@ -26,7 +26,7 @@ func (j *job) products(ctx context.Context, rows []row) error {
 		return err
 	}
 
-	location, err := model.Query[models.Location]().OrderBy("position").OrderBy("id").First(ctx)
+	location, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").First(ctx)
 	if err != nil {
 		return err
 	}
@@ -109,7 +109,7 @@ func (j *job) product(ctx context.Context, rows []row, location models.Location)
 }
 
 func (j *job) stock(ctx context.Context, productID int64, counts []*int64, location models.Location) error {
-	ids, err := model.Query[models.Variant]().WhereEq("product_id", productID).OrderBy("position").Pluck[int64](ctx, "id")
+	ids, err := models.Kept[models.Variant]().WhereEq("product_id", productID).OrderBy("position").Pluck[int64](ctx, "id")
 	if err != nil {
 		return err
 	}
@@ -121,7 +121,9 @@ func (j *job) stock(ctx context.Context, productID int64, counts []*int64, locat
 
 		// Shopify counts what is available, which leaves out units promised to orders...
 		key := fmt.Sprintf("import:%d:%d", j.ID, id)
-		if err := inventory.SetAvailable(ctx, id, location.ID, *counts[i], "imported", "import", key); err != nil {
+		if err := inventory.SetAvailable(ctx, *counts[i], inventory.Movement{
+			VariantID: id, LocationID: location.ID, Reason: "imported", Source: "import", Key: key,
+		}); err != nil {
 			return err
 		}
 	}
@@ -132,7 +134,7 @@ func (j *job) stock(ctx context.Context, productID int64, counts []*int64, locat
 // existing describes the product as it is now, so that columns the file
 // doesn't have stay as they are.
 func existing(ctx context.Context, handle string) (catalog.Product, error) {
-	product, err := model.Query[models.Product]().WhereEq("handle", handle).With("images.stored_image", "variants.downloads", "collections").First(ctx)
+	product, err := models.Kept[models.Product]().WhereEq("handle", handle).With("media.stored_image", "variants.downloads", "collections").First(ctx)
 	if db.IsNotFound(err) {
 		return catalog.Product{Handle: handle, Status: models.ProductActive, Metafields: map[string]string{}, CollectionIDs: []int64{}}, nil
 	}
@@ -313,7 +315,7 @@ func images(input *catalog.Product, rows []row) {
 	}
 
 	type placed struct {
-		catalog.Image
+		catalog.Medium
 		position int
 	}
 
@@ -329,14 +331,14 @@ func images(input *catalog.Product, rows []row) {
 			position = len(found) + 1
 		}
 
-		found = append(found, placed{catalog.Image{URL: url, Alt: r.get("image alt text")}, position})
+		found = append(found, placed{catalog.Medium{URL: url, Alt: r.get("image alt text")}, position})
 	}
 
 	slices.SortStableFunc(found, func(a, b placed) int { return cmp.Compare(a.position, b.position) })
 
-	pictures := []catalog.Image{}
+	pictures := []catalog.Medium{}
 	for _, p := range found {
-		pictures = append(pictures, p.Image)
+		pictures = append(pictures, p.Medium)
 	}
 	input.SetPictures(pictures)
 }
@@ -362,8 +364,8 @@ func variantImages(input *catalog.Product, rows []row) {
 		}
 
 		input.Variants[at].ImageURL = url
-		if url != "" && !slices.ContainsFunc(input.Images, func(i catalog.Image) bool { return i.URL == url }) {
-			input.Images = append(input.Images, catalog.Image{URL: url})
+		if url != "" && !slices.ContainsFunc(input.Media, func(i catalog.Medium) bool { return i.URL == url }) {
+			input.Media = append(input.Media, catalog.Medium{URL: url})
 		}
 	}
 
@@ -406,7 +408,11 @@ func (j *job) inventory(ctx context.Context, rows []row) error {
 		}
 
 		if locations[name] == 0 {
-			location, _, err := model.FirstOrCreate[models.Location](ctx, db.Values{"name": name}, db.Values{"sells_online": true, "position": len(locations)})
+			location, err := models.Kept[models.Location]().WhereEq("name", name).First(ctx)
+			if db.IsNotFound(err) {
+				location = models.Location{Name: name, SellsOnline: true, Position: len(locations)}
+				err = model.Create(ctx, &location)
+			}
 			if err != nil {
 				return err
 			}
@@ -414,7 +420,9 @@ func (j *job) inventory(ctx context.Context, rows []row) error {
 		}
 
 		key := fmt.Sprintf("import:%d:%d:%d", j.ID, variantID, locations[name])
-		if err := inventory.SetOnHand(ctx, variantID, locations[name], count, "imported", "import", key); err != nil {
+		if err := inventory.SetOnHand(ctx, count, inventory.Movement{
+			VariantID: variantID, LocationID: locations[name], Reason: "imported", Source: "import", Key: key,
+		}); err != nil {
 			return err
 		}
 
@@ -433,7 +441,7 @@ func findVariant(ctx context.Context, r row) (int64, error) {
 		}
 	}
 
-	query := model.Query[models.Variant]()
+	query := models.Kept[models.Variant]()
 	if handle := catalog.Handle(r.get("handle", "url handle")); handle != "" {
 		query = query.WhereRelationEq("product", "handle", handle).WhereEq("title", catalog.VariantTitle(values))
 	} else {

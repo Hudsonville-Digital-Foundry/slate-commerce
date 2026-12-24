@@ -8,7 +8,18 @@ import { formatBytes } from '@/lib/units';
 import type { Order as FullOrder } from '@/types';
 
 interface Props {
-    order: Omit<FullOrder, 'id' | 'note' | 'attention' | 'refunds' | 'shipping_address' | 'customer_id'>;
+    order: Omit<
+        FullOrder,
+        | 'id'
+        | 'note'
+        | 'attention'
+        | 'refunds'
+        | 'shipping_address'
+        | 'billing_address'
+        | 'customer_id'
+        | 'tax_lines'
+        | 'payments'
+    >;
     downloads: { name: string; size: number; url: string }[];
     cart_url: string;
     payment_url: string;
@@ -21,17 +32,19 @@ const delivery: Record<string, string> = {
     fulfilled: 'Your order is on its way.',
 };
 
-function headline(status: string): [title: string, text: string] {
-    switch (status) {
+function headline(status: string, payment: string): [title: string, text: string] {
+    const refunded = 'It can take a few days before the money is back in your account.';
+
+    switch (status === 'canceled' || payment !== 'refunded' ? status : payment) {
         case 'pending':
             return [
                 "We're waiting for your payment",
                 'If you have paid, this page shows it after a moment. Reload it to check.',
             ];
         case 'canceled':
-            return ['This order was canceled', 'You have not been charged.'];
+            return ['This order was canceled', payment === 'refunded' ? refunded : 'You have not been charged.'];
         case 'refunded':
-            return ['This order was refunded', 'It can take a few days before the money is back in your account.'];
+            return ['This order was refunded', refunded];
         default:
             return ['Thank you for your order', ''];
     }
@@ -39,12 +52,15 @@ function headline(status: string): [title: string, text: string] {
 
 export default function Order({ order, downloads, cart_url: cartURL, payment_url: paymentURL, store }: Props) {
     const money = (amount: number) => formatMoney(amount, order.currency);
-    const [title, text] = headline(order.payment_status);
-    const collected = !['pending', 'canceled', 'refunded'].includes(order.payment_status);
+    const [title, text] = headline(order.status, order.payment_status);
+    const collected = !['pending', 'canceled'].includes(order.status) && order.payment_status !== 'refunded';
     const rows: [string, string][] = [['Subtotal', money(order.subtotal)]];
 
     if (order.discount_total > 0) {
-        rows.push([`Discount ${order.discount_code}`, money(-order.discount_total)]);
+        rows.push([
+            `Discount ${order.discounts.map((d) => d.code || d.title).join(', ')}`.trim(),
+            money(-order.discount_total),
+        ]);
     }
 
     const ships = order.items.some((item) => item.requires_shipping);
