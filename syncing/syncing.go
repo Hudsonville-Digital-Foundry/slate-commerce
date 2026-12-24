@@ -150,8 +150,9 @@ func hasWork(ctx context.Context, c models.SyncConnection) (bool, error) {
 		return len(levels) > 0, err
 	}
 
-	if c.Held {
-		return false, nil
+	listings, err := waitingListings(ctx, c, 1)
+	if err != nil || len(listings) > 0 || c.Held {
+		return len(listings) > 0, err
 	}
 
 	products, err := waitingProducts(ctx, c, 1)

@@ -1,6 +1,6 @@
 # Keeping old links working
 
-When you move to Slate, links, bookmarks and search results still lead to the addresses of your old store. A redirect sends those visitors to the right page and tells search engines that the page has moved for good. Manage them in the admin under **Redirects**.
+When you move to Slate, links, bookmarks, and search results still lead to the addresses of your old store. A redirect sends those visitors to the right page and tells search engines that the page has moved for good. Manage them in the admin under **Redirects**.
 
 A redirect only works for an address where your site has no page. A page that exists always wins.
 

@@ -57,7 +57,7 @@ An account that has ordered can't be deleted. Remove its people instead. They st
 
 ## In your storefront
 
-The [Astro starter](../templates/astro) shows an account's prices, cases and larger quantities after someone signs in. It also has the application form, at `/wholesale`, with a link at the bottom of every page. Build the site again after you turn the form on or change its text. With your own storefront, [ask for the prices](storefront-api.md#prices-of-a-business-account) and [send applications](storefront-api.md#applications-for-a-business-account) yourself.
+The [Astro starter](../templates/astro) shows an account's prices, cases, and larger quantities after someone signs in. It also has the application form, at `/wholesale`, with a link at the bottom of every page. Build the site again after you turn the form on or change its text. With your own storefront, [ask for the prices](storefront-api.md#prices-of-a-business-account) and [send applications](storefront-api.md#applications-for-a-business-account) yourself.
 
 The [WordPress plugin](wordpress.md) still shows the usual prices to everyone, and has no application form. The cart and the checkout have the right prices.
 

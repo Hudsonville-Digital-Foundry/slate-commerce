@@ -1,0 +1,112 @@
+---
+import BuiltIn from '../../components/BuiltIn.astro';
+import Managed from '../../components/Managed.astro';
+import Shot from '../../components/Shot.astro';
+import Marketing from '../../layouts/Marketing.astro';
+import { repo, url } from '../../site';
+import { useCases } from '../../usecases';
+
+export function getStaticPaths() {
+    return useCases.map((useCase) => ({ params: { slug: useCase.slug }, props: { useCase } }));
+}
+
+const { useCase } = Astro.props;
+const others = useCases.filter((other) => other.slug !== useCase.slug);
+---
+
+<Marketing title={useCase.title} description={useCase.description}>
+    <section class="hero page-hero">
+        <div class="wrap">
+            <p class="eyebrow">Slate for {useCase.name}</p>
+            <h1>{useCase.title.replace('Slate for ', 'For ')}</h1>
+            <p class="lede">{useCase.lede}</p>
+            <div class="actions">
+                <a class="button" href={url('docs/trying-slate/')}>Try the demo store</a>
+                <a class="button ghost" href={url('features/')}>See every feature</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="notice" aria-label="Status">
+        <div class="wrap">
+            <p>
+                <strong>Slate is in early development.</strong> It hasn't taken a real payment yet. Try it, build on it, and tell us what's missing, but please don't sell with it yet. <a href={url('docs/status/')}>See what's ready</a>, or <a href={url('docs/help-test/')}>help us test the new parts</a>.
+            </p>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="wrap">
+            {
+                useCase.parts.map((part, i) => (
+                    <article class:list={['feature', { flip: i % 2 === 1 }]}>
+                        <div class="feature-copy">
+                            <h2 class="h3">{part.title}</h2>
+                            <p>{part.body}</p>
+                            <ul>
+                                {part.points.map((point) => (
+                                    <li>{point}</li>
+                                ))}
+                            </ul>
+                            <a class="more" href={url(part.doc)}>
+                                {part.link}
+                            </a>
+                        </div>
+                        <div class="feature-art">
+                            <Shot src={part.image} alt={part.alt} eager={i === 0} />
+                        </div>
+                    </article>
+                ))
+            }
+        </div>
+    </section>
+
+    <BuiltIn />
+
+    <section class="move">
+        <div class="wrap two">
+            <div>
+                <h2>What Slate doesn't do for you yet</h2>
+                <p>
+                    We'd rather you find this out here than after a weekend of setting it up. If one of these is the deal-breaker, <a href={`${repo}/issues`}>tell us on GitHub</a>.
+                </p>
+                <a class="more" href={url('docs/status/')}>What's ready</a>
+            </div>
+            <ul class="files plain">
+                {useCase.missing.map((line) => <li>{line}</li>)}
+            </ul>
+        </div>
+    </section>
+
+    <section class="panels">
+        <div class="wrap">
+            <header class="section-head">
+                <h2>Other shops Slate fits</h2>
+            </header>
+            <ul class="cards">
+                {
+                    others.map((other) => (
+                        <li>
+                            <a href={url(`for/${other.slug}/`)}>
+                                <strong>{other.name.charAt(0).toUpperCase() + other.name.slice(1)}</strong>
+                                <span>{other.card}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </div>
+    </section>
+
+    <Managed />
+
+    <section class="cta">
+        <div class="wrap">
+            <h2>See if it fits your store.</h2>
+            <div class="actions center">
+                <a class="button" href={url('docs/trying-slate/')}>Try the demo store</a>
+                <a class="button ghost" href={url('docs/')}>Read the docs</a>
+            </div>
+        </div>
+    </section>
+</Marketing>

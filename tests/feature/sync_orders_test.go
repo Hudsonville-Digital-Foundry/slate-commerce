@@ -114,13 +114,18 @@ func TestSyncCopiesSalesFromLightspeed(t *testing.T) {
 		"calcDiscount": "-2", "calcTax1": "-0.6", "calcTax2": "0", "calcTotal": "-10.6",
 		"SaleLines": obj{"SaleLine": []obj{{"itemID": "1", "unitQuantity": "-1", "unitPrice": "12", "calcLineDiscount": "-2", "Item": obj{"description": "Mug"}}}},
 	}
-	s.lightspeed.sales = []obj{sale, returned}
+	noEmail := obj{
+		"saleID": "33", "ticketNumber": "220000000033", "timeStamp": "2026-12-21T16:00:00+00:00", "completed": "true", "voided": "false", "shopID": "1", "calcTotal": "5",
+		"Customer": obj{"firstName": "Grace", "lastName": "Hopper", "Contact": obj{"Emails": "", "Phones": obj{"ContactPhone": obj{"number": "(260) 555-0123"}}}},
+	}
+	s.lightspeed.sales = []obj{sale, returned, noEmail}
 	s.connect("lightspeed")
 	s.run()
 	s.ordersWork()
 
 	orders := s.orders()
-	s.want("orders", len(orders), 2)
+	s.want("orders", len(orders), 3)
+	s.want("a customer without an email", orders[2].Customer.LastName+" "+orders[2].Customer.Phone, "Hopper (260) 555-0123")
 	s.want("where it came from", orders[0].Origin+" "+orders[0].ExternalNumber+", "+orders[0].OriginPlace, "Lightspeed R-Series #220000000031, Main Street")
 	s.want("statuses", orders[0].PaymentStatus+" "+orders[0].FulfillmentStatus, "paid fulfilled")
 	s.want("amounts", fmt.Sprint(orders[0].Subtotal, orders[0].Total, orders[0].Items[0].Total), "1200 1060 1000")
@@ -128,10 +133,10 @@ func TestSyncCopiesSalesFromLightspeed(t *testing.T) {
 	s.want("a return", fmt.Sprint(orders[1].Total, orders[1].Items[0].Quantity, orders[1].Items[0].Price), "-1060 1 -1200")
 
 	sale["voided"], sale["timeStamp"] = "true", "2026-12-22T12:01:00+00:00"
-	s.lightspeed.sales = []obj{returned, sale}
+	s.lightspeed.sales = []obj{returned, noEmail, sale}
 	s.run()
 	s.ordersWork()
-	s.want("orders", len(s.orders()), 2)
+	s.want("orders", len(s.orders()), 3)
 	s.want("a voided sale", s.orders()[0].Status, "canceled")
 }
 

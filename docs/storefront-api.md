@@ -38,23 +38,23 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `search` | Part of the title |
 | `collection` | The handle of a collection |
 | `tag` | A tag |
-| `sort` | `newest`, `title`, `price` or `-price` |
+| `sort` | `newest`, `title`, `price`, or `-price` |
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, videos, options, metafields, variants with their price, weight and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
+A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
 
 ### Trading cards
 
-A [single card](singles.md) is a product with `card`, which has its game, set, number, rarity and language. Each variant has `card` too, with the condition and finish, or the grader, grade and certification number. Both are `null` for other products.
+A [single card](singles.md) is a product with `card`, which has its game, set, number, rarity, and language. Each variant has `card` too, with the condition and finish, or the grader, grade, and certification number. Both are `null` for other products.
 
 | Parameter | |
 | :-- | :-- |
 | `singles` | `only` for cards, or `none` to leave them out |
 | `game`, `set` | As `GET /api/storefront/card-games` lists them, by `id` and by name |
-| `condition` | `nm`, `lp`, `mp`, `hp`, `dmg` or `graded`, for cards that have a copy like that in stock |
+| `condition` | `nm`, `lp`, `mp`, `hp`, `dmg`, or `graded`, for cards that have a copy like that in stock |
 | `in_stock` | `true` for what can be bought now. Works for all products. |
 
 ### Images
@@ -78,7 +78,7 @@ A [single card](singles.md) is a product with `card`, which has its game, set, n
 
 | | |
 | :-- | :-- |
-| `video` | A file. `sources` are from small to large, each with its `url`, `type`, `width` and `height`. When `loops` is true, play it by itself, muted and over and over. |
+| `video` | A file. `sources` are from small to large, each with its `url`, `type`, `width`, and `height`. When `loops` is true, play it by itself, muted, and over and over. |
 | `embed` | A video on YouTube or Vimeo. `url` is the address for an `<iframe>`. Load it when the shopper clicks the cover, so that the page is fast and those sites don't follow shoppers who don't watch. |
 
 A video that is still being converted isn't in the list yet. The [SDK](../packages/storefront#galleries) and the Astro starter do all of this for you.
@@ -112,7 +112,7 @@ Send `properties` with an item to pass on what the shopper asks for, such as a n
 { "variant_id": 9, "quantity": 1, "properties": [{ "name": "Engraving", "value": "Ada" }] }
 ```
 
-The checkout, the order and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
+The checkout, the order, and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
 
 ### Problems
 
@@ -157,8 +157,8 @@ Customers sign in with a code from their email. A new email address makes a new 
 
 | Request | |
 | :-- | :-- |
-| `GET /account` | Their details and addresses |
-| `PUT /account` | Change their name, phone number and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
+| `GET /account` | Their details, addresses, and [store credit](store-credit.md) |
+| `PUT /account` | Change their name, phone number, and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
 | `POST /account/addresses` | Add an address |
 | `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |
 | `GET /account/prices?products=12,15` | [What they pay](#prices-of-a-business-account) for up to 100 products |
@@ -211,7 +211,7 @@ The answer is empty with status 204. Slate emails the person when staff decide. 
 curl 'https://shop.example.com/api/storefront/products/stoneware-mug/reviews?sort=highest'
 ```
 
-`sort` is `newest`, `highest` or `lowest`. There are 10 on a page, or up to 100 with `per_page`.
+`sort` is `newest`, `highest`, or `lowest`. There are 10 on a page, or up to 100 with `per_page`.
 
 Customers write reviews as plain text, so escape it before you put it in a page. To send one, use a customer's session:
 

@@ -41,7 +41,8 @@ func RememberDownloads(ctx context.Context, orderID int64) error {
 }
 
 // Deliver marks what shoppers only download as sent, because nobody has to
-// do anything for it. The order has to be locked.
+// do anything for it. An order with nothing to send is completed right away.
+// The order has to be locked.
 func Deliver(ctx context.Context, order *models.Order) error {
 	_, items, err := lock(ctx, order.ID)
 	if err != nil {
@@ -49,7 +50,7 @@ func Deliver(ctx context.Context, order *models.Order) error {
 	}
 
 	ready, err := db.Select[int64](ctx, "select distinct i.id"+bought+" and not i.requires_shipping", order.ID)
-	if err != nil || len(ready) == 0 {
+	if err != nil || len(ready) == 0 && order.FulfillmentStatus != models.Fulfilled {
 		return err
 	}
 

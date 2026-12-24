@@ -190,6 +190,8 @@ export interface Order {
     origin: string;
     origin_place: string;
     external_number: string;
+    /** What the other system calls the buyer, or empty. */
+    external_buyer: string;
     external_url: string;
     email: string;
     currency: string;
@@ -225,6 +227,8 @@ export interface Order {
         reason: string;
         status: string;
         error: string;
+        /** Whether the customer got store credit for it. */
+        as_credit: boolean;
         created_at: string;
         user?: { name: string } | null;
     }[];
@@ -242,9 +246,21 @@ export interface Customer {
     tags: string[];
     /** Null when they never signed in to their account. */
     signed_in_at: string | null;
+    store_credit: number;
+    points: number;
     created_at: string;
     /** The business account that this person buys for. */
     company?: { id: number; name: string } | null;
+}
+
+export interface CreditEntry {
+    id: number;
+    amount: number;
+    kind: 'trade_in' | 'consignment' | 'order' | 'released' | 'refund' | 'used' | 'adjusted' | 'reward';
+    note: string;
+    order_id: number | null;
+    happened_at: string;
+    user?: { name: string } | null;
 }
 
 export interface Review {

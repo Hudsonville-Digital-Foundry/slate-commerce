@@ -56,6 +56,18 @@ export default function Connection(props: Props) {
                     </Button>
                 </Section>
             )}
+            {connection.traits.lists && connection.state !== 'setup' && (
+                <Section title="What is for sale">
+                    <p className="text-sm">
+                        Nothing goes on {connection.name} by itself. Open a{' '}
+                        <Link href="/admin/products" className="font-medium underline underline-offset-4">
+                            product
+                        </Link>{' '}
+                        and choose {connection.name} under Marketplaces to list it. Its price, stock, description and
+                        pictures follow the product from then on.
+                    </p>
+                </Section>
+            )}
             {connection.first_read_at && <Sending connection={connection} path={path} />}
             {connection.traits.orders && connection.state !== 'setup' && <Orders connection={connection} path={path} />}
             {locations.length > 0 && (

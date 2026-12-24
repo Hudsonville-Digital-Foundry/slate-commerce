@@ -162,12 +162,19 @@ func (r *run) read(ctx context.Context) error {
 		return err
 	}
 
-	var since time.Time
-	if full {
+	located, err := model.Query[models.SyncLocation]().WhereEq("sync_connection_id", c.ID).Exists(ctx)
+	if err != nil {
+		return err
+	}
+
+	if full || !located {
 		if err := UpdateLocations(ctx, c.ID, r.client); err != nil {
 			return err
 		}
+	}
 
+	var since time.Time
+	if full {
 		r.subscribe(ctx)
 	} else {
 		since = c.ReadSince.Add(-overlap)
@@ -175,9 +182,13 @@ func (r *run) read(ctx context.Context) error {
 
 	products, variants := []string{}, []string{}
 
-	err := r.client.Read(ctx, since, func(batch connector.Batch) error {
+	err = r.client.Read(ctx, since, func(batch connector.Batch) error {
 		for _, p := range batch.Products {
 			err := changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
+				if known, err := e.knows(ctx, c.ID, p); err != nil || !known {
+					return err
+				}
+
 				received, err := e.absorb(ctx, c.ID, p, delivery{})
 				r.job.Received += received
 
@@ -204,6 +215,14 @@ func (r *run) read(ctx context.Context) error {
 			})
 			if err != nil {
 				return err
+			}
+		}
+
+		for _, p := range batch.Products {
+			if p.Ended {
+				if err := r.listingEnded(ctx, p.ID); err != nil {
+					return err
+				}
 			}
 		}
 
@@ -270,8 +289,15 @@ func (r *run) markMissing(ctx context.Context, products, variants []string) erro
 		return err
 	}
 
-	if len(gone) > 0 && len(products) == 0 {
+	if len(gone) > 0 && len(products) == 0 && !r.traits.Lists {
 		return errors.New("the account has no products anymore, so nothing was changed. Check that it is the right account")
+	}
+
+	if _, err := db.Exec(ctx, `
+		update sync_listings set status = ?, external_id = '', updated_at = now()
+		where sync_connection_id = ? and status = ? and not 'slate-' || id = any(?)`,
+		models.ListingEnded, r.connection.ID, models.ListingLive, products); err != nil {
+		return err
 	}
 
 	listed := map[bool]map[string]bool{true: {}, false: {}}

@@ -28,9 +28,7 @@ export function StockCount({ variant, location }: { variant: Variant; location: 
             >
                 {(close) => <CountForm variantId={variant.id} locationId={location.id} onHand={onHand} close={close} />}
             </EditDialog>
-            {!!level?.committed && (
-                <span className="ml-2 text-xs text-muted-foreground">{level.committed} promised to orders</span>
-            )}
+            {!!level?.committed && <span className="ml-2 text-xs text-muted-foreground">{level.committed} held</span>}
         </>
     );
 }
@@ -54,7 +52,7 @@ function CountForm({ variantId, locationId, onHand, close }: CountFormProps) {
         <form onSubmit={submit} className="grid gap-4">
             <TextField
                 label="Units on the shelf"
-                help="Include units that are promised to orders but not sent yet."
+                help="Include units that are held for an order or a lot but not sent yet."
                 type="number"
                 required
                 value={String(form.data.on_hand)}
