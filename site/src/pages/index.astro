@@ -4,6 +4,7 @@ import Shot from '../components/Shot.astro';
 import Marketing from '../layouts/Marketing.astro';
 import { repo, url } from '../site';
 
+import channels from '../assets/shots/channels.webp';
 import checkout from '../assets/shots/checkout.webp';
 import dashboard from '../assets/shots/dashboard.webp';
 import inventory from '../assets/shots/inventory.webp';
@@ -13,102 +14,150 @@ import phoneCheckout from '../assets/shots/phone-checkout.webp';
 import phoneShop from '../assets/shots/phone-shop.webp';
 import product from '../assets/shots/product.webp';
 import shop from '../assets/shots/shop.webp';
+import social from '../assets/shots/social.webp';
+import sync from '../assets/shots/sync.webp';
+import wholesale from '../assets/shots/wholesale.webp';
 
 const features = [
     {
-        title: 'Products the way you already think of them',
-        body: 'Variants, collections, vendors, tags, SKUs and compare-at prices are where you expect them, so there is little to relearn.',
+        title: 'Sell wherever your customers shop',
+        body: 'Your website, a WordPress site, Shopify, WooCommerce, eBay, and Google Shopping can all sell from one catalog. You add a product once and change a price once, and the orders from each of them land in the same list.',
         points: [
-            'Up to three options per product, with a price, SKU and barcode for each variant',
-            'Drafts and archived products that shoppers never see',
-            'Search titles and descriptions for every product',
+            'You decide which system has the final say on prices, stock, or anything else',
+            'When something sells on eBay, it comes off your stock everywhere',
+            'Slate shows you what it would change in another system before it sends anything',
         ],
-        image: product,
-        alt: 'The product page in the admin, with title, description, images, variants, status and collections',
-        doc: 'docs/products/',
-        link: 'Products and collections',
+        image: sync,
+        alt: 'The sync overview in the admin, with connections to Shopify, Lightspeed R-Series, and WooCommerce and what each would change',
+        doc: 'docs/sync/',
+        link: 'Setting up sync',
     },
     {
-        title: 'One count of what is on the shelf',
-        body: 'Keep stock at a shop, a back room and a warehouse. Slate holds items while a shopper pays, so two people online can’t buy the last one.',
+        title: 'In step with your counter',
+        body: 'Keep the register you already have. Slate shares products and stock with Square Point of Sale and Lightspeed Retail R-Series, so when you ring up the last one in the shop, it comes off your website too. Those sales show up next to your online orders.',
         points: [
-            'A record of every change, with where it came from',
-            'Locations that sell online, and ones that only sell in person',
-            'Stock goes back on sale by itself when a shopper doesn’t pay',
+            'Some locations can sell online, and others only in person',
+            'Take trade-ins, sell on consignment, and run a repair bench from the admin',
+            'Give store credit that customers can spend at your online checkout',
+        ],
+        image: channels,
+        alt: 'The order list in the admin, with orders from WooCommerce, Shopify, and a Lightspeed R-Series register in one list',
+        doc: 'docs/square/',
+        link: 'Selling with Square',
+    },
+    {
+        title: 'One count of what’s on the shelf',
+        body: 'Maybe your stock sits in the shop, a back room, and a warehouse. Slate counts each place, and holds an item while someone is paying for it, so two people online can’t both buy the last one. That’s an email nobody enjoys writing.',
+        points: [
+            'Every change to a count is on record, with where it came from',
+            'If a shopper doesn’t pay, the item goes back on sale by itself',
+            'You can hold a few units back from Google, so it doesn’t sell your last one',
         ],
         image: inventory,
-        alt: 'The inventory list with each variant, its SKU, the count on hand and the units promised to orders',
+        alt: 'The inventory list with each variant, its SKU, the count on hand, and the units promised to orders',
         doc: 'docs/inventory/',
         link: 'Stock and locations',
     },
     {
-        title: 'A checkout that comes with the store',
-        body: 'Slate hosts the checkout for any storefront. Shoppers order without an account, and pay on a page that Stripe or PayPal hosts, so card numbers never reach your server.',
+        title: 'Products the way you already think of them',
+        body: 'If you’ve used Shopify, you’ll know your way around. Variants, collections, vendors, tags, SKUs, and compare-at prices are where you’d look for them.',
         points: [
-            'Delivery rates by country and order size',
-            'Tax rates by country and state',
-            'Codes for a percentage, an amount or free delivery',
+            'Galleries take photos, videos, and animations, and Slate makes smaller versions for phones',
+            'You can sell downloads, personalized items, and trading card singles by condition',
+            'Drafts and archived products stay out of shoppers’ sight',
+        ],
+        image: product,
+        alt: 'The product page in the admin, with title, description, images, variants, status, and collections',
+        doc: 'docs/products/',
+        link: 'Products and collections',
+    },
+    {
+        title: 'A checkout that comes with the store',
+        body: 'You don’t have to build a checkout. Slate hosts one for every storefront, and shoppers can order with or without an account. They pay on a page that Stripe or PayPal hosts, so card numbers never touch your server.',
+        points: [
+            'Set delivery rates by country, weight, and order size',
+            'Use your own tax rates, or have the tax worked out for every address',
+            'Make codes for a percentage, an amount, or free delivery',
         ],
         image: checkout,
-        alt: 'The checkout with the delivery address, two items, a discount code, delivery, tax and the total',
+        alt: 'The checkout with the delivery address, two items, a discount code, delivery, tax, and the total',
         phone: phoneCheckout,
         phoneAlt: 'The same checkout on a phone',
         doc: 'docs/checkout/',
-        link: 'Checkout, delivery and tax',
+        link: 'Checkout, delivery, and tax',
     },
     {
         title: 'Orders from payment to doorstep',
-        body: 'Send an order in one parcel or several, refund part of it, and put items back in stock. The customer gets an email at each step.',
+        body: 'Send an order in one parcel or a few, buy the shipping label and print it, refund part of it, and put items back in stock. Your customer gets an email at each step, so they don’t have to email you to ask.',
         points: [
-            'Tracking that the customer can follow',
-            'Refunds that are never sent twice',
-            'A role for people who only pack and count',
+            'See carrier prices side by side before you buy a label',
+            'A refund can’t go out twice by accident',
+            'There’s a role for the people who only pack and count',
         ],
         image: order,
-        alt: 'An order in the admin with its items, discount, delivery, tax, total, customer and tracking history',
+        alt: 'An order in the admin with its items, discount, delivery, tax, total, customer, and tracking history',
         doc: 'docs/orders/',
         link: 'Orders',
     },
     {
-        title: 'In step with your counter and Google',
-        body: 'The Square module shares products and stock with Square Point of Sale and lists sales in person next to online orders. The Google Shopping module publishes your products for Merchant Center.',
+        title: 'Shops and shoppers from the same stock',
+        body: 'If you also sell to other businesses, you don’t need a second store for them. A business that signs in sees its own prices and case sizes, and everyone else sees the usual ones.',
         points: [
-            'A sale on either side changes the count on both',
-            'Differences are listed for a person to check, never overwritten',
-            'Units held back from Google, so it doesn’t sell your last one',
+            'Give a price list a percentage off, or set a price for each product',
+            'Sell by the case, and set a smallest order',
+            'Mark the accounts that don’t pay sales tax',
         ],
-        image: modules,
-        alt: 'The Square and Google Shopping modules in the admin with their settings',
-        doc: 'docs/square/',
-        link: 'Selling with Square',
+        image: wholesale,
+        alt: 'A wholesale price list in the admin, with 30 percent off and case quantities for two products',
+        doc: 'docs/wholesale/',
+        link: 'Wholesale',
+    },
+    {
+        title: 'Bring customers back',
+        body: 'Write an email campaign yourself, or let Slate send one when someone leaves a cart behind, hasn’t ordered in a while, or is waiting for an item to come back. Your social posts go on the same calendar.',
+        points: [
+            'Group customers by what they bought, how much, and how long ago',
+            'Schedule posts for Facebook, Instagram, Threads, and Bluesky',
+            'Publish the reviews you want, and answer them',
+        ],
+        image: social,
+        alt: 'The social media calendar in the admin, with scheduled posts and an email campaign in one month',
+        doc: 'docs/marketing/',
+        link: 'Marketing emails',
     },
 ];
 
+const yours = [
+    ['Your data', 'In PostgreSQL on a server you choose'],
+    ['Your address', 'Your own domain, for the shop, the checkout, and the admin'],
+    ['Your terms', 'Apache License 2.0, with no fee per sale or per member of staff'],
+    ['Your way out', 'One backup file holds the whole store'],
+];
+
 const files = [
-    ['Products', 'With variants, prices, images, tags and search text'],
+    ['Products', 'With variants, prices, images, tags, and search text'],
     ['Inventory', 'The count at each location'],
-    ['Customers', 'Names, email addresses and addresses'],
+    ['Customers', 'Names, email addresses, and addresses'],
     ['Orders', 'Your order history, kept for reference'],
 ];
 ---
 
 <Marketing
-    title="Slate: a store you run on your own server"
-    description="An open source, headless store that feels familiar after Shopify. Products, stock, checkout, orders and Square sync on a server you control."
+    title="Slate: sell online, at the counter, and everywhere in between"
+    description="Open source commerce for a business that sells online, on other channels, and at the counter. One catalog, one stock count, and one order list, on a server you choose."
 >
     <section class="hero">
         <div class="wrap hero-grid">
             <div class="hero-copy">
-                <h1>The store you know, on a server you own.</h1>
+                <h1>Sell online, at the counter, and everywhere in between.</h1>
                 <p class="lede">
-                    Slate is an open source store that feels familiar after Shopify. You keep the server, the domain and
-                    the data, and build the shop itself in any framework you like.
+                    You sell on your website, at the counter, and maybe on eBay or a second site too. Slate keeps your products, stock, and orders together, so you aren't updating three systems by hand and hoping they agree. It's open source and runs wherever you put it, so your data stays with you.
                 </p>
                 <div class="actions">
                     <a class="button" href={url('docs/trying-slate/')}>Try the demo store</a>
                     <a class="button ghost" href={url('docs/')}>Read the docs</a>
                 </div>
-                <p class="fine">Free under the Apache License 2.0. Runs on Go and PostgreSQL.</p>
+                <p class="fine">Free under the Apache License 2.0. If you've used Shopify, it'll feel familiar.</p>
             </div>
             <div class="hero-art">
                 <Shot src={shop} alt="A demo shop built on Slate, with six products and their prices" eager />
@@ -120,8 +169,7 @@ const files = [
     <section class="notice" aria-label="Status">
         <div class="wrap">
             <p>
-                <strong>Slate is in early development.</strong> It has never taken a real payment, so try it, build on it
-                and tell us what's missing, but don't sell with it yet. <a href={url('docs/status/')}>See what's ready</a>
+                <strong>Slate is in early development.</strong> It hasn't taken a real payment yet. Try it, build on it, and tell us what's missing, but please don't sell with it yet. <a href={url('docs/status/')}>See what's ready</a>
             </p>
         </div>
     </section>
@@ -129,8 +177,10 @@ const files = [
     <section id="features" class="features">
         <div class="wrap">
             <header class="section-head">
-                <h2>What a small shop needs every day</h2>
-                <p>Made for merchants with one online store and a counter or two.</p>
+                <h2>One store behind every channel</h2>
+                <p>
+                    Your products, stock, orders, and customers live in one place. Your website, your other channels, and your register all work from it, so there's only one of each to keep up to date.
+                </p>
             </header>
             {
                 features.map((f, i) => (
@@ -157,23 +207,46 @@ const files = [
         </div>
     </section>
 
+    <section id="yours" class="band">
+        <div class="wrap two">
+            <div>
+                <h2>Your business stays yours</h2>
+                <p>
+                    Your catalog, your customers, and your order history sit in a database that you hold, on a server in your building or in a data center you pick. There's no plan that decides what you're allowed to do with them, and Slate doesn't take a cut of your sales.
+                </p>
+                <p>
+                    Slate is open source, so nobody can switch it off, price it out of your reach, or sell it out from under you. A backup is one file. Restore it on another server, and the whole store has moved.
+                </p>
+                <a class="more" href={url('docs/self-hosting/')}>Hosting Slate</a>
+            </div>
+            <ul class="files yours">
+                {
+                    yours.map(([name, what]) => (
+                        <li>
+                            <strong>{name}</strong>
+                            <span>{what}</span>
+                        </li>
+                    ))
+                }
+            </ul>
+        </div>
+    </section>
+
     <section id="shopify" class="move">
         <div class="wrap two">
             <div>
                 <h2>Bring your Shopify store with you</h2>
                 <p>
-                    Export four files from Shopify and import them in the admin. Rows that Slate can't use are listed with
-                    the reason, and you can import a corrected file again.
+                    Export four files from Shopify and import them in the admin. If Slate can't use a row, it tells you which one and why. Fix the file and import it again.
                 </p>
                 <p>
-                    Your theme can't come along, and neither can gift cards, subscriptions or passwords. The guide says what
-                    to expect before you start.
+                    A few things can't come along: your theme, gift cards, subscriptions, and passwords. Better to hear it now than on moving day.
                 </p>
                 <a class="more" href={url('docs/shopify/')}>Moving from Shopify</a>
                 <p>
                     Coming from <a href={url('docs/woocommerce/')}>WooCommerce</a>, <a href={url('docs/lightspeed/')}
                         >Lightspeed</a
-                    > or <a href={url('docs/moving-from-square/')}>Square</a>? There are guides for those too.
+                    >, or <a href={url('docs/moving-from-square/')}>Square</a>? There are guides for those too.
                 </p>
             </div>
             <ul class="files">
@@ -194,12 +267,10 @@ const files = [
             <div>
                 <h2>Build the shop you want</h2>
                 <p>
-                    Your storefront is a website of its own. Start from the Astro starter, or use the JavaScript SDK in Next.js,
-                    TanStack Start or anything else. It handles the cart and sends shoppers to the checkout.
+                    Your storefront is its own website, so it can look however you like. Start from the Astro starter, or use the JavaScript SDK with Next.js, TanStack Start, or anything else. The SDK handles the cart and sends shoppers to the checkout.
                 </p>
                 <p>
-                    Slate can host the finished site too. Deploy a static build from the admin, the server or a build
-                    service, and go back to an earlier one if you need to.
+                    Slate can host the finished site too. Deploy a static build from the admin, the server, or a build service. If a release goes wrong, you can go back to the one before.
                 </p>
                 <a class="more" href={url('docs/storefronts/')}>Building a storefront</a>
             </div>
@@ -226,20 +297,20 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
     <section class="features">
         <div class="wrap feature">
             <div class="feature-copy">
-                <h3>One program and a database</h3>
+                <h3>Small enough to host yourself</h3>
                 <p>
-                    Slate does its background work itself, so there is no queue worker or cron to look after. Docker Compose
-                    starts it with PostgreSQL, and can add a proxy that gets your certificate.
+                    Slate is one program and a PostgreSQL database, running in containers on one Linux server. It does its own background work and gets its own HTTPS certificate. As servers go, it's low maintenance.
                 </p>
                 <ul>
-                    <li>Works on any server that runs Docker</li>
-                    <li>Three things to back up: the database, one folder and a key</li>
-                    <li>Updates that migrate the database before the new version starts</li>
+                    <li>Updates don't close the store. Run them yourself, or let them happen overnight</li>
+                    <li>Going back, backing up, and restoring take one command each</li>
+                    <li>The admin shows how the server is doing and what's running in the background</li>
                 </ul>
-                <a class="more" href={url('docs/install/')}>Installing Slate</a>
+                <a class="more" href={url('docs/self-hosting/')}>Hosting on your own server</a>
+                <a class="more" href={url('docs/cloud-hosting/')}>Hosting in the cloud</a>
             </div>
             <div class="feature-art">
-                <Shot src={dashboard} alt="The admin's home page with sales, orders to send, low stock and the latest orders" />
+                <Shot src={dashboard} alt="The admin's home page with sales, orders to send, low stock, and the latest orders" />
             </div>
         </div>
     </section>
@@ -249,16 +320,14 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
             <div class="panel">
                 <h2>Add what your store needs</h2>
                 <p>
-                    Payment services, sales channels, delivery rates and tax are Go modules behind one small interface. Slate
-                    draws each module's settings in the admin.
+                    Payment services, sales channels, delivery, tax, and the systems you sync with are all Go modules with small interfaces. Write one, and Slate draws its settings in the admin for you.
                 </p>
                 <a class="more" href={url('docs/modules/')}>Write a module</a>
             </div>
             <div class="panel">
                 <h2>Connect other software</h2>
                 <p>
-                    Two REST APIs with OpenAPI descriptions, API keys with scopes, and signed webhooks for products, stock
-                    and orders.
+                    You get two REST APIs with OpenAPI descriptions, API keys with scopes, and signed webhooks for products, stock, and orders.
                 </p>
                 <a class="more" href={url('docs/api/')}>APIs and webhooks</a>
             </div>
@@ -273,34 +342,46 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
             <details>
                 <summary>Can I sell with it today?</summary>
                 <p>
-                    Not yet. Slate has never taken a real payment, its connections have only been tested against
-                    simulated services, and it is built on Laravel Go, which is still in beta. <a
+                    Not yet. Slate hasn't taken a real payment, its connections have only been tested against simulated services, and it's built on Laravel Go, which is still in beta. <a
                         href={url('docs/status/')}>What's ready</a
                     > has the details.
                 </p>
             </details>
             <details>
+                <summary>Does Slate have its own point of sale?</summary>
+                <p>
+                    No. At the counter, Slate works with Square Point of Sale and Lightspeed Retail R-Series: they ring up
+                    the sale, and Slate keeps products, stock, and orders in step. You handle trade-ins, consignment, repairs, and store credit in Slate's admin. We'd like to build a register of our own, but there's no date for it.
+                </p>
+            </details>
+            <details>
                 <summary>What does it cost?</summary>
                 <p>
-                    Slate is free, with no fee per sale or per staff member. You pay for your server and your payment
-                    provider's fees.
+                    Slate itself is free, and there's no fee per sale or per staff member. You pay for your server, your payment provider's fees, and any services you switch on, such as postage and automatic tax.
                 </p>
             </details>
             <details>
                 <summary>Do I need to be technical?</summary>
                 <p>
-                    Running the store day to day, no. Installing it and building a storefront, yes, or you need someone who
-                    is. You look after the server, so updates and backups are yours too.
+                    To run the store day to day, no. To install it and build a storefront, yes, or you'll need someone who is. You look after the server, so updates and backups are yours too.
                 </p>
             </details>
             <details>
                 <summary>Can it run several stores?</summary>
-                <p>One installation runs one store. For a second store, run a second installation.</p>
+                <p>Each installation runs one store. If you have a second store, it gets a second installation.</p>
+            </details>
+            <details>
+                <summary>Can it run on several servers?</summary>
+                <p>
+                    Not today. A store runs on one server, and updates don't close it. <a
+                        href={url('docs/availability/')}>Staying available</a
+                    > explains what happens if that server stops, and how to get back quickly.
+                </p>
             </details>
             <details>
                 <summary>What does the license allow?</summary>
                 <p>
-                    Slate is under the Apache License 2.0. You can change it, host it for others, and sell modules for it.
+                    Slate is under the Apache License 2.0. You're free to change it, host it for others, and sell modules for it.
                     See the <a href={url('docs/license/')}>license summary</a>.
                 </p>
             </details>

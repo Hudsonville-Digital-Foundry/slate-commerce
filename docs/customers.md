@@ -6,7 +6,7 @@ Open a customer to see their orders, their addresses, their [store credit](store
 
 ## How customers are made
 
-Slate knows a customer by their email address. The first order with an address Slate doesn't know adds a customer, and later orders with the same address are listed with it. Someone who signs in before they order is added too, and so are people that you add at the counter for a [trade-in](trade-ins.md), [consignment](consignment.md) or a [repair](repairs.md). Capital letters make no difference.
+Slate knows a customer by their email address. The first order with an address Slate doesn't know adds a customer, and later orders with the same address are listed with it. Someone who signs in before they order is added too, and so are people that you add at the counter for a [trade-in](trade-ins.md), [consignment](consignment.md), or a [repair](repairs.md). Capital letters make no difference.
 
 A sale that sync copies without an email address, such as one from a counter, adds a customer when it has a phone number. Slate then knows them by that number. Sales from Square don't add a customer.
 

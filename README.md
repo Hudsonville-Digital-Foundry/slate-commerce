@@ -1,6 +1,6 @@
 # Slate
 
-Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to merchants who have used Shopify, while leaving them in control of their server, domain and data.
+Slate is open-source commerce for a business that sells online, at the counter, and everywhere in between. It runs your online store and keeps your products, stock, and orders in step with your counter and the other places you sell. If you've used Shopify, it should feel familiar. It runs on a server you choose, so your data stays yours.
 
 > [!WARNING]
 > Slate is in early development and is not ready for live stores. It has never taken a real payment, and it is built on Laravel Go, which is itself still in beta.
@@ -8,17 +8,21 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 ## What it does today
 
 - **Products and stock**: variants, collections, images, videos, several locations, and stock that can't be sold twice.
-- **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes, Stripe and PayPal.
-- **Orders**: fulfillment, refunds, cancellation and emails.
+- **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes, Stripe, and PayPal.
+- **Orders**: fulfillment, [shipping labels](docs/shipping-labels.md), refunds, cancellation, and emails.
+- **Wholesale**: [business accounts](docs/wholesale.md) with their own prices and case quantities, from the same stock.
+- **Marketing**: [campaigns, segments, and automatic emails](docs/marketing.md), and a [social media calendar](docs/social-media.md).
 - **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate. [Rewards](docs/rewards.md) give them points for what they buy.
-- **Selling in person**: products, stock and sales stay in step with [Square](docs/square.md).
-- **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
+- **At the counter**: [store credit](docs/store-credit.md), [trade-ins](docs/trade-ins.md), [consignment](docs/consignment.md), and [repairs](docs/repairs.md) with an online estimate.
+- **Selling in person**: products, stock, and sales stay in step with [Square](docs/square.md) and [Lightspeed R-Series](docs/sync.md). Slate has no register of its own.
+- **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series, or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
+- **eBay**: [list products](docs/ebay.md) there, with price and stock kept in step and orders copied in.
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
-- **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers and orders.
-- **Moving from WooCommerce**: imports [products, stock, customers, orders, coupons and reviews](docs/woocommerce.md) from a running store.
+- **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers, and orders.
+- **Moving from WooCommerce**: imports [products, stock, customers, orders, coupons, and reviews](docs/woocommerce.md) from a running store.
 - **Your own storefront**: a [JavaScript SDK](packages/storefront), an [Astro starter](templates/astro), and a built-in web server for static sites.
 - **WordPress**: a [plugin](docs/wordpress.md) that sells your products on a WordPress site, with your own theme.
-- **Modules**: payment services, sales channels, shipping and tax plug in through [one small interface](docs/modules.md).
+- **Modules**: payment services, sales channels, shipping, and tax plug in through [one small interface](docs/modules.md).
 
 One installation runs one store.
 
@@ -67,12 +71,17 @@ Running your store:
 - [Stock and locations](docs/inventory.md)
 - [Trading card singles](docs/singles.md)
 - [Orders](docs/orders.md)
+- [Shipping labels](docs/shipping-labels.md)
 - [Customers](docs/customers.md)
 - [Rewards](docs/rewards.md)
 - [Product reviews](docs/reviews.md)
-- [Checkout, delivery and tax](docs/checkout.md)
+- [Checkout, delivery, and tax](docs/checkout.md)
 - [Discount codes](docs/discounts.md)
 - [Wholesale](docs/wholesale.md)
+- [Store credit](docs/store-credit.md)
+- [Trade-ins](docs/trade-ins.md)
+- [Consignment](docs/consignment.md)
+- [Repairs](docs/repairs.md)
 - [Emails to customers](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
 - [Social media](docs/social-media.md)
@@ -90,7 +99,7 @@ Selling in more places:
 - [Listing products on Google](docs/google-shopping.md)
 - [Selling on eBay](docs/ebay.md)
 - [Setting up sync](docs/sync.md)
-- [Rules, stock and orders](docs/sync-rules.md)
+- [Rules, stock, and orders](docs/sync-rules.md)
 - [Following your syncs](docs/sync-monitoring.md)
 
 Your shop:
@@ -101,11 +110,19 @@ Your shop:
 - [Slate storefront SDK](packages/storefront)
 - [Selling on WordPress](docs/wordpress.md)
 
+Hosting Slate:
+
+- [Hosting Slate on your own server](docs/self-hosting.md)
+- [Hosting Slate in the cloud](docs/cloud-hosting.md)
+- [Staying available](docs/availability.md)
+- [Planning your backups](docs/backups.md)
+- [Keeping your store secure](docs/security.md)
+
 Looking after the server:
 
 - [Updates and backups](docs/updating.md)
 - [Settings on the server](docs/configuration.md)
-- [Product images, videos and CDNs](docs/images.md)
+- [Product images, videos, and CDNs](docs/images.md)
 - [Commands](docs/commands.md)
 - [Watching your server](docs/monitor.md)
 - [When something is wrong](docs/troubleshooting.md)
@@ -122,7 +139,7 @@ Developers:
 
 ## Working on Slate
 
-You need Go 1.27, Node 22 and PostgreSQL 16 or later.
+You need Go 1.27, Node 22, and PostgreSQL 16 or later.
 
 ```shell
 cp .env.example .env            # then set DATABASE_URL

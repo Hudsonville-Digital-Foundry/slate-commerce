@@ -667,3 +667,21 @@ details p {
         grid-template-columns: 1fr;
     }
 }
+
+/* Lists inside a dark band, and two links under one feature */
+
+.band .files {
+    border-top-color: #37444a;
+}
+
+.band .files li {
+    border-bottom-color: #37444a;
+}
+
+.band .files span {
+    color: var(--band-muted);
+}
+
+.feature-copy .more + .more {
+    margin-left: 20px;
+}

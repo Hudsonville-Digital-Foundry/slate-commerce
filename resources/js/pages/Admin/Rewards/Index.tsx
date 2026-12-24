@@ -29,11 +29,14 @@ export default function Index({ program, rewards, channels }: Props) {
 
     return (
         <>
-            <PageHeader title="Rewards" description="Points for what customers buy, and what they get for them." />
+            <PageHeader
+                title="Rewards"
+                description="Thank your regulars with points for what they buy, and choose what they can trade them for."
+            />
             {!program && (
                 <Notice tone="info">
                     Nobody earns points yet.{' '}
-                    {manages ? 'Save how customers earn them to start.' : 'A manager has to set it up first.'}
+                    {manages ? 'Choose how customers earn them, then save.' : 'A manager has to set it up first.'}
                 </Notice>
             )}
             <Card>
@@ -83,7 +86,8 @@ function Rewards({ rewards, manages }: { rewards: Reward[]; manages: boolean }) 
             <CardContent>
                 {rewards.length === 0 ? (
                     <Empty icon={Gift} title="No rewards yet">
-                        Such as 5 dollars off for 100 points, or a free booster pack for 80.
+                        Add something your customers would like, such as 5 dollars off for 100 points, or a free booster
+                        pack for 80.
                     </Empty>
                 ) : (
                     <Table>
@@ -110,7 +114,7 @@ function Rewards({ rewards, manages }: { rewards: Reward[]; manages: boolean }) 
                                         {formatPoints(reward.points)}
                                     </TableCell>
                                     <TableCell>
-                                        {reward.amount > 0 ? money(reward.amount) : 'Handed over in person'}
+                                        {reward.amount > 0 ? money(reward.amount) : 'You hand it over'}
                                     </TableCell>
                                     {manages && (
                                         <TableCell className="text-right">
@@ -163,7 +167,7 @@ function RewardForm({ reward, close }: { reward?: Reward; close: () => void }) {
         <form onSubmit={submit} className="grid gap-4">
             <TextField
                 label="Name"
-                help="Customers see it in their account."
+                help="Your customers see this in their account."
                 required
                 maxLength={200}
                 value={form.data.name}
@@ -182,7 +186,7 @@ function RewardForm({ reward, close }: { reward?: Reward; close: () => void }) {
             />
             <MoneyField
                 label="Money off"
-                help="Customers can also turn it into store credit online. Leave it at zero for something that staff hand over."
+                help="Customers can turn this into store credit online too. If it's something you hand over, leave it at zero."
                 currency={currency}
                 value={form.data.amount}
                 error={form.errors.amount}
@@ -231,7 +235,7 @@ function Earning({ program, channels }: { program: Program | null; channels: Cha
                 <form onSubmit={submit} className="grid gap-4">
                     <TextField
                         label={`Points for each ${formatMoney(10 ** decimalsOf(currency), currency)}`}
-                        help="Counts what was paid for the goods, without tax and delivery. A change applies to new orders."
+                        help="Goes by what they paid for the goods, without tax or delivery. If you change it, only new orders are affected."
                         type="number"
                         min={0}
                         max={1000}
@@ -243,7 +247,7 @@ function Earning({ program, channels }: { program: Program | null; channels: Cha
                     />
                     <TextField
                         label="First day that counts"
-                        help="Orders from before this day earn nothing."
+                        help="Orders from before this day don't earn points."
                         type="date"
                         required
                         value={data.day}

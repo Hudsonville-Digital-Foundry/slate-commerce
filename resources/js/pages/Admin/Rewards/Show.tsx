@@ -51,11 +51,11 @@ export default function Show({ customer, entries, rewards }: Props) {
                     <CardContent className="grid gap-4 text-sm">
                         <p className="text-muted-foreground">
                             {customer.points < 0
-                                ? 'An order was refunded after its points were spent. New orders make up for it.'
+                                ? 'They got a refund after spending the points from it. What they buy next makes up for it.'
                                 : `They also have ${money(customer.store_credit)} of store credit.`}
                         </p>
                         {rewards.length === 0 ? (
-                            <Empty>There are no rewards yet. Managers add them under Rewards.</Empty>
+                            <Empty>There aren't any rewards yet. A manager can add some under Rewards.</Empty>
                         ) : (
                             <ul className="grid gap-2">
                                 {rewards.map((reward) => (

@@ -7,7 +7,7 @@ Take in devices, send estimates, and let customers approve and pay on their phon
 
 ## Taking a device in
 
-Open **Repairs** and choose **New repair**. Write down whose it is, what is wrong with it and what came with it. You can add labor and parts now or later.
+Open **Repairs** and choose **New repair**. Write down whose it is, what is wrong with it, and what came with it. You can add labor and parts now or later.
 
 The customer gets an email with a link to a page about their repair. For someone without an email address, open **Customer's page** and send them its address in a text message.
 
@@ -34,7 +34,7 @@ Someone who approves at the counter or on the phone doesn't need the page. Chang
 
 Customers pay online with the payment services that you switched on. Each payment is an [order](orders.md), so refund it there. The deposit has no tax on it. The last payment carries the tax on the whole repair.
 
-For everything else, choose **Add a payment**: at your register, in cash, by check or with [store credit](store-credit.md). Slate takes the store credit off, and only writes down the others. Managers can also write down money that you gave back.
+For everything else, choose **Add a payment**: at your register, in cash, by check, or with [store credit](store-credit.md). Slate takes the store credit off, and only writes down the others. Managers can also write down money that you gave back.
 
 ## Tax
 

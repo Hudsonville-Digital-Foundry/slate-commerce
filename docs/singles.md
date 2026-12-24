@@ -1,11 +1,11 @@
 # Trading card singles
 
-**Singles** in the admin is for cards that you sell one by one, such as Magic, Pokémon or Lorcana. You look a card up, say how many you have in which condition, and it is for sale.
+**Singles** in the admin is for cards that you sell one by one, such as Magic, Pokémon, or Lorcana. You look a card up, say how many you have in which condition, and it is for sale.
 
-Each printing of a card is a product, and each condition and finish of it is a variant. So singles have stock, prices, orders and channels like everything else you sell.
+Each printing of a card is a product, and each condition and finish of it is a variant. So singles have stock, prices, orders, and channels like everything else you sell.
 
 > [!NOTE]
-> Slate was tested against simulated versions of Scryfall, TCGdex and JustTCG, not the real ones. Try a few cards first.
+> Slate was tested against simulated versions of Scryfall, TCGdex, and JustTCG, not the real ones. Try a few cards first.
 
 ## Where cards come from
 
@@ -24,14 +24,14 @@ The pictures belong to the makers of the games. Check their rules for shops befo
 ## Adding cards
 
 1. Open **Singles**, then **Add cards**.
-2. Choose the game, type a name and select **Find**. A set or number narrows it down.
+2. Choose the game, type a name, and select **Find**. A set or number narrows it down.
 3. Select the printing you hold.
 4. Enter how many you have in each condition. Foils and other finishes have their own button.
 5. Select **Add to stock**.
 
 Adding a card that you already have adds to its stock. An empty price keeps the price it has, or takes the market price for a new card.
 
-The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played and Damaged.
+The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played, and Damaged.
 
 **Graded cards** go under **Add a graded copy**. Each has its own certification number and price, because no two are the same. You always price them yourself.
 
@@ -51,7 +51,7 @@ Market prices are only shown to staff. JustTCG doesn't allow passing them on, an
 
 **Prices and offers** also has what you pay when someone sells you a card, in cash and in store credit. Add a rule for cards that you pay more or less for, by:
 
-- game, rarity and condition
+- game, rarity, and condition
 - market price
 - how many you already have, in any condition
 
@@ -72,6 +72,6 @@ The quantities replace what Slate has at your first location, so you can import 
 
 ## In your shop
 
-The Astro starter has a page for singles at `/singles`, where shoppers search and filter by game, set and condition. It appears in the menu when you build the site with at least one card in stock. New cards are on that page right away. Their own product pages come with the next build.
+The Astro starter has a page for singles at `/singles`, where shoppers search and filter by game, set, and condition. It appears in the menu when you build the site with at least one card in stock. New cards are on that page right away. Their own product pages come with the next build.
 
 For a shop of your own, see [the storefront API](storefront-api.md#trading-cards).

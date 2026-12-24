@@ -1,6 +1,6 @@
 # Trying Slate
 
-This gives you a demo store on your own computer, with products, delivery and tax rates, a discount code and test payments, so you can go through a whole order. You need Docker and Git.
+This gives you a demo store on your own computer, with products, delivery and tax rates, a discount code, and test payments, so you can go through a whole order. You need Docker and Git.
 
 ```shell
 git clone https://github.com/Hudsonville-Digital-Foundry/slate-commerce.git

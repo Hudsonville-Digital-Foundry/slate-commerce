@@ -38,6 +38,6 @@ If you keep credit in customer notes, someone has to copy the balances into such
 
 ## Good to know
 
-- Slate doesn't exchange store credit with Shopify, Lightspeed or other systems. Decide on one place where it counts.
+- Slate doesn't exchange store credit with Shopify, Lightspeed, or other systems. Decide on one place where it counts.
 - A customer can't spend more than they have. A balance can only fall below zero through a sale at a register that was offline.
 - Many places have rules on store credit, such as when you have to pay out a small balance. Check those for yours.
