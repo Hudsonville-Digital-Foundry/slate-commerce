@@ -13,7 +13,7 @@ Slate runs at any cloud provider that will rent you a Linux server. Providers se
 | The provider's firewall | Letting in only what the store needs | Recommended |
 | Snapshots of the server | A second way back, next to Slate's backups | Recommended |
 | A storage bucket | A copy of your [backups](backups.md#a-copy-somewhere-else) in another place | Recommended |
-| A storage bucket with a CDN | [Product images and videos](images.md#using-a-bucket-and-a-cdn) | Supported, not proven with a real provider |
+| A storage bucket with a CDN | [Product images and videos](images.md#using-a-bucket-and-a-cdn) | Supported and new. [Help us test it](help-test.md) with a real provider |
 | A managed database | | Not supported by the installed release |
 | A load balancer with several servers | | Not supported |
 | Kubernetes, or a service that runs containers for you | | Not supported, and never tried |

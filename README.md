@@ -51,6 +51,7 @@ The same pages are at <https://slate.hudsonvilledigital.com/docs/>, with search.
 Start here:
 
 - [What's ready](docs/status.md)
+- [Help test Slate](docs/help-test.md), no code needed
 - [Trying Slate](docs/trying-slate.md)
 - [Installing Slate](docs/install.md)
 - [Setting up your store](docs/setup.md)

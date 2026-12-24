@@ -1,8 +1,10 @@
 ---
+import Managed from '../components/Managed.astro';
 import Phone from '../components/Phone.astro';
 import Shot from '../components/Shot.astro';
 import Marketing from '../layouts/Marketing.astro';
 import { repo, url } from '../site';
+import { useCases } from '../usecases';
 
 import channels from '../assets/shots/channels.webp';
 import checkout from '../assets/shots/checkout.webp';
@@ -207,6 +209,31 @@ const files = [
         </div>
     </section>
 
+    <section id="shops" class="panels" style="padding-top: 0">
+        <div class="wrap">
+            <header class="section-head">
+                <h2>Made for shops like these</h2>
+                <p>
+                    Slate fits best where selling online is only part of what you do. <a href={url('features/')}
+                        >See every feature</a
+                    >
+                </p>
+            </header>
+            <ul class="cards">
+                {
+                    useCases.map((useCase) => (
+                        <li>
+                            <a href={url(`for/${useCase.slug}/`)}>
+                                <strong>{useCase.name.charAt(0).toUpperCase() + useCase.name.slice(1)}</strong>
+                                <span>{useCase.card}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </div>
+    </section>
+
     <section id="yours" class="band">
         <div class="wrap two">
             <div>
@@ -344,7 +371,7 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
                 <p>
                     Not yet. Slate hasn't taken a real payment, its connections have only been tested against simulated services, and it's built on Laravel Go, which is still in beta. <a
                         href={url('docs/status/')}>What's ready</a
-                    > has the details.
+                    > has the details. If you'd like to speed that up, you can <a href={url('docs/help-test/')}>help us test it</a>, and you don't need to write code.
                 </p>
             </details>
             <details>
@@ -387,6 +414,8 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
             </details>
         </div>
     </section>
+
+    <Managed />
 
     <section class="cta">
         <div class="wrap">
