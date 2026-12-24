@@ -345,6 +345,8 @@ components:
         status: { type: string, enum: [draft, active, archived], default: draft }
         vendor: { type: string }
         product_type: { type: string }
+        tax_code: { type: string, description: 'What your tax service calls this kind of goods, or empty for its usual one' }
+        tax_code: { type: string, description: 'One of the codes of your tax service, such as txcd_30011000 for clothing with Stripe Tax. Empty means its usual one. Leave it out to keep the code.' }
         tags: { type: array, items: { type: string } }
         options: { type: array, maxItems: 3, description: 'Names, such as Size', items: { type: string } }
         metafields: { type: object, additionalProperties: { type: string } }
@@ -391,7 +393,7 @@ components:
                     file: { type: string, description: What the upload answered. Leave it out to keep the file. }
     Product:
       type: object
-      required: [id, title, handle, description, status, vendor, product_type, tags, options, metafields, seo_title, seo_description, media, variants, created_at, updated_at]
+      required: [id, title, handle, description, status, vendor, product_type, tax_code, tags, options, metafields, seo_title, seo_description, media, variants, created_at, updated_at]
       properties:
         id: { type: integer }
         title: { type: string }

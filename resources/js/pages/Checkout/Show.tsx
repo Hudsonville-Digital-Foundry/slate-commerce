@@ -46,7 +46,7 @@ export default function Show({ cart, quote: initial, payments, countries, store 
         expected_total: initial.total,
     });
     const { data } = form;
-    const { country, region, postal_code: postalCode, city } = data.address;
+    const { country, region, postal_code: postalCode, city, address1 } = data.address;
     const api = `/api/storefront/carts/${cart}`;
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -59,7 +59,7 @@ export default function Show({ cart, quote: initial, payments, countries, store 
         const stop = new AbortController();
         const timer = setTimeout(() => {
             setPricing(true);
-            const address = { country, region, postal_code: postalCode, city };
+            const address = { country, region, postal_code: postalCode, city, address1 };
 
             send<Quote>('POST', `${api}/quote`, { address, shipping_rate_id: data.shipping_rate_id }, stop.signal)
                 .then((next) => {
@@ -77,14 +77,14 @@ export default function Show({ cart, quote: initial, payments, countries, store 
                         setOffline(true);
                     }
                 });
-        }, 300);
+        }, 500);
 
         return () => {
             clearTimeout(timer);
             stop.abort();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [api, country, region, postalCode, city, data.shipping_rate_id, attempt]);
+    }, [api, country, region, postalCode, city, address1, data.shipping_rate_id, attempt]);
 
     const applyCode = async () => {
         try {
@@ -243,7 +243,7 @@ export default function Show({ cart, quote: initial, payments, countries, store 
                             ...(quote.needs_shipping
                                 ? [['Delivery', known ? money(quote.shipping_total) : 'Next'] as [string, string]]
                                 : []),
-                            ['Tax', known ? money(quote.tax_total) : 'Next'],
+                            ['Tax', known && !quote.tax_pending ? money(quote.tax_total) : 'Next'],
                         ]}
                         total={money(quote.total)}
                     />

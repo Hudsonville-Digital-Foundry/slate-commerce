@@ -74,6 +74,7 @@ Running your store:
 Payments:
 
 - [Taking payments with Stripe](docs/stripe.md)
+- [Sales tax with Stripe Tax](docs/stripe-tax.md)
 - [Taking payments with PayPal](docs/paypal.md)
 
 Selling in more places:

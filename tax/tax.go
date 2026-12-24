@@ -4,12 +4,41 @@ package tax
 
 import (
 	"context"
+	"errors"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
+var (
+	// ErrIncomplete is returned by Calculate when the address doesn't say enough
+	// yet, such as one without a postal code.
+	ErrIncomplete = errors.New("tax: the address is incomplete")
+	// ErrAddress is returned by Calculate for an address that doesn't exist.
+	ErrAddress = errors.New("tax: the address isn't known")
+)
+
+// Provider works out the taxes on a sale. After an error other than
+// ErrIncomplete and ErrAddress, Slate uses the store's own rates.
 type Provider interface {
 	Calculate(ctx context.Context, sale Sale) (Result, error)
+}
+
+// Classifier is a provider with codes for kinds of goods, because food and
+// clothing, for example, are taxed differently from place to place.
+type Classifier interface {
+	Codes(ctx context.Context) ([]Code, error)
+}
+
+// Tester is a provider that can be set up with a test account, whose answers
+// aren't meant for real orders. Slate warns staff while it is.
+type Tester interface {
+	Testing(ctx context.Context) (bool, error)
+}
+
+type Code struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
 }
 
 type Sale struct {
@@ -18,19 +47,31 @@ type Sale struct {
 	// Lines holds the price of each line after discounts.
 	Lines    []Line
 	Shipping int64
+	// Delivered is false when nothing has to be sent, such as for downloads.
+	Delivered bool
 }
 
 type Line struct {
+	// ID tells the lines of all carts apart.
+	ID        int64
 	VariantID int64
-	Amount    int64
-	Taxable   bool
+	SKU       string
+	// Code is one of the provider's codes, or empty for its usual one.
+	Code string
+	// Amount is for all units together.
+	Amount   int64
+	Quantity int64
+	Taxable  bool
 }
 
 // Result holds the taxes on each line, in the order of Sale.Lines, and the
 // taxes on shipping. Orders keep all of them, for tax reports.
 type Result struct {
-	Lines    [][]Tax
-	Shipping []Tax
+	// Reference is what the provider knows this calculation by. The order keeps
+	// it, so that a module can report the sale once it is paid.
+	Reference string
+	Lines     [][]Tax
+	Shipping  []Tax
 }
 
 type Tax struct {

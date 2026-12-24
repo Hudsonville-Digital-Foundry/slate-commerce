@@ -38,9 +38,16 @@ interface Props {
     recent: Order[];
     setup?: Setup;
     test_payments?: string[];
+    test_tax?: string;
 }
 
-export default function Dashboard({ summary, recent, setup, test_payments: testPayments = [] }: Props) {
+export default function Dashboard({
+    summary,
+    recent,
+    setup,
+    test_payments: testPayments = [],
+    test_tax: testTax,
+}: Props) {
     const { money } = useMoney();
     const { auth, store } = usePage().props;
     const owner = auth?.role === 'owner';
@@ -52,6 +59,12 @@ export default function Dashboard({ summary, recent, setup, test_payments: testP
                 <Notice tone="danger">
                     {testPayments.join(' and ')} is in test mode. Shoppers can place orders without paying, so
                     don&rsquo;t send them anything.
+                </Notice>
+            )}
+            {testTax && (
+                <Notice tone="danger">
+                    {testTax} has a test key. The tax it works out may be wrong, and your sales aren&rsquo;t in your tax
+                    reports.
                 </Notice>
             )}
             {summary.attention > 0 && (

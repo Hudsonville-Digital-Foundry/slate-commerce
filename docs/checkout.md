@@ -16,7 +16,12 @@ A shopper whose address has no rate can't order, so check that every country you
 
 ## Tax
 
-Prices don't include tax. Add the rates that apply to you under **Settings**, then **Tax**, each for a country or for one state or province.
+Prices don't include tax. It is added at the checkout, in one of two ways:
+
+- **[Stripe Tax](stripe-tax.md)** works out the exact tax for each address, down to the city and the district, and knows which goods are exempt. Stripe charges for it.
+- **Your own rates**, which are free. Add them under **Settings**, then **Tax**, each for a country or for one state or province. They suit you if you collect tax in a few places with one rate each.
+
+With your own rates:
 
 - Every rate that matches the address is added. A state rate and a country rate add up.
 - **Also tax delivery** applies the rate to the delivery price too.
@@ -24,7 +29,7 @@ Prices don't include tax. Add the rates that apply to you under **Settings**, th
 - Variants with **Charge tax** turned off are left out.
 
 > [!NOTE]
-> Slate doesn't know tax law. Check your rates with an accountant.
+> Slate doesn't know tax law. Check with an accountant where you have to collect tax, and your rates if you enter them yourself.
 
 ## Discount codes
 

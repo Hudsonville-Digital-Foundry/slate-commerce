@@ -384,6 +384,8 @@ export interface components {
             shipping_rate: components["schemas"]["ShippingRate"] | null;
             shipping_total: number;
             tax_total: number;
+            /** @description True while the address isn't complete enough to know the tax, such as one in the US without a postal code */
+            tax_pending: boolean;
             total: number;
             /** @description What stops this cart from being ordered */
             problems: {

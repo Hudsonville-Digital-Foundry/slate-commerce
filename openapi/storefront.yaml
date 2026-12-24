@@ -415,7 +415,7 @@ components:
     Quote:
       type: object
       required:
-        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, total, problems]
+        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, problems]
       properties:
         currency: { type: string }
         lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
@@ -427,6 +427,7 @@ components:
         shipping_rate: { oneOf: [{ $ref: '#/components/schemas/ShippingRate' }, { type: 'null' }] }
         shipping_total: { type: integer }
         tax_total: { type: integer }
+        tax_pending: { type: boolean, description: "True while the address isn't complete enough to know the tax, such as one in the US without a postal code" }
         total: { type: integer }
         problems:
           description: What stops this cart from being ordered
