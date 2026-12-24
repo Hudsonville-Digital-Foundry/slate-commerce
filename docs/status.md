@@ -15,6 +15,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Shipping labels](shipping-labels.md) that you buy, print and void from an order
 - [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses and past orders
 - [Product reviews](reviews.md) that you publish and answer
+- [Marketing emails](marketing.md): campaigns, segments, abandoned carts and other automatic emails
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - [Redirects](redirects.md) from your old store's addresses
@@ -33,6 +34,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Shipping labels.** Slate has never bought one from Shippo itself. [Try a test token first](shipping-labels.md#trying-it).
+- **Social media.** Posts have never gone to a real Facebook, Instagram, Threads or Bluesky account. [Start with one post](social-media.md) on each.
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2 or a real CDN.
@@ -53,6 +55,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Discounts without a code, or for some products or customers only
 - Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
+- Videos in social media posts, and networks other than Facebook, Instagram, Threads and Bluesky
 - Admin screens added by modules
 - Marketing emails and prices of their own for a second store, and more than one currency
 - Editing or deleting customers in the admin, and changing many products at once

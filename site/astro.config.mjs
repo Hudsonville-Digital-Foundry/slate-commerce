@@ -59,6 +59,7 @@ export default defineConfig({
                         'docs/discounts',
                         'docs/emails',
                         'docs/marketing',
+                        'docs/social-media',
                         'docs/staff',
                         'docs/stores',
                     ],

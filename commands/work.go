@@ -7,6 +7,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
@@ -18,4 +19,5 @@ var Work = []monitor.Work{
 	{Name: "Shipping labels", Path: "/admin/orders", Count: orders.LabelBacklog},
 	{Name: "Videos and animations", Path: "/admin/products", Count: videos.Backlog},
 	{Name: "Marketing emails", Path: "/admin/marketing", Count: marketing.Backlog},
+	{Name: "Social media posts", Path: "/admin/marketing/social", Count: social.Backlog},
 }

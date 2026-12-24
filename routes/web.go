@@ -29,6 +29,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/stores"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
@@ -149,6 +150,16 @@ func managers(route *routing.Router) {
 	route.Post("/marketing/segments/counts", segments.StoreCount)
 	route.Put("/marketing/segments/{segment}", segments.Update)
 	route.Delete("/marketing/segments/{segment}", segments.Destroy)
+	route.Get("/marketing/social", social.Index)
+	route.Get("/marketing/social/products/{product}", social.ShowProduct)
+	route.Get("/marketing/social/posts/create", social.Create)
+	route.Post("/marketing/social/posts", social.Store)
+	route.Get("/marketing/social/posts/{post}", social.Show)
+	route.Put("/marketing/social/posts/{post}", social.Update)
+	route.Delete("/marketing/social/posts/{post}", social.Destroy)
+	route.Post("/marketing/social/posts/{post}/copies", social.StoreCopy)
+	route.Delete("/marketing/social/posts/{post}/schedule", social.DestroySchedule)
+	route.Post("/marketing/social/posts/{post}/retries", social.StoreRetry)
 
 	route.Get("/discounts", discounts.Index)
 	route.Post("/discounts", discounts.Store)
@@ -206,6 +217,14 @@ func owners(route *routing.Router) {
 	route.Get("/sync/authorized", syncs.StoreSignIn)
 	route.Get("/sync/rules", syncs.EditRules)
 	route.Put("/sync/rules", syncs.UpdateRules)
+
+	route.Get("/marketing/social/accounts/create", social.CreateAccount)
+	route.Post("/marketing/social/accounts", social.StoreAccount)
+	route.Get("/marketing/social/accounts/{account}", social.EditAccount)
+	route.Put("/marketing/social/accounts/{account}", social.UpdateAccount)
+	route.Delete("/marketing/social/accounts/{account}", social.DestroyAccount)
+	route.Get("/marketing/social/accounts/{account}/sign-in", social.CreateSignIn)
+	route.Get("/marketing/social/authorized", social.StoreSignIn)
 
 	route.Get("/monitor", monitor.Show)
 

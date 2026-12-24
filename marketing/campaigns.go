@@ -447,6 +447,13 @@ func priceOf(product models.Product, currency string) string {
 	return price
 }
 
+// ProductURL is where the storefront shows a product.
+func ProductURL(ctx context.Context, product models.Product) (string, error) {
+	settings, err := LoadSettings(ctx)
+
+	return productURL(ctx, settings, product), err
+}
+
 func productURL(ctx context.Context, settings models.MarketingSettings, product models.Product) string {
 	return store.From(ctx).SiteURL + strings.ReplaceAll(settings.ProductPath, "{handle}", url.PathEscape(product.Handle))
 }

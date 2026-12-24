@@ -1,6 +1,6 @@
 # Writing a module
 
-A module is a Go package that adds a payment service, a sales channel, shipping rates, shipping labels, tax or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
+A module is a Go package that adds a payment service, a sales channel, shipping rates, shipping labels, tax, a social network or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
 
 This one offers local delivery for a set price:
 
@@ -93,10 +93,21 @@ The package can live in `modules/` or in a Go module of its own.
 | `Subscribe` | A handler for [events](webhooks.md#events), such as a paid order or changed stock. |
 | `Every` | Work that repeats, such as fetching sales from another system. |
 | `Connector` | A system to keep products and stock [in sync](sync.md) with, and to copy orders from. See [Writing a connector](connectors.md). |
+| `Network` | A social network to post on. See [below](#social-networks). |
 | `API` | Routes under `/api`, such as for another system's webhooks. |
 | `Web`, `Views` | Pages for browsers, with sessions and CSRF protection. |
 
 A module can also keep links between Slate's records and another system's (`Link`, `Links`), remember how far a sync got (`Remember`, `State`), and list a problem that staff should look at (`Issue`, `Settle`). Modules can't add their own screens to the admin yet.
+
+## Social networks
+
+A module that registers a `network.Network` can be connected under **Marketing**, **Social media**, once for each account. Slate keeps the calendar, checks the length of a text, prepares the images and tries again after errors. The module only posts.
+
+- `Traits` and `Length` say what fits.
+- `Open` returns a `network.Client` that checks an account and publishes a post.
+- Add `network.Authorizer` if owners have to sign in at the network.
+
+Slate calls `Publish` again when an answer never came, so a module has to remember in `Post.Progress` what it did, and find out whether the post is there already. `modules/bluesky` is the smallest example, and `modules/meta` has three networks where owners sign in.
 
 ## Rules that keep money and stock right
 
