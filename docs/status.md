@@ -18,7 +18,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Trade-ins](trade-ins.md), [consignment](consignment.md), and [repairs](repairs.md), with an online estimate and payment
 - [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
-- [Wholesale](wholesale.md) prices, case quantities, and tax exemption for business accounts
+- [Wholesale](wholesale.md) prices, case quantities, and tax exemption for business accounts, which businesses can apply for
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts, and other automatic emails
 - [Rewards](rewards.md): points for orders online and in person, birthdays and friends, levels, and what customers get for their points
 - [Text messages](texts.md) to customers who asked for them
@@ -59,7 +59,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 
 - Prices that include tax, which stores in Europe need
 - Filing sales tax
-- Wholesale customers who pay later or apply for an account themselves
+- Wholesale customers who pay later
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
 - Taking repair parts out of stock, and paying consignment owners by bank transfer
 - Gift cards and subscriptions

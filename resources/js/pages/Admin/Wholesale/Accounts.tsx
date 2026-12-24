@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { SearchX, Store } from 'lucide-react';
 
 import { EditDialog, Empty, PageHeader, Pager, Search } from '@/components/admin';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,13 +13,19 @@ import type { Customer, Paginated } from '@/types';
 interface Props {
     companies: Paginated<Company & { customers: Customer[] }>;
     price_lists: PriceList[];
+    waiting: number;
     filters: { search: string };
 }
 
-export default function Accounts({ companies, price_lists: lists, filters }: Props) {
+export default function Accounts({ companies, price_lists: lists, waiting, filters }: Props) {
     return (
         <>
             <PageHeader title="Wholesale" description="Businesses that buy from you, each at its own prices.">
+                <Button variant="outline" asChild>
+                    <Link href="/admin/wholesale/applications">
+                        Applications{waiting > 0 && <Badge variant="secondary">{waiting}</Badge>}
+                    </Link>
+                </Button>
                 <Button variant="outline" asChild>
                     <Link href="/admin/wholesale/price-lists">Price lists</Link>
                 </Button>

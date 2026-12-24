@@ -195,8 +195,12 @@ func DeleteList(ctx context.Context, list models.PriceList) error {
 // AddPerson lets someone buy for a company. They sign in with this email
 // address, and become a customer if they aren't one yet.
 func AddPerson(ctx context.Context, company models.Company, email, firstName, lastName string) error {
+	return addPerson(ctx, company, email, models.Address{FirstName: firstName, LastName: lastName})
+}
+
+func addPerson(ctx context.Context, company models.Company, email string, address models.Address) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		customer, err := checkout.Customer(ctx, checkout.NormalizeEmail(email), models.Address{FirstName: firstName, LastName: lastName})
+		customer, err := checkout.Customer(ctx, checkout.NormalizeEmail(email), address)
 		if err != nil {
 			return err
 		}

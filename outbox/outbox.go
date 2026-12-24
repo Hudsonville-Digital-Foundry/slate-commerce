@@ -36,7 +36,14 @@ const (
 	RepairReady      = "repair.ready"
 )
 
-// Topics lists every event that Slate publishes.
+// What happens to a business that applies for an account. Only Slate's own
+// emails follow these.
+const (
+	ApplicationReceived = "company_application.received"
+	ApplicationDecided  = "company_application.decided"
+)
+
+// Topics lists every event that other systems can follow.
 var Topics = []string{
 	ProductCreated, ProductUpdated, ProductDeleted, InventoryChanged,
 	OrderPlaced, OrderPaid, OrderCanceled, OrderFulfilled, OrderRefunded,

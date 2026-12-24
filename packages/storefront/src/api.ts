@@ -41,6 +41,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wholesale-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply for a business account
+         * @description For a business that wants to buy at its own prices. Show the store's wholesale_text with the form. Staff decide, and Slate emails the person when they approve it. They then sign in with the same email address.
+         */
+        post: operations["applyForWholesale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stock-alerts": {
         parameters: {
             query?: never;
@@ -631,6 +651,8 @@ export interface components {
             signup_text: string | null;
             /** @description Whether shoppers can ask for an email when a variant is back in stock */
             stock_alerts: boolean;
+            /** @description What to show above the form where a business applies for an account. Null when the store takes no applications. */
+            wholesale_text: string | null;
         };
         Image: {
             /** @description The image as it was uploaded */
@@ -1185,6 +1207,49 @@ export interface operations {
         responses: {
             /** @description Slate has emailed them if it can */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    applyForWholesale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The name of the business */
+                    name: string;
+                    /** Format: email */
+                    email: string;
+                    /** @description Who applies, and where the business is */
+                    address: components["schemas"]["Address"] & {
+                        phone?: string;
+                    };
+                    website?: string;
+                    /** @description The number of a resale or exemption certificate */
+                    tax_certificate?: string;
+                    message?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Staff can see it now */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The store takes no applications */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
