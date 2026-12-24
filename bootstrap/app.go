@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/schema"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/seeders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
@@ -44,6 +45,7 @@ func Options() laravel.Options {
 		Packages: []laravel.Package{
 			store.Package{},
 			mails.Package{},
+			marketing.Package{},
 			webhooks.Package{},
 			syncing.Package{},
 			monitor.Package{Work: commands.Work},

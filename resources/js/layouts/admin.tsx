@@ -10,6 +10,7 @@ import {
     Layers,
     LogOut,
     type LucideIcon,
+    Megaphone,
     Menu,
     Package,
     Puzzle,
@@ -45,6 +46,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/inventory', 'Inventory', Boxes, 'fulfillment'],
             ['/admin/customers', 'Customers', Users, 'manager'],
             ['/admin/discounts', 'Discounts', TicketPercent, 'manager'],
+            ['/admin/marketing', 'Marketing', Megaphone, 'manager'],
         ],
     },
     {

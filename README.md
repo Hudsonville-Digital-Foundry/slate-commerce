@@ -69,6 +69,7 @@ Running your store:
 - [Checkout, delivery and tax](docs/checkout.md)
 - [Discount codes](docs/discounts.md)
 - [Emails to customers](docs/emails.md)
+- [Marketing emails](docs/marketing.md)
 - [Staff and roles](docs/staff.md)
 
 Payments:

@@ -151,6 +151,18 @@ func SetDiscount(ctx context.Context, cart models.Cart, code string) error {
 	})
 }
 
+// SetContact remembers who is checking out, so that they can be reminded of
+// what they left behind.
+func SetContact(ctx context.Context, cart models.Cart, email string, acceptsMarketing bool) error {
+	return edit(ctx, cart, func(ctx context.Context) error {
+		return model.Update(ctx, &cart, db.Values{"email": normalizeEmail(email), "accepts_marketing": acceptsMarketing})
+	})
+}
+
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
 func edit(ctx context.Context, cart models.Cart, change func(ctx context.Context) error) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if _, err := model.Query[models.Cart]().LockForUpdate().Find(ctx, cart.ID); err != nil {
