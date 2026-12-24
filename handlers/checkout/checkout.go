@@ -234,6 +234,10 @@ func ShowDownload(r *web.Request) *web.Response {
 func describe(order models.Order) map[string]any {
 	parcels, discounts := []map[string]any{}, []map[string]any{}
 	for _, f := range order.Fulfillments {
+		if f.Status == models.FulfillmentCanceled {
+			continue
+		}
+
 		parcels = append(parcels, map[string]any{
 			"id": f.ID, "tracking_company": f.TrackingCompany, "service": f.Service, "tracking_number": f.TrackingNumber,
 			"tracking_url": f.TrackingURL, "items": f.Items, "created_at": f.CreatedAt,

@@ -93,6 +93,34 @@ export interface Location {
     name: string;
     sells_online: boolean;
     position: number;
+    /** Where parcels leave from, or null when nobody entered it. */
+    address: Address | null;
+}
+
+export interface Box {
+    id: number;
+    name: string;
+    length: number;
+    width: number;
+    height: number;
+    unit: string;
+    /** What it weighs when it is empty. */
+    weight_grams: number;
+}
+
+export interface ShippingLabel {
+    id: number;
+    status: 'buying' | 'bought' | 'failed' | 'voided';
+    refund: '' | 'requested' | 'pending' | 'refunded' | 'rejected';
+    carrier: string;
+    service: string;
+    amount: number;
+    currency: string;
+    test: boolean;
+    tracking_number: string;
+    error: string;
+    created_at: string;
+    user?: { name: string } | null;
 }
 
 export interface Level {
@@ -142,6 +170,7 @@ export interface OrderItem {
 
 export interface Fulfillment {
     id: number;
+    status: string;
     tracking_company: string;
     service: string;
     tracking_number: string;
@@ -184,6 +213,7 @@ export interface Order {
     billing_address: Address | null;
     items: OrderItem[];
     fulfillments: Fulfillment[];
+    labels: ShippingLabel[];
     refunds: {
         id: number;
         amount: number;

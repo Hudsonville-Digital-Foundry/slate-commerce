@@ -65,36 +65,9 @@ func Fulfill(ctx context.Context, orderID int64, shipment Shipment, userID *int6
 			return models.Fulfillment{}, err
 		}
 
-		if order.Origin != "" {
-			return models.Fulfillment{}, &Problem{"order", "This order is from " + order.Origin + ". Send it there, and it changes here too."}
-		}
-
-		if order.Status == models.OrderCanceled {
-			return models.Fulfillment{}, &Problem{"order", "This order is canceled."}
-		}
-
-		if !order.Collected() {
-			return models.Fulfillment{}, &Problem{"order", "This order hasn't been paid."}
-		}
-
-		sent := map[int64]int64{}
-		for _, item := range items {
-			quantity := shipment.Quantities.of(item)
-			if len(shipment.Quantities) == 0 {
-				quantity = item.Unfulfilled()
-			}
-
-			if quantity < 0 || quantity > item.Unfulfilled() {
-				return models.Fulfillment{}, &Problem{"quantities", fmt.Sprintf("Only %d of %s are left to send.", item.Unfulfilled(), item.Title)}
-			}
-
-			if quantity > 0 {
-				sent[item.ID] = quantity
-			}
-		}
-
-		if len(sent) == 0 {
-			return models.Fulfillment{}, &Problem{"quantities", "There is nothing to send."}
+		sent, err := sendable(order, items, shipment.Quantities)
+		if err != nil {
+			return models.Fulfillment{}, err
 		}
 
 		locationID, err := onlyLocation(ctx, slices.Collect(maps.Keys(sent)))
@@ -148,6 +121,41 @@ func Fulfill(ctx context.Context, orderID int64, shipment Shipment, userID *int6
 	})
 }
 
+// sendable is what to send of each item, by its ID. No quantities means
+// everything that is left.
+func sendable(order models.Order, items []models.OrderItem, quantities Quantities) (map[int64]int64, error) {
+	switch {
+	case order.Origin != "":
+		return nil, &Problem{"order", "This order is from " + order.Origin + ". Send it there, and it changes here too."}
+	case order.Status == models.OrderCanceled:
+		return nil, &Problem{"order", "This order is canceled."}
+	case !order.Collected():
+		return nil, &Problem{"order", "This order hasn't been paid."}
+	}
+
+	sent := map[int64]int64{}
+	for _, item := range items {
+		quantity := quantities.of(item)
+		if len(quantities) == 0 {
+			quantity = item.Unfulfilled()
+		}
+
+		if quantity < 0 || quantity > item.Unfulfilled() {
+			return nil, &Problem{"quantities", fmt.Sprintf("Only %d of %s are left to send.", item.Unfulfilled(), item.Title)}
+		}
+
+		if quantity > 0 {
+			sent[item.ID] = quantity
+		}
+	}
+
+	if len(sent) == 0 {
+		return nil, &Problem{"quantities", "There is nothing to send."}
+	}
+
+	return sent, nil
+}
+
 // onlyLocation is where all of these items leave from, or nil when there is no
 // such place.
 func onlyLocation(ctx context.Context, itemIDs []int64) (*int64, error) {
@@ -157,6 +165,48 @@ func onlyLocation(ctx context.Context, itemIDs []int64) (*int64, error) {
 	}
 
 	return &ids[0], nil
+}
+
+// unship takes a parcel back that never left. The order has to be locked.
+func unship(ctx context.Context, order *models.Order, items []models.OrderItem, fulfillment models.Fulfillment, userID *int64) error {
+	inParcel := map[int64]int64{}
+	for _, i := range fulfillment.Items {
+		inParcel[i.OrderItemID] = i.Quantity
+	}
+
+	for i := range items {
+		item := &items[i]
+		quantity := inParcel[item.ID]
+		if quantity == 0 {
+			continue
+		}
+
+		if item.FulfilledQuantity-quantity < item.ReturnedQuantity {
+			return &Problem{"order", "Some of what was in this parcel came back already."}
+		}
+
+		cause := inventory.Cause{FulfillmentID: &fulfillment.ID, UserID: userID}
+		err := inventory.Unship(ctx, *item, fmt.Sprintf("fulfill:%d", fulfillment.ID), fmt.Sprintf("unfulfill:%d", fulfillment.ID), cause)
+		if err != nil {
+			return err
+		}
+
+		if err := model.Update(ctx, item, db.Values{"fulfilled_quantity": item.FulfilledQuantity - quantity}); err != nil {
+			return err
+		}
+	}
+
+	if err := model.Update(ctx, &fulfillment, db.Values{"status": models.FulfillmentCanceled}); err != nil {
+		return err
+	}
+
+	if order.Status == models.OrderCompleted {
+		if err := model.Update(ctx, order, db.Values{"status": models.OrderOpen}); err != nil {
+			return err
+		}
+	}
+
+	return refresh(ctx, order, items, userID)
 }
 
 func lock(ctx context.Context, orderID int64) (models.Order, []models.OrderItem, error) {

@@ -4,7 +4,7 @@ Give everyone their own account under **Staff**. Each account has one of three r
 
 | | Owner | Manager | Fulfillment |
 | :-- | :-: | :-: | :-: |
-| See and send orders, count stock | Yes | Yes | Yes |
+| See and send orders, buy shipping labels, count stock | Yes | Yes | Yes |
 | Refund and cancel orders | Yes | Yes | |
 | Products, collections, customers and discounts | Yes | Yes | |
 | Delivery, tax and locations | Yes | Yes | |

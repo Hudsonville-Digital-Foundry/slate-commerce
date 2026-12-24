@@ -31,7 +31,8 @@ const (
 	PartiallyFulfilled = "partial"
 	Fulfilled          = "fulfilled"
 
-	FulfillmentSent = "sent"
+	FulfillmentSent     = "sent"
+	FulfillmentCanceled = "canceled"
 
 	RefundPending   = "pending"
 	RefundSucceeded = "succeeded"
@@ -179,6 +180,7 @@ type Order struct {
 	Fulfillments []Fulfillment   `json:"fulfillments,omitzero" model:"has_many"`
 	Refunds      []Refund        `json:"refunds,omitzero" model:"has_many"`
 	Payments     []Payment       `json:"payments,omitzero" model:"has_many"`
+	Labels       []ShippingLabel `json:"labels,omitzero" model:"has_many"`
 	TaxLines     []TaxLine       `json:"tax_lines,omitzero" model:"has_many"`
 	Discounts    []OrderDiscount `json:"discounts,omitzero" model:"has_many"`
 	Customer     *Customer       `json:"customer,omitzero" model:"belongs_to"`

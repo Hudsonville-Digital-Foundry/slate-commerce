@@ -33,13 +33,20 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Settings", inertia.Props{"locations": locations, "shipping_rates": shipping, "tax_rates": taxes})
+	boxes, err := model.Query[models.Box]().OrderBy("name").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Settings", inertia.Props{"locations": locations, "boxes": boxes, "shipping_rates": shipping, "tax_rates": taxes})
 }
 
 type locationForm struct {
 	Name        string `json:"name"`
 	SellsOnline bool   `json:"sells_online"`
 	Position    int    `json:"position"`
+	// Address is empty for a place that sends no parcels.
+	Address models.Address `json:"address"`
 }
 
 func (f *locationForm) Rules() validation.Rules {
@@ -60,7 +67,16 @@ func SaveLocation(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	location.Name, location.SellsOnline, location.Position = f.Name, f.SellsOnline, f.Position
+	location.Name, location.SellsOnline, location.Position, location.Address = f.Name, f.SellsOnline, f.Position, nil
+
+	if a := f.Address; !a.Empty() {
+		if a.Address1 == "" || a.City == "" || a.PostalCode == "" || len(a.Country) != 2 {
+			return web.Invalid("address", "An address needs a street, a city, a postal code and a two letter country code.")
+		}
+
+		a.Country = strings.ToUpper(a.Country)
+		location.Address = new(db.NewJSON(a))
+	}
 
 	return respond.Saved(r, models.Save(r, location.ID, &location), "Location saved.")
 }
@@ -87,6 +103,46 @@ func DestroyLocation(r *web.Request) *web.Response {
 	}
 
 	return respond.Saved(r, models.Delete[models.Location](r, location.ID), "Location deleted.")
+}
+
+type boxForm struct {
+	Name   string  `json:"name"`
+	Length float64 `json:"length"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+	Unit   string  `json:"unit"`
+	Weight int64   `json:"weight_grams"`
+}
+
+func (f *boxForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required, rule.Max(255)),
+		rule.Field(&f.Length, rule.Required, rule.Between(0.01, 999.0)),
+		rule.Field(&f.Width, rule.Required, rule.Between(0.01, 999.0)),
+		rule.Field(&f.Height, rule.Required, rule.Between(0.01, 999.0)),
+		rule.Field(&f.Unit, rule.Required, rule.In("in", "cm")),
+		rule.Field(&f.Weight, rule.Min(int64(0))),
+	)
+}
+
+func SaveBox(r *web.Request) *web.Response {
+	box, err := found[models.Box](r, "box")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[boxForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	box.Name, box.Length, box.Width, box.Height, box.Unit, box.WeightGrams = f.Name, f.Length, f.Width, f.Height, f.Unit, f.Weight
+
+	return respond.Saved(r, models.Save(r, box.ID, &box), "Box saved.")
+}
+
+func DestroyBox(r *web.Request) *web.Response {
+	return destroy[models.Box](r, "Box deleted.")
 }
 
 type shippingForm struct {
