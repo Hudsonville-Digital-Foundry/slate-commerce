@@ -45,6 +45,8 @@ export interface Repair {
     belongings: string;
     problem: string;
     note: string;
+    /** What was wrong and what helped, for staff. */
+    findings: string;
     due_at: string | null;
     currency: string;
     deposit: number;

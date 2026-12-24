@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
+    BookOpen,
     Boxes,
     CircleCheck,
     Cog,
@@ -56,6 +57,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/consignments', 'Consignment', Handshake, 'fulfillment', 'consignment'],
             ['/admin/repairs', 'Repairs', Wrench, 'fulfillment', 'repairs'],
             ['/admin/parts', 'Parts', Cog, 'fulfillment', 'repairs'],
+            ['/admin/guides', 'Repair guides', BookOpen, 'fulfillment', 'repairs'],
             ['/admin/customers', 'Customers', Users, 'manager'],
             ['/admin/wholesale', 'Wholesale', Store, 'manager'],
             ['/admin/reviews', 'Reviews', Star, 'manager'],

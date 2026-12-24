@@ -46,7 +46,10 @@ type Repair struct {
 	Belongings string `json:"belongings"`
 	Problem    string `json:"problem"`
 	// Note is for staff only.
-	Note     string     `json:"note"`
+	Note string `json:"note"`
+	// Findings is what was wrong and what helped, for whoever repairs the next
+	// one. It is for staff only.
+	Findings string     `json:"findings"`
 	DueAt    *time.Time `json:"due_at"`
 	Currency string     `json:"currency"`
 	// Deposit is what the customer is asked to pay before the work starts.

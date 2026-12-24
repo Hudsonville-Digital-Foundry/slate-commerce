@@ -44,9 +44,13 @@ type Ticket struct {
 	Belongings   string
 	Problem      string
 	Note         string
-	DueAt        *time.Time
-	Deposit      int64
-	Items        []Item
+	// Findings is what was wrong and what helped.
+	Findings string
+	// Guides are the ids of the guides that helped.
+	Guides  []int64
+	DueAt   *time.Time
+	Deposit int64
+	Items   []Item
 	// Notify emails the customer a link to follow a new repair.
 	Notify bool
 	// UserID is the member of staff who wrote it down.
@@ -247,10 +251,20 @@ func fill(ctx context.Context, repair *models.Repair, t Ticket, taxes checkout.T
 		}
 	}
 
+	if _, err := db.Exec(ctx, "delete from repair_guide_uses where repair_id = ?", repair.ID); err != nil {
+		return err
+	}
+
+	// A guide that was deleted a moment ago is left out...
+	_, err := db.Exec(ctx, "insert into repair_guide_uses (repair_guide_id, repair_id) select id, ? from repair_guides where id = any(?)", repair.ID, t.Guides)
+	if err != nil {
+		return err
+	}
+
 	return model.Update(ctx, repair, db.Values{
 		"customer_id": t.CustomerID, "location_id": t.LocationID, "technician_id": t.TechnicianID, "device": strings.TrimSpace(t.Device),
 		"serial": strings.TrimSpace(t.Serial), "belongings": strings.TrimSpace(t.Belongings), "problem": strings.TrimSpace(t.Problem),
-		"note": strings.TrimSpace(t.Note), "due_at": t.DueAt, "deposit": t.Deposit, "tax_total": total, "tax_pending": taxes.Pending,
+		"note": strings.TrimSpace(t.Note), "findings": strings.TrimSpace(t.Findings), "due_at": t.DueAt, "deposit": t.Deposit, "tax_total": total, "tax_pending": taxes.Pending,
 		"tax_provider": taxes.Provider, "tax_reference": taxes.Reference, "tax_estimated": taxes.Estimated,
 	})
 }

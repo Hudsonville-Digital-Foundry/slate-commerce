@@ -5,9 +5,12 @@ import { type FormEvent, useState } from 'react';
 import { EditDialog, Notice, PageHeader, Status } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
 import { CustomerField, type FoundVariant, type Person, personOf, VariantFinder } from '@/components/lookups';
+import { RepairHelp } from '@/components/repair-guides';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { type Guide, titleOf } from '@/lib/guides';
 import { formatDate, useMoney } from '@/lib/money';
+import { nameOf } from '@/lib/parts';
 import { isOver, paidOf, type Repair, type RepairItem, type Supply, subtotal, totalOf } from '@/lib/repairs';
 import { newKey } from '@/lib/utils';
 import type { Location } from '@/types';
@@ -20,6 +23,8 @@ interface Props {
     locations: Location[];
     staff: { id: number; name: string }[];
     supplies: Supply[];
+    /** The guides that were used for it. */
+    guides: { id: number; title: string }[];
     /** Whether a new line is taxed. */
     taxable: Record<RepairItem['kind'], boolean>;
 }
@@ -67,10 +72,11 @@ export default function Show(props: Props) {
 
 type DraftItem = Omit<RepairItem, 'id' | 'tax'> & { key: string };
 
-function TicketForm({ repair, locations, staff, supplies, taxable }: Props) {
+function TicketForm({ repair, locations, staff, supplies, guides, taxable }: Props) {
     const { currency } = useMoney();
     const [person, setPerson] = useState<Person | null>(repair?.customer ? personOf(repair.customer) : null);
     const [key] = useState(newKey);
+    const [used, setUsed] = useState(guides);
     const form = useForm({
         key,
         customer_id: repair?.customer_id ?? 0,
@@ -81,6 +87,8 @@ function TicketForm({ repair, locations, staff, supplies, taxable }: Props) {
         belongings: repair?.belongings ?? '',
         problem: repair?.problem ?? '',
         note: repair?.note ?? '',
+        findings: repair?.findings ?? '',
+        guides: guides.map(({ id }) => id),
         due_on: repair?.due_at?.slice(0, 10) ?? '',
         deposit: repair?.deposit ?? 0,
         items: (repair?.items ?? []).map(
@@ -114,6 +122,36 @@ function TicketForm({ repair, locations, staff, supplies, taxable }: Props) {
                 ...values,
             },
         ]);
+
+    /** Fills in what the guide says that the work and the parts usually are. */
+    const applyGuide = (guide: Guide) => {
+        setUsed([...used, { id: guide.id, title: titleOf(guide) }]);
+        form.setData({
+            ...form.data,
+            guides: [...form.data.guides, guide.id],
+            items: [
+                ...items,
+                {
+                    key: newKey(),
+                    kind: 'labor',
+                    variant_id: null,
+                    title: guide.labor_title || 'Labor',
+                    quantity: 1,
+                    price: guide.labor_price,
+                    taxable: taxable.labor,
+                },
+                ...(guide.parts ?? []).map(({ variant_id, quantity, variant }): DraftItem => ({
+                    key: newKey(),
+                    kind: 'part',
+                    variant_id,
+                    title: nameOf(variant).slice(0, 200),
+                    quantity,
+                    price: variant?.price ?? 0,
+                    taxable: taxable.part,
+                })),
+            ],
+        });
+    };
 
     const addFromStock = (found: FoundVariant) =>
         add('part', {
@@ -210,6 +248,18 @@ function TicketForm({ repair, locations, staff, supplies, taxable }: Props) {
                                     onChange={(note) => form.setData('note', note)}
                                 />
                             </div>
+                            {repair && (
+                                <div className="sm:col-span-2">
+                                    <TextAreaField
+                                        label="What it was, and what helped"
+                                        help="Staff see this when a similar device comes in. Customers never do."
+                                        rows={2}
+                                        value={form.data.findings}
+                                        error={errors.findings}
+                                        onChange={(findings) => form.setData('findings', findings)}
+                                    />
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>
@@ -316,6 +366,13 @@ function TicketForm({ repair, locations, staff, supplies, taxable }: Props) {
                             ))}
                     </CardContent>
                 </Card>
+                <RepairHelp
+                    device={form.data.device}
+                    problem={form.data.problem}
+                    repairId={repair?.id ?? 0}
+                    used={used}
+                    onUse={locked ? undefined : applyGuide}
+                />
                 {repair && <Payments repair={repair} />}
                 {repair && <History repair={repair} />}
             </div>
