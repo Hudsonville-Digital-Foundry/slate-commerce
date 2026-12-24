@@ -231,9 +231,16 @@ func (f *fakeEbay) answer(req *httpclienttest.Request) httpclienttest.Answer {
 					"conditionDescriptorId": "27501", "conditionDescriptorName": "Professional Grader", "conditionDescriptorConstraint": obj{"usage": "REQUIRED", "mode": "SELECTION_ONLY"},
 					"conditionDescriptorValues": []obj{{"conditionDescriptorValueId": "275010", "conditionDescriptorValueName": "Professional Sports Authenticator (PSA)"}},
 				},
+				{
+					"conditionDescriptorId": "27502", "conditionDescriptorName": "Grade", "conditionDescriptorConstraint": obj{"usage": "OPTIONAL", "mode": "SELECTION_ONLY"},
+					"conditionDescriptorValues": []obj{{"conditionDescriptorValueId": "275020", "conditionDescriptorValueName": "10"}, {"conditionDescriptorValueId": "275022", "conditionDescriptorValueName": "9"}},
+				},
 				{"conditionDescriptorId": "27503", "conditionDescriptorName": "Certification Number", "conditionDescriptorConstraint": obj{"usage": "OPTIONAL", "mode": "FREE_TEXT"}},
 			}},
-			{"conditionId": "4000", "conditionDescription": "Ungraded"},
+			{"conditionId": "4000", "conditionDescription": "Ungraded", "conditionDescriptors": []obj{{
+				"conditionDescriptorId": "40001", "conditionDescriptorName": "Card Condition", "conditionDescriptorConstraint": obj{"usage": "OPTIONAL", "mode": "SELECTION_ONLY"},
+				"conditionDescriptorValues": []obj{{"conditionDescriptorValueId": "400010", "conditionDescriptorValueName": "Near mint or better"}, {"conditionDescriptorValueId": "400015", "conditionDescriptorValueName": "Lightly played (Excellent)"}},
+			}}},
 		}}}})
 	case "/commerce/notification/v1/public_key/key-1":
 		return httpclienttest.JSON(obj{"key": f.publicKey, "algorithm": "ECDSA", "digest": "SHA1"})
