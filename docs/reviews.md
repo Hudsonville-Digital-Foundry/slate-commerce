@@ -31,7 +31,9 @@ You can't change what a customer wrote.
 
 The [Astro starter](../templates/astro) shows stars in its product lists, reviews on product pages, and tells search engines the rating. Its pages are built ahead of time, so the stars and what search engines read change when you build the site again. The list of reviews is always current.
 
-Other storefronts read them from the [storefront API](storefront-api.md#reviews). The [WordPress plugin](wordpress.md) doesn't show reviews yet.
+The [WordPress plugin](wordpress.md#accounts-and-reviews) shows the same. What you publish appears there within five minutes, and sooner in the list of reviews.
+
+Other storefronts read them from the [storefront API](storefront-api.md#reviews).
 
 ## Moving reviews
 

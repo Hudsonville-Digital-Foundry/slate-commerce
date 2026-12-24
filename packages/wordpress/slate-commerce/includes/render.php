@@ -88,10 +88,11 @@ function card( array $product ): string {
 	}
 
 	return sprintf(
-		'<li class="slate-card"><a href="%s">%s<span class="slate-card__title">%s</span></a><span class="slate-price">%s</span>%s</li>',
+		'<li class="slate-card"><a href="%s">%s<span class="slate-card__title">%s</span></a>%s<span class="slate-price">%s</span>%s</li>',
 		esc_url( item_url( 'product', $product['handle'] ) ),
 		image( $product['images'][0] ?? null, '(min-width: 48rem) 20rem, 50vw' ),
 		esc_html( $product['title'] ),
+		rating( $product ),
 		esc_html( $price ),
 		$product['available'] ? '' : '<span class="slate-sold-out">' . esc_html__( 'Sold out', 'slate-commerce' ) . '</span>'
 	);
@@ -189,7 +190,7 @@ function render_collections( array $options ): string {
 	return $html . '</ul>';
 }
 
-/** @param array{handle: string, title: string} $options */
+/** @param array{handle: string, title: string, reviews: string} $options */
 function render_product( array $options ): string {
 	$viewed = viewed();
 	$own    = '' === $options['handle'];
@@ -213,12 +214,17 @@ function render_product( array $options ): string {
 	$tag    = $own ? 'h1' : 'h2';
 	$title  = $titled ? "<$tag class=\"slate-product__title\">" . esc_html( $product['title'] ) . "</$tag>" : '';
 
+	// A Slate from before there were reviews doesn't send a rating...
+	$reviewed = isset( $product['rating'] ) && ( 'show' === $options['reviews'] || ( 'hide' !== $options['reviews'] && $own ) );
+
 	return sprintf(
-		'<div class="slate-product">%s<div class="slate-product__info">%s%s%s</div></div>',
+		'<div class="slate-product">%s<div class="slate-product__info">%s%s%s%s</div></div>%s',
 		gallery( media( $product ) ),
 		$title,
+		'hide' === $options['reviews'] ? '' : rating( $product, $reviewed ? '#' . reviews_id( $product ) : '' ),
 		buy_form( $product ),
-		rich_text( $product['description_html'], 'slate-product__description' )
+		rich_text( $product['description_html'], 'slate-product__description' ),
+		$reviewed ? reviews( $product ) : ''
 	);
 }
 

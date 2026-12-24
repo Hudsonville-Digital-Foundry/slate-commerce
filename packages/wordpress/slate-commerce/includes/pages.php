@@ -26,6 +26,11 @@ function page_kinds(): array {
 			'slug'    => 'cart',
 			'content' => '<!-- wp:slate/cart {"align":"wide"} /-->',
 		),
+		'account'    => array(
+			'title'   => __( 'Your account', 'slate-commerce' ),
+			'slug'    => 'account',
+			'content' => '<!-- wp:slate/account /-->',
+		),
 		'product'    => array(
 			'title'   => __( 'Product', 'slate-commerce' ),
 			'slug'    => 'slate-product',
@@ -49,11 +54,12 @@ function page_exists( int $id ): bool {
  * Makes the pages that are missing.
  *
  * @param array<string, int> $pages
+ * @param string[]           $kinds Which of them, or all when it is empty.
  * @return array<string, int>
  */
-function create_pages( array $pages ): array {
+function create_pages( array $pages, array $kinds = array() ): array {
 	foreach ( page_kinds() as $kind => $page ) {
-		if ( page_exists( $pages[ $kind ] ?? 0 ) ) {
+		if ( page_exists( $pages[ $kind ] ?? 0 ) || ( $kinds && ! in_array( $kind, $kinds, true ) ) ) {
 			continue;
 		}
 
@@ -75,7 +81,7 @@ function create_pages( array $pages ): array {
 	return $pages;
 }
 
-/** The address of the shop or cart page. */
+/** The address of the shop, cart or account page. */
 function page_url( string $kind ): string {
 	$id = settings()['pages'][ $kind ];
 
@@ -232,9 +238,10 @@ function page_after_woocommerce( int $page ): string {
 	}
 
 	$replaced = array(
-		'shop'     => 'shop',
-		'cart'     => 'cart',
-		'checkout' => 'cart',
+		'shop'      => 'shop',
+		'cart'      => 'cart',
+		'checkout'  => 'cart',
+		'myaccount' => 'account',
 	);
 
 	foreach ( $replaced as $old => $new ) {
@@ -275,6 +282,17 @@ add_action(
 		}
 	}
 );
+
+/**
+ * Pages that are only about the visitor, so search engines have no use for them.
+ *
+ * @return int[]
+ */
+function personal_pages(): array {
+	$pages = settings()['pages'];
+
+	return array_values( array_filter( array( $pages['cart'], $pages['account'] ) ) );
+}
 
 /** @return int[] */
 function hidden_pages(): array {

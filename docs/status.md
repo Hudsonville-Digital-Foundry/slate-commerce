@@ -50,7 +50,6 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Discounts without a code, or for some products or customers only
 - Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
-- Accounts and reviews in the WordPress plugin
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.
 - Editing or deleting customers in the admin, and changing many products at once
