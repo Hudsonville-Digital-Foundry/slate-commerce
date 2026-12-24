@@ -25,6 +25,7 @@ var covers = map[string]string{
 	models.FlowReviewRequest: "It covers orders that you send from now on.",
 	models.FlowWinBack:       "It covers customers from the day that they've been away for long enough.",
 	models.FlowBackInStock:   "Your storefront can take requests now.",
+	models.FlowBirthday:      "It covers birthdays from tomorrow on, and today's until nine in the morning.",
 }
 
 func Show(r *web.Request) *web.Response {

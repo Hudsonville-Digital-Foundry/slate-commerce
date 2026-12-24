@@ -1015,6 +1015,7 @@ legend,
 }
 
 .fields input:not([type='checkbox'], [type='radio']),
+.fields select,
 .fields textarea {
     width: 100%;
     min-height: 2.75rem;
@@ -1025,6 +1026,16 @@ legend,
     color: var(--ink);
     font: inherit;
     font-weight: 400;
+}
+
+#standing,
+#referral-form {
+    margin-top: 0.75rem;
+}
+
+#standing,
+#referral {
+    margin-bottom: 1.5rem;
 }
 
 .fields .check {

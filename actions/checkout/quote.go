@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
@@ -43,10 +44,16 @@ type Quote struct {
 	// TaxPending says that the address isn't complete enough to know the tax.
 	TaxPending bool  `json:"tax_pending"`
 	Total      int64 `json:"total"`
+	// StoreCreditAvailable is what a signed-in shopper can use, StoreCredit is
+	// what they use of it, and AmountDue is what is left to pay.
+	StoreCreditAvailable int64 `json:"store_credit_available"`
+	StoreCredit          int64 `json:"store_credit"`
+	AmountDue            int64 `json:"amount_due"`
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
 	storeID       int64
+	terms         pricing.Terms
 	discount      *models.Discount
 	shippingTaxes []tax.Tax
 	taxProvider   string
@@ -68,9 +75,12 @@ type Line struct {
 	ImageURL   string            `json:"image_url"`
 	Price      int64             `json:"price"`
 	Quantity   int64             `json:"quantity"`
-	Discount   int64             `json:"discount"`
-	Tax        int64             `json:"tax"`
-	Total      int64             `json:"total"`
+	// MinimumQuantity and CaseQuantity say how many this buyer can order.
+	MinimumQuantity int64 `json:"minimum_quantity"`
+	CaseQuantity    int64 `json:"case_quantity"`
+	Discount        int64 `json:"discount"`
+	Tax             int64 `json:"tax"`
+	Total           int64 `json:"total"`
 
 	variant models.Variant
 	options models.Properties
@@ -90,6 +100,8 @@ func (p *Problem) Error() string { return p.Message }
 type Destination struct {
 	Address        models.Address `json:"address"`
 	ShippingRateID string         `json:"shipping_rate_id"`
+	// UseStoreCredit pays with as much of the shopper's store credit as it can.
+	UseStoreCredit bool `json:"use_store_credit"`
 }
 
 // Price works out what a cart costs now.
@@ -125,7 +137,35 @@ func Price(ctx context.Context, cart models.Cart, to Destination) (Quote, error)
 
 	q.Total = q.Subtotal - q.DiscountTotal + q.ShippingTotal + q.TaxTotal
 
-	return q, nil
+	return q, q.useCredit(ctx, cart, to.UseStoreCredit)
+}
+
+func (q *Quote) useCredit(ctx context.Context, cart models.Cart, use bool) error {
+	q.AmountDue = q.Total
+	if cart.CustomerID == nil {
+		return nil
+	}
+
+	customer, err := model.Find[models.Customer](ctx, *cart.CustomerID)
+	if err != nil {
+		return err
+	}
+
+	// What the cart's own unpaid order took comes back when it is ordered again...
+	held, err := db.SelectOne[int64](ctx, `
+		select coalesce(sum(p.amount), 0)::bigint from payments p join orders o on o.id = p.order_id
+		where o.cart_id = ? and o.status = 'pending' and p.provider = ? and p.status = 'paid'`, cart.ID, models.PaidWithCredit)
+	if err != nil {
+		return err
+	}
+
+	q.StoreCreditAvailable = max(customer.StoreCredit+held, 0)
+	if use {
+		q.StoreCredit = min(q.StoreCreditAvailable, q.Total)
+		q.AmountDue -= q.StoreCredit
+	}
+
+	return nil
 }
 
 func (l Line) amount() int64 { return l.Price*l.Quantity - l.Discount }
@@ -151,6 +191,10 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		wanted[item.VariantID] += item.Quantity
 	}
 
+	if q.terms, err = pricing.For(ctx, cart.CustomerID, ids); err != nil {
+		return err
+	}
+
 	available, err := availableTo(ctx, cart, ids)
 	if err != nil {
 		return err
@@ -166,6 +210,7 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		return err
 	}
 
+	told := map[int64]bool{}
 	for _, item := range items {
 		variant, product := *item.Variant, *item.Variant.Product
 
@@ -176,12 +221,13 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 			Handle:     product.Handle,
 			Title:      product.Title,
 			SKU:        variant.SKU,
-			Price:      variant.Price,
+			Price:      q.terms.Price(variant, wanted[variant.ID]),
 			Quantity:   item.Quantity,
 			Properties: item.Properties.V,
 			variant:    variant,
 			taxCode:    product.TaxCode,
 		}
+		line.MinimumQuantity, line.CaseQuantity = q.terms.Quantities(variant.ID)
 
 		if len(product.Options.V) > 0 {
 			line.VariantTitle = variant.Title
@@ -205,6 +251,13 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		// Two lines can ask for the same variant, but one message is enough...
 		delete(available, variant.ID)
 
+		if !told[variant.ID] {
+			told[variant.ID] = true
+			if refused := q.terms.Check(variant.ID, wanted[variant.ID]); refused != "" {
+				q.problem("cart", product.Title+" "+refused)
+			}
+		}
+
 		switch {
 		case !slices.Contains(onSale, product.ID) || variant.DeletedAt != nil:
 			q.problem("cart", product.Title+" is no longer for sale. Remove it to continue.")
@@ -219,11 +272,21 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		q.Lines = append(q.Lines, line)
 	}
 
+	if minimum := q.terms.MinimumOrder(); len(items) > 0 && q.Subtotal < minimum {
+		q.problem("cart", "Your account orders for at least "+money.Format(minimum, q.Currency)+" at a time.")
+	}
+
 	return nil
 }
 
 func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 	if code == "" {
+		return nil
+	}
+
+	if !q.terms.AllowsDiscounts() {
+		q.problem("discount_code", "Discount codes don't work with your account's prices.")
+
 		return nil
 	}
 
@@ -371,7 +434,7 @@ func (q *Quote) addTax(ctx context.Context, address models.Address) error {
 		return nil
 	}
 
-	sale := tax.Sale{Address: address, Currency: q.Currency, Shipping: q.ShippingTotal, Delivered: q.NeedsShipping}
+	sale := tax.Sale{Address: address, Currency: q.Currency, Shipping: q.ShippingTotal, Delivered: q.NeedsShipping, Exempt: q.terms.TaxExempt()}
 	for _, line := range q.Lines {
 		sale.Lines = append(sale.Lines, tax.Line{
 			ID: line.ID, VariantID: line.VariantID, SKU: line.SKU, Code: line.taxCode,
@@ -433,7 +496,7 @@ func (q *Quote) taxesOn(ctx context.Context, sale tax.Sale) (*tax.Result, error)
 	slog.ErrorContext(ctx, "the tax could not be worked out", "module", info.ID, "error", err)
 
 	// Without rates of its own, the store would charge no tax and still owe it...
-	if known, err := model.Query[models.TaxRate]().Exists(ctx); err != nil || !known {
+	if known, err := model.Query[models.TaxRate]().Exists(ctx); err != nil || !known && !sale.Exempt {
 		q.TaxPending = true
 		q.problem("tax", "We can't work out the tax right now. Try again in a few minutes.")
 
@@ -456,6 +519,9 @@ func (fixedRates) Calculate(ctx context.Context, sale tax.Sale) (tax.Result, err
 	}
 
 	result := tax.Result{Lines: make([][]tax.Tax, len(sale.Lines))}
+	if sale.Exempt {
+		return result, nil
+	}
 
 	for _, rate := range rates {
 		on := func(amount int64) tax.Tax {

@@ -22,7 +22,7 @@ export interface SyncConnection {
 
 export interface ConnectionRow extends SyncConnection {
     system: string;
-    traits: { reads: string[] | null; writes: string[] | null; creates: boolean; orders: boolean };
+    traits: { reads: string[] | null; writes: string[] | null; creates: boolean; orders: boolean; lists: boolean };
     state: State;
     waiting: { products: number; additions: number; levels: number; pending: number };
     running: SyncJob | null;
@@ -189,4 +189,53 @@ export const jobKinds: Record<SyncJob['kind'], string> = {
     full: 'Read everything',
     changes: 'Read changes',
     send: 'Sent changes',
+};
+
+export interface Specific {
+    id: string;
+    name: string;
+    required: boolean;
+    options: { id: string; name: string }[] | null;
+    /** Other values than the options are fine too. */
+    free: boolean;
+    several: boolean;
+    default: string;
+}
+
+export interface Requirements {
+    title_length: number;
+    conditions: { id: string; name: string; details: Specific[] | null }[];
+    specifics: Specific[] | null;
+    terms: Specific[] | null;
+}
+
+export interface ListingDetails {
+    title: string;
+    category_id: string;
+    category_name: string;
+    condition: string;
+    condition_details: Record<string, string>;
+    condition_note: string;
+    specifics: Record<string, string>;
+    terms: Record<string, string>;
+}
+
+export interface Listing {
+    id: number;
+    connection_id: number;
+    product_id: number;
+    variant_id: number | null;
+    details: ListingDetails;
+    status: 'waiting' | 'live' | 'refused' | 'ending' | 'ended';
+    external_id: string;
+    url: string;
+    error: string;
+}
+
+export const listingStates: Record<Listing['status'], string> = {
+    waiting: 'Being sent',
+    live: 'For sale',
+    refused: 'Needs a person',
+    ending: 'Being ended',
+    ended: 'Not for sale',
 };

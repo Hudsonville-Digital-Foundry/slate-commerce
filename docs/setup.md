@@ -16,7 +16,7 @@ Then add the [tax rates](checkout.md#tax) that apply to you, or switch on [Strip
 
 ## 3. Take payments
 
-Open **Modules** and switch on [Stripe](stripe.md), [PayPal](paypal.md) or both. Start with a test key or the sandbox, and go live as the last step.
+Open **Modules** and switch on [Stripe](stripe.md), [PayPal](paypal.md), or both. Start with a test key or the sandbox, and go live as the last step.
 
 On a test installation, the module **Test payments** lets you go through the checkout without an account anywhere. It can't be switched on in production.
 
@@ -43,7 +43,9 @@ Place an order the way a customer would:
 
 ## 8. Before you open
 
-- [Backups](updating.md#backups) run every night, and a copy goes to another place.
+- [Backups](backups.md) run every night, a copy goes to another place, and you have restored one.
+- An outside service checks that the store answers. See [Staying available](availability.md#know-when-it-happens).
+- You have gone through [Keeping your store secure](security.md).
 - Stripe or PayPal is live. **Home** warns you while it isn't.
 - [Redirects](redirects.md) are in place if you had a store before.
 - You have read [what's ready](status.md). Slate isn't ready for live stores yet.
@@ -52,19 +54,24 @@ Place an order the way a customer would:
 
 | Page | What you do there | More |
 | :-- | :-- | :-- |
-| Home | See sales, orders to send, low stock and what needs attention | |
-| Orders | Send, refund and cancel | [Orders](orders.md) |
+| Home | See sales, orders to send, low stock, and what needs attention | |
+| Orders | Send, refund, and cancel | [Orders](orders.md) |
 | Products, Collections | Describe what you sell | [Products and collections](products.md) |
+| Singles | Sell trading cards one by one | [Trading card singles](singles.md) |
 | Inventory | Count stock | [Stock and locations](inventory.md) |
 | Customers | Look someone up | [Customers](customers.md) |
 | Discounts | Make codes | [Discount codes](discounts.md) |
-| Settings | Delivery, tax and locations | [Checkout, delivery and tax](checkout.md) |
+| Marketing | Send campaigns and plan social posts | [Marketing emails](marketing.md), [Social media](social-media.md) |
+| Wholesale | Add businesses and their prices | [Wholesale](wholesale.md) |
+| Reviews | Publish and answer what customers wrote | [Product reviews](reviews.md) |
+| Settings | Delivery, tax, locations, and boxes | [Checkout, delivery, and tax](checkout.md), [Shipping labels](shipping-labels.md) |
 | Import | Bring a store in | [Planning your move](moving.md) |
 | Sync | Keep other systems in step | [Setting up sync](sync.md) |
 | Redirects | Keep old links working | [Redirects](redirects.md) |
-| Modules | Switch on payments, tax and channels | [Stripe](stripe.md), [Stripe Tax](stripe-tax.md), [PayPal](paypal.md), [Square](square.md), [Google Shopping](google-shopping.md) |
+| Modules | Switch on payments, tax, postage, and channels | [Stripe](stripe.md), [Stripe Tax](stripe-tax.md), [PayPal](paypal.md), [Shippo](shipping-labels.md), [Square](square.md), [Google Shopping](google-shopping.md) |
 | Site | Deploy your shop | [Hosting your storefront](hosting.md) |
 | API and webhooks | Connect other software | [APIs](api.md) |
 | Staff | Add people and choose their role | [Staff and roles](staff.md) |
+| System monitor | See how busy the server is | [Watching your server](monitor.md) |
 
 You only see the pages that your role allows.

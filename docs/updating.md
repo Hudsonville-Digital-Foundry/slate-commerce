@@ -1,6 +1,6 @@
 # Updates and backups
 
-These commands work in the `slate` folder of an [installed release](install.md#installing-a-release). If you run Slate [from source](install.md#from-source), back up the database, the `storage` folder and `APP_KEY` yourself.
+These commands work in the `slate` folder of an [installed release](install.md#installing-a-release). If you run Slate [from source](install.md#from-source), back up the database, the `storage` folder, and `APP_KEY` yourself.
 
 ## Updating
 
@@ -56,9 +56,9 @@ This undoes the last update, also without interrupting the store. Orders and cha
 ./slate backup --keep 14    # and deletes all but the newest 14
 ```
 
-A backup is one file with the database, product images, the files you sell, your site, the settings and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server. Images in a [bucket](images.md#backups) aren't part of it.
+A backup is one file with the database, product images, the files you sell, your site, the settings, and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server. Images in a [bucket](images.md#backups) aren't part of it.
 
-To make one every night at 2, add this line with `crontab -e`:
+[Planning your backups](backups.md) helps you decide how often, where to keep copies and how to protect them. To make one every night at 2, add this line with `crontab -e`:
 
 ```
 0 2 * * * /path/to/slate/slate backup --keep 14
@@ -72,7 +72,7 @@ To make one every night at 2, add this line with `crontab -e`:
 
 This replaces the whole store with the backup, including the version of Slate it was made with. Automatic updates then skip the version you had. Orders placed since then are lost, so make a new backup first if the store still works.
 
-Try a restore on another machine once, before you need it.
+Try a restore on another machine once, before you need it. Read [Rehearsing a restore](backups.md#rehearsing-a-restore) first, because the copy starts with your real keys.
 
 ## Moving to another server
 

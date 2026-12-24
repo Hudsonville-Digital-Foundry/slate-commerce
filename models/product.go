@@ -12,6 +12,9 @@ const (
 	ProductDraft    = "draft"
 	ProductActive   = "active"
 	ProductArchived = "archived"
+
+	// ConditionOption is the option that says how good a used thing is.
+	ConditionOption = "Condition"
 )
 
 // Option is a choice shoppers make, such as Size with the values S, M and L.

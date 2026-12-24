@@ -12,7 +12,7 @@ Building a shop in JavaScript? The [SDK](../packages/storefront) wraps the store
 
 ## Reference
 
-Your installation serves an OpenAPI description of each API, with every address, field and answer. Load it into a tool such as Postman, or make a client from it:
+Your installation serves an OpenAPI description of each API, with every address, field, and answer. Load it into a tool such as Postman, or make a client from it:
 
 - `/api/openapi/storefront.yaml`
 - `/api/openapi/admin.yaml`
@@ -22,7 +22,7 @@ The same files are [in the repository](../openapi).
 ## What both have in common
 
 - **Amounts** are whole numbers in the currency's smallest unit, so `1250` with USD is $12.50.
-- **Lists** have a `data` array and a `meta` object with `page`, `last_page`, `per_page` and `total`. Ask for more with `?page=2`.
+- **Lists** have a `data` array and a `meta` object with `page`, `last_page`, `per_page`, and `total`. Ask for more with `?page=2`.
 - **Times** are in UTC, such as `2026-12-22T18:04:11Z`.
 - **Errors** have a `message`. Invalid input is answered with status 422 and an `errors` object of messages by field:
 

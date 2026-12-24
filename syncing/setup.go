@@ -69,6 +69,9 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 			c.StoreID = store.From(ctx).ID
 		}
 		c.Secrets, c.CopiesOrders = crypt.NewEncrypted(map[string]string{}), true
+		// Nothing is sent to a marketplace before someone lists it, which is
+		// allowance enough...
+		c.Sends = found.Traits().Lists
 		if err := model.Create(ctx, &c); err != nil {
 			return c, err
 		}
@@ -145,6 +148,11 @@ func Connect(ctx context.Context, connectorID, name string, values map[string]st
 	}
 
 	if err := SetRules(ctx, rules); err != nil {
+		return c, err
+	}
+
+	// Changed rules stop everything from being sent...
+	if err := change(ctx, c.ID, db.Values{"sends": c.Sends}); err != nil {
 		return c, err
 	}
 

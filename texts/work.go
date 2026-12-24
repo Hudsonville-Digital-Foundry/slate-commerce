@@ -1,0 +1,341 @@
+package texts
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
+	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texting"
+)
+
+const (
+	// shift leaves time for the rest of the work, which runs every minute.
+	shift = 45 * time.Second
+	// pause is how long to leave a service alone that has had enough.
+	pause = time.Minute
+	// A text that is still being sent after this got lost with its server.
+	lost = 5 * time.Minute
+	// latest is how late a text may be.
+	latest = 24 * time.Hour
+
+	batch = 500
+
+	unsure = "We don't know whether this arrived, so Slate didn't send it again."
+)
+
+// answers are the kinds of texts that someone waits for, at any time of the day.
+var answers = []string{models.TextInvite, models.TextJoined, models.TextStopped, models.TextHelp}
+
+// Work plans the texts whose time it is, and sends them.
+func Work(ctx context.Context) error {
+	service, provider, err := module.From(ctx).Texts(ctx)
+	if err != nil || provider == nil {
+		return err
+	}
+
+	settings, err := LoadSettings(ctx)
+	if err != nil {
+		return err
+	}
+
+	opened, err := open(ctx, settings)
+	if err != nil {
+		return err
+	}
+
+	if err := recognize(ctx); err != nil {
+		return err
+	}
+
+	if opened {
+		// A campaign that fails mustn't keep others from their birthday...
+		err = errors.Join(planBirthdays(ctx, settings), planRewards(ctx, settings), startCampaigns(ctx))
+	}
+
+	return errors.Join(err, sendDue(ctx, service.ID, provider, opened), finishCampaigns(ctx))
+}
+
+// Backlog counts the texts that still have to go out, for the system monitor.
+func Backlog(ctx context.Context) (monitor.Counts, error) {
+	provider, err := Service(ctx)
+	if err != nil || provider == nil {
+		return monitor.Counts{}, err
+	}
+
+	settings, err := LoadSettings(ctx)
+	if err != nil {
+		return monitor.Counts{}, err
+	}
+
+	opened, err := open(ctx, settings)
+	if err != nil {
+		return monitor.Counts{}, err
+	}
+
+	// What waits for the morning isn't late...
+	return db.SelectOne[monitor.Counts](ctx, `
+		select count(*) filter (where status = 'waiting') as waiting, count(*) filter (where status = 'sending') as running,
+			count(*) filter (where status = 'failed') as failed,
+			min(next_attempt_at) filter (where status = 'waiting' and next_attempt_at <= ? and ?) as oldest
+		from text_messages where status in ('waiting', 'sending') or status = 'failed' and updated_at > ?`,
+		date.Now(ctx), opened, date.Now(ctx).Add(-latest))
+}
+
+// recognize finds the customer of a number that joined at the counter, when
+// exactly one has it.
+func recognize(ctx context.Context) error {
+	_, err := db.Exec(ctx, `
+		update text_subscriptions s set customer_id = m.customer_id, updated_at = ?
+		from (
+			select n.id, min(c.id) as customer_id from text_subscriptions n
+			join customers c on c.phone <> '' and right(regexp_replace(c.phone, '\D', '', 'g'), 10) = right(n.phone, 10)
+			where n.granted and n.customer_id is null
+			group by n.id having count(*) = 1
+		) m
+		where s.id = m.id and not exists (select 1 from text_subscriptions t where t.customer_id = m.customer_id)
+			and not exists (
+				select 1 from text_subscriptions t where t.id < s.id and t.granted and t.customer_id is null and right(t.phone, 10) = right(s.phone, 10)
+			)`, date.Now(ctx))
+
+	return err
+}
+
+func plan(ctx context.Context, message models.TextMessage) error {
+	now := date.Now(ctx)
+
+	_, err := db.Exec(ctx, `
+		insert into text_messages (key, phone, kind, body, next_attempt_at, expires_at, created_at, updated_at)
+		values (?, ?, ?, ?, ?, ?, ?, ?) on conflict (key) do nothing`,
+		message.Key, message.Phone, message.Kind, message.Body, now, message.ExpiresAt, now, now)
+
+	return err
+}
+
+func planBirthdays(ctx context.Context, settings models.TextSettings) error {
+	if settings.BirthdaySince == nil {
+		return nil
+	}
+
+	now := date.Now(ctx)
+
+	_, err := db.Exec(ctx, `
+		insert into text_messages (key, phone, kind, body, next_attempt_at, expires_at, created_at, updated_at)
+		select 'birthday:' || c.id || ':' || extract(year from b.day)::bigint, s.phone, ?, ?, ?, ?, ?, ?
+		from (select date_trunc('day', ?::timestamptz at time zone ?::text) as day) b
+		join customers c on `+models.OnBirthday+`
+		join text_subscriptions s on s.customer_id = c.id and s.granted
+		on conflict (key) do nothing`,
+		models.TextBirthday, settings.BirthdayText, now, now.Add(time.Hour), now, now, now, settings.TimeZone)
+
+	return err
+}
+
+// planRewards tells people when they have enough points for something, once
+// for each reward until they spend points.
+func planRewards(ctx context.Context, settings models.TextSettings) error {
+	if settings.RewardSince == nil {
+		return nil
+	}
+
+	if on, err := module.Enabled(ctx, rewards.ID); err != nil || !on {
+		return err
+	}
+
+	enough, err := db.Select[struct {
+		Key    string
+		Phone  string
+		Points int64
+		Reward string
+	}](ctx, `
+		select f.key, f.phone, f.points, f.reward from (
+			select 'reward:' || c.id || ':' || r.id || ':' || spent.last as key, s.phone, c.points, r.name as reward
+			from text_subscriptions s join customers c on c.id = s.customer_id
+			cross join lateral (select id, name from rewards where active and points <= c.points order by points desc, id limit 1) r
+			cross join lateral (
+				select coalesce(max(id), 0) as last from points_entries where customer_id = c.id and kind = 'redeemed'
+			) spent
+			where s.granted and exists (
+				select 1 from points_entries p where p.customer_id = c.id and p.points > 0 and p.kind <> 'imported'
+					and p.id > spent.last and p.created_at > greatest(s.joined_at, ?)
+			)
+		) f
+		where not exists (select 1 from text_messages m where m.key = f.key)
+		order by f.key limit ?`, *settings.RewardSince, batch)
+	if err != nil {
+		return err
+	}
+
+	for _, e := range enough {
+		body := strings.NewReplacer("{points}", strconv.FormatInt(e.Points, 10), "{reward}", e.Reward).Replace(settings.RewardText)
+
+		err := plan(ctx, models.TextMessage{Key: e.Key, Phone: e.Phone, Kind: models.TextReward, Body: body, ExpiresAt: date.Now(ctx).Add(time.Hour)})
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func sendDue(ctx context.Context, service string, provider texting.Provider, opened bool) error {
+	now := date.Now(ctx)
+
+	for _, overdue := range []struct {
+		status, change, reason, moment string
+		before                         time.Time
+	}{
+		{models.TextSending, models.TextFailed, unsure, "updated_at", now.Add(-lost)},
+		{models.TextWaiting, models.TextSkipped, "It was too late to send this.", "expires_at", now},
+	} {
+		_, err := model.Query[models.TextMessage]().WhereEq("status", overdue.status).WhereLt(overdue.moment, overdue.before).
+			Update(ctx, db.Values{"status": overdue.change, "reason": overdue.reason})
+		if err != nil {
+			return err
+		}
+	}
+
+	for until := time.Now().Add(shift); time.Now().Before(until) && ctx.Err() == nil; {
+		message, err := claim(ctx, opened)
+		if err != nil || message == nil {
+			return err
+		}
+
+		if err := deliver(ctx, service, provider, *message); err != nil {
+			return err
+		}
+	}
+
+	return ctx.Err()
+}
+
+// claim takes the next text. It is marked before it goes out, so that no text
+// goes out twice, whatever happens to this server.
+func claim(ctx context.Context, opened bool) (*models.TextMessage, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (*models.TextMessage, error) {
+		due := model.Query[models.TextMessage]().WhereEq("status", models.TextWaiting).WhereLe("next_attempt_at", date.Now(ctx))
+		if !opened {
+			due = due.WhereIn("kind", answers)
+		}
+
+		message, err := due.OrderByRaw("(text_campaign_id is null) desc, id").LockForUpdate().SkipLocked().First(ctx)
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		return &message, model.Update(ctx, &message, db.Values{"status": models.TextSending})
+	})
+}
+
+func deliver(ctx context.Context, service string, provider texting.Provider, message models.TextMessage) error {
+	body, unwanted, err := write(ctx, message)
+	if err != nil {
+		return err
+	}
+	if unwanted != "" {
+		return finish(ctx, message, db.Values{"status": models.TextSkipped, "reason": unwanted})
+	}
+
+	text := texting.Text{To: message.Phone, Body: body}
+	if shop := store.From(ctx); strings.HasPrefix(shop.URL, "https://") {
+		text.Webhook = WebhookURL(ctx, service) + "?message=" + strconv.FormatInt(message.ID, 10)
+	}
+
+	err = provider.Send(ctx, text)
+
+	switch refused, _ := errors.AsType[*texting.Refused](err); {
+	case err == nil:
+		return finish(ctx, message, db.Values{"status": models.TextSent, "sent_at": date.Now(ctx), "body": body, "reason": ""})
+	case errors.Is(err, texting.ErrBusy):
+		if err := finish(ctx, message, db.Values{"status": models.TextWaiting, "next_attempt_at": date.Now(ctx).Add(pause), "reason": err.Error()}); err != nil {
+			return err
+		}
+
+		return err
+	case refused != nil:
+		return errors.Join(finish(ctx, message, db.Values{"status": models.TextFailed, "reason": refused.Message}), blocked(ctx, message, refused.Blocked))
+	case ctx.Err() != nil:
+		// Another run finds it, and says that it isn't known what happened...
+		return ctx.Err()
+	}
+
+	return finish(ctx, message, db.Values{"status": models.TextFailed, "reason": unsure + " " + err.Error()})
+}
+
+// finish leaves a text alone that the service has reported on already.
+func finish(ctx context.Context, message models.TextMessage, values db.Values) error {
+	_, err := model.Query[models.TextMessage]().WhereEq("id", message.ID).WhereEq("status", models.TextSending).Update(ctx, values)
+
+	return err
+}
+
+func blocked(ctx context.Context, message models.TextMessage, is bool) error {
+	if !is {
+		return nil
+	}
+
+	return Stop(ctx, message.Phone, SourceService)
+}
+
+// failed takes in that a text didn't arrive after all.
+func failed(ctx context.Context, id int64, failure texting.Failure) error {
+	message, err := model.Query[models.TextMessage]().WhereEq("id", id).First(ctx)
+	if db.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	err = model.Update(ctx, &message, db.Values{"status": models.TextFailed, "reason": failure.Message})
+
+	return errors.Join(err, blocked(ctx, message, failure.Blocked))
+}
+
+// write makes the text for a message, or says why it isn't wanted anymore.
+func write(ctx context.Context, message models.TextMessage) (body, unwanted string, err error) {
+	for _, kind := range answers {
+		if message.Kind == kind {
+			return message.Body, "", nil
+		}
+	}
+
+	subscription, err := model.Query[models.TextSubscription]().WhereEq("phone", message.Phone).WhereEq("granted", true).With("customer").First(ctx)
+	if db.IsNotFound(err) {
+		return "", "This number doesn't get texts anymore.", nil
+	}
+	if err != nil {
+		return "", "", err
+	}
+
+	firstName := ""
+	if subscription.Customer != nil {
+		firstName = subscription.Customer.FirstName
+	}
+
+	return Compose(ctx, message.Body, firstName), "", nil
+}
+
+// Compose adds what every text has to say: who it is from, and how to stop.
+func Compose(ctx context.Context, body, firstName string) string {
+	return store.From(ctx).Name + ": " + strings.TrimSpace(marketing.Greet(body, firstName)) + " Reply STOP to stop."
+}
+
+// WebhookURL is where a text service tells what people reply.
+func WebhookURL(ctx context.Context, service string) string {
+	return store.From(ctx).URL + "/api/webhooks/texts/" + service
+}

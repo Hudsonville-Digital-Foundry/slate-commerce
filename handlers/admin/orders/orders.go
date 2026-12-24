@@ -53,7 +53,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments", "tax_lines", "discounts", "customer", "labels.user").FromRoute(r)
+	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments", "tax_lines", "discounts", "customer", "company", "labels.user").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -132,6 +132,8 @@ type refundForm struct {
 	Amount  int64             `json:"amount"`
 	Reason  string            `json:"reason"`
 	Restock orders.Quantities `json:"restock"`
+	// AsCredit gives store credit instead of money.
+	AsCredit bool `json:"as_credit"`
 }
 
 func (f *refundForm) Rules() validation.Rules {
@@ -150,7 +152,7 @@ func StoreRefund(r *web.Request) *web.Response {
 	}
 
 	refund, err := orders.Refund(r, order.ID, orders.RefundRequest{
-		Key: f.Key, Amount: f.Amount, Reason: f.Reason, Restock: f.Restock, UserID: &models.CurrentUser(r).ID,
+		Key: f.Key, Amount: f.Amount, Reason: f.Reason, Restock: f.Restock, AsCredit: f.AsCredit, UserID: &models.CurrentUser(r).ID,
 	})
 	if err != nil {
 		return problems.Fail(err)

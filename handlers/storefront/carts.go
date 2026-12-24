@@ -65,7 +65,7 @@ type itemForm struct {
 func (f *itemForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.VariantID, rule.Required),
-		rule.Field(&f.Quantity, rule.Between(int64(0), int64(1000))),
+		rule.Field(&f.Quantity, rule.Between(int64(0), int64(10_000))),
 	)
 }
 

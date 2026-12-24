@@ -13,7 +13,7 @@ This starts Slate with the new settings next to the running one, and only switch
 | Setting | |
 | :-- | :-- |
 | `APP_NAME` | The store's name, which shoppers see. [Other stores](stores.md) have theirs in the admin. |
-| `APP_URL` | Slate's own address, such as `https://store.example.com`. Slate only answers to this one, its subdomains, and those of your [other stores](stores.md). |
+| `APP_URL` | Slate's own address, such as `https://store.example.com`. Slate only answers to this one, its subdomains, and the addresses of your [other stores](stores.md). |
 | `STORE_CURRENCY` | A three letter code, such as `USD`. Don't change it once you have products: prices aren't converted. |
 | `STOREFRONT_URL` | Where your shop is, when [Slate doesn't host it](hosting.md#hosting-it-somewhere-else) |
 | `APP_ENV` | `production` for a real store. Live payments and notifications from synced systems only work then, and test payments don't. |
@@ -39,7 +39,7 @@ See [Emails to customers](emails.md).
 | `SLATE_PORT` | The port on `127.0.0.1` for that other web server. 8000 if you leave it out. |
 | `DB_PASSWORD` | The database's password. It is set when the database is first made, so changing it here alone stops Slate from connecting. |
 | `SESSION_LIFETIME` | After how many quiet minutes staff have to sign in again, unless they chose to stay signed in. 120 if you leave it out. |
-| `LOG_LEVEL` | How much goes to the log: `debug`, `info`, `warn` or `error` |
+| `LOG_LEVEL` | How much goes to the log: `debug`, `info`, `warn`, or `error` |
 
 To change how the containers run, put it in a file called `compose.override.yaml`. An update replaces `compose.yaml` but leaves yours alone. Slate runs as `blue` or `green`, so set both. For example, to limit its memory:
 
@@ -54,7 +54,7 @@ If you run Slate [from source](install.md#from-source), you also need `DATABASE_
 
 ## Images
 
-`AWS_BUCKET`, `AWS_URL` and the other `AWS_` settings put product images and videos in a storage bucket with a CDN. See [Product images, videos and CDNs](images.md#using-a-bucket-and-a-cdn).
+`AWS_BUCKET`, `AWS_URL`, and the other `AWS_` settings put product images and videos in a storage bucket with a CDN. See [Product images, videos, and CDNs](images.md#using-a-bucket-and-a-cdn).
 
 ## Changing the address
 
@@ -63,5 +63,5 @@ To change where Slate is reached:
 1. Make a [backup](updating.md#backups).
 2. Point the new domain at the server.
 3. In `.env`, change `APP_URL` and `SLATE_DOMAIN`, then run `./slate restart`.
-4. Change the address of the webhooks at [Stripe](stripe.md), [PayPal](paypal.md) and [Square](square.md), and the redirect URI at [Lightspeed](sync.md#lightspeed-r-series).
+4. Change the address of the webhooks at [Stripe](stripe.md), [PayPal](paypal.md), and [Square](square.md), and the redirect URI at [Lightspeed](sync.md#lightspeed-r-series).
 5. If your shop is hosted elsewhere, give it the new address and build it again. In the WordPress plugin, it is under **Settings**, **Slate**.

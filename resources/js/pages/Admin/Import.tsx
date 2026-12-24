@@ -30,7 +30,7 @@ const partLabels: Record<string, string> = {
     reviews: 'Product reviews',
 };
 
-const title = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const title = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).replaceAll('_', ' ');
 
 const busy = ({ status }: Result) => status === 'waiting' || status === 'running';
 
@@ -195,14 +195,16 @@ function Shopify({ kinds }: { kinds: string[] }) {
         <Card>
             <CardHeader>
                 <CardTitle>
-                    <h2>From Shopify</h2>
+                    <h2>From Shopify or a spreadsheet</h2>
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
                 <p className="text-sm text-muted-foreground">
                     Export CSV files from Shopify and import them in this order: products, inventory, customers, orders.
                     Importing a file again updates what is there, except orders, which are only imported once. Past
-                    orders are kept for reference and don't change stock. Redirects can be imported at any time.
+                    orders are kept for reference and don't change stock. Redirects can be imported at any time. Store
+                    credit and points are for lists that you made yourself, with the columns name, email, phone, and
+                    balance or points. Each customer gets their balance once.
                 </p>
                 <form onSubmit={submit} className="grid max-w-md gap-4">
                     <SelectField

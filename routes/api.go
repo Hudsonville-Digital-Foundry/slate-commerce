@@ -18,6 +18,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/payments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/storefront"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/openapi"
 )
 
@@ -27,6 +28,7 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	route.Post("/webhooks/payments/{provider}", payments.Webhook)
 	route.Post("/webhooks/email/resend", emails.StoreWebhook)
+	route.Post("/webhooks/texts/{service}", texts.StoreWebhook)
 
 	// Mail apps unsubscribe people with this, without opening a page...
 	route.Get("/email/{message}/unsubscribe", emails.RedirectToUnsubscribe)
@@ -68,6 +70,15 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/account/addresses/{address}", storefront.UpdateAddress)
 	shop.Delete("/account/addresses/{address}", storefront.DestroyAddress)
 	shop.Get("/account/orders", storefront.IndexOrders)
+	shop.Get("/account/rewards", storefront.ShowRewards)
+	shop.Post("/account/redemptions", storefront.StoreRedemption)
+	shop.Get("/account/prices", storefront.IndexPrices)
+	shop.Put("/account/birthday", storefront.UpdateBirthday)
+	signIns.Post("/account/referral", storefront.StoreReferral)
+	shop.Get("/account/texts", storefront.ShowTexts)
+	shop.Delete("/account/texts", storefront.DestroyTexts)
+	// This texts a phone...
+	route.Post("/storefront/account/texts", storefront.StoreTexts).Middleware(middleware.ThrottlePerMinute(5).WithBucket("text-invites"))
 	shop.Get("/account/reviews", storefront.IndexOwnReviews)
 	shop.Delete("/account/reviews/{review}", storefront.DestroyOwnReview)
 

@@ -14,13 +14,14 @@ interface PageHeaderProps {
     description?: string;
     /** Where a detail page came from, such as the list of orders. */
     back?: { href: string; label: string };
-    /** Whether the page is only about the store that is chosen in the menu. */
-    ofStore?: boolean;
+    /** Says that the page is only about the store that is chosen in the menu, or about the one with this ID. */
+    ofStore?: boolean | number;
     children?: ReactNode;
 }
 
 export function PageHeader({ title, description, back, ofStore, children }: PageHeaderProps) {
     const { store, stores = [] } = usePage().props;
+    const about = typeof ofStore === 'number' ? stores.find(({ id }) => id === ofStore) : store;
 
     return (
         <header className="grid gap-2">
@@ -39,7 +40,7 @@ export function PageHeader({ title, description, back, ofStore, children }: Page
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {title}
                         {ofStore && stores.length > 1 && (
-                            <span className="font-normal text-muted-foreground"> for {store.name}</span>
+                            <span className="font-normal text-muted-foreground"> for {about?.name}</span>
                         )}
                     </h1>
                     {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
@@ -62,6 +63,11 @@ const labels: Record<string, string> = {
     fulfilled: 'Sent',
     queued: 'To be sent',
     planned: 'To be sent',
+    estimated: 'Waiting for approval',
+    working: 'Being repaired',
+    ready: 'Ready to pick up',
+    selling: 'For sale',
+    ended: 'Past its end date',
 };
 
 type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
@@ -87,6 +93,11 @@ const tones: Record<string, Tone> = {
     sending: 'waiting',
     queued: 'waiting',
     planned: 'waiting',
+    received: 'waiting',
+    working: 'waiting',
+    ready: 'good',
+    selling: 'good',
+    ended: 'waiting',
 };
 
 const toneClasses: Record<Tone, string> = {

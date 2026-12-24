@@ -4,7 +4,10 @@ import {
     Boxes,
     CircleCheck,
     ExternalLink,
+    Gift,
     Globe,
+    HandCoins,
+    Handshake,
     House,
     KeyRound,
     Layers,
@@ -25,6 +28,7 @@ import {
     Upload,
     UserCog,
     Users,
+    Wrench,
     X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -35,7 +39,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type Role = 'owner' | 'manager' | 'fulfillment';
-type Entry = [path: string, label: string, icon: LucideIcon, least: Role];
+type Entry = [path: string, label: string, icon: LucideIcon, least: Role, desk?: string];
 
 const rank: Record<Role, number> = { fulfillment: 0, manager: 1, owner: 2 };
 
@@ -49,7 +53,12 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/singles', 'Singles', SquareStack, 'manager'],
             ['/admin/collections', 'Collections', Layers, 'manager'],
             ['/admin/inventory', 'Inventory', Boxes, 'fulfillment'],
+            ['/admin/trade-ins', 'Trade-ins', HandCoins, 'fulfillment', 'trade_ins'],
+            ['/admin/consignments', 'Consignment', Handshake, 'fulfillment', 'consignment'],
+            ['/admin/repairs', 'Repairs', Wrench, 'fulfillment', 'repairs'],
+            ['/admin/rewards', 'Rewards', Gift, 'fulfillment', 'rewards'],
             ['/admin/customers', 'Customers', Users, 'manager'],
+            ['/admin/wholesale', 'Wholesale', Store, 'manager'],
             ['/admin/reviews', 'Reviews', Star, 'manager'],
             ['/admin/discounts', 'Discounts', TicketPercent, 'manager'],
             ['/admin/marketing', 'Marketing', Megaphone, 'manager'],
@@ -130,7 +139,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     {rank[role] >= rank.manager && <StoreSwitcher path={path} />}
                     <nav aria-label="Admin" className="flex-1">
                         {groups.map(({ name, entries }) => {
-                            const allowed = entries.filter(([, , , least]) => rank[role] >= rank[least]);
+                            const allowed = entries.filter(
+                                ([, , , least, desk]) =>
+                                    rank[role] >= rank[least] && (!desk || props.desks?.includes(desk)),
+                            );
 
                             if (allowed.length === 0) {
                                 return null;

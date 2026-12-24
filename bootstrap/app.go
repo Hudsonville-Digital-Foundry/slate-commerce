@@ -20,11 +20,15 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/bluesky"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/consignment"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/ebay"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/justtcg"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/meta"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/scryfall"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shippo"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
@@ -33,6 +37,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcgdex"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/twilio"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
@@ -64,14 +70,20 @@ func Options() laravel.Options {
 				square.New(),
 				googlefeed.New(),
 				shippo.New(),
+				tradeins.New(),
+				consignment.New(),
+				repairs.New(),
+				rewards.New(),
 				scryfall.New(),
 				tcgdex.New(),
 				justtcg.New(),
+				twilio.New(),
 
 				slate.New(),
 				shopify.New(),
 				lightspeed.New(),
 				woocommerce.New(),
+				ebay.New(),
 
 				meta.NewFacebook(),
 				meta.NewInstagram(),
@@ -137,6 +149,12 @@ func share(r *web.Request) (inertia.Props, error) {
 			choices[i] = map[string]any{"id": s.ID, "name": s.Name}
 		}
 		props["stores"] = choices
+
+		desks, err := module.From(r).Desks(r)
+		if err != nil {
+			return nil, err
+		}
+		props["desks"] = desks
 	}
 
 	return props, nil

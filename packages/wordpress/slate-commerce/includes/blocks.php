@@ -215,12 +215,41 @@ add_action(
 				'reviewSent'    => __( 'Thank you. We read reviews before we show them here.', 'slate-commerce' ),
 				/* translators: %s: the number of an order */
 				'order'         => __( 'Order %s', 'slate-commerce' ),
+				/* translators: %s: an amount of money */
+				'credit'        => __( 'You have %s of store credit. You can use it at checkout.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'points'        => __( 'You have %s points. You\'ll earn more when you buy something.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'takes'         => __( '%s points', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'toGo'          => __( '%s to go', 'slate-commerce' ),
+				'inStore'       => __( 'Ask for it at the counter', 'slate-commerce' ),
+				/* translators: %s: an amount of money */
+				'redeem'        => __( 'Get %s of store credit', 'slate-commerce' ),
+				/* translators: 1: the name of a level, 2: a number such as 1.5 */
+				'level'         => __( 'You\'re on the %1$s level. Your orders earn %2$s times the points.', 'slate-commerce' ),
+				/* translators: 1: an amount of money, 2: the name of a level */
+				'nextLevel'     => __( 'Spend %1$s more to reach %2$s.', 'slate-commerce' ),
+				/* translators: %s: a code */
+				'yourCode'      => __( 'Your code is %s.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'forYou'        => __( 'You get %s points after a friend’s first order.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'forFriend'     => __( 'Your friend gets %s points.', 'slate-commerce' ),
+				/* translators: %s: a number of points */
+				'birthday'      => __( 'Tell us your birthday and get %s points each year. You can only enter it once, so check it first.', 'slate-commerce' ),
 				'noOrders'      => __( 'You haven’t ordered anything yet.', 'slate-commerce' ),
 				'noAddresses'   => __( 'You have no addresses yet.', 'slate-commerce' ),
 				'default'       => __( 'Default', 'slate-commerce' ),
 				'change'        => __( 'Change', 'slate-commerce' ),
 				'delete'        => __( 'Delete', 'slate-commerce' ),
 				'saved'         => __( 'Saved.', 'slate-commerce' ),
+				/* translators: 1: phone number, 2: word to reply */
+				'textsInvited'  => __( 'We sent a text to %1$s. Reply %2$s to it to get our texts.', 'slate-commerce' ),
+				/* translators: %s: phone number */
+				'textsJoined'   => __( 'You\'re getting our texts at %s.', 'slate-commerce' ),
+				/* translators: 1: phone number, 2: the store's phone number */
+				'textsStopped'  => __( 'You\'ve stopped our texts to %1$s. Changed your mind? Text START to %2$s from that phone.', 'slate-commerce' ),
 				'gettingReady'  => __( 'Getting ready', 'slate-commerce' ),
 				'partlySent'    => __( 'Partly sent', 'slate-commerce' ),
 				'sent'          => __( 'Sent', 'slate-commerce' ),

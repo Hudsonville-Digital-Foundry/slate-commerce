@@ -1,69 +1,87 @@
 # Several stores
 
-One installation can run several stores for one company, such as a game shop and a soda brand. Each has its own address and storefront, and you manage them together.
+Say you own a game shop, and you also sell craft sodas under another name. You don't need a second Slate for that. One installation can run both, each with its own address and website, and you look after them in one admin.
 
-Run a separate installation for each company. Everyone who works in the admin can see every store, and payments go to one account.
+They do have to belong to the same company. Payments go to one account, and everyone who works in your admin can see every store. If you're setting up Slate for somebody else's business, give them an installation of their own.
 
 ## What each store has
 
 | Its own | Shared by all |
 | :-- | :-- |
-| Name, address and the sender of its emails | Payment accounts and other modules |
-| The products it sells | Stock, locations and boxes |
-| Collections and discount codes | Prices and the products themselves |
+| Name, address, and the sender of its emails | Payment accounts and other modules |
+| The products it sells | Stock, locations, and boxes |
+| [Prices](#prices), if you want | The products themselves |
+| Collections and discount codes | [Price lists and business accounts](wholesale.md) |
 | Delivery rates | Tax rates |
-| Orders and carts | Customers and their sign-in |
+| Orders and carts | Customers, their sign-in, and their [store credit](store-credit.md) |
 | Site and redirects | Staff |
-| Connections to Shopify, Lightspeed, WooCommerce and other systems | Currency |
+| Connections to Shopify, Lightspeed, WooCommerce, and other systems | Currency |
+| Trade-ins and the rates you set for certain items, consignment, repairs, and lots of singles | |
 
-A few things have to be different in every store, because they are kept together: product and collection handles, and discount codes. Orders share one series of numbers.
+Product handles, collection handles, and discount codes can't be used twice, even in different stores. If the game shop has a `SUMMER` code, the soda shop needs another one. Orders share one series of numbers.
 
-A customer signs in with the same email address everywhere, and sees only the orders of the store they are in.
+Your customers sign in with the same email address everywhere, and see only the orders of the store they're in.
 
 ## Adding a store
 
 1. Point its domain at your server.
-2. Add the domain to `SLATE_DOMAIN` in [Slate's settings](configuration.md), with a comma between them, and run `./slate restart`. Behind another web server, let that one pass the domain on to Slate instead, with its `Host` header.
+2. Add the domain to `SLATE_DOMAIN` in [Slate's settings](configuration.md), with a comma between them, and run `./slate restart`. If another web server sits in front of Slate, have it pass the new domain on too, with its `Host` header.
 
    ```ini
    SLATE_DOMAIN=shop.example.com, sodas.example.com
    ```
 
 3. In the admin under **Stores**, choose **Add store**. Only owners can.
-4. Add delivery rates for it under **Settings**. A store without one can't send anything.
-5. Choose its products: on a product's page, under **Sold in**. A product can be in several stores, and sells from the same stock in each.
+4. Add delivery rates for it under **Settings**. Until you do, it can't send anything.
+5. Choose its products: on a product's page, under **Sold in**. You can sell the same product in several stores. They all take it from the same stock.
 6. [Deploy its site](hosting.md), or point a storefront that you host elsewhere at the new address.
 
 Your first store keeps its name and address in the [settings on the server](configuration.md).
 
+## Prices
+
+A product costs the same in every store until you say otherwise. To charge something else in one of them:
+
+1. Under **Wholesale**, then **Price lists**, make a [price list](wholesale.md#price-lists) for the store. Take a percentage off everything, or set prices for the products that differ.
+2. Turn on **Discount codes work with these prices** if you want to use codes there.
+3. Under **Stores**, edit the store and choose the list under **Prices**.
+
+Anyone who shops there now sees and pays those prices. A business account with a price list of its own still gets that one, so the public can buy a bottle at your public price while the shops you supply order cases at theirs.
+
+Leave case sizes and smallest quantities off a list for the public. The cart sticks to them, but a storefront only tells shoppers about them after they sign in to a business account.
+
+Your first store always has the products' own prices, and so does everything that Slate [sends to other systems](sync.md).
+
 ## Working on one of them
 
-With more than one store, the menu of the admin starts with the store you are working on. Collections, discounts, delivery rates, redirects, imports, the site and new sync connections are about that store. Orders, products and the home page show all stores, with a filter.
+Once you have a second store, the menu of the admin starts with the one you're working on. Collections, discounts, delivery rates, redirects, imports, the site, and new sync connections are about that store. Orders, products, trade-ins, consignment, repairs, and the home page show all stores, and you can filter them.
 
-A new product is sold in the store you are working on, until you choose others.
+What you add belongs to the store you're working on. That goes for a new product, and for a repair or trade-in that you take in at the counter. You can change where a product is sold, but a repair stays with its store.
 
 ## Emails
 
-Order emails and sign-in codes carry the name and address of the store they are about. Give the store a sender of its own under **Stores**, once your email provider has confirmed that domain. Otherwise they come from `MAIL_FROM_ADDRESS`, with the store's name.
+Order emails, repair updates, and sign-in codes carry the name and address of the store they're about. You can give each store its own sender under **Stores**, once your email provider has confirmed that domain. Until then they come from `MAIL_FROM_ADDRESS`, with the store's name.
 
-[Marketing emails](marketing.md), sign-up forms and stock alerts only work in the first store for now.
+## What only your first store has
+
+[Marketing emails](marketing.md), sign-up forms, stock alerts, [text messages](texts.md), and [rewards](rewards.md) only work in your first store for now. Orders in another store don't earn points, though a customer can spend their store credit in any of them.
 
 ## Syncing with other systems
 
-Each [connection](sync.md) belongs to one store. Slate only sends it the products which that store sells, and the orders it copies belong to that store. New products from it are sold there. The first store can follow Lightspeed while another store has no connection at all.
+Each [connection](sync.md) belongs to one store. Slate only sends it the products that store sells, and the orders it copies belong to that store. Products that come in from it are sold there too. So your game shop can follow Lightspeed while the soda shop isn't connected to anything. The same goes for [eBay](ebay.md): you can list what the connection's store sells.
 
 To connect an account for another store, choose that store in the menu before you add the connection.
 
 ## For developers
 
-A storefront uses the [storefront API](storefront-api.md) at its own store's address, which is how Slate knows the store. It gets only that store's products, collections and delivery rates.
+A storefront uses the [storefront API](storefront-api.md) at its own store's address, which is how Slate knows which store it's for. It gets only that store's products, prices, collections, and delivery rates.
 
-The [admin API](admin-api.md#several-stores) reaches every store with one key, and so do [webhooks](webhooks.md). Webhook addresses at Stripe, PayPal and Square stay those of your first store.
+The [admin API](admin-api.md#several-stores) reaches every store with one key, and so do [webhooks](webhooks.md). Webhook addresses at Stripe, PayPal, and Square stay those of your first store.
 
-On the server, `./slate stores:list` shows the number of each store. `site:deploy`, `import:shopify` and `import:woocommerce` take one, such as `./slate site:deploy dist --store 2`.
+On the server, `./slate stores:list` shows the number of each store. `site:deploy`, `import:shopify`, and `import:woocommerce` take one, such as `./slate site:deploy dist --store 2`.
 
 ## Deleting a store
 
-You can delete a store while nothing belongs to it. One that had orders stays, because its orders do. Take its products and site away instead.
+You can delete a store as long as nothing belongs to it. Once it has had an order it stays, because the order has to. Take its products and site away instead.
 
 After you add a second store, [`./slate rollback`](updating.md#going-back) refuses to go back to a version that only knows one.
