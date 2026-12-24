@@ -14,6 +14,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // influence is how long after following an email an order still counts for it.
@@ -51,7 +52,7 @@ func orderPaid(ctx context.Context, event outbox.Event) error {
 		return err
 	}
 
-	if order.Source != models.SourceOnline || order.CartID == nil {
+	if order.Source != models.SourceOnline || order.CartID == nil || order.StoreID != models.FirstStore {
 		return nil
 	}
 
@@ -86,6 +87,10 @@ func credit(ctx context.Context, order models.Order) error {
 
 	return err
 }
+
+// Reaches reports whether marketing covers the store that ctx is about. For
+// now, that is only the first store.
+func Reaches(ctx context.Context) bool { return store.From(ctx).ID == models.FirstStore }
 
 func LoadSettings(ctx context.Context) (models.MarketingSettings, error) {
 	return model.Query[models.MarketingSettings]().OrderBy("id").First(ctx)

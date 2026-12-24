@@ -1,8 +1,8 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import type { FormEvent } from 'react';
 
-import { Empty, PageHeader, Status } from '@/components/admin';
+import { Empty, Notice, PageHeader, Status } from '@/components/admin';
 import { CheckField, TextAreaField, TextField } from '@/components/field';
 import { OnlyLogged, ResultCards } from '@/components/marketing';
 import { Button } from '@/components/ui/button';
@@ -48,6 +48,8 @@ export default function Index({
     webhook,
     only_logged: onlyLogged,
 }: Props) {
+    const { stores = [] } = usePage().props;
+
     return (
         <>
             <PageHeader title="Marketing" description="Emails and posts that bring customers back.">
@@ -59,6 +61,11 @@ export default function Index({
                 </Button>
                 <NewCampaign />
             </PageHeader>
+            {stores.length > 1 && (
+                <Notice tone="info">
+                    Marketing only works for {stores[0]?.name} for now, whichever store you're working on.
+                </Notice>
+            )}
             {onlyLogged && <OnlyLogged />}
             <ResultCards results={totals} />
             <div className="grid items-start gap-6 lg:grid-cols-3">

@@ -21,6 +21,7 @@ export interface RepairPayment {
 
 export interface Repair {
     id: number;
+    store_id: number;
     number: string;
     customer_id: number;
     location_id: number;

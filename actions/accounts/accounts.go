@@ -173,6 +173,10 @@ func Update(ctx context.Context, customer *models.Customer, p Profile) error {
 		}
 
 		// Saving a new name says nothing about marketing emails...
+		if !marketing.Reaches(ctx) {
+			return nil
+		}
+
 		subscribed, err := Subscribed(ctx, *customer)
 		if err != nil || subscribed == p.AcceptsMarketing {
 			return err
@@ -189,9 +193,10 @@ func Update(ctx context.Context, customer *models.Customer, p Profile) error {
 	})
 }
 
-// Subscribed reports whether a customer gets marketing emails.
+// Subscribed reports whether a customer gets marketing emails from the store
+// that ctx is about.
 func Subscribed(ctx context.Context, customer models.Customer) (bool, error) {
-	if !customer.AcceptsMarketing || customer.Email == nil {
+	if !marketing.Reaches(ctx) || !customer.AcceptsMarketing || customer.Email == nil {
 		return false, nil
 	}
 

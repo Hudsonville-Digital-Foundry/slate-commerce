@@ -108,7 +108,7 @@ func reconcile(ctx context.Context, order models.Order, lines []models.OrderItem
 	}
 
 	entry := models.ConsignmentEntry{
-		CustomerID: agreement.CustomerID, ConsignmentItemID: &item.ID, OrderID: &order.ID, Kind: models.ConsignmentSale,
+		StoreID: order.StoreID, CustomerID: agreement.CustomerID, ConsignmentItemID: &item.ID, OrderID: &order.ID, Kind: models.ConsignmentSale,
 		Quantity: quantity, Amount: amount, Note: item.Title, Key: fmt.Sprintf("order:%d:%d:%d", order.ID, item.ID, len(known)),
 	}
 	if quantity < 0 || amount < 0 {

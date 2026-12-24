@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const maxCodes = 100
@@ -22,7 +23,7 @@ func NormalizeCode(code string) string {
 
 // SaveDiscount adds a discount, or changes the one with the same ID. It never
 // writes how often a discount was used, because checkouts change that at any
-// moment.
+// moment. A new discount is for the store that ctx is about.
 func SaveDiscount(ctx context.Context, input models.Discount, codes []string) (models.Discount, error) {
 	wanted := []string{}
 	for _, code := range codes {
@@ -46,6 +47,7 @@ func SaveDiscount(ctx context.Context, input models.Discount, codes []string) (m
 		discount := input
 
 		if input.ID == 0 {
+			discount.StoreID = store.From(ctx).ID
 			if err := model.Create(ctx, &discount); err != nil {
 				return discount, err
 			}
@@ -67,7 +69,7 @@ func SaveDiscount(ctx context.Context, input models.Discount, codes []string) (m
 		return discount, saveCodes(ctx, discount.ID, wanted)
 	})
 	if db.IsUniqueViolation(err) {
-		return saved, &Problem{"codes", "Another discount already has one of these codes."}
+		return saved, &Problem{"codes", "Another discount already has one of these codes. Stores can't share a code."}
 	}
 
 	return saved, err

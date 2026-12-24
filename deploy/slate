@@ -369,6 +369,13 @@ rollback() {
     previous=$(setting PREVIOUS .updates)
     [ -n "$previous" ] || fail "There is no update to undo. To go back further, restore a backup."
 
+    # A version from before there were several would show every store's products
+    # and orders in one...
+    if [ "$(docker compose exec -T db psql -qAtU slate -c 'select count(*) from stores' 2>/dev/null || echo 1)" != 1 ] &&
+        ! SLATE_VERSION=$previous docker compose run --rm -T --no-deps migrate stores:list > /dev/null 2>&1; then
+        fail "$previous can only run one store, and you have more. $current is still running."
+    fi
+
     switch_to "$previous" || fail "$previous doesn't start, and $current is still running."
     set_setting PREVIOUS '' .updates
     set_setting SKIP "$current" .updates

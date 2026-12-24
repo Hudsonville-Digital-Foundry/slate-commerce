@@ -48,7 +48,7 @@ export default function Import({ imports, kinds, parts }: { imports: Result[]; k
 
     return (
         <>
-            <PageHeader title="Import" />
+            <PageHeader ofStore title="Import" />
             <WooCommerce parts={parts} running={running} />
             <Shopify kinds={kinds.filter((kind) => kind !== 'singles')} />
             <TCGplayer />

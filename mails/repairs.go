@@ -23,10 +23,12 @@ type Repair struct {
 	Action string
 	Total  string
 	Repair models.Repair
+
+	from sender
 }
 
 func (m Repair) Build() mail.Message {
-	return mail.Message{Subject: m.Title, View: "mails.repair", Data: m}
+	return m.from.sign(mail.Message{Subject: m.Title, View: "mails.repair", Data: m})
 }
 
 func sendRepair(ctx context.Context, event outbox.Event) error {
@@ -49,7 +51,12 @@ func sendRepair(ctx context.Context, event outbox.Event) error {
 		return nil
 	}
 
-	message := Repair{Store: store.From(ctx).Name, URL: repairs.URL(ctx, repair), Repair: repair, Action: "Follow your repair"}
+	if ctx, err = store.On(ctx, repair.StoreID); err != nil {
+		return err
+	}
+
+	shop := store.From(ctx)
+	message := Repair{Store: shop.Name, from: sender{shop}, URL: repairs.URL(ctx, repair), Repair: repair, Action: "Follow your repair"}
 
 	switch event.Topic {
 	case outbox.RepairReceived:

@@ -21,6 +21,7 @@ type TradeIn struct {
 	model.Model
 
 	ID         int64  `json:"id"`
+	StoreID    int64  `json:"store_id"`
 	Key        string `json:"-"`
 	Number     string `json:"number"`
 	CustomerID int64  `json:"customer_id"`
@@ -89,6 +90,7 @@ type TradeInRate struct {
 	model.Model
 
 	ID          int64  `json:"id"`
+	StoreID     int64  `json:"store_id"`
 	ProductType string `json:"product_type"`
 	Condition   string `json:"condition"`
 	// MinimumPrice is what the item has to sell for at least, and MinimumStock

@@ -71,6 +71,7 @@ export function describeQuantities({
 /** A business that asks for an account. */
 export interface Application {
     id: number;
+    store_id: number;
     status: 'pending' | 'approved' | 'declined';
     name: string;
     email: string;

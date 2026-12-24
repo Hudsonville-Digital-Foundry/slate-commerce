@@ -42,6 +42,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/stores"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
@@ -362,6 +363,11 @@ func owners(route *routing.Router) {
 	route.Get("/marketing/social/authorized", social.StoreSignIn)
 
 	route.Get("/monitor", monitor.Show)
+
+	route.Get("/stores", stores.Index)
+	route.Post("/stores", stores.Store)
+	route.Put("/stores/{store}", stores.Update)
+	route.Delete("/stores/{store}", stores.Destroy)
 
 	route.Get("/pause", pauses.Show)
 	route.Delete("/pause", pauses.Destroy)

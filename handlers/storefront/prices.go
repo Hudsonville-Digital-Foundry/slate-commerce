@@ -9,6 +9,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const mostPricedProducts = 100
@@ -47,8 +48,9 @@ func IndexPrices(r *web.Request) *web.Response {
 			return web.Invalid("products", "Ask for the prices of 1 to 100 products.")
 		}
 
+		storeID := store.From(r).ID
 		variants, err := models.Kept[models.Variant]().WhereIn("product_id", ids).
-			WhereRelationEq("product", "status", models.ProductActive).OrderBy("product_id").OrderBy("position").OrderBy("id").Get(r)
+			WhereRaw("product_id in (select id from products p where p.status = ? and p.deleted_at is null and "+models.SoldInSQL("p.id")+")", models.ProductActive, storeID, storeID).OrderBy("product_id").OrderBy("position").OrderBy("id").Get(r)
 		if err != nil {
 			return web.Fail(err)
 		}

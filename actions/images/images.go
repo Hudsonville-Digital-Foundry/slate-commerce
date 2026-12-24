@@ -115,7 +115,7 @@ func URL(stored models.StoredImage) string { return mount + stored.Path }
 // Name is what the disks call a file, by any address that Slate gives out for
 // it.
 func Name(ctx context.Context, address string) (string, bool) {
-	name, ok := strings.CutPrefix(store.From(ctx).Relative(address), mount)
+	name, ok := strings.CutPrefix(store.Relative(ctx, address), mount)
 	if !ok && configured(ctx, bucket) {
 		name, ok = strings.CutPrefix(address, strings.TrimSuffix(FileAddress(ctx, bucket, folder+"x"), folder+"x"))
 	}

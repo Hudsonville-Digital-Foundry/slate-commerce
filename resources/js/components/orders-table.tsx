@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { Status } from '@/components/admin';
+import { useStoreName } from '@/components/stores';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate, useMoney } from '@/lib/money';
 import type { Order } from '@/types';
@@ -25,6 +26,7 @@ export function originOf(order: Order) {
 
 export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: boolean }) {
     const { money } = useMoney();
+    const storeName = useStoreName();
 
     return (
         <Table>
@@ -64,6 +66,9 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                                     <p className="text-xs text-muted-foreground">
                                         {[order.external_number, order.origin_place].filter(Boolean).join(', ')}
                                     </p>
+                                )}
+                                {storeName(order.store_id) && (
+                                    <p className="text-xs text-muted-foreground">{storeName(order.store_id)}</p>
                                 )}
                             </TableCell>
                         )}

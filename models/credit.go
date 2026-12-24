@@ -29,6 +29,7 @@ type CreditEntry struct {
 	model.Model
 
 	ID         int64  `json:"id"`
+	StoreID    int64  `json:"store_id"`
 	CustomerID int64  `json:"-"`
 	Amount     int64  `json:"amount"`
 	Kind       string `json:"kind"`

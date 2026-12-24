@@ -267,6 +267,7 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 
 	now := date.Now(ctx)
 	order := models.Order{
+		StoreID:           cart.StoreID,
 		Number:            number,
 		Token:             rand.Text(),
 		Source:            models.SourceOnline,

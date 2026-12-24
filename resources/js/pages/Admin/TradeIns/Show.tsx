@@ -34,7 +34,7 @@ export default function Show({ trade_in: tradeIn, rates, locations, stock, offer
     if (tradeIn && tradeIn.status !== 'offered') {
         return (
             <>
-                <PageHeader title={`Trade-in ${tradeIn.number}`} back={back} />
+                <PageHeader ofStore={tradeIn.store_id} title={`Trade-in ${tradeIn.number}`} back={back} />
                 <Decided
                     tradeIn={tradeIn}
                     location={locations.find((l) => l.id === tradeIn.location_id)}
@@ -46,7 +46,11 @@ export default function Show({ trade_in: tradeIn, rates, locations, stock, offer
 
     return (
         <>
-            <PageHeader title={tradeIn ? `Offer ${tradeIn.number}` : 'New offer'} back={back} />
+            <PageHeader
+                ofStore={tradeIn?.store_id ?? true}
+                title={tradeIn ? `Offer ${tradeIn.number}` : 'New offer'}
+                back={back}
+            />
             {/* A saved offer starts over with what the server has... */}
             <OfferForm
                 key={tradeIn?.id ?? 0}

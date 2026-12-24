@@ -180,6 +180,14 @@ func DeleteList(ctx context.Context, list models.PriceList) error {
 		return &Problem{"price_list", "Some accounts still have this price list. Give them another one first."}
 	}
 
+	if used, err = model.Query[models.Store]().WhereEq("price_list_id", list.ID).Exists(ctx); err != nil {
+		return err
+	}
+
+	if used {
+		return &Problem{"price_list", "A store still has these prices. Give it another price list first."}
+	}
+
 	base, err := model.Query[models.PriceList]().WhereEq("based_on_id", list.ID).Exists(ctx)
 	if err != nil {
 		return err

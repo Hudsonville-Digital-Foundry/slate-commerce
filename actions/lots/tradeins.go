@@ -72,7 +72,7 @@ func PutTradeIn(ctx context.Context, lotID, tradeInID int64, userID *int64) (mod
 		}
 
 		if lotID == 0 {
-			created := models.Lot{Name: "Trade-in " + tradeIn.Number, Percent: 100}
+			created := models.Lot{StoreID: tradeIn.StoreID, Name: "Trade-in " + tradeIn.Number, Percent: 100}
 			if err := Save(ctx, &created); err != nil {
 				return err
 			}

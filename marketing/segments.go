@@ -36,7 +36,7 @@ const (
 
 var country = regexp.MustCompile(`^[A-Z]{2}$`)
 
-const settled = "o.customer_id = c.id and o.paid_at is not null and o.status <> 'canceled'"
+const settled = "o.customer_id = c.id and o.store_id = 1 and o.paid_at is not null and o.status <> 'canceled'"
 
 // filter is a part of a query's where clause.
 type filter struct {

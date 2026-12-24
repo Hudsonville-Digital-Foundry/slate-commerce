@@ -124,8 +124,10 @@ func (w *wooImport) collections(ctx context.Context) (map[int64][]int64, error) 
 			}
 		}
 
-		collection, _, err := model.UpdateOrCreate[models.Collection](ctx,
-			db.Values{"handle": handle}, db.Values{"title": plain(c.Name), "description": c.Description})
+		collection, err := catalog.Collection(ctx, handle, plain(c.Name))
+		if err == nil {
+			err = model.Update(ctx, &collection, db.Values{"title": plain(c.Name), "description": c.Description})
+		}
 
 		categories[c.ID], saved[c.ID] = c, collection.ID
 

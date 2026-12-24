@@ -234,7 +234,7 @@ type history struct {
 func background(ctx context.Context, customerID int64) (history, error) {
 	return db.SelectOne[history](ctx, `
 		select exists (select 1 from referrals where customer_id = ?) as referred,
-			exists (select 1 from orders where customer_id = ? and paid_at is not null and placed_at < ?) as regular`,
+			exists (select 1 from orders where store_id = 1 and customer_id = ? and paid_at is not null and placed_at < ?) as regular`,
 		customerID, customerID, date.Now(ctx).Add(-newFor))
 }
 

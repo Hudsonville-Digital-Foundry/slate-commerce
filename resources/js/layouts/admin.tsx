@@ -34,6 +34,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { Notice } from '@/components/admin';
+import { Select } from '@/components/field';
 import { Mark } from '@/components/mark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -74,6 +75,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/modules', 'Modules', Puzzle, 'owner'],
             ['/admin/site', 'Site', Globe, 'owner'],
             ['/admin/integrations', 'API and webhooks', KeyRound, 'owner'],
+            ['/admin/stores', 'Stores', Store, 'owner'],
             ['/admin/staff', 'Staff', UserCog, 'owner'],
             ['/admin/monitor', 'System monitor', Activity, 'owner'],
         ],
@@ -90,6 +92,19 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     const [dismissed, setDismissed] = useState<unknown>(null);
 
     useEffect(() => setOpen(false), [url]);
+
+    // Another tab may have changed the store since, and this page's forms are
+    // still about the one that it shows.
+    const managed = props.store.id;
+    useEffect(
+        () =>
+            router.on('before', ({ detail: { visit } }) => {
+                if (visit.method !== 'get') {
+                    visit.headers['X-Store'] = String(managed);
+                }
+            }),
+        [managed],
+    );
 
     return (
         <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
@@ -122,6 +137,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         open ? 'flex max-h-[calc(100vh-3.5rem)]' : 'hidden',
                     )}
                 >
+                    {rank[role] >= rank.manager && <StoreSwitcher path={path} />}
                     <nav aria-label="Admin" className="flex-1">
                         {groups.map(({ name, entries }) => {
                             const allowed = entries.filter(
@@ -214,6 +230,28 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 {children}
             </main>
         </div>
+    );
+}
+
+/** Chooses the store whose settings, discounts and pages the admin shows. */
+function StoreSwitcher({ path }: { path: string }) {
+    const { store, stores = [] } = usePage().props;
+
+    if (stores.length < 2) {
+        return null;
+    }
+
+    // What a deeper page shows may belong to the store that is left...
+    const section = path.split('/').slice(0, 3).join('/');
+
+    return (
+        <Select
+            aria-label="Store you're working on"
+            className="mt-3 mb-3 w-full shrink-0 md:mt-0.5"
+            value={String(store.id)}
+            options={stores.map(({ id, name }) => [String(id), name])}
+            onChange={(event) => router.get(section, { store: event.target.value })}
+        />
     );
 }
 

@@ -143,6 +143,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	lot := f.lot()
+	lot.StoreID = store.Managed(r).ID
 	err = lots.Save(r, &lot)
 
 	return respond.Moved(r, err, page(lot), "Lot created. Now put cards in it.")

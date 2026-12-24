@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
@@ -32,7 +33,7 @@ func withTexts(r *web.Request, change func(customer models.Customer) error) *web
 		if err != nil {
 			return web.Fail(err)
 		}
-		if provider == nil {
+		if provider == nil || !marketing.Reaches(r) {
 			return web.Abortf(http.StatusNotFound, "This store doesn't send texts.")
 		}
 

@@ -100,6 +100,14 @@ func SaveListing(ctx context.Context, c models.SyncConnection, productID int64, 
 			return err
 		}
 
+		sold, err := models.Kept[models.Product]().WhereEq("id", productID).Scope(models.SoldIn(c.StoreID)).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if !sold {
+			return &Problem{"listing", c.Name + " belongs to a store that doesn't sell this product. Choose that store under Sold in first."}
+		}
+
 		others, err := model.Query[models.SyncListing]().WhereEq("sync_connection_id", c.ID).WhereEq("product_id", productID).Get(ctx)
 		if err != nil {
 			return err
@@ -220,9 +228,10 @@ func waitingListings(ctx context.Context, c models.SyncConnection, limit int) ([
 		WhereRaw("(retry_at is null or retry_at <= ?)", date.Now(ctx)).OrderBy("updated_at").OrderBy("id").Limit(limit).Get(ctx)
 }
 
-const unsellable = `(
+var unsellable = `(
 	exists (select 1 from products p where p.id = sync_listings.product_id and (p.deleted_at is not null or p.status <> 'active'))
-	or exists (select 1 from variants v where v.id = sync_listings.variant_id and v.deleted_at is not null))`
+	or exists (select 1 from variants v where v.id = sync_listings.variant_id and v.deleted_at is not null)
+	or exists (select 1 from sync_connections c where c.id = sync_listings.sync_connection_id and not ` + strings.ReplaceAll(models.SoldInSQL("sync_listings.product_id"), "?", "c.store_id") + `))`
 
 func (r *run) sendListings(ctx context.Context) (bool, error) {
 	if !r.traits.Lists {

@@ -2,6 +2,7 @@
 package applications
 
 import (
+	"context"
 	"strconv"
 	"strings"
 
@@ -15,13 +16,15 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const path = "/admin/wholesale/applications"
 
 type filters struct {
-	Search string `json:"search"`
-	Status string `json:"status"`
+	Search  string `json:"search"`
+	Status  string `json:"status"`
+	StoreID int64  `json:"store_id"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -33,6 +36,7 @@ func Index(r *web.Request) *web.Response {
 	type query = *model.Builder[models.CompanyApplication]
 
 	found, err := model.Query[models.CompanyApplication]().
+		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
 		When(f.Status != "", func(q query) query { return q.WhereEq("status", f.Status) }).
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {
@@ -45,7 +49,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	settings, lists, err := choices(r)
+	settings, lists, err := choices(store.Managing(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -55,13 +59,13 @@ func Index(r *web.Request) *web.Response {
 	})
 }
 
-func choices(r *web.Request) (models.WholesaleSettings, []models.PriceList, error) {
-	settings, err := wholesale.LoadSettings(r)
+func choices(ctx context.Context) (models.WholesaleSettings, []models.PriceList, error) {
+	settings, err := wholesale.LoadSettings(ctx)
 	if err != nil {
 		return settings, nil, err
 	}
 
-	lists, err := model.Query[models.PriceList]().OrderBy("name").OrderBy("id").Get(r)
+	lists, err := model.Query[models.PriceList]().OrderBy("name").OrderBy("id").Get(ctx)
 
 	return settings, lists, err
 }
@@ -72,7 +76,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	settings, lists, err := choices(r)
+	ctx, err := store.On(r, application.StoreID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	settings, lists, err := choices(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -178,13 +187,10 @@ func UpdateSettings(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	settings, err := wholesale.LoadSettings(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return respond.Saved(r, model.Update(r, &settings, db.Values{
+	_, _, err = model.UpdateOrCreate[models.WholesaleSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
 		"takes_applications": f.TakesApplications, "introduction": strings.TrimSpace(f.Introduction),
 		"notify_email": f.NotifyEmail, "price_list_id": f.PriceListID,
-	}), "Settings saved.")
+	})
+
+	return respond.Saved(r, err, "Settings saved.")
 }

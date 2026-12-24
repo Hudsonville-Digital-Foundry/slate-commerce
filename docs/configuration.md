@@ -12,8 +12,8 @@ This starts Slate with the new settings next to the running one, and only switch
 
 | Setting | |
 | :-- | :-- |
-| `APP_NAME` | The store's name, which shoppers see |
-| `APP_URL` | Slate's own address, such as `https://store.example.com`. Slate only answers to this one and its subdomains. |
+| `APP_NAME` | The store's name, which shoppers see. [Other stores](stores.md) have theirs in the admin. |
+| `APP_URL` | Slate's own address, such as `https://store.example.com`. Slate only answers to this one, its subdomains, and the addresses of your [other stores](stores.md). |
 | `STORE_CURRENCY` | A three letter code, such as `USD`. Don't change it once you have products: prices aren't converted. |
 | `STOREFRONT_URL` | Where your shop is, when [Slate doesn't host it](hosting.md#hosting-it-somewhere-else) |
 | `APP_ENV` | `production` for a real store. Live payments and notifications from synced systems only work then, and test payments don't. |
@@ -34,7 +34,7 @@ See [Emails to customers](emails.md).
 | Setting | |
 | :-- | :-- |
 | `SLATE_VERSION` | The version that runs. `./slate update` changes it. |
-| `SLATE_DOMAIN` | The domain that Slate gets an HTTPS certificate for |
+| `SLATE_DOMAIN` | The domain that Slate gets an HTTPS certificate for. With [several stores](stores.md), put a comma between their domains. |
 | `COMPOSE_PROFILES` | `https` when Slate handles HTTPS, or `http` when another web server does. After the comma is the running copy, `blue` or `green`, which Slate changes itself. |
 | `SLATE_PORT` | The port on `127.0.0.1` for that other web server. 8000 if you leave it out. |
 | `DB_PASSWORD` | The database's password. It is set when the database is first made, so changing it here alone stops Slate from connecting. |

@@ -68,7 +68,7 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	consent := ""
-	if settings.AskAtCheckout {
+	if settings.AskAtCheckout && marketing.Reaches(r) {
 		consent = settings.ConsentText
 	}
 
@@ -121,7 +121,7 @@ func customerOf(r *web.Request, cart models.Cart, countries []string) (*customer
 // countries lists where the flat rates deliver. An empty list means that
 // shoppers may enter any country.
 func countries(r *web.Request) ([]string, error) {
-	rates, err := model.Query[models.ShippingRate]().WhereEq("active", true).OrderBy("id").Get(r)
+	rates, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.From(r).ID).WhereEq("active", true).OrderBy("id").Get(r)
 	seen, found := map[string]bool{}, []string{}
 
 	for _, rate := range rates {
@@ -192,7 +192,7 @@ func Store(r *web.Request) *web.Response {
 
 // ShowOrder is where shoppers land after paying, and what the emails link to.
 func ShowOrder(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().FromRouteBy(r, "order", "token")
+	order, err := findOrder(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -281,7 +281,7 @@ func reviewsOf(r *web.Request, order models.Order) ([]reviewable, error) {
 		}
 	}
 
-	products, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).WhereIn("id", ids).OrderBy("title").Get(r)
+	products, err := models.OnSale(order.StoreID).WhereIn("id", ids).OrderBy("title").Get(r)
 	if err != nil {
 		return nil, err
 	}
@@ -309,7 +309,7 @@ type reviewForm struct {
 // StoreReview takes a review from whoever has the address of an order, so that
 // customers can write one without signing in.
 func StoreReview(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().With("items", "customer").FromRouteBy(r, "order", "token")
+	order, err := findOrder(r, "items", "customer")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -343,7 +343,7 @@ type file struct {
 
 // ShowDownload sends a file to whoever has the address of an order it came with.
 func ShowDownload(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().FromRouteBy(r, "order", "token")
+	order, err := findOrder(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -402,7 +402,11 @@ func storeProps(r *web.Request) map[string]string {
 }
 
 func findCart(r *web.Request) (models.Cart, error) {
-	return model.Query[models.Cart]().FromRouteBy(r, "cart", "token")
+	return model.Query[models.Cart]().WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "cart", "token")
+}
+
+func findOrder(r *web.Request, relations ...string) (models.Order, error) {
+	return model.Query[models.Order]().WhereEq("store_id", store.From(r).ID).With(relations...).FromRouteBy(r, "order", "token")
 }
 
 // private keeps pages with someone's order out of caches and search engines,

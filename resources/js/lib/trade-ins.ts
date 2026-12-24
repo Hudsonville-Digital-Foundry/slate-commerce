@@ -17,6 +17,7 @@ export interface TradeInItem {
 
 export interface TradeIn {
     id: number;
+    store_id: number;
     number: string;
     customer_id: number;
     location_id: number;

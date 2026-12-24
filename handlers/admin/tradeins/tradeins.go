@@ -20,11 +20,13 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	settings "github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type filters struct {
-	Search string `json:"search"`
-	Status string `json:"status"`
+	Search  string `json:"search"`
+	StoreID int64  `json:"store_id"`
+	Status  string `json:"status"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -37,6 +39,7 @@ func Index(r *web.Request) *web.Response {
 
 	found, err := model.Query[models.TradeIn]().With("customer", "items").
 		WhereEqIf(f.Status != "", "status", f.Status).
+		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {
 				return q.WhereContains("number", f.Search).
@@ -49,7 +52,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	rates, err := loadRates(r)
+	rates, err := loadRates(r, store.Managed(r).ID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -64,13 +67,13 @@ type rates struct {
 	Types     []models.TradeInRate `json:"types"`
 }
 
-func loadRates(r *web.Request) (rates, error) {
+func loadRates(r *web.Request, storeID int64) (rates, error) {
 	usual, err := module.Load(r, settings.ID)
 	if err != nil {
 		return rates{}, err
 	}
 
-	types, err := model.Query[models.TradeInRate]().OrderBy("product_type").OrderBy("condition").OrderBy("minimum_price").OrderBy("minimum_stock").Get(r)
+	types, err := model.Query[models.TradeInRate]().WhereEq("store_id", storeID).OrderBy("product_type").OrderBy("condition").OrderBy("minimum_price").OrderBy("minimum_stock").Get(r)
 
 	return rates{CashPPM: usual.PPM("cash_percent"), CreditPPM: usual.PPM("credit_percent"), Types: append([]models.TradeInRate{}, types...)}, err
 }
@@ -89,7 +92,12 @@ func Show(r *web.Request) *web.Response {
 }
 
 func form(r *web.Request, tradeIn *models.TradeIn) *web.Response {
-	rates, err := loadRates(r)
+	storeID := store.Managed(r).ID
+	if tradeIn != nil {
+		storeID = tradeIn.StoreID
+	}
+
+	rates, err := loadRates(r, storeID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -169,7 +177,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	tradeIn, err := tradeins.Create(r, f.offer(r))
+	tradeIn, err := tradeins.Create(store.Managing(r), f.offer(r))
 	if err != nil {
 		return problems.Fail(err)
 	}
@@ -247,7 +255,7 @@ func StoreRate(r *web.Request) *web.Response {
 	}
 
 	items := db.Values{
-		"product_type": strings.TrimSpace(f.ProductType), "condition": strings.TrimSpace(f.Condition),
+		"store_id": store.Managed(r).ID, "product_type": strings.TrimSpace(f.ProductType), "condition": strings.TrimSpace(f.Condition),
 		"minimum_price": f.MinimumPrice, "minimum_stock": f.MinimumStock,
 	}
 	if items["product_type"] == "" && items["condition"] == "" && f.MinimumPrice == 0 && f.MinimumStock == 0 {

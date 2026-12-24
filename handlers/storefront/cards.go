@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type cardFacts struct {
@@ -116,12 +117,13 @@ func IndexCardGames(r *web.Request) *web.Response {
 		Count    int
 	}
 
+	id := store.From(r).ID
 	rows, err := db.Select[row](r, `
 		select c.game, min(c.game_name) over (partition by c.game) as game_name, c.set_name, count(*)::int as count
 		from cards c join products p on p.id = c.product_id
-		where p.status = ? and p.deleted_at is null and exists (select 1 from variants v where v.product_id = p.id and `+sellable+`)
+		where p.status = ? and p.deleted_at is null and `+models.SoldInSQL("p.id")+` and exists (select 1 from variants v where v.product_id = p.id and `+sellable+`)
 		group by c.game, c.game_name, c.set_name
-		order by 2, 1, 3`, models.ProductActive)
+		order by 2, 1, 3`, models.ProductActive, id, id)
 	if err != nil {
 		return web.Fail(err)
 	}

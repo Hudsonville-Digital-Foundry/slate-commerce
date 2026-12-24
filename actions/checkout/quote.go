@@ -52,6 +52,7 @@ type Quote struct {
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
+	storeID       int64
 	terms         pricing.Terms
 	discount      *models.Discount
 	shippingTaxes []tax.Tax
@@ -110,6 +111,7 @@ func Price(ctx context.Context, cart models.Cart, to Destination) (Quote, error)
 		Lines:         []Line{},
 		ShippingRates: []shipping.Rate{},
 		Problems:      []Problem{},
+		storeID:       cart.StoreID,
 	}
 
 	if err := q.addLines(ctx, cart); err != nil {
@@ -198,6 +200,16 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		return err
 	}
 
+	productIDs := make([]int64, len(items))
+	for i, item := range items {
+		productIDs[i] = item.Variant.ProductID
+	}
+
+	onSale, err := models.OnSale(cart.StoreID).WhereIn("id", productIDs).Pluck[int64](ctx, "id")
+	if err != nil {
+		return err
+	}
+
 	told := map[int64]bool{}
 	for _, item := range items {
 		variant, product := *item.Variant, *item.Variant.Product
@@ -247,7 +259,7 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		}
 
 		switch {
-		case product.Status != models.ProductActive || variant.DeletedAt != nil:
+		case !slices.Contains(onSale, product.ID) || variant.DeletedAt != nil:
 			q.problem("cart", product.Title+" is no longer for sale. Remove it to continue.")
 		case tracked && left <= 0:
 			q.problem("cart", product.Title+" is out of stock. Remove it to continue.")
@@ -291,7 +303,7 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 	now := date.Now(ctx)
 
 	switch {
-	case err != nil, !discount.Runs(now):
+	case err != nil, discount.StoreID != q.storeID, !discount.Runs(now):
 		q.problem("discount_code", "This discount code isn't valid.")
 
 		return nil
@@ -340,7 +352,7 @@ func (q *Quote) ship(ctx context.Context, to Destination) error {
 		}
 	}
 
-	flat, err := model.Query[models.ShippingRate]().WhereEq("active", true).
+	flat, err := model.Query[models.ShippingRate]().WhereEq("store_id", q.storeID).WhereEq("active", true).
 		WhereLe("minimum_subtotal", goods).
 		WhereRaw("minimum_weight_grams <= ? and (maximum_weight_grams is null or maximum_weight_grams >= ?)", weight, weight).
 		OrderBy("amount").OrderBy("id").Get(ctx)

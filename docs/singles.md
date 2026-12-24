@@ -29,7 +29,7 @@ The pictures belong to the makers of the games. Check their rules for shops befo
 4. Enter how many you have in each condition. Foils and other finishes have their own button.
 5. Select **Add to stock**.
 
-Adding a card that you already have adds to its stock. An empty price keeps the price it has, or takes the market price for a new card.
+Adding a card that you already have adds to its stock. With [several stores](stores.md), a new card is sold in the one you are working on. An empty price keeps the price it has, or takes the market price for a new card.
 
 The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played, and Damaged.
 

@@ -25,6 +25,7 @@ export default function ShowApplication({ application, price_lists: lists, price
     return (
         <>
             <PageHeader
+                ofStore={application.store_id}
                 title={application.name}
                 description={`Applied ${formatDate(application.created_at)}`}
                 back={{ href: '/admin/wholesale/applications', label: 'Applications' }}

@@ -144,7 +144,7 @@ func Create(ctx context.Context, a Agreement) (models.Consignment, error) {
 		}
 
 		agreement := models.Consignment{
-			Key: a.Key, Number: "C" + strconv.FormatInt(number, 10), CustomerID: a.CustomerID, LocationID: a.LocationID, UserID: a.UserID,
+			StoreID: store.From(ctx).ID, Key: a.Key, Number: "C" + strconv.FormatInt(number, 10), CustomerID: a.CustomerID, LocationID: a.LocationID, UserID: a.UserID,
 			Currency: store.From(ctx).Currency, WaitingDays: a.WaitingDays, EndsAt: a.EndsAt, Note: strings.TrimSpace(a.Note),
 		}
 		if err := model.Create(ctx, &agreement); err != nil {
@@ -269,7 +269,7 @@ func Sell(ctx context.Context, c Change) error {
 		now := date.Now(ctx)
 
 		err := model.Create(ctx, &models.ConsignmentEntry{
-			CustomerID: agreement.CustomerID, ConsignmentItemID: &item.ID, UserID: c.UserID, Kind: models.ConsignmentSale, Quantity: c.Quantity,
+			StoreID: agreement.StoreID, CustomerID: agreement.CustomerID, ConsignmentItemID: &item.ID, UserID: c.UserID, Kind: models.ConsignmentSale, Quantity: c.Quantity,
 			Amount: share(c.Price*c.Quantity, item.SharePPM), Note: item.Title, Key: "sold:" + c.Key,
 			PayableAt: now.AddDate(0, 0, int(agreement.WaitingDays)), HappenedAt: now,
 		})

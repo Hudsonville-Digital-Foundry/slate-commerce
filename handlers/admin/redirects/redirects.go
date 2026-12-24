@@ -12,6 +12,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type filters struct {
@@ -26,7 +27,7 @@ func Index(r *web.Request) *web.Response {
 
 	type query = *model.Builder[models.Redirect]
 
-	found, err := model.Query[models.Redirect]().
+	found, err := model.Query[models.Redirect]().WhereEq("store_id", store.Managed(r).ID).
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {
 				return q.WhereContains("path", f.Search).OrWhereRaw("strpos(lower(target), lower(?)) > 0", f.Search)
@@ -35,6 +36,10 @@ func Index(r *web.Request) *web.Response {
 		OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	for i, redirect := range found.Items() {
+		found.Items()[i].Path = redirects.From(redirect)
 	}
 
 	return inertia.Render("Admin/Redirects", inertia.Props{"redirects": found, "filters": f, "usual": redirects.Usual})
@@ -62,7 +67,7 @@ func save(r *web.Request, redirect models.Redirect) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, redirects.Save(r, &redirect, redirects.Rule{From: f.From, To: f.To}), "Redirect saved.")
+	return respond.Saved(r, redirects.Save(store.Managing(r), &redirect, redirects.Rule{From: f.From, To: f.To}), "Redirect saved.")
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -89,7 +94,7 @@ func StoreUsual(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	added, err := redirects.AddUsual(r, f.Platform)
+	added, err := redirects.AddUsual(store.Managing(r), f.Platform)
 
 	message := "These redirects were already there."
 	if added > 0 {

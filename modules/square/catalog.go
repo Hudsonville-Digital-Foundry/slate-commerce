@@ -138,7 +138,7 @@ func (c client) connectCatalog(ctx context.Context, locations map[string]int64) 
 		}
 	}
 
-	ids, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).OrderBy("id").Pluck[int64](ctx, "id")
+	ids, err := models.OnSale(models.FirstStore).OrderBy("id").Pluck[int64](ctx, "id")
 	if err != nil {
 		return err
 	}

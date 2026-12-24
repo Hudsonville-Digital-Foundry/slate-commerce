@@ -48,6 +48,8 @@ A product isn't taken off your shop when it isn't on a list. It costs the usual 
 
 Open the account and choose **Give it its own prices**. That makes a price list that follows the one the account had. Change only what is different: a price on it wins, and a percentage comes off the prices of the other list. When you change the other list later, the account follows it for the rest.
 
+You can also give a list to a whole [store](stores.md#prices), so that everyone who shops there pays its prices.
+
 A list can follow another list, but not one that already follows a third.
 
 ## Sales tax

@@ -24,6 +24,7 @@ export interface ProductInput {
     media: Medium[];
     variants: VariantInput[];
     collection_ids: number[];
+    store_ids: number[];
 }
 
 /** An image or a video of a product. */
@@ -85,6 +86,8 @@ export interface Product {
     handle: string;
     status: string;
     vendor: string;
+    /** The stores that sell it. Only the list of products has them. */
+    store_ids?: number[];
     media: { url: string; alt: string; thumbnail_url: string }[];
     variants: Variant[];
 }
@@ -185,6 +188,7 @@ export interface Order {
     id: number;
     number: string;
     source: string;
+    store_id: number;
     status: string;
     /** The connection that the order was copied from, or empty. */
     origin: string;

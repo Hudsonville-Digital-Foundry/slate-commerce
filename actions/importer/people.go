@@ -107,7 +107,7 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	first := rows[0]
 	name := first.get("name")
 
-	exists, err := model.Query[models.Order]().WhereEq("source", models.SourceImport).WhereEq("external_id", name).Exists(ctx)
+	exists, err := model.Query[models.Order]().WhereEq("source", models.SourceImport).WhereEq("external_id", externalID(ctx, name)).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -117,7 +117,7 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	}
 
 	// Sync may have copied it from Shopify...
-	copied, err := model.Query[models.Order]().WhereEq("source", "shopify").WhereEq("external_number", name).Exists(ctx)
+	copied, err := model.Query[models.Order]().WhereEq("source", "shopify").WhereEq("store_id", store.From(ctx).ID).WhereEq("external_number", name).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -154,8 +154,9 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	order := models.Order{
 		Number:            number,
 		Token:             rand.Text(),
+		StoreID:           store.From(ctx).ID,
 		Source:            models.SourceImport,
-		ExternalID:        &name,
+		ExternalID:        new(externalID(ctx, name)),
 		Email:             email,
 		Currency:          currency,
 		Subtotal:          amount(first, "subtotal"),

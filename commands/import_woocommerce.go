@@ -9,12 +9,14 @@ import (
 	"go.laravel.com/console"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // ImportWooCommerce asks for the key, so that it doesn't stay in the shell's
 // history.
 type ImportWooCommerce struct {
-	only string
+	only  string
+	store int64
 }
 
 func (*ImportWooCommerce) Name() string        { return "import:woocommerce" }
@@ -26,9 +28,15 @@ func (*ImportWooCommerce) Arguments() []laravel.Argument {
 
 func (i *ImportWooCommerce) Flags(flags *flag.FlagSet) {
 	flags.StringVar(&i.only, "only", strings.Join(importer.WooCommerceParts, ","), "what to import, separated by commas")
+	flags.Int64Var(&i.store, "store", 1, storeFlag)
 }
 
 func (i *ImportWooCommerce) Run(ctx context.Context, c *console.Console) error {
+	ctx, err := store.On(ctx, i.store)
+	if err != nil {
+		return err
+	}
+
 	key, err := c.Ask(ctx, "Consumer key", console.Required())
 	if err != nil {
 		return err

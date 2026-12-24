@@ -4,6 +4,7 @@ import { Handshake, SearchX } from 'lucide-react';
 import { Empty, Notice, PageHeader, Pager, Search, Status } from '@/components/admin';
 import { Select } from '@/components/field';
 import { personOf } from '@/components/lookups';
+import { StoreFilter } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,7 +13,7 @@ import type { Paginated } from '@/types';
 
 interface Props {
     consignments: Paginated<Consignment>;
-    filters: { search: string; state: string };
+    filters: { search: string; state: string; store_id: number };
     /** How many agreements are over while the store still has their items. */
     ended: number;
 }
@@ -40,6 +41,7 @@ export default function Index({ consignments, filters, ended }: Props) {
                 </Notice>
             )}
             <Search path="/admin/consignments" placeholder="Number, customer or item" filters={filters}>
+                <StoreFilter value={filters.store_id} />
                 <Select
                     name="state"
                     aria-label="State"
