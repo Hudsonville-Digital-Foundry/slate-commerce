@@ -38,14 +38,14 @@ export function LotForm({ lot, close }: { lot?: Lot; close: () => void }) {
             />
             <TextField
                 label="Buyer"
-                help="Leave this empty when you don't know yet."
+                help="Leave this empty if you don't know yet."
                 value={form.data.buyer}
                 error={form.errors.buyer}
                 onChange={(buyer) => form.setData('buyer', buyer)}
             />
             <MoneyField
                 label="What you paid"
-                help="For the cards that came in as this lot. 0 when you put it together from your stock."
+                help="For the cards that came in with this lot. Leave it at 0 if they're all from your stock."
                 currency={currency}
                 value={form.data.cost}
                 error={form.errors.cost}

@@ -1,6 +1,6 @@
 # Sales tax with Stripe Tax
 
-The Stripe Tax module works out the sales tax on every order from the full address: the state, the county, the city and any special district. It knows which goods are exempt where, and it keeps the records that you file with. You need a Stripe account for it, but shoppers can pay with any service, such as [PayPal](paypal.md).
+The Stripe Tax module works out the sales tax on every order from the full address: the state, the county, the city, and any special district. It knows which goods are exempt where, and it keeps the records that you file with. You need a Stripe account for it, but shoppers can pay with any service, such as [PayPal](paypal.md).
 
 > [!WARNING]
 > Slate has only been tested against a simulated Stripe Tax. Go through [Trying it](#trying-it) before you rely on it.
@@ -9,7 +9,7 @@ The Stripe Tax module works out the sales tax on every order from the full addre
 
 Stripe charges for each paid order that Slate reports, and for calculations beyond the ten that come with each. In December 2026 that was $0.50 for an order and $0.05 for an extra calculation. An order costs the same when no tax is due on it. See [Stripe's prices](https://stripe.com/tax/pricing) for today's.
 
-Slate asks for a calculation once a shopper has entered a complete ZIP code, and again when the address, the cart or the delivery changes.
+Slate asks for a calculation once a shopper has entered a complete ZIP code, and again when the address, the cart, or the delivery changes.
 
 ## Connecting
 
@@ -28,7 +28,7 @@ Turn off **Charge tax** on a variant that is never taxed anywhere, such as a gif
 
 Slate reports an order to Stripe once it is paid, and each refund when it is made. Download the reports in Stripe under **Tax**, and file with them. Slate doesn't file for you.
 
-A refund is spread over what is left of the order's items, delivery and tax, because Slate doesn't ask which of them it is for.
+A refund is spread over what is left of the order's items, delivery, and tax, because Slate doesn't ask which of them it is for.
 
 Orders that shoppers never pay for aren't reported. Neither are orders from before you switched the module on, and orders from [other systems](sync.md).
 
@@ -37,6 +37,10 @@ Orders that shoppers never pay for aren't reported. Neither are orders from befo
 Slate then uses your own rates under **Settings**, so that you don't miss a sale. The order says that it needs attention once it is paid. Check its tax, and add it to your tax reports yourself, because Stripe doesn't know about it.
 
 Without any rates of your own, shoppers are asked to try again in a few minutes.
+
+## Businesses that don't pay tax
+
+Mark the [business account](wholesale.md#sales-tax) as exempt. Slate tells Stripe with each of its orders, so the sale is in your reports without tax.
 
 ## Trying it
 

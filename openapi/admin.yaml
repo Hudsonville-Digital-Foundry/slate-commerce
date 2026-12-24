@@ -184,7 +184,7 @@ paths:
         - { name: payment_status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
         - { name: fulfillment_status, in: query, schema: { $ref: '#/components/schemas/FulfillmentStatus' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
-        - { name: source, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce] } }
+        - { name: source, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce, ebay] } }
       responses:
         '200':
           description: One page of orders
@@ -522,7 +522,7 @@ components:
     Order:
       type: object
       required:
-        [id, number, source, status, external_id, origin, origin_place, external_number, external_url, customer_id, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
+        [id, number, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
       properties:
         id: { type: integer }
         number: { type: string }
@@ -533,7 +533,11 @@ components:
         origin_place: { type: string, description: 'Where it was sold there, such as a shop' }
         external_number: { type: string, description: What that system calls the order }
         external_url: { type: string, description: 'Where staff can open it there, or empty' }
+        external_buyer: { type: string, description: 'The buyer''s name on the marketplace that the order came from, or empty' }
         customer_id: { type: [integer, 'null'] }
+        company_id: { type: [integer, 'null'], description: The business account that it was placed for }
+        tax_exempt: { type: boolean, description: Whether the account paid no sales tax }
+        tax_certificate: { type: string, description: The certificate that the exemption rested on }
         email: { type: string }
         currency: { type: string }
         subtotal: { type: integer }

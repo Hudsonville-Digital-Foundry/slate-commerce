@@ -12,7 +12,8 @@ export default defineConfig({
     integrations: [
         starlight({
             title: 'Slate',
-            description: 'An open source store you run on your own server, familiar to anyone who has used Shopify.',
+            description:
+                'Open source commerce for a business that sells online, on other channels, and at the counter, on a server you choose.',
             logo: { src: './src/assets/mark.svg', replacesTitle: false },
             favicon: '/favicon.svg',
             social: [
@@ -30,6 +31,7 @@ export default defineConfig({
                         { label: 'Introduction', slug: 'docs' },
                         'docs/status',
                         'docs/trying-slate',
+                        'docs/help-test',
                         'docs/install',
                         'docs/setup',
                     ],
@@ -55,9 +57,15 @@ export default defineConfig({
                         'docs/orders',
                         'docs/shipping-labels',
                         'docs/customers',
+                        'docs/store-credit',
+                        'docs/rewards',
+                        'docs/trade-ins',
+                        'docs/consignment',
+                        'docs/repairs',
                         'docs/reviews',
                         'docs/checkout',
                         'docs/discounts',
+                        'docs/wholesale',
                         'docs/emails',
                         'docs/marketing',
                         'docs/social-media',
@@ -73,6 +81,7 @@ export default defineConfig({
                     items: [
                         'docs/square',
                         'docs/google-shopping',
+                        'docs/ebay',
                         'docs/sync',
                         'docs/sync-rules',
                         'docs/sync-monitoring',
@@ -86,6 +95,16 @@ export default defineConfig({
                         'docs/astro-starter',
                         'docs/storefront-sdk',
                         'docs/wordpress',
+                    ],
+                },
+                {
+                    label: 'Hosting Slate',
+                    items: [
+                        'docs/self-hosting',
+                        'docs/cloud-hosting',
+                        'docs/availability',
+                        'docs/backups',
+                        'docs/security',
                     ],
                 },
                 {

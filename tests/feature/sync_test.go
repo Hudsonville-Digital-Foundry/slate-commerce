@@ -46,12 +46,16 @@ func (s *syncTest) connect(name string) models.SyncConnection {
 		"shopify":     {"shop": "my-shop.myshopify.com", "client_id": "id", "client_secret": "secret"},
 		"lightspeed":  {"client_id": "id", "client_secret": "secret", "sku": "custom SKU"},
 		"woocommerce": {"site": "https://woo.example.com", "key": "ck", "secret": "cs"},
+		"ebay": {
+			"client_id": "app-1", "client_secret": "secret", "redirect_name": "Slate-RuName", "deletion_token": deletionToken, "country": "US",
+			"postal_code": "49426", "markup": "10",
+		},
 	}[name]
 
 	c, err := syncing.Configure(s.ctx, models.SyncConnection{Connector: name}, "", settings)
 	must(s.t, err)
 
-	if name == "lightspeed" {
+	if name == "lightspeed" || name == "ebay" {
 		address, err := syncing.StartSignIn(s.ctx, c)
 		must(s.t, err)
 

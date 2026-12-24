@@ -28,17 +28,17 @@ A release goes live all at once. Slate keeps the last ten besides the live one. 
 
 ### Addresses
 
-`/products/mug` shows `products/mug`, `products/mug/index.html` or `products/mug.html`, whichever your build has. A `404.html` is shown for missing pages, after Slate has looked for a [redirect](redirects.md).
+`/products/mug` shows `products/mug`, `products/mug/index.html`, or `products/mug.html`, whichever your build has. A `404.html` is shown for missing pages, after Slate has looked for a [redirect](redirects.md).
 
-The addresses `/admin`, `/api`, `/checkout`, `/login`, `/storage`, `/build` and `/feeds` belong to Slate.
+The addresses `/admin`, `/api`, `/checkout`, `/login`, `/storage`, `/build`, and `/feeds` belong to Slate.
 
 ### Showing new products
 
-A static site has to be built again to show new products. Prices and stock don't need that if the site reads them in the browser, as the [Astro starter](../templates/astro) does. To rebuild when products change, point a [webhook](webhooks.md) for `product.created`, `product.updated` and `product.deleted` at your build service.
+A static site has to be built again to show new products. Prices and stock don't need that if the site reads them in the browser, as the [Astro starter](../templates/astro) does. To rebuild when products change, point a [webhook](webhooks.md) for `product.created`, `product.updated`, and `product.deleted` at your build service.
 
 ## Hosting it somewhere else
 
-1. Set `STOREFRONT_URL` in [Slate's settings](configuration.md) to the site's address, so that the checkout, emails and the Google feed link there.
+1. Set `STOREFRONT_URL` in [Slate's settings](configuration.md) to the site's address, so that the checkout, emails, and the Google feed link there.
 2. Give the site Slate's address. With the SDK:
 
    ```ts

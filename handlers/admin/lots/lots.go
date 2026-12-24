@@ -173,7 +173,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Moved(r, lots.Delete(r, lot.ID, &models.CurrentUser(r).ID), path, "Lot deleted. Its cards are on sale again.")
+	return respond.Moved(r, lots.Delete(r, lot.ID, &models.CurrentUser(r).ID), path, "Lot deleted. Its cards are back on sale.")
 }
 
 type cardsForm struct {
@@ -322,7 +322,7 @@ func DestroySale(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, lots.Unsell(r, lot.ID, &models.CurrentUser(r).ID), "The sale is undone, and the cards are in the lot again.")
+	return respond.Saved(r, lots.Unsell(r, lot.ID, &models.CurrentUser(r).ID), "The sale is undone, and the cards are back in the lot.")
 }
 
 type copyForm struct {

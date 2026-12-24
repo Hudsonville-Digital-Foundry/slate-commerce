@@ -24,8 +24,14 @@ export type ReviewPage = components['schemas']['ReviewPage'];
 export type OwnReview = components['schemas']['OwnReview'];
 export type ReviewQuery = NonNullable<operations['listReviews']['parameters']['query']>;
 export type ReviewInput = operations['submitReview']['requestBody']['content']['application/json'];
+/** A customer's points, and what they can get for them. */
+export type Rewards = components['schemas']['Rewards'];
 export type Account = components['schemas']['Account'];
 export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
+/** The business account that a customer buys for. */
+export type Company = components['schemas']['Company'];
+/** What the signed-in customer pays for a variant. */
+export type OwnPrice = components['schemas']['OwnPrice'];
 export type SavedAddress = components['schemas']['SavedAddress'];
 export type AddressInput = components['requestBodies']['Address']['content']['application/json'];
 export type Order = components['schemas']['Order'];
@@ -149,6 +155,28 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
                 own<Account>('PUT', `/account/addresses/${id}`, address),
             deleteAddress: (id: number) => own<Account>('DELETE', `/account/addresses/${id}`),
             orders: (params: { page?: number } = {}) => own<Page<Order>>('GET', `/account/orders${query(params)}`),
+            /** The customer's points, or null when the store has no rewards. */
+            rewards: async (): Promise<Rewards | null> => {
+                try {
+                    return await own<Rewards>('GET', '/account/rewards');
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
+            /**
+             * Turns points into store credit, for a reward with an amount. Use a new random key each time that the
+             * customer asks for one, and the same key when you try again.
+             */
+            redeem: (rewardID: number, key: string) =>
+                own<Rewards>('POST', '/account/redemptions', { reward_id: rewardID, key }),
+            /** What the customer pays for up to 100 products, when their company has own_prices. */
+            prices: async (productIds: number[]) =>
+                (await own<{ data: OwnPrice[] }>('GET', `/account/prices${query({ products: productIds.join(',') })}`))
+                    .data,
             reviews: (params: { page?: number } = {}) =>
                 own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
             deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),

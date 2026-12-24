@@ -10,6 +10,8 @@ import {
     type ConnectionRow,
     fieldLabels,
     jobKinds,
+    type Listing,
+    listingStates,
     type Place,
     show,
     type State,
@@ -55,6 +57,22 @@ export function SyncHeader({ title, children }: { title: string; children?: Reac
                 })}
             </nav>
         </header>
+    );
+}
+
+const listingTones: Record<Listing['status'], string> = {
+    waiting: 'bg-warning-soft text-warning',
+    live: 'bg-success-soft text-success',
+    refused: 'bg-danger-soft text-destructive',
+    ending: 'bg-warning-soft text-warning',
+    ended: 'bg-secondary text-muted-foreground',
+};
+
+export function ListingBadge({ status }: { status: Listing['status'] }) {
+    return (
+        <Badge variant="secondary" className={listingTones[status]}>
+            {listingStates[status]}
+        </Badge>
     );
 }
 

@@ -166,7 +166,7 @@ function start(settings: Settings) {
             const picture = line.image_url
                 ? element('img', { className: 'slate-image', src: line.image_url, alt: '' })
                 : element('span', { className: 'slate-image' });
-            const quantity = element('input', { type: 'number', min: '0', max: '1000', value: String(line.quantity) });
+            const quantity = element('input', { type: 'number', min: '0', max: '10000', value: String(line.quantity) });
             const remove = element('button', {
                 type: 'button',
                 className: 'slate-remove',

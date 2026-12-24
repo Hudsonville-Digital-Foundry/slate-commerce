@@ -32,9 +32,15 @@ import Page from '../layouts/Page.astro';
                 <div>
                     <h1 id="hello"></h1>
                     <p class="quiet" id="who"></p>
+                    <p id="credit" hidden></p>
                 </div>
                 <button type="button" class="light" id="sign-out">Sign out</button>
             </div>
+            <section class="section" id="rewards" aria-labelledby="rewards-title" hidden>
+                <h2 id="rewards-title">Your rewards</h2>
+                <p id="points"></p>
+                <ul id="offers" class="rows"></ul>
+            </section>
             <section class="section" aria-labelledby="orders-title">
                 <h2 id="orders-title">Your orders</h2>
                 <ul id="orders" class="rows"></ul>
@@ -94,7 +100,7 @@ import Page from '../layouts/Page.astro';
 </Page>
 
 <script>
-    import { formatMoney, type Order, type SavedAddress } from '@slate-commerce/storefront';
+    import { formatMoney, type Order, type Rewards, type SavedAddress } from '@slate-commerce/storefront';
 
     import { account, make, slate } from '../lib/browser';
 
@@ -214,6 +220,54 @@ import Page from '../layouts/Page.astro';
         const more = find<HTMLButtonElement>('#more-orders');
         more.hidden = page >= meta.last_page;
         more.onclick = () => attempt(more, () => showOrders(page + 1));
+    };
+
+    // Rewards
+
+    const showRewards = (found: Rewards | null) => {
+        find('#rewards').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        find('#points').textContent = `You have ${found.points.toLocaleString('en')} points. You'll earn more when you buy something.`;
+        find('#offers').replaceChildren(
+            ...found.rewards.map((reward) => {
+                const row = make('li');
+                const about = make('div');
+                const missing = reward.points - found.points;
+                about.append(
+                    make('div', 'title', reward.name),
+                    make('div', 'quiet', `${reward.points.toLocaleString('en')} points`),
+                );
+                row.append(about);
+
+                if (missing > 0) {
+                    row.append(make('div', 'quiet', `${missing.toLocaleString('en')} to go`));
+                } else if (reward.amount === 0) {
+                    row.append(make('div', 'quiet', 'Ask for it at the counter'));
+                } else {
+                    const amount = formatMoney(reward.amount, found.currency);
+                    const redeem = make('button', 'light', `Get ${amount} of store credit`);
+                    const key = crypto.getRandomValues(new Uint32Array(4)).join('-');
+                    redeem.type = 'button';
+                    redeem.addEventListener('click', () =>
+                        attempt(
+                            redeem,
+                            async () => {
+                                showRewards(await slate.account.redeem(reward.id, key));
+                                await account.load();
+                            },
+                            `You have ${amount} more store credit. You can use it at checkout.`,
+                        ),
+                    );
+                    row.append(redeem);
+                }
+
+                return row;
+            }),
+        );
     };
 
     // Reviews
@@ -356,7 +410,9 @@ import Page from '../layouts/Page.astro';
         }
 
         find('#hello').textContent = found.first_name ? `Hello, ${found.first_name}` : 'Your account';
-        find('#who').textContent = found.email;
+        find('#who').textContent = found.company ? `${found.company.name}, ${found.email}` : found.email;
+        find('#credit').hidden = found.store_credit === 0;
+        find('#credit').textContent = `You have ${formatMoney(found.store_credit, found.currency)} of store credit. You can use it at checkout.`;
         find('#addresses').replaceChildren(
             ...(found.addresses.length > 0 ? found.addresses.map(addressTile) : [make('li', 'quiet', 'You have no addresses yet.')]),
         );
@@ -368,7 +424,7 @@ import Page from '../layouts/Page.astro';
             input(profileForm, 'last_name').value = found.last_name;
             input(profileForm, 'phone').value = found.phone;
             input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
-            Promise.all([showOrders(1), showReviews()]).catch(() =>
+            Promise.all([showOrders(1), showReviews(), slate.account.rewards().then(showRewards)]).catch(() =>
                 say("We couldn't load your orders. Reload the page to try again.", true),
             );
         }

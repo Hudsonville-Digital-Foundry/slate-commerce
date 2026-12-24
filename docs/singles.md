@@ -1,11 +1,11 @@
 # Trading card singles
 
-**Singles** in the admin is for cards that you sell one by one, such as Magic, Pokémon or Lorcana. You look a card up, say how many you have in which condition, and it is for sale.
+**Singles** in the admin is for cards that you sell one by one, such as Magic, Pokémon, or Lorcana. You look a card up, say how many you have in which condition, and it is for sale.
 
-Each printing of a card is a product, and each condition and finish of it is a variant. So singles have stock, prices, orders and channels like everything else you sell.
+Each printing of a card is a product, and each condition and finish of it is a variant. So singles have stock, prices, orders, and channels like everything else you sell.
 
 > [!NOTE]
-> Slate was tested against simulated versions of Scryfall, TCGdex and JustTCG, not the real ones. Try a few cards first.
+> Slate was tested against simulated versions of Scryfall, TCGdex, and JustTCG, not the real ones. Try a few cards first.
 
 ## Where cards come from
 
@@ -24,14 +24,14 @@ The pictures belong to the makers of the games. Check their rules for shops befo
 ## Adding cards
 
 1. Open **Singles**, then **Add cards**.
-2. Choose the game, type a name and select **Find**. A set or number narrows it down.
+2. Choose the game, type a name, and select **Find**. A set or number narrows it down.
 3. Select the printing you hold.
 4. Enter how many you have in each condition. Foils and other finishes have their own button.
 5. Select **Add to stock**.
 
 Adding a card that you already have adds to its stock. An empty price keeps the price it has, or takes the market price for a new card.
 
-The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played and Damaged.
+The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played, and Damaged.
 
 **Graded cards** go under **Add a graded copy**. Each has its own certification number and price, because no two are the same. You always price them yourself.
 
@@ -51,7 +51,7 @@ Market prices are only shown to staff. JustTCG doesn't allow passing them on, an
 
 **Prices and offers** also has what you pay when someone sells you a card, in cash and in store credit. Add a rule for cards that you pay more or less for, by:
 
-- game, rarity and condition
+- game, rarity, and condition
 - market price
 - how many you already have, in any condition
 
@@ -59,20 +59,24 @@ Slate uses the first rule that a card meets, so put the most specific one on top
 
 ## Buying and selling lots
 
-A lot is many singles that you buy or sell together, such as a collection that someone brings in, or a bulk order for a buyer who comes back every month. Open **Singles**, then **Lots**, and create one.
+Someone brings in three binders and wants one price for all of it. Or a buyer calls every month for a few hundred commons. Both are a lot: many singles that you buy or sell together. Open **Singles**, then **Lots**, and create one.
 
-Fill it in two ways, and mix them as you like:
+You can fill it in two ways, and mix them as you like:
 
-- **Add cards that came with the lot** is for a collection that you bought. Enter what you paid under **Change**.
-- **Add cards from your stock** searches what you have. Add cards one by one, or all that match at once. You choose how many copies of each stay in the store, how many go in the lot at most, and up to what price.
+- **Add cards that came with the lot** is for a collection you bought. Enter what you paid for it under **Change**.
+- **Add cards from your stock** searches what you already have. Add cards one by one, or add everything that matches at once. You choose how many copies of each stay in the store, how many go in the lot at most, and the highest price to include.
 
-Cards in a lot stay in your stock, but they are held, so nobody can buy them in your shop. Lower the number of copies in the lot to put some on sale in the store, for example the better cards of a collection.
+Cards in a lot are still in your stock, but they're held, so nobody can buy them in your shop. Want to keep the good cards from a collection? Lower how many copies are in the lot, and the rest go on sale in your store.
 
-The price of a lot is a percentage of what its cards are worth, or a fixed price. A card is worth its market price, or your own price when the market has none. The margin also counts what the cards that you added from your stock, or kept for the store, are worth.
+You can price a lot at a percentage of what its cards are worth, or set a fixed price. A card is worth its market price, or your own price when the market doesn't have one. The margin also counts what the cards you added from your stock, or kept for the store, are worth. Slate doesn't know what you once paid for the cards in your stock, so a lot that you sell below their value shows a negative margin.
 
-- **List for the buyer** is a file with all cards in the lot and your prices. Market prices aren't in it, because JustTCG doesn't allow passing them on.
-- **Mark as sold** takes the cards out of your stock. Slate doesn't make an order or take a payment for a lot. **Undo the sale** puts the cards back in the lot.
-- **Copy** starts a new lot with the same cards, as far as you have them now, and tells you how many are missing. Use it for a buyer who wants the same every time.
+- **List for the buyer** downloads a file with every card in the lot and your prices. Market prices aren't in it, because JustTCG doesn't allow passing them on.
+- **Mark as sold** takes the cards out of your stock. It doesn't make an order or take a payment, so you settle up with the buyer yourself. If the sale falls through, **Undo the sale** puts the cards back in the lot.
+- **Copy** starts a new lot with the same cards, as far as you have them now, and tells you how many are missing. It's handy for that buyer who calls every month.
+
+## Selling cards on eBay
+
+Open the card's product and select **List on eBay**. Slate [fills in what it knows about the card](ebay.md#trading-cards).
 
 ## Importing what you have
 
@@ -85,6 +89,6 @@ The quantities replace what Slate has at your first location, so you can import 
 
 ## In your shop
 
-The Astro starter has a page for singles at `/singles`, where shoppers search and filter by game, set and condition. It appears in the menu when you build the site with at least one card in stock. New cards are on that page right away. Their own product pages come with the next build.
+The Astro starter has a page for singles at `/singles`, where shoppers search and filter by game, set, and condition. It appears in the menu when you build the site with at least one card in stock. New cards are on that page right away. Their own product pages come with the next build.
 
 For a shop of your own, see [the storefront API](storefront-api.md#trading-cards).

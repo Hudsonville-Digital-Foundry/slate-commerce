@@ -1,6 +1,7 @@
 <div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
     <h1 style="font-size: 20px;">We have sent you a refund</h1>
-    <p>We refunded {{.Refunded}} for order {{.Order.Number}}. Your bank may take a few days to show it.</p>
+    {{if .AsCredit}}<p>We added {{.Refunded}} to your store credit for order {{.Order.Number}}. Sign in before you check out to use it.</p>
+    {{else}}<p>We refunded {{.Refunded}} for order {{.Order.Number}}. Your bank may take a few days to show it.</p>{{end}}
     <p><a href="{{.URL}}">View your order</a></p>
     <p style="color: #71717a;">{{.Store}}</p>
 </div>

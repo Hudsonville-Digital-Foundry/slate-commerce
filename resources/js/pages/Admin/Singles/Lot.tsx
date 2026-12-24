@@ -207,8 +207,8 @@ function Money({ lot, totals }: { lot: LotType; totals: LotTotals }) {
                     ))}
                 </dl>
                 <p className="text-xs text-muted-foreground">
-                    The margin is the price, minus what you paid and what the cards from your stock are worth, plus what
-                    the cards you kept are worth.
+                    Your margin is the price, minus what you paid and what the cards from your stock are worth, plus
+                    what the cards you kept are worth.
                 </p>
             </CardContent>
         </Card>
@@ -423,7 +423,7 @@ function QuantityForm({ card, path, close }: { card: LotCard; path: string; clos
         >
             <TextField
                 label="Copies in the lot"
-                help="Copies that you take out go on sale in the store."
+                help="Any copies you take out go on sale in your store."
                 type="number"
                 min={0}
                 required
@@ -467,7 +467,8 @@ function SaleForm({ lot, price, close }: { lot: LotType; price: number; close: (
                 onChange={(amount) => form.setData('price', amount)}
             />
             <p className="text-sm text-muted-foreground">
-                The cards leave your stock. Slate doesn't make an order or take a payment for it.
+                This takes the cards out of your stock. It doesn't make an order or take a payment, so settle up with
+                the buyer yourself.
             </p>
             <Button disabled={form.processing}>Mark as sold</Button>
         </form>
@@ -485,8 +486,8 @@ function CopyForm({ lot, close }: { lot: LotType; close: () => void }) {
     return (
         <form onSubmit={submit} className="grid gap-4">
             <p className="text-sm">
-                Starts a new lot with the same cards, as far as they are on sale in your store now. Use it for a buyer
-                who wants the same every time.
+                You'll get a new lot with the same cards, as far as you have them in stock now. It's handy for a buyer
+                who wants the same thing every time.
             </p>
             <TextField
                 label="Name of the new lot"

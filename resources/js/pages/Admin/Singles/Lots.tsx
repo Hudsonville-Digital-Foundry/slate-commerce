@@ -36,8 +36,8 @@ export default function Lots({ lots, totals }: Props) {
             </PageHeader>
             {lots.data.length === 0 ? (
                 <Empty icon={Boxes} title="Put your first lot together" action={create}>
-                    Take cards from your stock, or enter a collection that you bought. Cards in a lot aren't for sale in
-                    your shop.
+                    Pull cards from your stock, or enter a collection you bought. While a card is in a lot, nobody can
+                    buy it in your shop.
                 </Empty>
             ) : (
                 <Card>

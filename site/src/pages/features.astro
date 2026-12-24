@@ -1,0 +1,218 @@
+---
+import Managed from '../components/Managed.astro';
+import Marketing from '../layouts/Marketing.astro';
+import { url } from '../site';
+import { useCases } from '../usecases';
+
+// [name, what it does, guide, true when it has only been tried against a simulated service]
+type Feature = [name: string, what: string, doc: string, unproven?: boolean];
+
+const groups: { id: string; title: string; intro: string; features: Feature[] }[] = [
+    {
+        id: 'online',
+        title: 'Your online store',
+        intro: 'If you’ve used Shopify, you’ll recognize these. They sit behind a storefront that’s all yours.',
+        features: [
+            ['Products and variants', 'Up to three options, with a price, SKU, and barcode for each variant.', 'docs/products/'],
+            ['Collections', 'Groups of products for your menus and pages.', 'docs/products/'],
+            ['Galleries', 'Photos, videos, and animations, made smaller for phones.', 'docs/images/'],
+            ['Downloads', 'Files that shoppers get when they buy, alone or with something you send.', 'docs/products/'],
+            ['Hosted checkout', 'One checkout for every storefront, with or without an account.', 'docs/checkout/'],
+            ['Discount codes', 'A percentage, an amount, or free delivery.', 'docs/discounts/'],
+            ['Customer accounts', 'Sign-in with a code by email, saved addresses, and past orders.', 'docs/customers/'],
+            ['Product reviews', 'Stars and words that you publish and answer.', 'docs/reviews/'],
+        ],
+    },
+    {
+        id: 'channels',
+        title: 'More places to sell',
+        intro: 'Wherever you sell, it’s the same catalog and the same stock count behind it.',
+        features: [
+            ['Shopify', 'Products and stock in step, and its orders copied in.', 'docs/sync/', true],
+            ['WooCommerce', 'Products and stock in step, and its orders copied in.', 'docs/sync/', true],
+            ['eBay', 'List the products you choose. A sale there comes off your stock everywhere.', 'docs/ebay/', true],
+            ['Google Shopping', 'A feed of your active products for Merchant Center.', 'docs/google-shopping/', true],
+            ['WordPress', 'A plugin that sells your products on a WordPress site, with your theme.', 'docs/wordpress/', true],
+            ['Sync rules', 'You choose which system is right about prices, stock, or any other part.', 'docs/sync-rules/'],
+            ['Sync monitoring', 'Every job with what it read and sent, and what needs a person.', 'docs/sync-monitoring/'],
+        ],
+    },
+    {
+        id: 'counter',
+        title: 'At the counter',
+        intro: 'Slate doesn’t have a register of its own. It works with the one you have, and takes care of the things a counter does besides ringing up a sale.',
+        features: [
+            ['Square Point of Sale', 'Products and stock shared, and sales in person listed with your orders.', 'docs/square/', true],
+            ['Lightspeed Retail R-Series', 'Products and stock in step, and its sales copied in.', 'docs/lightspeed/', true],
+            ['Trade-ins', 'Buy from customers for cash or store credit, straight into stock.', 'docs/trade-ins/'],
+            ['Consignment', 'Agreements, the owner’s part of each sale, and payouts.', 'docs/consignment/'],
+            ['Repairs', 'Estimates that customers approve and pay on their phone.', 'docs/repairs/'],
+            ['Store credit', 'One balance for each customer, spent at your online checkout.', 'docs/store-credit/'],
+            ['Trading card singles', 'Cards by condition and finish, with market prices and buying rules.', 'docs/singles/', true],
+        ],
+    },
+    {
+        id: 'stock',
+        title: 'Stock and orders',
+        intro: 'What’s on the shelf, and what has to leave it today.',
+        features: [
+            ['Locations', 'Stock at a shop, a back room, and a warehouse, online or in person only.', 'docs/inventory/'],
+            ['Holds', 'Items are held while a shopper pays, so the last one can’t be sold twice online.', 'docs/inventory/'],
+            ['Stock history', 'Every change to a count, with where it came from.', 'docs/inventory/'],
+            ['Fulfillment', 'One parcel or several, with tracking that the customer can follow.', 'docs/orders/'],
+            ['Shipping labels', 'Carrier prices side by side, bought and printed from the order.', 'docs/shipping-labels/', true],
+            ['Refunds', 'All or part of an order, with items put back in stock.', 'docs/orders/'],
+            ['Emails to customers', 'A message at each step of an order.', 'docs/emails/'],
+        ],
+    },
+    {
+        id: 'wholesale',
+        title: 'Wholesale',
+        intro: 'Sell to businesses and to shoppers from the same products and the same stock.',
+        features: [
+            ['Business accounts', 'A company with the people who order for it.', 'docs/wholesale/'],
+            ['Price lists', 'A percentage off, or a price for each product, from a quantity up.', 'docs/wholesale/'],
+            ['Cases', 'Whole cases for businesses, single units for everyone else.', 'docs/wholesale/'],
+            ['Tax exemption', 'Orders without tax for a business with a certificate.', 'docs/wholesale/'],
+        ],
+    },
+    {
+        id: 'marketing',
+        title: 'Marketing',
+        intro: 'Bring customers back, and keep a record that they asked to hear from you.',
+        features: [
+            ['Campaigns', 'An email built from blocks, sent now or at a time you choose.', 'docs/marketing/'],
+            ['Segments', 'Groups by what customers bought, how much, and how long ago.', 'docs/marketing/'],
+            ['Automatic emails', 'Abandoned carts, welcome, win-back, review requests, and back in stock.', 'docs/marketing/'],
+            ['Signup forms', 'On your storefront and at checkout, confirmed by email.', 'docs/marketing/'],
+            ['Social media calendar', 'Posts on Facebook, Instagram, Threads, and Bluesky.', 'docs/social-media/', true],
+        ],
+    },
+    {
+        id: 'payments',
+        title: 'Payments and tax',
+        intro: 'Card numbers never reach your server.',
+        features: [
+            ['Stripe', 'Shoppers pay on a page that Stripe hosts.', 'docs/stripe/', true],
+            ['PayPal', 'Shoppers pay on PayPal’s page.', 'docs/paypal/', true],
+            ['Your own tax rates', 'By country, and by state or province.', 'docs/checkout/'],
+            ['Automatic sales tax', 'Worked out for every address by Stripe Tax.', 'docs/stripe-tax/', true],
+            ['Delivery rates', 'By country, weight, and order size.', 'docs/checkout/'],
+        ],
+    },
+    {
+        id: 'moving',
+        title: 'Moving to Slate',
+        intro: 'Bring your store with you, and keep your old links working while you’re at it.',
+        features: [
+            ['From Shopify', 'Products, stock, customers, and orders from its CSV exports.', 'docs/shopify/', true],
+            ['From WooCommerce', 'Read straight from your store, coupons and reviews included.', 'docs/woocommerce/', true],
+            ['From Lightspeed', 'Products, stock, and sales, kept in step while you move.', 'docs/lightspeed/', true],
+            ['From Square', 'Items, stock, and sales in person.', 'docs/moving-from-square/', true],
+            ['From anything else', 'CSV files for products, stock, customers, orders, and store credit.', 'docs/csv-files/'],
+            ['Redirects', 'Old addresses sent on to their new pages.', 'docs/redirects/'],
+        ],
+    },
+    {
+        id: 'yours',
+        title: 'Hosting and ownership',
+        intro: 'It’s open source, and it runs on a server you choose.',
+        features: [
+            ['One command to install', 'Containers on any Linux server, with an HTTPS certificate.', 'docs/install/'],
+            ['Updates without closing', 'By hand or every night by themselves, with a way back.', 'docs/updating/'],
+            ['Backups', 'One file holds the whole store. Restore it anywhere.', 'docs/backups/'],
+            ['System monitor', 'The server and the work in the background, in the admin.', 'docs/monitor/'],
+            ['Images in a bucket', 'Product images and videos behind a CDN.', 'docs/images/', true],
+            ['Staff roles', 'Owner, manager, and fulfillment, each with their own account.', 'docs/staff/'],
+            ['Apache License 2.0', 'Change it, host it for others, and sell modules for it.', 'docs/license/'],
+        ],
+    },
+    {
+        id: 'developers',
+        title: 'For developers',
+        intro: 'Slate was headless from the start, so your storefront and your own software talk to it through its APIs.',
+        features: [
+            ['Storefront API', 'Products, carts, accounts, and prices for any website.', 'docs/storefront-api/'],
+            ['Admin API', 'API keys with scopes for the software that manages your store.', 'docs/admin-api/'],
+            ['Webhooks', 'Signed calls for products, stock, and orders.', 'docs/webhooks/'],
+            ['JavaScript SDK', 'A cart and a client for Astro, Next.js, TanStack Start, or anything else.', 'docs/storefront-sdk/'],
+            ['Astro starter', 'A shop to start from, hosted by Slate or anywhere else.', 'docs/astro-starter/'],
+            ['Modules and connectors', 'Payment services, channels, tax, and sync targets in Go.', 'docs/modules/'],
+        ],
+    },
+];
+---
+
+<Marketing
+    title="Features of Slate"
+    description="Everything Slate does today for a business that sells online, on other channels, and at the counter, with a note on the new parts you can help us test."
+>
+    <section class="hero page-hero">
+        <div class="wrap">
+            <p class="eyebrow">Features</p>
+            <h1>Here's everything Slate does today.</h1>
+            <p class="lede">
+                It's a long list, so we grouped it. Parts marked "New! Help us test it" pass our own tests, but nobody has tried them with a real account yet. You don't need to write code to help.{' '}
+                <a href={url('docs/help-test/')}>Here's how to try one</a>, and <a href={url('docs/status/')}>What's ready</a> says what each part has been through.
+            </p>
+            <nav class="jump" aria-label="On this page">
+                {groups.map((group) => <a href={`#${group.id}`}>{group.title}</a>)}
+            </nav>
+        </div>
+    </section>
+
+    <div class="wrap">
+        {
+            groups.map((group) => (
+                <section class="group" id={group.id}>
+                    <h2>{group.title}</h2>
+                    <p>{group.intro}</p>
+                    <ul class="cards">
+                        {group.features.map(([name, what, doc, unproven]) => (
+                            <li>
+                                <a href={url(doc)}>
+                                    <strong>{name}</strong>
+                                    <span>{what}</span>
+                                    {unproven && <em class="tag">New! Help us test it</em>}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ))
+        }
+    </div>
+
+    <section class="panels">
+        <div class="wrap">
+            <header class="section-head">
+                <h2>Shops it fits</h2>
+                <p>Here's how these parts come together for one kind of shop.</p>
+            </header>
+            <ul class="cards">
+                {
+                    useCases.map((useCase) => (
+                        <li>
+                            <a href={url(`for/${useCase.slug}/`)}>
+                                <strong>{useCase.name.charAt(0).toUpperCase() + useCase.name.slice(1)}</strong>
+                                <span>{useCase.card}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </div>
+    </section>
+
+    <Managed />
+
+    <section class="cta">
+        <div class="wrap">
+            <h2>See if it fits your store.</h2>
+            <div class="actions center">
+                <a class="button" href={url('docs/trying-slate/')}>Try the demo store</a>
+                <a class="button ghost" href={url('docs/')}>Read the docs</a>
+            </div>
+        </div>
+    </section>
+</Marketing>

@@ -1,4 +1,4 @@
-import type { Order, SavedAddress } from '@slate-commerce/storefront';
+import type { Order, Rewards, SavedAddress } from '@slate-commerce/storefront';
 
 import { element, link, say, textButton, value } from './dom.js';
 import type { Shop } from './shared.js';
@@ -127,6 +127,46 @@ export function showAccount(root: HTMLElement, shop: Shop) {
         more.onclick = () => attempt(more, () => showOrders(page + 1));
     };
 
+    const showRewards = (found: Rewards | null) => {
+        part('rewards').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        const count = (points: number) => points.toLocaleString();
+        part('points').textContent = messages.points.replace('%s', count(found.points));
+        part('offers').replaceChildren(
+            ...found.rewards.map(({ id, name, points, amount }) => {
+                const key = crypto.getRandomValues(new Uint32Array(4)).join('-');
+                const missing = points - found.points;
+                const why = missing > 0 ? messages.toGo.replace('%s', count(missing)) : messages.inStore;
+
+                return element('li', {}, [
+                    element('div', {}, [
+                        element('div', { textContent: name }),
+                        element('div', {
+                            className: 'slate-quiet',
+                            textContent: messages.takes.replace('%s', count(points)),
+                        }),
+                    ]),
+                    missing > 0 || amount === 0
+                        ? element('div', { className: 'slate-quiet', textContent: why })
+                        : textButton(messages.redeem.replace('%s', money(amount, found.currency)), name, (button) =>
+                              attempt(
+                                  button,
+                                  async () => {
+                                      showRewards(await slate.account.redeem(id, key));
+                                      await account.load();
+                                  },
+                                  messages.saved,
+                              ),
+                          ),
+                ]);
+            }),
+        );
+    };
+
     const showOwnReviews = async () => {
         const { data } = await slate.account.reviews();
         part('own-reviews').hidden = data.length === 0;
@@ -251,6 +291,8 @@ export function showAccount(root: HTMLElement, shop: Shop) {
         }
 
         part('who').textContent = found.email;
+        part('credit').hidden = found.store_credit === 0;
+        part('credit').textContent = messages.credit.replace('%s', money(found.store_credit, found.currency));
         part('addresses').replaceChildren(
             ...(found.addresses.length > 0
                 ? found.addresses.map(addressCard)
@@ -264,7 +306,9 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             input(profileForm, 'last_name').value = found.last_name;
             input(profileForm, 'phone').value = found.phone;
             input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
-            Promise.all([showOrders(1), showOwnReviews()]).catch((error) => say(message, explain(error), true));
+            Promise.all([showOrders(1), showOwnReviews(), slate.account.rewards().then(showRewards)]).catch((error) =>
+                say(message, explain(error), true),
+            );
         }
     });
 

@@ -15,6 +15,8 @@ function render_account(): string {
 		. sign_in_forms()
 		. '<div data-slate-part="customer" hidden>'
 		. '<p><span data-slate-part="who"></span> ' . text_button( __( 'Sign out', 'slate-commerce' ), 'data-slate-part="sign-out"' ) . '</p>'
+		. '<p data-slate-part="credit" hidden></p>'
+		. '<div data-slate-part="rewards" hidden><h2>' . esc_html__( 'Your rewards', 'slate-commerce' ) . '</h2><p data-slate-part="points"></p><ul class="slate-rows" data-slate-part="offers"></ul></div>'
 		. '<h2>' . esc_html__( 'Your orders', 'slate-commerce' ) . '</h2><ul class="slate-rows" data-slate-part="orders"></ul>'
 		. text_button( __( 'Show older orders', 'slate-commerce' ), 'data-slate-part="more-orders" hidden' )
 		. '<h2>' . esc_html__( 'Your addresses', 'slate-commerce' ) . '</h2><ul class="slate-addresses" data-slate-part="addresses"></ul>'
