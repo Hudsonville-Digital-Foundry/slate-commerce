@@ -52,7 +52,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 
 - Prices that include tax, which stores in Europe need
 - Filing sales tax
-- Wholesale customers who pay later or apply for an account themselves
+- Wholesale customers who pay later
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
 - Gift cards and subscriptions
 - Discounts without a code, or for some products or customers only
