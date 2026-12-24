@@ -39,4 +39,4 @@ An order takes one code, typed at the checkout or in the cart. See [Discount cod
 
 The shopper comes back to a page with their order. The [emails](emails.md) link to the same page, where they can follow the delivery later. An order whose total is zero, such as with a code for 100% off, skips the payment.
 
-If the shopper leaves without paying, their items are [held for 35 minutes](inventory.md#how-stock-is-kept-from-selling-twice) and then go back on sale. An open cart is kept for 60 days.
+If the shopper leaves without paying, their items are [held for 35 minutes](inventory.md#how-stock-is-kept-from-selling-twice) and then go back on sale. An open cart is kept for 60 days, and Slate can [remind them of it](marketing.md#abandoned-carts).

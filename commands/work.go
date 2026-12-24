@@ -3,6 +3,7 @@ package commands
 import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
@@ -14,4 +15,5 @@ var Work = []monitor.Work{
 	{Name: "Sync", Path: "/admin/sync", Count: syncing.Backlog},
 	{Name: "Imports", Path: "/admin/import", Count: importer.Backlog},
 	{Name: "Videos and animations", Path: "/admin/products", Count: videos.Backlog},
+	{Name: "Marketing emails", Path: "/admin/marketing", Count: marketing.Backlog},
 }

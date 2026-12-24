@@ -13,6 +13,10 @@ interface Props {
     quote: Quote;
     payments: { id: string; label: string }[];
     countries: string[];
+    /** What the box for marketing emails says. Empty when the store doesn't ask. */
+    consent: string;
+    /** Whether the store writes to people who leave without paying. */
+    reminds: boolean;
     store: { name: string; url: string };
 }
 
@@ -31,7 +35,7 @@ const emptyAddress: Address = {
 
 const countryNames = new Intl.DisplayNames(undefined, { type: 'region' });
 
-export default function Show({ cart, quote: initial, payments, countries, store }: Props) {
+export default function Show({ cart, quote: initial, payments, countries, consent, reminds, store }: Props) {
     const [quote, setQuote] = useState(initial);
     const [pricing, setPricing] = useState(false);
     const [offline, setOffline] = useState(false);
@@ -44,6 +48,7 @@ export default function Show({ cart, quote: initial, payments, countries, store 
         shipping_rate_id: '',
         provider: payments[0]?.id ?? '',
         expected_total: initial.total,
+        accepts_marketing: false,
     });
     const { data } = form;
     const { country, region, postal_code: postalCode, city, address1 } = data.address;
@@ -95,6 +100,15 @@ export default function Show({ cart, quote: initial, payments, countries, store 
         }
     };
 
+    const remember = (email: string, acceptsMarketing: boolean) => {
+        if (reminds && /^\S+@\S+\.\S+$/.test(email)) {
+            const contact = { email, accepts_marketing: acceptsMarketing };
+
+            // The order brings these along again, so shoppers needn't know when this fails...
+            send('PUT', `${api}/contact`, contact).catch(() => undefined);
+        }
+    };
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.transform((now) => ({
@@ -120,16 +134,33 @@ export default function Show({ cart, quote: initial, payments, countries, store 
             >
                 <div className="grid gap-8">
                     <h1 className="text-2xl font-semibold">Checkout</h1>
-                    <TextField
-                        label="Email"
-                        help="We send your receipt here."
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={data.email}
-                        error={errors.email}
-                        onChange={(email) => form.setData('email', email)}
-                    />
+                    <div className="grid gap-4">
+                        <TextField
+                            label="Email"
+                            help={
+                                reminds
+                                    ? "We send your receipt here, and may remind you if you don't finish your order."
+                                    : 'We send your receipt here.'
+                            }
+                            type="email"
+                            autoComplete="email"
+                            required
+                            value={data.email}
+                            error={errors.email}
+                            onChange={(email) => form.setData('email', email)}
+                            onBlur={() => remember(data.email, data.accepts_marketing)}
+                        />
+                        {consent && (
+                            <CheckField
+                                label={consent}
+                                checked={data.accepts_marketing}
+                                onChange={(accepts) => {
+                                    form.setData('accepts_marketing', accepts);
+                                    remember(data.email, accepts);
+                                }}
+                            />
+                        )}
+                    </div>
                     <AddressFields
                         kind="shipping"
                         legend={quote.needs_shipping ? 'Delivery address' : 'Your address'}
