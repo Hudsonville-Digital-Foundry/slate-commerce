@@ -4,9 +4,6 @@ Slate is one program and a PostgreSQL database. It does its background work itse
 
 ## Installing a release
 
-> [!NOTE]
-> The first release is coming soon, and the command below works once it's out. Until then, [try the demo store](trying-slate.md) or run Slate [from source](#from-source).
-
 You need a Linux server and a domain that points at it. If the server doesn't have Docker, the installer offers to install it when you run it as root.
 
 ```shell

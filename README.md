@@ -37,7 +37,7 @@ docker compose exec slate ./slate db:seed demo
 
 Open <http://localhost:8000/admin> and sign in as `owner@example.com` with the password `password`. The demo store has products and test payments, so you can go through a whole order. To see a shop, build the [Astro starter](templates/astro). [Trying Slate](docs/trying-slate.md) has the steps.
 
-To run a store on your server, see [Installing Slate](docs/install.md). The first release is coming soon.
+To run a store on your server, see [Installing Slate](docs/install.md).
 
 ## Documentation
 
