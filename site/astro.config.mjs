@@ -56,6 +56,7 @@ export default defineConfig({
                         'docs/checkout',
                         'docs/discounts',
                         'docs/emails',
+                        'docs/marketing',
                         'docs/staff',
                     ],
                 },

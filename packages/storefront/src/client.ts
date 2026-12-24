@@ -116,6 +116,9 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             setQuantity: (token: string, variantId: number, quantity: number, properties: Property[] = []) =>
                 call<Cart>('PUT', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),
             setDiscount: (token: string, code: string) => call<Cart>('PUT', `/carts/${part(token)}/discount`, { code }),
+            /** Remembers who is shopping. Only pass true for a box that the shopper ticked. */
+            setContact: (token: string, email: string, acceptsMarketing = false) =>
+                call<Cart>('PUT', `/carts/${part(token)}/contact`, { email, accepts_marketing: acceptsMarketing }),
             quote: (token: string, to: { address?: Address; shipping_rate_id?: string } = {}) =>
                 call<Quote>('POST', `/carts/${part(token)}/quote`, to),
         },

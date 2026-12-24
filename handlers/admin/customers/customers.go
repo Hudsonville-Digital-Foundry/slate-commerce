@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -49,7 +50,41 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders})
+	unsubscribed := false
+	if customer.Email != nil {
+		if unsubscribed, err = marketing.Suppressed(r, *customer.Email); err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders, "unsubscribed": unsubscribed})
+}
+
+type subscriptionForm struct {
+	Subscribed bool `json:"subscribed"`
+}
+
+// UpdateSubscription is for customers who asked staff to add or remove them.
+func UpdateSubscription(r *web.Request) *web.Response {
+	customer, err := model.FromRoute[models.Customer](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Bind[subscriptionForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if customer.Email == nil {
+		return web.Invalid("subscribed", "This customer has no email address.")
+	}
+
+	if f.Subscribed {
+		return respond.Saved(r, marketing.Subscribe(r, *customer.Email, marketing.SourceStaff, ""), "Customer subscribed.")
+	}
+
+	return respond.Saved(r, marketing.Unsubscribe(r, *customer.Email, marketing.SourceStaff), "Customer unsubscribed.")
 }
 
 type form struct {

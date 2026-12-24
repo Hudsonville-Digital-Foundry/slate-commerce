@@ -16,7 +16,7 @@ Shoppers order as guests. They don't have an account or a password. Each order h
 
 ## Marketing emails
 
-Slate doesn't send marketing emails. It keeps whether someone agreed to them when you import customers from Shopify or a CSV file, so that you don't lose it. The checkout doesn't ask.
+A customer's page says whether they agreed to [marketing emails](marketing.md). They can agree at checkout, if you turn that on, and Slate keeps it when you import customers from Shopify or a CSV file. Use the button there only for customers who ask you to add or remove them.
 
 ## Good to know
 

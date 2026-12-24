@@ -73,6 +73,26 @@ func changeItem(r *web.Request, add bool) *web.Response {
 	})
 }
 
+type contactForm struct {
+	Email            string `json:"email"`
+	AcceptsMarketing bool   `json:"accepts_marketing"`
+}
+
+func (f *contactForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
+}
+
+func UpdateContact(r *web.Request) *web.Response {
+	form, err := r.Validate[contactForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return withCart(r, func(cart models.Cart) error {
+		return checkout.SetContact(r, cart, form.Email, form.AcceptsMarketing)
+	})
+}
+
 type discountForm struct {
 	Code string `json:"code"`
 }
