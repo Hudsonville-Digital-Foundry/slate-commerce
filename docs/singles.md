@@ -57,6 +57,23 @@ Market prices are only shown to staff. JustTCG doesn't allow passing them on, an
 
 Slate uses the first rule that a card meets, so put the most specific one on top. With 0 percent, you don't buy it. The amounts are suggestions, on the list and while you add cards.
 
+## Buying and selling lots
+
+A lot is many singles that you buy or sell together, such as a collection that someone brings in, or a bulk order for a buyer who comes back every month. Open **Singles**, then **Lots**, and create one.
+
+Fill it in two ways, and mix them as you like:
+
+- **Add cards that came with the lot** is for a collection that you bought. Enter what you paid under **Change**.
+- **Add cards from your stock** searches what you have. Add cards one by one, or all that match at once. You choose how many copies of each stay in the store, how many go in the lot at most, and up to what price.
+
+Cards in a lot stay in your stock, but they are held, so nobody can buy them in your shop. Lower the number of copies in the lot to put some on sale in the store, for example the better cards of a collection.
+
+The price of a lot is a percentage of what its cards are worth, or a fixed price. A card is worth its market price, or your own price when the market has none. The margin also counts what the cards that you added from your stock, or kept for the store, are worth.
+
+- **List for the buyer** is a file with all cards in the lot and your prices. Market prices aren't in it, because JustTCG doesn't allow passing them on.
+- **Mark as sold** takes the cards out of your stock. Slate doesn't make an order or take a payment for a lot. **Undo the sale** puts the cards back in the lot.
+- **Copy** starts a new lot with the same cards, as far as you have them now, and tells you how many are missing. Use it for a buyer who wants the same every time.
+
 ## Importing what you have
 
 Under **Import**, use **Trading cards from TCGplayer** with the file that TCGplayer exports from your inventory, or [a file of your own](csv-files.md#trading-cards).

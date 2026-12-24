@@ -55,6 +55,9 @@ export default function Index({
                     <FollowAll filters={filters} total={singles.total} />
                 )}
                 <Button asChild variant="outline">
+                    <Link href="/admin/singles/lots">Lots</Link>
+                </Button>
+                <Button asChild variant="outline">
                     <Link href="/admin/singles/pricing">Prices and offers</Link>
                 </Button>
                 <Button asChild>
