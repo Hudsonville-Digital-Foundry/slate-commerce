@@ -1,4 +1,5 @@
 ---
+import BuiltIn from '../components/BuiltIn.astro';
 import Managed from '../components/Managed.astro';
 import Marketing from '../layouts/Marketing.astro';
 import { url } from '../site';
@@ -21,6 +22,7 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             ['Discount codes', 'A percentage, an amount, or free delivery.', 'docs/discounts/'],
             ['Customer accounts', 'Sign-in with a code by email, saved addresses, and past orders.', 'docs/customers/'],
             ['Product reviews', 'Stars and words that you publish and answer.', 'docs/reviews/'],
+            ['Rewards', 'Points for orders online and at the counter, and what customers get for them.', 'docs/rewards/'],
         ],
     },
     {
@@ -203,6 +205,8 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             </ul>
         </div>
     </section>
+
+    <BuiltIn />
 
     <Managed />
 
