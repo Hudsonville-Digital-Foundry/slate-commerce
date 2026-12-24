@@ -1,6 +1,6 @@
 # Staying available
 
-Slate runs on one server. This page says what keeps that one server selling, what happens when it stops, and how to be back quickly.
+Slate runs on one server. That's fine for most shops, as long as you know what keeps that server selling, what happens if it stops, and how you'd get back quickly. This page covers all three.
 
 > [!WARNING]
 > Running Slate on several servers at once isn't supported, and we haven't tested it. There is no setup today in which a second server takes over by itself.
@@ -30,7 +30,7 @@ After an outage, look at **Home**, at **Sync**, and at the Square card under **M
 
 ## Know when it happens
 
-Slate can't tell you that Slate is down. Have an outside service ask for `https://your-store/up` every minute and alert you. This is the one thing on this page that every store should do.
+Slate can't tell you that Slate is down. Have an outside service ask for `https://your-store/up` every minute and alert you when it doesn't answer. If you only do one thing on this page, do this.
 
 ## Getting back
 
@@ -44,7 +44,7 @@ How fast you are back depends on what broke.
 | The server is gone | [Move to a new server](updating.md#moving-to-another-server) with your latest backup | Everything since that backup |
 | The data is damaged | [Restore a backup](updating.md#restoring) | Everything since that backup |
 
-So the copy of your backup in another place decides how bad the worst day is. With a backup every night, you can lose a day of orders. Shoppers who paid in that time were still charged, and their payments are listed at Stripe or PayPal, but the orders have to be entered again by hand. If that is too much, make [backups more often](backups.md#how-often).
+So the copy of your backup that you keep somewhere else decides how bad your worst day can get. With a backup every night, you can lose a day of orders. Shoppers who paid in that time were still charged, and their payments are listed at Stripe or PayPal, but the orders have to be entered again by hand. If that is too much, make [backups more often](backups.md#how-often).
 
 Write down the steps for your store, with where the backups are and who has the keys. Then [rehearse them](backups.md#rehearsing-a-restore) once on a spare machine, and time it.
 
@@ -70,4 +70,4 @@ A second server that shares the work needs three things that Slate doesn't have 
 
 Some groundwork is there. Slate's background work takes each task with a claim, because two versions already run side by side during an update, and the system monitor shows every running copy. That doesn't make a cluster, and nobody has run one.
 
-A cluster in one building also doesn't protect against what that building shares: its internet connection and its power. For a store that sells online, one server in a data center with good backups is more available than three in a back room.
+A cluster in one building also can't protect you from what that building shares, which is its internet connection and its power. If you sell online, one server in a data center with good backups will be up more of the time than three in a back room.

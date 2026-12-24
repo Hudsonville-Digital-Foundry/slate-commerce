@@ -1,6 +1,6 @@
 # Keeping your store secure
 
-When you host your own store, you hold your customers' details yourself. Nobody else can sell them, lose them, or lock you out of them, and nobody else guards them either. This page says what Slate does for you and what is yours to do.
+When you host your own store, you're the one holding your customers' details. Nobody else can sell them, lose them, or lock you out of them. Nobody else is guarding them either, so this page goes through what Slate does for you and what's yours to do.
 
 ## What Slate does
 
@@ -65,7 +65,7 @@ A backup holds every customer's details and every key, and it isn't encrypted. E
 
 Because card numbers stay with Stripe or PayPal, most of the card industry's rules are theirs to meet. Some remain yours. Your payment provider tells you which form to fill in.
 
-You are also the one responsible for your customers' personal data under the privacy laws of the places you sell to. Slate gives you the store, not legal advice. Know where your server and your backups are, who can reach them, and how you would tell customers if someone got in.
+You are also the one responsible for your customers' personal data under the privacy laws of the places you sell to. We can give you the store, but we can't give you legal advice. Know where your server and your backups are, who can reach them, and how you would tell customers if someone got in.
 
 ## If someone got in
 

@@ -1,6 +1,6 @@
 # Planning your backups
 
-A backup is the only way back when a server is lost or its data is damaged. This page helps you decide how often to make one, where to keep it, and how to know that it works. The commands themselves are in [Updates and backups](updating.md#backups).
+If you lose the server or its data gets damaged, a backup is your only way back. This page helps you decide how often to make one, where to keep it, and how to be sure it works. The commands themselves are in [Updates and backups](updating.md#backups).
 
 ## What a backup holds
 
@@ -21,7 +21,7 @@ The store stays open while a backup is made.
 
 ## How often
 
-A restore loses everything since the backup. So ask how many hours of orders you could enter again by hand, from the payments that Stripe or PayPal still list.
+When you restore, you lose everything since that backup. So ask yourself how many hours of orders you could stand to enter again by hand, working from the payments that Stripe or PayPal still list.
 
 - **Every night** is the least a store should do.
 - **Every few hours** makes sense for a busy store. A backup holds every image again, so many of them need a large disk, or images in a bucket.
@@ -58,7 +58,7 @@ A backup isn't encrypted. Anyone who has one can read your customers' names and 
 
 ## Rehearsing a restore
 
-A backup that was never restored is a hope. Restore one on another machine before you open, and again every half year.
+You don't really know a backup works until you've restored it. Do that on another machine before you open, and again every six months or so.
 
 > [!WARNING]
 > A restored copy is your store, with your real keys, and it starts at once. For as long as it runs it can sync with your other systems, send emails that were waiting, and publish scheduled posts, next to the real store. Slate has no way yet to restore a copy that stays quiet.

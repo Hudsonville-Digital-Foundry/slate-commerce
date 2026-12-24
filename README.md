@@ -1,6 +1,6 @@
 # Slate
 
-Slate is open-source commerce for a business that sells online, at the counter, and everywhere in between. It runs your online store and keeps products, stock, and orders in step with your counter and the other channels you sell on. It aims to feel familiar to merchants who have used Shopify, and it runs on a server you choose, so your data stays yours.
+Slate is open-source commerce for a business that sells online, at the counter, and everywhere in between. It runs your online store and keeps your products, stock, and orders in step with your counter and the other places you sell. If you've used Shopify, it should feel familiar. It runs on a server you choose, so your data stays yours.
 
 > [!WARNING]
 > Slate is in early development and is not ready for live stores. It has never taken a real payment, and it is built on Laravel Go, which is itself still in beta.

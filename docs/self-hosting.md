@@ -1,6 +1,6 @@
 # Hosting Slate on your own server
 
-This page is our recommended way to run a store on a server you look after: what to get, where to put it, and what to set up on the first day. For a server you rent by the month from a cloud provider, read [Hosting Slate in the cloud](cloud-hosting.md) as well.
+If you're going to look after the server yourself, this is how we'd set it up: what to get, where to put it, and what to do on the first day. If you rent the server from a cloud provider, read [Hosting Slate in the cloud](cloud-hosting.md) as well.
 
 > [!NOTE]
 > Slate is in early development. The setup below is what the installer builds and what our tests run, but no live store has run on it yet. See [what's ready](status.md).
@@ -25,7 +25,7 @@ Slate runs on one server. Running it on several at once isn't supported. [Stayin
 | Processor and memory | Start with 2 cores and 4 GB |
 | Disk | An SSD with room for the database, your images, the files you sell, and your backups. Start with 40 GB. |
 
-We haven't measured Slate under the load of a busy store, so take the numbers as a place to start and not as a promise. This is what uses the server:
+We haven't measured Slate under the load of a busy store yet, so treat these numbers as a place to start. This is what uses the server:
 
 - An [update](updating.md#updating) runs the old and the new version next to each other for a moment, so Slate needs its memory twice.
 - [Converting a video](images.md#videos-and-animations) keeps half of the processor busy until it is done.
@@ -37,13 +37,13 @@ The [system monitor](monitor.md) shows what your store really uses, and warns yo
 
 **In a data center.** This is what we recommend for a store that sells online. A rented server or a small cloud server has a connection and power that don't depend on your building.
 
-**In your shop or office.** It works, and your data never leaves the building. Know what you take on:
+**In your shop or office.** This works, and your data never leaves the building. Here's what you take on:
 
 - Shoppers, payment providers, and the systems you sync with all have to reach the server from the internet. You need an address that doesn't change, or a tunnel service, and a router that passes ports 80 and 443 on.
 - When the building's internet or power goes out, your online store and its checkout go out with it. More servers in the same building don't change that, because they share the one connection.
 - Someone has to replace a broken disk, and notice that it broke.
 
-If the people at your counter need Slate's admin while the internet is down, a server in the building gives them that. Your online store still needs the connection. Decide which of the two matters more before you choose.
+A server in the building does one thing a data center can't: the people at your counter can still use Slate's admin while the internet is down. Your online store still needs the connection, though, so think about which of the two matters more to you.
 
 ## The first day
 
@@ -67,4 +67,4 @@ Restarting the server closes the store for as long as it takes to start. Slate, 
 
 ## Without Docker
 
-Slate also runs as one program [from source](install.md#from-source), next to a PostgreSQL that you manage. The commands for updates, backups, and going back only work with the installed release, so you would do all of that yourself. We don't recommend it for a store.
+Slate also runs as one program [from source](install.md#from-source), next to a PostgreSQL that you manage. The commands for updates, backups, and going back only work with the installed release, so you'd be doing all of that yourself. We wouldn't run a store that way.

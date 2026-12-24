@@ -1,6 +1,6 @@
 # Hosting Slate in the cloud
 
-Slate runs on any cloud provider that rents out a Linux server. This page says which of a provider's services fit Slate today, and which don't yet.
+Slate runs at any cloud provider that will rent you a Linux server. Providers sell a lot more than servers, though, so this page goes through which of their services fit Slate today and which don't yet.
 
 > [!NOTE]
 > We haven't run a live store at a cloud provider yet. The server setup is the same one our tests run. Images in a bucket were tried with an S3-compatible server on the same machine, not with a real provider. See [what's ready](status.md).
@@ -33,7 +33,7 @@ Then follow [the first day](self-hosting.md#the-first-day) from step 2.
 
 ## Snapshots aren't backups
 
-A snapshot copies the whole disk while the server runs, so the database in it is in the state of a server that lost power. PostgreSQL recovers from that, but treat a snapshot as your second way back. `./slate backup` is the first: it is made for restoring, it holds the version of Slate it was made with, and it works at any provider.
+A snapshot copies the whole disk while the server is running, so the database inside it looks like one whose server just lost power. PostgreSQL recovers from that, but we'd still treat a snapshot as your second way back. `./slate backup` is the first: it is made for restoring, it holds the version of Slate it was made with, and it works at any provider.
 
 A snapshot also lives at the same provider as the server. A problem with your account there takes both.
 
@@ -55,7 +55,7 @@ Putting a CDN or a proxy service in front of Slate itself is a different thing, 
 
 **Kubernetes and container services.** There are no manifests or charts, and the update, rollback, and backup commands are written for Docker Compose on one machine. The [system monitor](monitor.md) can measure Slate inside Kubernetes, and that is all that exists.
 
-If you need one of these, [tell us on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues) what your setup looks like.
+If you need one of these, [tell us on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues) what your setup looks like. It helps us decide what to build next.
 
 ## Your storefront can live elsewhere
 
