@@ -37,10 +37,14 @@ running() {
     expect "Slots that run" "$(docker compose --profile '*' ps --services | grep -cE '^(blue|green)$')" 1
     expect "Sign-in page" "$(answers)" 200
 }
+# Caddy can drop a visit when it takes over a new configuration.
+configurations() { docker compose logs http | grep -c 'autosaved config' || true; }
 visit() {
     : > "$work/visits"
     touch "$work/visiting"
-    while [ -e "$work/visiting" ]; do answers >> "$work/visits"; echo >> "$work/visits"; done &
+    for _ in 1 2 3 4 5 6 7 8; do
+        while [ -e "$work/visiting" ]; do printf '%s\n' "$(answers)" >> "$work/visits"; done &
+    done
 }
 # Everyone who came since visit saw the store, or what else is given.
 visited() {
@@ -125,6 +129,7 @@ backup=$(ls backups/slate-*.tar.gz)
 expect "Permissions of the backup" "$(stat -c %a "$backup")" 600
 
 step Update at night while visitors keep coming
+before=$(configurations)
 visit
 ./slate update --auto > "$work/output" 2>&1
 visited
@@ -165,6 +170,7 @@ visit
 ./slate rollback
 visited
 running v0.0.1
+expect "Configurations of the proxy since the first update" "$(configurations)" "$before"
 expect "What came since the update" "$(sql "select count(*) from collections where handle = 'since'")" 1
 ./slate start
 ./slate rollback && { echo "It went back twice."; exit 1; }

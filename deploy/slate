@@ -46,22 +46,21 @@ inside() {
 }
 
 # send_visitors_to SLOT, or to the page that says the store is closed for a
-# moment. Visitors also get that page when Slate doesn't run.
+# moment. Caddy looks for these files with every visit, because it drops visits
+# now and then when it reloads its configuration.
 send_visitors_to() {
-    if [ "$1" = closed ]; then
-        upstream='import closed'
-    else
-        # The web server in front knows who the visitor is, and shoppers see its address...
-        [ "$(proxy)" = https ] || scheme="
+    mkdir -p proxy/live
+    case $1 in
+        closed) touch proxy/live/closed ;;
+        green) touch proxy/live/green && rm -f proxy/live/closed ;;
+        blue) rm -f proxy/live/green proxy/live/closed ;;
+    esac
+}
+
+configure_proxy() {
+    # The web server in front knows who the visitor is, and shoppers see its address...
+    [ "$(proxy)" = https ] && scheme= || scheme="
 		header_up X-Forwarded-Proto $(setting APP_URL | sed 's#:.*##')"
-        # A slot that is just restarting gets a few seconds...
-        upstream="reverse_proxy $1:8000 {
-		lb_try_duration 10s${scheme:-}
-	}
-	handle_errors 502 503 504 {
-		import closed
-	}"
-    fi
 
     mkdir -p proxy
     closed_page > proxy/closed.html
@@ -109,8 +108,35 @@ $options
 	}
 }
 
+# A slot that is just restarting gets a few seconds.
+(slot) {
+	reverse_proxy {args[0]}:8000 {
+		lb_try_duration 10s$scheme
+	}
+}
+
 $address {
-	$upstream
+	@closed file {
+		root /etc/caddy/live
+		try_files closed
+	}
+	@green file {
+		root /etc/caddy/live
+		try_files green
+	}
+	handle @closed {
+		import closed
+	}
+	handle @green {
+		import slot green
+	}
+	handle {
+		import slot blue
+	}
+	# When Slate doesn't run...
+	handle_errors 502 503 504 {
+		import closed
+	}
 }
 END
     mv proxy/Caddyfile.new proxy/Caddyfile
@@ -181,6 +207,7 @@ switch_to() {
 
 start() {
     send_visitors_to "$(live)"
+    configure_proxy
     docker compose up -d --wait --remove-orphans >&2
     [ "$(proxy)" = https ] && unused=http || unused=https
     docker compose rm -sf "$(idle)" "$unused" >&2
