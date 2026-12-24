@@ -73,7 +73,7 @@ export default function Index({
                     </CardHeader>
                     <CardContent className="grid gap-2">
                         {campaigns.length === 0 && (
-                            <Empty>Write to your subscribers about something new, a sale or a story.</Empty>
+                            <Empty>Write to your subscribers about something new, a sale, or a story.</Empty>
                         )}
                         {campaigns.map((campaign) => (
                             <Row
@@ -239,7 +239,7 @@ function WebhookForm({ webhook }: { webhook: Webhook }) {
                 <form onSubmit={submit} className="grid max-w-xl gap-5">
                     <p className="text-sm text-muted-foreground">
                         Slate stops writing to addresses that don&apos;t exist and to people who mark an email as spam,
-                        when Resend tells it. In Resend, add a webhook for the events email.bounced, email.complained
+                        when Resend tells it. In Resend, add a webhook for the events email.bounced, email.complained,
                         and email.suppressed to this address:
                     </p>
                     <code className="rounded-md bg-muted px-3 py-2 text-sm break-all">{webhook.url}</code>
