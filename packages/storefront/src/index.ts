@@ -1,3 +1,4 @@
+export * from './account.js';
 export * from './cart.js';
 export * from './client.js';
 export * from './gallery.js';
