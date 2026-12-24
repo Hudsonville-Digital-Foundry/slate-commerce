@@ -73,6 +73,9 @@ type Customer struct {
 	Tags             db.JSON[[]string] `json:"tags"`
 	// SignedInAt is when the customer last signed in to their account.
 	SignedInAt *time.Time `json:"signed_in_at"`
+	// StoreCredit is the sum of their credit entries. It is below zero when they
+	// spent credit in two places before either knew of the other.
+	StoreCredit int64 `json:"store_credit"`
 	// CompanyID is set for someone who buys for a business account.
 	CompanyID *int64    `json:"company_id"`
 	CreatedAt time.Time `json:"created_at"`
@@ -357,16 +360,18 @@ type Refund struct {
 	ID      int64 `json:"id"`
 	OrderID int64 `json:"-"`
 	// PaymentID is the payment that the money goes back to.
-	PaymentID   *int64    `json:"payment_id"`
-	UserID      *int64    `json:"user_id"`
-	Key         string    `json:"-"`
-	Amount      int64     `json:"amount"`
-	Reason      string    `json:"reason"`
-	Status      string    `json:"status"`
-	ProviderRef string    `json:"-"`
-	Error       string    `json:"error"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"-"`
+	PaymentID   *int64 `json:"payment_id"`
+	UserID      *int64 `json:"user_id"`
+	Key         string `json:"-"`
+	Amount      int64  `json:"amount"`
+	Reason      string `json:"reason"`
+	Status      string `json:"status"`
+	ProviderRef string `json:"-"`
+	Error       string `json:"error"`
+	// AsCredit says that the customer got store credit for it.
+	AsCredit  bool      `json:"as_credit"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"-"`
 
 	Items []RefundItem `json:"items,omitzero" model:"has_many"`
 	User  *User        `json:"user,omitzero" model:"belongs_to"`

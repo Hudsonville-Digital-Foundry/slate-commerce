@@ -39,6 +39,15 @@ A product with variants can go up as one listing, or each variant by itself. Lis
 
 Every variant that you list needs its own SKU and **Count stock** switched on. If eBay refuses something, the product's page says why.
 
+### Trading cards
+
+For [singles](singles.md), Slate fills in the category, game, set, number, rarity, finish, and language, and the condition or the grader, grade, and certification number. Check them before you list the card. What eBay doesn't have in its own lists stays empty.
+
+- **List copies in different conditions by themselves.** Together they are one listing, which has one condition, so Slate doesn't fill it in.
+- **Damaged cards** have no condition of their own at eBay. Slate leaves the choice to you.
+
+The price is the one that you ask. The market price stays in Slate.
+
 ## What happens to a listing
 
 - **You change the product.** The price, stock, description, and pictures follow. The title, category, condition, and item details only change on the listing's own page.

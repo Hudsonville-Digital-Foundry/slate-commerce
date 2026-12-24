@@ -32,6 +32,7 @@ import Page from '../layouts/Page.astro';
                 <div>
                     <h1 id="hello"></h1>
                     <p class="quiet" id="who"></p>
+                    <p id="credit" hidden></p>
                 </div>
                 <button type="button" class="light" id="sign-out">Sign out</button>
             </div>
@@ -357,6 +358,8 @@ import Page from '../layouts/Page.astro';
 
         find('#hello').textContent = found.first_name ? `Hello, ${found.first_name}` : 'Your account';
         find('#who').textContent = found.company ? `${found.company.name}, ${found.email}` : found.email;
+        find('#credit').hidden = found.store_credit === 0;
+        find('#credit').textContent = `You have ${formatMoney(found.store_credit, found.currency)} of store credit. You can use it at checkout.`;
         find('#addresses').replaceChildren(
             ...(found.addresses.length > 0 ? found.addresses.map(addressTile) : [make('li', 'quiet', 'You have no addresses yet.')]),
         );

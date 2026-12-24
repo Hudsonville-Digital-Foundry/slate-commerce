@@ -30,6 +30,8 @@ type account struct {
 	LastName         string                   `json:"last_name"`
 	Phone            string                   `json:"phone"`
 	AcceptsMarketing bool                     `json:"accepts_marketing"`
+	StoreCredit      int64                    `json:"store_credit"`
+	Currency         string                   `json:"currency"`
 	Addresses        []models.CustomerAddress `json:"addresses"`
 	// Company is the business account that the customer buys for, or null.
 	Company *company `json:"company"`
@@ -52,6 +54,7 @@ func describeAccount(r *web.Request, c models.Customer) (account, error) {
 	subscribed, err := accounts.Subscribed(r, c)
 	described := account{
 		FirstName: c.FirstName, LastName: c.LastName, Phone: c.Phone, AcceptsMarketing: subscribed,
+		StoreCredit: max(c.StoreCredit, 0), Currency: store.From(r).Currency,
 		Addresses: append([]models.CustomerAddress{}, addresses...),
 	}
 	if c.Email != nil {

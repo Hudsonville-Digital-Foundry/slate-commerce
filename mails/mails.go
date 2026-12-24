@@ -26,7 +26,9 @@ type Order struct {
 	Order       models.Order
 	Fulfillment *models.Fulfillment
 	Refunded    string
-	Downloads   []models.Download
+	// AsCredit says that the refund is store credit.
+	AsCredit  bool
+	Downloads []models.Download
 
 	subject string
 	view    string
@@ -86,6 +88,11 @@ func (Package) Register(app *laravel.Registrar) error {
 		Topics: []string{outbox.OrderPaid, outbox.OrderFulfilled, outbox.OrderRefunded},
 		Handle: send,
 	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "repair-emails",
+		Topics: []string{outbox.RepairReceived, outbox.RepairEstimated, outbox.RepairReady},
+		Handle: sendRepair,
+	})
 
 	return nil
 }
@@ -96,6 +103,7 @@ func send(ctx context.Context, event outbox.Event) error {
 		FulfillmentID int64  `json:"fulfillment_id"`
 		Amount        int64  `json:"amount"`
 		Currency      string `json:"currency"`
+		AsCredit      bool   `json:"as_credit"`
 	}
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return err
@@ -129,7 +137,7 @@ func send(ctx context.Context, event outbox.Event) error {
 		message.Fulfillment = &fulfillment
 		message.subject, message.view = fmt.Sprintf("Order %s is on its way", order.Number), "mails.order-fulfilled"
 	case outbox.OrderRefunded:
-		message.Refunded = money.Format(data.Amount, data.Currency)
+		message.Refunded, message.AsCredit = money.Format(data.Amount, data.Currency), data.AsCredit
 		message.subject, message.view = fmt.Sprintf("Refund for order %s", order.Number), "mails.order-refunded"
 	}
 

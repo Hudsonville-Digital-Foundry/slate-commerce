@@ -1,6 +1,10 @@
 package connector
 
-import "context"
+import (
+	"context"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/card"
+)
 
 // Lister is a client of a marketplace, such as eBay. Nothing is added to it by
 // itself: staff choose what to list, and say what the marketplace wants to know
@@ -109,4 +113,24 @@ type Listed struct {
 	// are its counts, and the last ones of variants that are no longer in it.
 	Product Product
 	Levels  []Level
+}
+
+// CardLister is a Connector of a marketplace that has its own way to describe
+// trading cards.
+type CardLister interface {
+	// DescribeCard fills in what follows from the card, for staff to check. It
+	// leaves out what it can't tell, and says nothing about the title.
+	DescribeCard(held CardCopy) ListingDetails
+}
+
+// CardCopy is a card in one state. What differs between the copies that share a
+// listing is empty.
+type CardCopy struct {
+	Card card.Card
+	// Condition is a code from package card, and empty for a graded copy.
+	Condition  string
+	Finish     string
+	Grader     string
+	Grade      string
+	CertNumber string
 }
