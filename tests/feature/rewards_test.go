@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
@@ -21,7 +23,13 @@ import (
 func startRewards(t testing.TB, ctx context.Context, pointsPerDollar int64, skipped ...int64) {
 	t.Helper()
 	enable(t, ctx, "rewards", nil)
-	must(t, rewards.SaveProgram(ctx, pointsPerDollar*1000, date.Now(ctx).Add(-time.Hour), skipped))
+	must(t, rewards.SaveProgram(ctx, models.RewardProgram{RateMilli: pointsPerDollar * 1000, StartsAt: date.Now(ctx).Add(-time.Hour), LevelMonths: 12, SkippedConnections: db.NewJSON(skipped)}))
+}
+
+func changeProgram(t testing.TB, ctx context.Context, values db.Values) {
+	t.Helper()
+	_, err := model.Query[models.RewardProgram]().Update(ctx, values)
+	must(t, err)
 }
 
 func offer(t testing.TB, ctx context.Context, name string, points, amount int64) models.Reward {
@@ -70,7 +78,7 @@ func TestOrdersEarnPointsAndRefundsTakeThemBack(t *testing.T) {
 	wantPoints(t, client, robin, 40)
 
 	// What an order earned doesn't change with the program...
-	must(t, rewards.SaveProgram(ctx, 50_000, date.Now(ctx).Add(-time.Hour), nil))
+	changeProgram(t, ctx, db.Values{"rate_milli": 50_000})
 	manager := signIn(client, models.RoleManager)
 	path := "/admin/orders/" + text(order.ID)
 	manager.WithoutRedirects().PostJSON(path+"/refunds", obj{"amount": 1250}).AssertFound()
@@ -258,4 +266,147 @@ func TestManagersSetUpRewards(t *testing.T) {
 	client.AssertDatabaseCount("rewards", 0)
 
 	signIn(client, models.RoleFulfillment).PutJSON("/admin/rewards/program", program).AssertForbidden()
+}
+
+func TestLevelsEarnMorePoints(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	startRewards(t, ctx, 1)
+	manager := signIn(client.NewBrowser(), models.RoleManager)
+	manager.PostJSON("/admin/rewards/levels", obj{"name": "", "spend": 0, "multiplier_milli": 900}).AssertInvalid("name", "multiplier_milli")
+	for name, level := range map[string]obj{
+		"Silver": {"name": "Silver", "spend": 100_00, "multiplier_milli": 1500},
+		"Gold":   {"name": "Gold", "spend": 500_00, "multiplier_milli": 2000},
+	} {
+		manager.WithoutRedirects().PostJSON("/admin/rewards/levels", level).AssertFound()
+		client.AssertDatabaseHas("reward_levels", db.Values{"name": name})
+	}
+
+	// What someone bought before the program counts for their level, as long as it isn't too long ago...
+	sam := person(t, ctx, "sam@example.com")
+	for id, age := range map[string]time.Duration{"old": 400 * 24 * time.Hour, "recent": 90 * 24 * time.Hour} {
+		before := sold(t, ctx, id, nil, &sam.ID, 400_00)
+		must(t, model.Update(ctx, &before, db.Values{"placed_at": date.Now(ctx).Add(-age)}))
+	}
+
+	sold(t, ctx, "1", nil, &sam.ID, 100_00)
+	wantPoints(t, client, sam.ID, 150)
+	client.Travel(time.Minute)
+	sold(t, client.Context(), "2", nil, &sam.ID, 100_00)
+	wantPoints(t, client, sam.ID, 350)
+	client.Travel(time.Minute)
+
+	manager = signIn(client, models.RoleManager)
+	page := customer(t, client.NewBrowser(), *sam.Email).GetJSON(api + "/account/rewards").AssertOK()
+	page.AssertJSONPath("standing.level", "Gold").AssertJSONPath("standing.multiplier", 2).AssertJSONPath("standing.next", nil)
+	manager.Get("/admin/rewards/customers/"+text(sam.ID)).AssertOK().AssertProp("standing.spent", 600_00)
+
+	gold, err := model.Query[models.RewardLevel]().WhereEq("name", "Gold").First(ctx)
+	must(t, err)
+	manager.WithoutRedirects().PutJSON("/admin/rewards/levels/"+text(gold.ID), obj{"name": "Gold", "spend": 900_00, "multiplier_milli": 2000}).AssertFound()
+	manager.Get("/admin/rewards/customers/"+text(sam.ID)).AssertProp("standing.level.name", "Silver").AssertProp("standing.next.name", "Gold")
+	manager.WithoutRedirects().Delete("/admin/rewards/levels/" + text(gold.ID)).AssertFound()
+	client.AssertDatabaseCount("reward_levels", 1)
+}
+
+func TestBirthdaysAndNewAccountsGetPoints(t *testing.T) {
+	// It's still February 28 in Indiana...
+	client := tests.New(t).TravelTo(time.Date(2027, 3, 1, 3, 0, 0, 0, time.UTC))
+	ctx := client.Context()
+	sam := person(t, ctx, "sam@example.com")
+	startRewards(t, ctx, 1)
+	changeProgram(t, ctx, db.Values{"join_points": 25, "birthday_points": 50, "time_zone": "America/Indiana/Indianapolis"})
+	wantPoints(t, client, sam.ID, 0)
+
+	shopper := customer(t, client, *sam.Email)
+	wantPoints(t, client, sam.ID, 25)
+	shopper.PutJSON(api+"/account/birthday", obj{"birthday": "02-30"}).AssertInvalid("birthday")
+	shopper.PutJSON(api+"/account/birthday", obj{"birthday": "02-29"}).AssertOK().AssertJSONPath("birthday.date", "02-29")
+	shopper.PutJSON(api+"/account/birthday", obj{"birthday": "03-02"}).AssertInvalid("birthday")
+	wantPoints(t, client, sam.ID, 75)
+	wantPoints(t, client, sam.ID, 75)
+
+	// 2028 has a February 29...
+	client.TravelTo(time.Date(2028, 2, 28, 18, 0, 0, 0, time.UTC))
+	wantPoints(t, client, sam.ID, 75)
+	client.TravelTo(time.Date(2028, 3, 2, 18, 0, 0, 0, time.UTC))
+	wantPoints(t, client, sam.ID, 125)
+
+	path := "/admin/rewards/customers/" + text(sam.ID) + "/birthday"
+	counter := signIn(client.NewBrowser(), models.RoleFulfillment)
+	counter.PutJSON(path, obj{"birthday": "13-01"}).AssertInvalid("birthday")
+	counter.WithoutRedirects().PutJSON(path, obj{"birthday": "03-01"}).AssertFound()
+	wantPoints(t, client, sam.ID, 125)
+}
+
+func TestCustomersBringFriends(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sam, kim := person(t, ctx, "sam@example.com"), person(t, ctx, "kim@example.com")
+	startRewards(t, ctx, 1)
+	shopper := customer(t, client.NewBrowser(), *sam.Email)
+	shopper.GetJSON(api+"/account/rewards").AssertJSONPath("referral", nil)
+	changeProgram(t, ctx, db.Values{"referrer_points": 100, "friend_points": 40})
+
+	code := shopper.GetJSON(api+"/account/rewards").AssertJSONPath("referral.takes_code", true).JSON[obj]()["referral"].(map[string]any)["code"].(string)
+	shopper.PostJSON(api+"/account/referral", obj{"code": code}).AssertInvalid("code")
+	friend := customer(t, client.NewBrowser(), *kim.Email)
+	friend.PostJSON(api+"/account/referral", obj{"code": "NOBODY"}).AssertInvalid("code")
+	friend.PostJSON(api+"/account/referral", obj{"code": " " + strings.ToLower(code)}).AssertOK().AssertJSONPath("referral.takes_code", false)
+	friend.PostJSON(api+"/account/referral", obj{"code": code}).AssertInvalid("code")
+	counter := signIn(client.NewBrowser(), models.RoleFulfillment)
+	counter.PostJSON("/admin/rewards/customers/"+text(sam.ID)+"/referral", obj{"referrer_id": kim.ID}).AssertInvalid("referrer_id")
+	wantPoints(t, client, sam.ID, 0)
+
+	// What was promised stays the same until the first order...
+	changeProgram(t, ctx, db.Values{"referrer_points": 1})
+	sold(t, ctx, "1", nil, &kim.ID, 10_00)
+	wantPoints(t, client, sam.ID, 100)
+	wantPoints(t, client, kim.ID, 50)
+	sold(t, ctx, "2", nil, &kim.ID, 10_00)
+	wantPoints(t, client, sam.ID, 100)
+
+	alex := person(t, ctx, "alex@example.com")
+	old := sold(t, ctx, "3", nil, &alex.ID, 10_00)
+	must(t, model.Update(ctx, &old, db.Values{"placed_at": date.Now(ctx).Add(-31 * 24 * time.Hour)}))
+	path := "/admin/rewards/customers/" + text(alex.ID)
+	counter.PostJSON(path+"/referral", obj{"referrer_id": sam.ID}).AssertInvalid("referrer_id")
+	must(t, model.Update(ctx, &old, db.Values{"placed_at": date.Now(ctx).Add(-24 * time.Hour)}))
+	counter.WithoutRedirects().PostJSON(path+"/referral", obj{"referrer_id": sam.ID}).AssertFound()
+	counter.Get(path).AssertOK().AssertProp("referrer.name", "Sam Reed").AssertProp("referrer.rewarded", false)
+}
+
+func TestPointsMoveFromAnotherSystem(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sam := person(t, ctx, "sam@example.com")
+	file := `First Name,Last Name,Email,Phone Number,Points,Birthday
+Sam,Reed,SAM@example.com,,"1,250",2/29/1988
+Pat,Lee,,+1 (260) 555-0199,80.0,1990-12-31
+Kim,Vale,kim@example.com,,0,July 4
+Lou,Ray,lou@example.com,,-4,
+Jo,Poe,jo@example.com,,lots,
+Max,Orr,max@example.com,,5,sometime
+Nobody,New,new@example.com,,0,
+`
+
+	for range 2 {
+		_, err := importer.Run(ctx, importer.Points, "tapmango.csv", strings.NewReader(file))
+		must(t, err)
+	}
+
+	wantPoints(t, client, sam.ID, 1250)
+	client.AssertDatabaseCount("points_entries", 3)
+	client.AssertDatabaseCount("customers", 4)
+	client.AssertDatabaseHas("customers", db.Values{"id": sam.ID, "birthday": "02-29"})
+	client.AssertDatabaseHas("customers", db.Values{"first_name": "Pat", "points": 80, "birthday": "12-31"})
+	client.AssertDatabaseHas("customers", db.Values{"email": "kim@example.com", "points": 0, "birthday": "07-04"})
+	client.AssertDatabaseHas("imports", db.Values{"created": 3, "updated": 1, "skipped": 3})
+	client.AssertDatabaseHas("imports", db.Values{"created": 0, "updated": 0, "skipped": 7})
+
+	again, err := importer.Run(ctx, importer.Points, "tapmango.csv", strings.NewReader("Email,Points\nsam@example.com,9\n"))
+	must(t, err)
+	if wantPoints(t, client, sam.ID, 1250); len(again.Problems.V) != 1 {
+		t.Fatalf("problems: %v", again.Problems.V)
+	}
 }

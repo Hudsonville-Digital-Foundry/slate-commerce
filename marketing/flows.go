@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"strconv"
 	"time"
 
 	"go.laravel.com/date"
@@ -27,6 +28,9 @@ const (
 
 	maxSteps = 10
 	day      = 24 * 60
+
+	// birthdayDays is how long after a birthday an email can still be about it.
+	birthdayDays = 30
 )
 
 // Active reports whether a flow is on.
@@ -104,6 +108,10 @@ func delays(kind string) (shortest, longest int) {
 	if kind == models.FlowAbandonedCart {
 		// Carts are kept for 60 days, and nobody wants to hear about one that long...
 		return 15, 30 * day
+	}
+
+	if kind == models.FlowBirthday {
+		return 0, birthdayDays * day
 	}
 
 	return 0, 365 * day
@@ -229,6 +237,16 @@ var occasions = map[string]string{
 		where o.status <> 'canceled' and c.email <> '' and o.paid_at > ? and not exists (
 			select 1 from orders n where n.customer_id = o.customer_id and n.status <> 'canceled' and (n.paid_at, n.id) > (o.paid_at, o.id)
 		)`,
+	// It is about a customer in a year, because each step writes only once about
+	// the same thing. Emails go out from nine in the morning on...
+	models.FlowBirthday: `
+		select c.id * 10000 + extract(year from b.day)::bigint as about_id, lower(c.email) as email, (b.day + interval '9 hours') at time zone z.name as at
+		from ` + models.StoreTimeZone + ` z
+		cross join (select ?::timestamptz as moment) oldest
+		cross join lateral generate_series(
+			date_trunc('day', oldest.moment at time zone z.name), oldest.moment at time zone z.name + interval '` + strconv.Itoa(birthdayDays+2) + ` days', interval '1 day'
+		) b(day)
+		join customers c on c.email <> '' and ` + models.OnBirthday,
 }
 
 // enroll plans an email for everyone for whom a step of a flow is due. When

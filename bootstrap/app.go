@@ -38,6 +38,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcgdex"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/twilio"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
@@ -76,6 +77,7 @@ func Options() laravel.Options {
 				scryfall.New(),
 				tcgdex.New(),
 				justtcg.New(),
+				twilio.New(),
 
 				slate.New(),
 				shopify.New(),

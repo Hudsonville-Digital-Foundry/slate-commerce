@@ -94,6 +94,7 @@ The package can live in `modules/` or in a Go module of its own.
 | `Every` | Work that repeats, such as fetching sales from another system. |
 | `Connector` | A system to keep products and stock [in sync](sync.md) with, and to copy orders from. See [Writing a connector](connectors.md). |
 | `Network` | A social network to post on. See [below](#social-networks). |
+| `Texts` | A service that sends text messages. See [below](#text-services). |
 | `API` | Routes under `/api`, such as for another system's webhooks. |
 | `Web`, `Views` | Pages for browsers, with sessions and CSRF protection. |
 
@@ -108,6 +109,16 @@ A module that registers a `network.Network` can be connected under **Marketing**
 - Add `network.Authorizer` if owners have to sign in at the network.
 
 Slate calls `Publish` again when an answer never came, so a module has to remember in `Post.Progress` what it did, and find out whether the post is there already. `modules/bluesky` is the smallest example, and `modules/meta` has three networks where owners sign in.
+
+## Text services
+
+A module that registers a `texting.Provider` sends the store's [text messages](texts.md). Slate keeps who agreed, writes the texts, and decides when they go out.
+
+- `Number` is the number that people text to.
+- `Send` hands over one text. Return `texting.Refused` when the service clearly said no, and `texting.ErrBusy` when the text surely wasn't sent and may be later. After any other error, Slate doesn't send the text again.
+- `Receive` checks that a webhook comes from the service, and returns what someone replied or that a text didn't arrive. The service calls `/api/webhooks/texts/` followed by the module's ID.
+
+`modules/twilio` is the example.
 
 ## Rules that keep money and stock right
 

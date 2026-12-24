@@ -1,6 +1,7 @@
 package storefront
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"time"
@@ -23,6 +24,37 @@ type rewardsAnswer struct {
 	Currency string         `json:"currency"`
 	Rewards  []reward       `json:"rewards"`
 	Changes  []pointsChange `json:"changes"`
+	// Standing is nil when the store has no levels.
+	Standing *standing `json:"standing"`
+	// Birthday is nil when the store gives nothing for it.
+	Birthday *birthday `json:"birthday"`
+	// Referral is nil when the store gives nothing for bringing friends.
+	Referral *referral `json:"referral"`
+}
+
+type standing struct {
+	Level string `json:"level"`
+	Spent int64  `json:"spent"`
+	// Multiplier is how many times the usual points this level earns.
+	Multiplier float64    `json:"multiplier"`
+	Next       *nextLevel `json:"next"`
+}
+
+type nextLevel struct {
+	Name  string `json:"name"`
+	Spend int64  `json:"spend"`
+}
+
+type birthday struct {
+	Date   string `json:"date"`
+	Points int64  `json:"points"`
+}
+
+type referral struct {
+	Code         string `json:"code"`
+	Points       int64  `json:"points"`
+	FriendPoints int64  `json:"friend_points"`
+	TakesCode    bool   `json:"takes_code"`
 }
 
 type reward struct {
@@ -84,7 +116,89 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 			answer.Changes = append(answer.Changes, pointsChange{e.Points, note, e.HappenedAt})
 		}
 
+		if err := addExtras(r, customer, &answer); err != nil {
+			return web.Fail(err)
+		}
+
 		return web.JSON(answer)
+	})
+}
+
+func addExtras(ctx context.Context, customer models.Customer, answer *rewardsAnswer) error {
+	program, err := rewards.Program(ctx)
+	if err != nil || program == nil {
+		return err
+	}
+
+	s, err := rewards.StandingOf(ctx, program, customer.ID)
+	if err != nil {
+		return err
+	}
+
+	if s != nil {
+		answer.Standing = &standing{Spent: s.Spent, Multiplier: 1}
+		if s.Level != nil {
+			answer.Standing.Level, answer.Standing.Multiplier = s.Level.Name, float64(s.Level.MultiplierMilli)/1000
+		}
+		if s.Next != nil {
+			answer.Standing.Next = &nextLevel{s.Next.Name, s.Next.Spend}
+		}
+	}
+
+	if program.BirthdayPoints > 0 {
+		answer.Birthday = &birthday{customer.Birthday, program.BirthdayPoints}
+	}
+
+	if !program.Refers() {
+		return nil
+	}
+
+	code, err := rewards.ReferralCode(ctx, customer)
+	if err != nil {
+		return err
+	}
+
+	isNew, err := rewards.MayBeReferred(ctx, customer.ID)
+	answer.Referral = &referral{code, program.ReferrerPoints, program.FriendPoints, isNew}
+
+	return err
+}
+
+type birthdayForm struct {
+	Birthday string `json:"birthday"`
+}
+
+func (f *birthdayForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Birthday, rule.Required, rule.Max(5)))
+}
+
+func UpdateBirthday(r *web.Request) *web.Response {
+	return withRewards(r, func(customer models.Customer) error {
+		f, err := r.Validate[birthdayForm]()
+		if err != nil {
+			return err
+		}
+
+		return rewards.SetOwnBirthday(r, &customer, f.Birthday)
+	})
+}
+
+type referralForm struct {
+	Code string `json:"code"`
+}
+
+func (f *referralForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Code, rule.Required, rule.Max(20)))
+}
+
+func StoreReferral(r *web.Request) *web.Response {
+	return withRewards(r, func(customer models.Customer) error {
+		f, err := r.Validate[referralForm]()
+		if err != nil {
+			return err
+		}
+
+		return rewards.ReferByCode(r, customer.ID, f.Code)
 	})
 }
 

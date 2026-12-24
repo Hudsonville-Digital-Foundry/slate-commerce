@@ -3,10 +3,19 @@ import { type FormEvent, useState } from 'react';
 
 import { EditDialog, Empty, PageHeader } from '@/components/admin';
 import { SelectField, TextField } from '@/components/field';
+import { CustomerField, type Person } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
-import { formatPoints, type PointsEntry, type Reward } from '@/lib/rewards';
+import {
+    formatBirthday,
+    formatMultiplier,
+    formatPoints,
+    type Level,
+    months,
+    type PointsEntry,
+    type Reward,
+} from '@/lib/rewards';
 import { newKey } from '@/lib/utils';
 
 interface Holder {
@@ -16,15 +25,28 @@ interface Holder {
     phone: string;
     points: number;
     store_credit: number;
+    /** A month and a day, such as 12-31, or empty. */
+    birthday: string;
+}
+
+interface Standing {
+    spent: number;
+    level: Level | null;
+    next: Level | null;
 }
 
 interface Props {
     customer: Holder;
     entries: PointsEntry[];
     rewards: Reward[];
+    /** Null when there are no levels. */
+    standing: Standing | null;
+    referrer: { id: number; name: string; rewarded: boolean } | null;
+    /** Whether bringing friends is worth points. */
+    refers: boolean;
 }
 
-export default function Show({ customer, entries, rewards }: Props) {
+export default function Show({ customer, entries, rewards, standing, referrer, refers }: Props) {
     const { money } = useMoney();
     const manages = usePage().props.auth?.role !== 'fulfillment';
 
@@ -83,7 +105,8 @@ export default function Show({ customer, entries, rewards }: Props) {
                         )}
                     </CardContent>
                 </Card>
-                <Card>
+                <About {...{ customer, standing, referrer, refers }} />
+                <Card className="lg:col-span-3">
                     <CardHeader>
                         <CardTitle>
                             <h2>Changes</h2>
@@ -131,6 +154,156 @@ export default function Show({ customer, entries, rewards }: Props) {
                 </Card>
             </div>
         </>
+    );
+}
+
+function About({ customer, standing, referrer, refers }: Omit<Props, 'entries' | 'rewards'>) {
+    const { money } = useMoney();
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>About them</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-5 text-sm">
+                {standing && (
+                    <div>
+                        <p className="text-muted-foreground">Level</p>
+                        <p className="font-medium">
+                            {standing.level
+                                ? `${standing.level.name}, ${formatMultiplier(standing.level.multiplier_milli)} points`
+                                : 'None yet'}
+                        </p>
+                        {standing.next && (
+                            <p className="text-muted-foreground">
+                                {money(standing.next.spend - standing.spent)} more to reach {standing.next.name}
+                            </p>
+                        )}
+                    </div>
+                )}
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <p className="text-muted-foreground">Birthday</p>
+                        <p className="font-medium">
+                            {customer.birthday ? formatBirthday(customer.birthday) : 'Not known'}
+                        </p>
+                    </div>
+                    <EditDialog
+                        title="Birthday"
+                        trigger={
+                            <Button variant="outline" size="sm">
+                                {customer.birthday ? 'Change' : 'Add'}
+                            </Button>
+                        }
+                    >
+                        {(close) => <BirthdayForm customer={customer} close={close} />}
+                    </EditDialog>
+                </div>
+                {(refers || referrer) && (
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-muted-foreground">Who brought them</p>
+                            {referrer ? (
+                                <>
+                                    <Link
+                                        href={`/admin/rewards/customers/${referrer.id}`}
+                                        className="font-medium underline"
+                                    >
+                                        {referrer.name}
+                                    </Link>
+                                    {!referrer.rewarded && (
+                                        <p className="text-muted-foreground">Both get points after the first order.</p>
+                                    )}
+                                </>
+                            ) : (
+                                <p className="font-medium">Nobody</p>
+                            )}
+                        </div>
+                        {!referrer && (
+                            <EditDialog
+                                title="Who brought them?"
+                                trigger={
+                                    <Button variant="outline" size="sm">
+                                        Add
+                                    </Button>
+                                }
+                            >
+                                {(close) => <ReferralForm customer={customer} close={close} />}
+                            </EditDialog>
+                        )}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function BirthdayForm({ customer, close }: { customer: Holder; close: () => void }) {
+    const [month = '', day = ''] = customer.birthday.split('-');
+    const form = useForm({ month, day });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform(({ month, day }) => ({ birthday: month || day ? `${month}-${day}` : '' }));
+        form.put(`/admin/rewards/customers/${customer.id}/birthday`, { preserveScroll: true, onSuccess: close });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <div className="grid grid-cols-2 gap-3">
+                <SelectField
+                    label="Month"
+                    value={form.data.month}
+                    options={[['', 'Not known'], ...months]}
+                    onChange={(month) => form.setData('month', month)}
+                />
+                <SelectField
+                    label="Day"
+                    value={form.data.day}
+                    options={[
+                        ['', 'Not known'],
+                        ...Array.from({ length: 31 }, (_, index): [string, string] => [
+                            String(index + 1).padStart(2, '0'),
+                            String(index + 1),
+                        ]),
+                    ]}
+                    onChange={(day) => form.setData('day', day)}
+                />
+            </div>
+            {errors.birthday && (
+                <p role="alert" className="text-sm text-destructive">
+                    {errors.birthday}
+                </p>
+            )}
+            <Button disabled={form.processing} className="w-fit">
+                Save
+            </Button>
+        </form>
+    );
+}
+
+function ReferralForm({ customer, close }: { customer: Holder; close: () => void }) {
+    const [person, setPerson] = useState<Person | null>(null);
+    const form = useForm({});
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform(() => ({ referrer_id: person?.id }));
+        form.post(`/admin/rewards/customers/${customer.id}/referral`, { preserveScroll: true, onSuccess: close });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4 text-sm">
+            <p className="text-muted-foreground">Only for new customers, up to 30 days after their first order.</p>
+            <CustomerField person={person} error={errors.referrer_id} onChoose={setPerson} />
+            <Button disabled={form.processing || !person} className="w-fit">
+                Save
+            </Button>
+        </form>
     );
 }
 

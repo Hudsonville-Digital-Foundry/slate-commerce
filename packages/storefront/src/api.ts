@@ -316,6 +316,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/birthday": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tell the customer's birthday
+         * @description They can do this once. Staff can change it later.
+         */
+        put: operations["setBirthday"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter the code of the friend who brought the customer
+         * @description Only for new customers, up to 30 days after their first order. Both get their points after that order.
+         */
+        post: operations["enterReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the customer gets text messages */
+        get: operations["getTexts"];
+        put?: never;
+        /**
+         * Ask for text messages
+         * @description Show the wording next to the form. Slate texts the phone, and its owner agrees by replying with the keyword. Until then the status is invited.
+         */
+        post: operations["requestTexts"];
+        /** End the customer's text messages */
+        delete: operations["stopTexts"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/reviews": {
         parameters: {
             query?: never;
@@ -685,6 +747,53 @@ export interface components {
                 /** Format: date-time */
                 happened_at: string;
             }[];
+            /** @description The customer's level, or null when the store has no levels */
+            standing: {
+                /** @description Empty below the first level */
+                level: string;
+                /** @description What counts for the level */
+                spent: number;
+                /** @description How many times the usual points an order earns */
+                multiplier: number;
+                /** @description The next level, or null on the highest */
+                next: {
+                    name: string;
+                    /** @description What it takes in all */
+                    spend: number;
+                } | null;
+            } | null;
+            /** @description Null when the store gives no points for birthdays */
+            birthday: {
+                /** @description The month and the day, such as 12-31, or empty while the store doesn’t know it */
+                date: string;
+                points: number;
+            } | null;
+            /** @description Null when the store gives no points for bringing friends */
+            referral: {
+                /** @description What the customer gives to friends */
+                code: string;
+                /** @description What the customer gets for each friend */
+                points: number;
+                /** @description What a friend gets */
+                friend_points: number;
+                /** @description Whether the customer is new and can still enter the code of a friend */
+                takes_code: boolean;
+            } | null;
+        };
+        Texts: {
+            /**
+             * @description Someone who stopped has to text START to the store's number to get texts again
+             * @enum {string}
+             */
+            status: "none" | "invited" | "joined" | "stopped";
+            /** @description The number that it is about, or empty */
+            phone: string;
+            /** @description The store's number */
+            number: string;
+            /** @description What a phone replies to agree */
+            keyword: string;
+            /** @description What the customer agrees to, which has to be shown with the form */
+            wording: string;
         };
         Account: {
             email: string;
@@ -956,6 +1065,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Rewards"];
+            };
+        };
+        /** @description Whether the customer gets text messages */
+        Texts: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Texts"];
             };
         };
         /** @description The session doesn't exist or has ended */
@@ -1504,6 +1622,102 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    setBirthday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The month and the day
+                     * @example 12-31
+                     */
+                    birthday: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    enterReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description With + and the code of its country */
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    stopTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
         };
     };
     listOwnReviews: {

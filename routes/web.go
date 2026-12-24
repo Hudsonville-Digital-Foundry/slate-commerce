@@ -41,6 +41,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
@@ -121,6 +122,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 	points.Post("/rewards/customers/{customer}/redemptions", rewards.StoreRedemption)
 	points.Middleware(manager).Post("/rewards/customers/{customer}/adjustments", rewards.StoreAdjustment)
 	points.Middleware(manager).Put("/rewards/program", rewards.UpdateProgram)
+	points.Put("/rewards/customers/{customer}/birthday", rewards.UpdateBirthday)
+	points.Post("/rewards/customers/{customer}/referral", rewards.StoreReferral)
+	points.Middleware(manager).Post("/rewards/levels", rewards.StoreLevel)
+	points.Middleware(manager).Put("/rewards/levels/{level}", rewards.UpdateLevel)
+	points.Middleware(manager).Delete("/rewards/levels/{level}", rewards.DestroyLevel)
 	points.Middleware(manager).Post("/rewards", rewards.Store)
 	points.Middleware(manager).Put("/rewards/{reward}", rewards.Update)
 	points.Middleware(manager).Delete("/rewards/{reward}", rewards.Destroy)
@@ -249,6 +255,14 @@ func managers(route *routing.Router) {
 	route.Post("/marketing/segments/counts", segments.StoreCount)
 	route.Put("/marketing/segments/{segment}", segments.Update)
 	route.Delete("/marketing/segments/{segment}", segments.Destroy)
+	route.Get("/marketing/texts", texts.Index)
+	route.Put("/marketing/texts/settings", texts.UpdateSettings)
+	route.Post("/marketing/texts/stops", texts.StoreStop)
+	route.Post("/marketing/texts/campaigns", texts.StoreCampaign)
+	route.Put("/marketing/texts/campaigns/{campaign}", texts.UpdateCampaign)
+	route.Delete("/marketing/texts/campaigns/{campaign}", texts.DestroyCampaign)
+	route.Post("/marketing/texts/campaigns/{campaign}/schedule", texts.StoreSchedule)
+	route.Delete("/marketing/texts/campaigns/{campaign}/schedule", texts.DestroySchedule)
 	route.Get("/marketing/social", social.Index)
 	route.Get("/marketing/social/products/{product}", social.ShowProduct)
 	route.Get("/marketing/social/posts/create", social.Create)

@@ -349,6 +349,84 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/OwnPrice' } }
         '401': { $ref: '#/components/responses/SignedOut' }
         '422': { $ref: '#/components/responses/Invalid' }
+  /account/birthday:
+    put:
+      operationId: setBirthday
+      summary: Tell the customer's birthday
+      description: They can do this once. Staff can change it later.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [birthday]
+              properties:
+                birthday: { type: string, examples: ['12-31'], description: The month and the day }
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/referral:
+    post:
+      operationId: enterReferral
+      summary: Enter the code of the friend who brought the customer
+      description: Only for new customers, up to 30 days after their first order. Both get their points after that order.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 20 }
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/texts:
+    get:
+      operationId: getTexts
+      summary: Whether the customer gets text messages
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Texts' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: requestTexts
+      summary: Ask for text messages
+      description: >-
+        Show the wording next to the form. Slate texts the phone, and its owner agrees by replying with the keyword.
+        Until then the status is invited.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, maxLength: 30, description: With + and the code of its country, or a number in North America }
+      responses:
+        '200': { $ref: '#/components/responses/Texts' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: stopTexts
+      summary: End the customer's text messages
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Texts' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /account/reviews:
     get:
       operationId: listOwnReviews
@@ -593,6 +671,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Rewards' }
+    Texts:
+      description: Whether the customer gets text messages
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Texts' }
     SignedOut:
       description: The session doesn't exist or has ended
       content:
@@ -756,7 +839,7 @@ components:
         account: { $ref: '#/components/schemas/Account' }
     Rewards:
       type: object
-      required: [points, currency, rewards, changes]
+      required: [points, currency, rewards, changes, standing, birthday, referral]
       properties:
         points: { type: integer, description: Below zero when an order was refunded after its points were spent }
         currency: { type: string, description: The currency of the amounts }
@@ -781,6 +864,49 @@ components:
               points: { type: integer, description: Below zero for points that were spent or taken back }
               note: { type: string }
               happened_at: { type: string, format: date-time }
+        standing:
+          description: The customer's level, or null when the store has no levels
+          type: [object, 'null']
+          required: [level, spent, multiplier, next]
+          properties:
+            level: { type: string, description: Empty below the first level }
+            spent: { type: integer, description: What counts for the level }
+            multiplier: { type: number, description: How many times the usual points an order earns }
+            next:
+              description: The next level, or null on the highest
+              type: [object, 'null']
+              required: [name, spend]
+              properties:
+                name: { type: string }
+                spend: { type: integer, description: What it takes in all }
+        birthday:
+          description: Null when the store gives no points for birthdays
+          type: [object, 'null']
+          required: [date, points]
+          properties:
+            date: { type: string, description: 'The month and the day, such as 12-31, or empty while the store doesn’t know it' }
+            points: { type: integer }
+        referral:
+          description: Null when the store gives no points for bringing friends
+          type: [object, 'null']
+          required: [code, points, friend_points, takes_code]
+          properties:
+            code: { type: string, description: What the customer gives to friends }
+            points: { type: integer, description: What the customer gets for each friend }
+            friend_points: { type: integer, description: What a friend gets }
+            takes_code: { type: boolean, description: Whether the customer is new and can still enter the code of a friend }
+    Texts:
+      type: object
+      required: [status, phone, number, keyword, wording]
+      properties:
+        status:
+          type: string
+          enum: [none, invited, joined, stopped]
+          description: Someone who stopped has to text START to the store's number to get texts again
+        phone: { type: string, description: 'The number that it is about, or empty' }
+        number: { type: string, description: "The store's number" }
+        keyword: { type: string, description: What a phone replies to agree }
+        wording: { type: string, description: 'What the customer agrees to, which has to be shown with the form' }
     Account:
       type: object
       required: [email, first_name, last_name, phone, accepts_marketing, store_credit, currency, addresses, company]

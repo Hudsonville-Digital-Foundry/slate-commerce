@@ -22,6 +22,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texting"
 )
 
 // Module adds a feature to Slate. Modules are compiled in and listed in
@@ -127,6 +128,11 @@ func (r *Registrar) Network(n network.Network) {
 	r.registry.networks = append(r.registry.networks, offered[network.Network]{r.info, n})
 }
 
+// Texts sends text messages, and hears what people text back.
+func (r *Registrar) Texts(provider texting.Provider) {
+	r.registry.texts = append(r.registry.texts, offered[texting.Provider]{r.info, provider})
+}
+
 // Subscribe handles events published while the module is on. A module may
 // subscribe once, for as many topics as it likes.
 func (r *Registrar) Subscribe(handle func(ctx context.Context, event outbox.Event) error, topics ...string) {
@@ -202,6 +208,7 @@ type Registry struct {
 	connectors []offered[connector.Connector]
 	desks      []string
 	networks   []offered[network.Network]
+	texts      []offered[texting.Provider]
 }
 
 func From(ctx context.Context) *Registry {
@@ -450,6 +457,31 @@ func (r *Registry) Connectors() []Info {
 	}
 
 	return infos
+}
+
+// Texts returns the service that sends texts, or nil when none is on.
+func (r *Registry) Texts(ctx context.Context) (Info, texting.Provider, error) {
+	on, err := enabledModules(ctx)
+
+	for _, offer := range r.texts {
+		if on[offer.info.ID] {
+			return offer.info, offer.provider, err
+		}
+	}
+
+	return Info{}, nil, err
+}
+
+// Texter finds a service even when its module is off, because people who text
+// STOP must be heard.
+func (r *Registry) Texter(id string) (texting.Provider, bool) {
+	for _, offer := range r.texts {
+		if offer.info.ID == id {
+			return offer.provider, true
+		}
+	}
+
+	return nil, false
 }
 
 // Network finds what a module added with Registrar.Network.

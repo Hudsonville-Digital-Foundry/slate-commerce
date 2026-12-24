@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
 // Ticks run inside the web server, so an installation needs no separate
@@ -33,6 +34,7 @@ var Ticks = []laravel.Tick{
 	{Name: "social", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: social.Work},
 	{Name: "rewards", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: rewards.Work},
 	{Name: "card-prices", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: singles.Work},
+	{Name: "texts", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: texts.Work},
 	{Name: "import", Every: 3 * time.Second, Jitter: time.Second, When: server, Run: importer.Work},
 	{Name: "convert", Every: 2 * time.Second, Jitter: time.Second, When: server, Run: videos.Work},
 	{Name: "prune", Every: 6 * time.Hour, Jitter: time.Hour, When: server, Run: prune},

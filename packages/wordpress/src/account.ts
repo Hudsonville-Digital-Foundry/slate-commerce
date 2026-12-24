@@ -1,4 +1,4 @@
-import type { Order, Rewards, SavedAddress } from '@slate-commerce/storefront';
+import type { Order, Rewards, SavedAddress, Texts } from '@slate-commerce/storefront';
 
 import { element, link, say, textButton, value } from './dom.js';
 import type { Shop } from './shared.js';
@@ -13,6 +13,8 @@ export function showAccount(root: HTMLElement, shop: Shop) {
     const codeForm = part<HTMLFormElement>('code');
     const profileForm = part<HTMLFormElement>('profile');
     const addressForm = part<HTMLFormElement>('address');
+    const birthdayForm = part<HTMLFormElement>('birthday');
+    const referralForm = part<HTMLFormElement>('referral');
     const message = part('message');
     let editing: number | undefined;
     let shownFor = '';
@@ -136,6 +138,35 @@ export function showAccount(root: HTMLElement, shop: Shop) {
 
         const count = (points: number) => points.toLocaleString();
         part('points').textContent = messages.points.replace('%s', count(found.points));
+        const { standing, birthday, referral } = found;
+
+        part('standing').hidden = standing === null;
+        part('standing').textContent = [
+            standing?.level &&
+                messages.level.replace('%1$s', standing.level).replace('%2$s', count(standing.multiplier)),
+            standing?.next &&
+                messages.nextLevel
+                    .replace('%1$s', money(standing.next.spend - standing.spent, found.currency))
+                    .replace('%2$s', standing.next.name),
+        ]
+            .filter(Boolean)
+            .join(' ');
+
+        birthdayForm.hidden = birthday?.date !== '';
+        part('birthday-points').textContent = messages.birthday.replace('%s', count(birthday?.points ?? 0));
+
+        part('friends').hidden = referral === null;
+        referralForm.hidden = !referral?.takes_code;
+        part('code-to-share').textContent = referral
+            ? [
+                  messages.yourCode.replace('%s', referral.code),
+                  referral.points > 0 && messages.forYou.replace('%s', count(referral.points)),
+                  referral.friend_points > 0 && messages.forFriend.replace('%s', count(referral.friend_points)),
+              ]
+                  .filter(Boolean)
+                  .join(' ')
+            : '';
+
         part('offers').replaceChildren(
             ...found.rewards.map(({ id, name, points, amount }) => {
                 const key = crypto.getRandomValues(new Uint32Array(4)).join('-');
@@ -166,6 +197,47 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             }),
         );
     };
+
+    onSubmit(
+        birthdayForm,
+        async () => {
+            const birthday = ['month', 'day'].map((name) => value(birthdayForm, name).padStart(2, '0')).join('-');
+            showRewards(await slate.account.setBirthday(birthday));
+        },
+        messages.saved,
+    );
+    onSubmit(
+        referralForm,
+        async () => showRewards(await slate.account.enterReferral(value(referralForm, 'code'))),
+        messages.saved,
+    );
+
+    const textsForm = part<HTMLFormElement>('texts-form');
+    const stopTexts = part<HTMLButtonElement>('stop-texts');
+
+    const showTexts = (found: Texts | null) => {
+        part('texts').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        const { status, phone, number, keyword, wording } = found;
+        part('texts-status').textContent = {
+            none: '',
+            invited: messages.textsInvited.replace('%1$s', phone).replace('%2$s', keyword),
+            joined: messages.textsJoined.replace('%s', phone),
+            stopped: messages.textsStopped.replace('%1$s', phone).replace('%2$s', number),
+        }[status];
+        part('texts-wording').textContent = wording;
+        textsForm.hidden = status === 'joined';
+        stopTexts.hidden = status !== 'joined';
+    };
+
+    onSubmit(textsForm, async () => showTexts(await slate.account.requestTexts(value(textsForm, 'phone'))));
+    stopTexts.addEventListener('click', () =>
+        attempt(stopTexts, async () => showTexts(await slate.account.stopTexts())),
+    );
 
     const showOwnReviews = async () => {
         const { data } = await slate.account.reviews();
@@ -306,9 +378,13 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             input(profileForm, 'last_name').value = found.last_name;
             input(profileForm, 'phone').value = found.phone;
             input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
-            Promise.all([showOrders(1), showOwnReviews(), slate.account.rewards().then(showRewards)]).catch((error) =>
-                say(message, explain(error), true),
-            );
+            input(textsForm, 'phone').value = found.phone;
+            Promise.all([
+                showOrders(1),
+                showOwnReviews(),
+                slate.account.rewards().then(showRewards),
+                slate.account.texts().then(showTexts),
+            ]).catch((error) => say(message, explain(error), true));
         }
     });
 

@@ -20,7 +20,8 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Product reviews](reviews.md) that you publish and answer
 - [Wholesale](wholesale.md) prices, case quantities, and tax exemption for business accounts
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts, and other automatic emails
-- [Rewards](rewards.md): points for orders online and in person, and what customers get for them
+- [Rewards](rewards.md): points for orders online and in person, birthdays and friends, levels, and what customers get for their points
+- [Text messages](texts.md) to customers who asked for them
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - [Redirects](redirects.md) from your old store's addresses
@@ -38,6 +39,7 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Shipping labels.** Slate has never bought one from Shippo itself. [Try a test token first](shipping-labels.md#trying-it).
+- **Text messages.** Slate has never sent one through Twilio itself. [Start with your own phone](texts.md#setting-it-up).
 - **Social media.** Posts have never gone to a real Facebook, Instagram, Threads, or Bluesky account. [Start with one post](social-media.md) on each.
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series, and WooCommerce. Start with a development store or a few products.

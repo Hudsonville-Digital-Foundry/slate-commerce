@@ -59,6 +59,7 @@ Slate sends these by itself when something happens. Each is off until you open i
 | After a purchase | People who ordered on your storefront | 10 days after they paid |
 | Review requests | People whose order was sent | 14 days after the last parcel left |
 | Win back | Customers who stopped ordering | 60 days after their last order |
+| Birthdays | Customers whose birthday you know | 9 in the morning on their birthday |
 | [Back in stock](#back-in-stock) | Shoppers who asked | As soon as the product is back |
 
 You can edit the emails, delete them, change when they go out, and have up to ten of each. Back in stock has one.
@@ -72,6 +73,10 @@ They go to people who agreed to marketing emails. For all but the welcome and ba
 Review requests list the products that someone hasn't reviewed yet, and lead to the page of their order, where they can [write one](reviews.md) without signing in. Nobody is asked about an order that was canceled or refunded.
 
 Win back counts every order that Slate knows of, also those in your store or from [another system](sync.md). When you switch it on, it doesn't write to everyone who left long ago. For them, make a [segment](#segments) by when they last ordered, and write a campaign.
+
+Birthdays come from [rewards](rewards.md#extra-points): customers enter theirs in their account, or you do it for them. Telling you their birthday for points doesn't mean they've agreed to marketing emails.
+
+For texts, see [Text messages](texts.md).
 
 ### Back in stock
 

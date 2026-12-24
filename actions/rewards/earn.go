@@ -28,14 +28,19 @@ const due = `
 		then o.customer_id is not null and o.source <> 'import' and o.payment_status in ('paid', 'partially_refunded')
 		else r.seen_at <> o.updated_at end`
 
-// Work gives customers the points for their orders, and takes them back for what
-// was refunded.
+// Work gives customers the points for their orders and for everything else, and
+// takes them back for what was refunded.
 func Work(ctx context.Context) error {
 	program, err := running(ctx)
 	if err != nil || program == nil {
 		return err
 	}
 
+	// An order that fails mustn't keep others from their birthday...
+	return errors.Join(settleOrders(ctx, program), giveExtras(ctx, program))
+}
+
+func settleOrders(ctx context.Context, program *models.RewardProgram) error {
 	started := date.Now(ctx)
 
 	for {
@@ -87,9 +92,11 @@ func settle(ctx context.Context, program *models.RewardProgram, orderID int64) e
 
 		seen, err := model.Query[models.RewardOrder]().WhereEq("order_id", order.ID).First(ctx)
 		if db.IsNotFound(err) {
-			seen = models.RewardOrder{OrderID: order.ID, RateMilli: program.RateMilli, SeenAt: order.UpdatedAt}
-			if skips(program, order) || order.Currency != store.From(ctx).Currency {
-				seen.RateMilli = 0
+			seen = models.RewardOrder{OrderID: order.ID, SeenAt: order.UpdatedAt}
+			if !skips(program, order) && order.Currency == store.From(ctx).Currency {
+				if seen.RateMilli, err = rateFor(ctx, program, order); err != nil {
+					return err
+				}
 			}
 			err = model.Create(ctx, &seen)
 		} else if err == nil {
