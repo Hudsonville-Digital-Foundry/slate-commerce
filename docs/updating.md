@@ -47,7 +47,7 @@ Major versions wait until you install them yourself. So does a version that didn
 ./slate rollback
 ```
 
-This undoes the last update, also without interrupting the store. Orders and changes since the update stay. You can go back one version, and not from a new major version. To go back further, [restore a backup](#restoring), which loses what came after it.
+This undoes the last update, also without interrupting the store. Orders and changes since the update stay. You can go back one version, and not from a new major version. With [several stores](stores.md), you can't go back to a version that only knows one. To go back further, [restore a backup](#restoring), which loses what came after it.
 
 ## Backups
 

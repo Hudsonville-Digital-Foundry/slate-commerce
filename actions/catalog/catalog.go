@@ -225,21 +225,21 @@ func options(input Product) []models.Option {
 
 // shortenAddresses lets a variant's image be found whether or not its address,
 // or the image's, has the store's own in front.
-func shortenAddresses(s *store.Store, input *Product) {
+func shortenAddresses(ctx context.Context, input *Product) {
 	input.Media = slices.Clone(input.Media)
 	for i, image := range input.Media {
-		input.Media[i].URL, input.Media[i].CoverURL = s.Relative(image.URL), s.Relative(image.CoverURL)
+		input.Media[i].URL, input.Media[i].CoverURL = store.Relative(ctx, image.URL), store.Relative(ctx, image.CoverURL)
 	}
 
 	input.Variants = slices.Clone(input.Variants)
 	for i, v := range input.Variants {
-		input.Variants[i].ImageURL = s.Relative(v.ImageURL)
+		input.Variants[i].ImageURL = store.Relative(ctx, v.ImageURL)
 	}
 }
 
 // Save creates a product, or replaces the one with the same ID.
 func Save(ctx context.Context, input Product) (models.Product, error) {
-	shortenAddresses(store.From(ctx), &input)
+	shortenAddresses(ctx, &input)
 
 	if err := check(&input); err != nil {
 		return models.Product{}, err

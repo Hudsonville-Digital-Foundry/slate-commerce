@@ -156,7 +156,9 @@ function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owne
                     <StateBadge connection={connection} />
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
-                    {storeName(connection.store_id) && `For ${storeName(connection.store_id)}. `}
+                    {connection.connector !== 'slate' &&
+                        storeName(connection.store_id) &&
+                        `For ${storeName(connection.store_id)}. `}
                     {connection.name !== connection.system && `${connection.system}. `}
                     {connection.last_read_at ? `Last checked ${ago(connection.last_read_at)}` : 'Not checked yet'}
                 </p>

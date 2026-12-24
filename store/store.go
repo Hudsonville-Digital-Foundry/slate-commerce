@@ -4,6 +4,7 @@
 package store
 
 import (
+	"context"
 	"errors"
 	"regexp"
 	"strings"
@@ -88,9 +89,12 @@ func (s Store) Absolute(address string) string {
 
 // Relative is the opposite of Absolute. Slate stores the addresses of its own
 // files this way, so that they keep working when the store's address changes.
-func (s Store) Relative(address string) string {
-	if strings.HasPrefix(address, s.URL+"/") {
-		return strings.TrimPrefix(address, s.URL)
+// Every store has the same files, and links to them may name the first one.
+func Relative(ctx context.Context, address string) string {
+	for _, s := range []*Store{From(ctx), First(ctx)} {
+		if strings.HasPrefix(address, s.URL+"/") {
+			return strings.TrimPrefix(address, s.URL)
+		}
 	}
 
 	return address

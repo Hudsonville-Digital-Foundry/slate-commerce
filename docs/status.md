@@ -20,6 +20,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Redirects](redirects.md) from your old store's addresses
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter and hosting for static sites
 - [Selling on a WordPress site](wordpress.md) with your own theme
+- [Several stores](stores.md) of one company in one installation
 - Staff roles, and modules that you switch on in the admin
 - A [system monitor](monitor.md) for the server and the background work
 - Updating without closing the store, by hand or [every night by itself](updating.md#automatic-updates), and going back, backing up and restoring with one command each. Installing takes one command too, once the first release is out.
@@ -53,7 +54,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Marketplaces such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Admin screens added by modules
-- More than one store per installation. This one is by design: run an installation for each store.
+- Marketing emails and prices of their own for a second store, and more than one currency
 - Editing or deleting customers in the admin, and changing many products at once
 
 To ask for something or report a problem, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues).

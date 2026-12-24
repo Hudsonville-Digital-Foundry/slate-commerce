@@ -60,6 +60,7 @@ export default defineConfig({
                         'docs/emails',
                         'docs/marketing',
                         'docs/staff',
+                        'docs/stores',
                     ],
                 },
                 {

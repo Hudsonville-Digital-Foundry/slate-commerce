@@ -2,6 +2,8 @@
 
 Your [storefront](storefronts.md) can live on your Slate server, or anywhere else.
 
+With [several stores](stores.md), each has a site of its own.
+
 ## Letting Slate host it
 
 Slate serves a static site at `/`, next to the admin and checkout. The site has to be finished files, such as the `dist` folder of an Astro build. A site that needs a server of its own, such as Next.js with server rendering, has to be [hosted somewhere else](#hosting-it-somewhere-else).

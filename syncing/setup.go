@@ -33,7 +33,8 @@ type Problem struct {
 func (p *Problem) Error() string { return p.Message }
 
 // Configure saves what staff filled in about a connection, and creates it for
-// the store that ctx is about when the ID is zero. An empty secret keeps the one that is stored.
+// the store that ctx is about when the ID is zero. An empty secret keeps the
+// one that is stored.
 func Configure(ctx context.Context, c models.SyncConnection, name string, values map[string]string) (models.SyncConnection, error) {
 	info, found, ok := module.From(ctx).Connector(c.Connector)
 	if !ok {
@@ -80,7 +81,10 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 
 	created := c.ID == 0
 	if created {
-		c.StoreID = store.From(ctx).ID
+		c.StoreID = models.FirstStore
+		if c.Connector != SlateConnector {
+			c.StoreID = store.From(ctx).ID
+		}
 		c.Secrets, c.CopiesOrders = crypt.NewEncrypted(map[string]string{}), true
 		if err := model.Create(ctx, &c); err != nil {
 			return c, err

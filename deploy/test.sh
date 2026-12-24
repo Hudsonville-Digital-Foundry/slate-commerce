@@ -80,10 +80,11 @@ docker run -d --name slate-test-releases -p 127.0.0.1:8124:8124 -v "$work/releas
     caddy:2.11.9-alpine caddy run --config /releases/Caddyfile > /dev/null
 docker run -d --name slate-test-registry -p 127.0.0.1:5555:5000 registry:2 > /dev/null
 
-# v0.0.3 and v2.0.0 can't update the database, and v0.0.4 never answers.
+# v0.0.1 doesn't know several stores, v0.0.3 and v2.0.0 can't update the database, and v0.0.4 never answers.
 for version in v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
     # shellcheck disable=SC2016
     case $version in
+        v0.0.1) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != stores:list ] && exec ./slate \"$@\"", "sh"]' ;;
         v0.0.3 | v2.0.0) entrypoint='ENTRYPOINT ["false"]' ;;
         v0.0.4) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != migrate ] || exec ./slate migrate --force; sleep 600", "sh"]' ;;
         *) entrypoint= ;;
@@ -169,6 +170,10 @@ step Go back while visitors keep coming
 sql "insert into collections (title, handle, description, created_at, updated_at) values ('Since', 'since', '', now(), now())"
 # A migration that the older version doesn't know...
 sql "insert into migrations (migration, batch) values ('2099_01_01_000000_newer', 99)"
+sql "insert into stores (name, url, site_url, email, reply_to, created_at, updated_at) values ('Second', 'https://second.example.com', '', '', '', now(), now())"
+./slate rollback && { echo "It went back to a version that mixes the stores."; exit 1; }
+running v0.0.2
+sql "delete from stores where name = 'Second'"
 visit
 ./slate rollback
 visited

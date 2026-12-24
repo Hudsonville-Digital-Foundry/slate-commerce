@@ -8,7 +8,7 @@ Start with **Home** in the admin. It says when an order or a connection needs so
 | :-- | :-- |
 | Nothing at all | `./slate status`. Then check that your domain points at the server and that ports 80 and 443 are open. |
 | An error about the certificate | It can take a minute the first time. The domain has to point at the server before Slate can get one. |
-| An error from Slate, though it runs | Slate only answers to the address in `APP_URL`. Behind another web server, pass on the `Host` header. |
+| An error from Slate, though it runs | Slate only answers to the address in `APP_URL`, and to those of your [other stores](stores.md). Behind another web server, pass on the `Host` header. |
 | A placeholder instead of your shop | No [site](hosting.md) is live yet |
 | "Back in a moment" | A [new major version](updating.md#new-major-versions) is being installed, or Slate isn't running. See `./slate status` and `./slate logs`. |
 

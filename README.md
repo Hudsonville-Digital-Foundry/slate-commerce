@@ -20,7 +20,7 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 - **WordPress**: a [plugin](docs/wordpress.md) that sells your products on a WordPress site, with your own theme.
 - **Modules**: payment services, sales channels, shipping and tax plug in through [one small interface](docs/modules.md).
 
-One installation runs one store.
+One installation runs one store, or [several](docs/stores.md) of the same company.
 
 ## Try it
 
