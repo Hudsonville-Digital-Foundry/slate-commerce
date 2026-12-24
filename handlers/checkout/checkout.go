@@ -84,6 +84,8 @@ func Show(r *web.Request) *web.Response {
 		"quote":     quote,
 		"payments":  payments,
 		"countries": countries,
+		"business":  quote.Business(),
+		"days":      quote.PaymentDays(),
 		"store":     storeProps(r),
 	}))
 }
@@ -147,12 +149,16 @@ type form struct {
 	ShippingRateID string         `json:"shipping_rate_id"`
 	Provider       string         `json:"provider"`
 	ExpectedTotal  int64          `json:"expected_total"`
+	PONumber       string         `json:"po_number"`
 	// AcceptsMarketing is true when the shopper ticked the box for news.
 	AcceptsMarketing bool `json:"accepts_marketing"`
 }
 
 func (f *form) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
+	return validation.For(f,
+		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
+		rule.Field(&f.PONumber, rule.Max(100)),
+	)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -171,6 +177,7 @@ func Store(r *web.Request) *web.Response {
 		Email:         f.Email,
 		Provider:      f.Provider,
 		ExpectedTotal: f.ExpectedTotal,
+		PONumber:      f.PONumber,
 
 		AcceptsMarketing: f.AcceptsMarketing,
 	}
@@ -206,7 +213,7 @@ func ShowOrder(r *web.Request) *web.Response {
 	}
 
 	cartURL := ""
-	if order.CartID != nil && !order.Collected() {
+	if order.CartID != nil && !order.Collected() && !order.Owed() {
 		cart, err := model.Find[models.Cart](r, *order.CartID)
 		if err != nil && !db.IsNotFound(err) {
 			return web.Fail(err)
@@ -226,6 +233,13 @@ func ShowOrder(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	payments := []module.PaymentOption{}
+	if order.Owed() {
+		if payments, err = module.From(r).Payments(r); err != nil {
+			return web.Fail(err)
+		}
+	}
+
 	files := []file{}
 	for _, d := range downloads {
 		files = append(files, file{d.Filename(), d.Size, checkout.DownloadURL(checkout.OrderURL(r, order), d)})
@@ -243,8 +257,33 @@ func ShowOrder(r *web.Request) *web.Response {
 		"order":       describe(order),
 		"cart_url":    cartURL,
 		"payment_url": paymentURL,
+		"payments":    payments,
 		"store":       storeProps(r),
 	}))
+}
+
+type paymentForm struct {
+	Provider string `json:"provider"`
+}
+
+// StorePayment is for an order that is paid after it was placed.
+func StorePayment(r *web.Request) *web.Response {
+	order, err := model.Query[models.Order]().FromRouteBy(r, "order", "token")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Bind[paymentForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	next, err := checkout.PayOwed(r, order, f.Provider)
+	if err != nil {
+		return problems.Fail(err)
+	}
+
+	return inertia.Location(next)
 }
 
 // reviewable is a product in an order that the customer can review.
@@ -380,6 +419,7 @@ func describe(order models.Order) map[string]any {
 		"discount_total": order.DiscountTotal, "discounts": discounts, "shipping_total": order.ShippingTotal,
 		"shipping_method": order.ShippingMethod, "tax_total": order.TaxTotal, "total": order.Total,
 		"refunded_total": order.RefundedTotal, "status": order.Status, "payment_status": order.PaymentStatus,
+		"due_at": order.DueAt, "owed": order.Owed(), "placed_at": order.PlacedAt, "po_number": order.PONumber,
 		"fulfillment_status": order.FulfillmentStatus, "items": order.Items, "fulfillments": parcels,
 	}
 }

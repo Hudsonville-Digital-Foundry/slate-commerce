@@ -23,6 +23,16 @@ export function originOf(order: Order) {
     return order.origin ? `${order.origin} ${order.external_number}`.trim() : sourceName(order.source);
 }
 
+/** Whether the customer still has to pay for an order that is certain already. */
+export function isOwed({ due_at: due, status, payment_status: payment }: Order) {
+    return due !== null && status === 'open' && payment === 'pending';
+}
+
+/** Customers have until the end of the day that an order is due. */
+export function isOverdue(order: Order) {
+    return isOwed(order) && new Date(order.due_at ?? '').getTime() + 24 * 60 * 60 * 1000 < Date.now();
+}
+
 export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: boolean }) {
     const { money } = useMoney();
 
@@ -68,7 +78,7 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                             </TableCell>
                         )}
                         <TableCell>
-                            <Status value={order.payment_status} />
+                            <Status value={isOverdue(order) ? 'overdue' : order.payment_status} />
                         </TableCell>
                         <TableCell>
                             <Status value={order.status === 'canceled' ? 'canceled' : order.fulfillment_status} />

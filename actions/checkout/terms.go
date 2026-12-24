@@ -153,6 +153,9 @@ func priceEntry(ctx context.Context, entry Entry) (Quote, models.Customer, error
 	return quote, customer, err
 }
 
+// Business reports whether the buyer orders for a business account.
+func (q Quote) Business() bool { return q.terms.Company != nil }
+
 // PaymentDays is how long this buyer has to pay after they order, or 0 when
 // they pay at the checkout.
 func (q Quote) PaymentDays() int {
@@ -318,7 +321,8 @@ func Receive(ctx context.Context, order models.Order, received Received) error {
 	})
 }
 
-// Overdue reports whether an order should have been paid by now.
-func Overdue(order models.Order, now time.Time) bool {
-	return order.Owed() && order.DueAt.Before(now)
+// Overdue leaves only the orders that should have been paid by now. Customers
+// have until the end of the day that an order is due.
+func Overdue(q *model.Builder[models.Order], now time.Time) *model.Builder[models.Order] {
+	return q.WhereEq("status", models.OrderOpen).WhereEq("payment_status", models.PaymentPending).WhereLt("due_at", now.AddDate(0, 0, -1))
 }

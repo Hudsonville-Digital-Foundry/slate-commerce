@@ -75,6 +75,7 @@ type form struct {
 	PriceListID    *int64 `json:"price_list_id"`
 	TaxExempt      bool   `json:"tax_exempt"`
 	TaxCertificate string `json:"tax_certificate"`
+	PaymentDays    int    `json:"payment_days"`
 	Note           string `json:"note"`
 }
 
@@ -83,6 +84,7 @@ func (f *form) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.PriceListID, model.Exists[models.PriceList]("id")),
 		rule.Field(&f.TaxCertificate, rule.Max(255)),
+		rule.Field(&f.PaymentDays, rule.Between(0, wholesale.MaxPaymentDays)),
 		rule.Field(&f.Note, rule.Max(5000)),
 	)
 }
@@ -94,7 +96,8 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	company := models.Company{
-		Name: f.Name, PriceListID: f.PriceListID, TaxExempt: f.TaxExempt, TaxCertificate: f.TaxCertificate, Note: f.Note,
+		Name: f.Name, PriceListID: f.PriceListID, TaxExempt: f.TaxExempt, TaxCertificate: f.TaxCertificate,
+		PaymentDays: f.PaymentDays, Note: f.Note,
 	}
 	if err := model.Create(r, &company); err != nil {
 		return web.Fail(err)
@@ -115,7 +118,8 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	return respond.Saved(r, model.Update(r, &company, db.Values{
-		"name": f.Name, "price_list_id": f.PriceListID, "tax_exempt": f.TaxExempt, "tax_certificate": f.TaxCertificate, "note": f.Note,
+		"name": f.Name, "price_list_id": f.PriceListID, "tax_exempt": f.TaxExempt, "tax_certificate": f.TaxCertificate,
+		"payment_days": f.PaymentDays, "note": f.Note,
 	}), "Business account saved.")
 }
 

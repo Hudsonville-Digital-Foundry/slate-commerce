@@ -39,7 +39,13 @@ export default function Show({ customer, orders, reviews, suppression }: Props) 
             <PageHeader
                 title={`${customer.first_name} ${customer.last_name}`.trim() || (customer.email ?? 'Customer')}
                 back={{ href: '/admin/customers', label: 'Customers' }}
-            />
+            >
+                {customer.email && (
+                    <Button asChild variant="outline">
+                        <Link href={`/admin/orders/create?customer=${customer.id}`}>Enter an order</Link>
+                    </Button>
+                )}
+            </PageHeader>
             <div className="grid items-start gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
                     <CardContent className="grid gap-4">

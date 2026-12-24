@@ -263,6 +263,8 @@ type Payment struct {
 	UserID    *int64    `json:"user_id"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"-"`
+
+	User *User `json:"user,omitzero" model:"belongs_to"`
 }
 
 // Manual reports whether staff recorded the payment.

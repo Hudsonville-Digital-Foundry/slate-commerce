@@ -33,10 +33,12 @@ const (
 	OrderRefunded    = "order.refunded"
 )
 
-// Only Slate's own emails follow these.
+// Only Slate itself follows these.
 const (
 	// OrderOwed is for an order that the customer pays later.
 	OrderOwed = "order.owed"
+	// OrderWaived is for one that was canceled before they paid.
+	OrderWaived = "order.waived"
 
 	ApplicationReceived = "company_application.received"
 	ApplicationDecided  = "company_application.decided"

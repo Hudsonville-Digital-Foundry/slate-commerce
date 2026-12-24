@@ -185,6 +185,10 @@ import Page from '../layouts/Page.astro';
             return 'Canceled';
         }
 
+        if (order.due_at) {
+            return `Pay by ${date.format(new Date(order.due_at))}`;
+        }
+
         return order.payment_status === 'refunded' ? 'Refunded' : (states[order.fulfillment_status] ?? '');
     };
 

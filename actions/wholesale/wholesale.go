@@ -16,7 +16,12 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
-const maxTiers = 20
+const (
+	maxTiers = 20
+
+	// MaxPaymentDays is the longest that an account can have to pay.
+	MaxPaymentDays = 365
+)
 
 // Problem is something that staff have to correct.
 type Problem struct {

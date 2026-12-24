@@ -49,6 +49,7 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/checkout/orders/{order}", checkout.ShowOrder)
 	route.Get("/checkout/orders/{order}/downloads/{download}", checkout.ShowDownload)
+	route.Post("/checkout/orders/{order}/payments", checkout.StorePayment).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
 	route.Post("/checkout/orders/{order}/reviews", checkout.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
 	route.Get("/checkout/{cart}", checkout.Show)
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
@@ -94,6 +95,12 @@ func everyone(route *routing.Router) {
 }
 
 func managers(route *routing.Router) {
+	route.Get("/orders/create", orders.Create)
+	route.Get("/orders/variants", orders.IndexVariants)
+	route.Post("/orders/quotes", orders.StoreQuote)
+	route.Post("/orders", orders.Store)
+	route.Post("/orders/{order}/payments", orders.StorePayment)
+	route.Post("/orders/{order}/reminders", orders.StoreReminder)
 	route.Post("/orders/{order}/refunds", orders.StoreRefund)
 	route.Post("/orders/{order}/cancel", orders.Cancel)
 

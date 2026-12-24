@@ -295,11 +295,19 @@ func End(ctx context.Context, order *models.Order, paymentStatus string, userID 
 		}
 	}
 
+	owed := order.Owed()
+
 	err = model.Update(ctx, order, db.Values{
 		"status": models.OrderCanceled, "payment_status": paymentStatus, "canceled_at": date.Now(ctx), "expires_at": nil,
 	})
 	if err != nil {
 		return err
+	}
+
+	if owed {
+		if err := outbox.Publish(ctx, outbox.OrderWaived, Event(*order)); err != nil {
+			return err
+		}
 	}
 
 	return outbox.Publish(ctx, outbox.OrderCanceled, Event(*order))

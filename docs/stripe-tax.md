@@ -26,7 +26,7 @@ Turn off **Charge tax** on a variant that is never taxed anywhere, such as a gif
 
 ## Filing
 
-Slate reports an order to Stripe once it is paid, and each refund when it is made. Download the reports in Stripe under **Tax**, and file with them. Slate doesn't file for you.
+Slate reports an order to Stripe once it is paid, and each refund when it is made. An order that a business [pays later](wholesale.md#paying-later) is reported when it is placed, and taken back if you cancel it before it was paid. Download the reports in Stripe under **Tax**, and file with them. Slate doesn't file for you.
 
 A refund is spread over what is left of the order's items, delivery and tax, because Slate doesn't ask which of them it is for.
 

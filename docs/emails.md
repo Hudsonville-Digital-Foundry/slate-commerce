@@ -1,12 +1,15 @@
 # Emails to customers
 
-Slate emails a customer about an online order three times:
+Slate emails a customer about an online order:
 
 | When | Subject |
 | :-- | :-- |
 | The payment is confirmed | Order 1001 is confirmed |
 | You send items, for each parcel | Order 1001 is on its way |
 | You refund some or all of it | Refund for order 1001 |
+| They order now and [pay later](wholesale.md#paying-later), or you enter an order for them | Order 1001 is confirmed |
+| You remind them of one that they have to pay | Order 1001 hasn't been paid yet |
+| That order is paid | We received your payment for order 1001 |
 
 Each links to the page where the customer follows the order. Nobody is emailed about sales in person, imported orders, or orders from systems you sync with.
 

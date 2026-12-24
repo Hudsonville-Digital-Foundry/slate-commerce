@@ -6,6 +6,7 @@ import { CheckField, SelectField, TextAreaField, TextField } from '@/components/
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate } from '@/lib/money';
+import { PaymentDaysField } from '@/components/wholesale';
 import { type Application, type Company, listOptions, type PriceList } from '@/lib/wholesale';
 import type { Customer } from '@/types';
 
@@ -164,6 +165,7 @@ function ApprovalForm({
         price_list_id: list,
         tax_exempt: false,
         tax_certificate: application.tax_certificate,
+        payment_days: 0,
         reply: '',
     });
     const { data } = form;
@@ -204,6 +206,11 @@ function ApprovalForm({
                     onChange={(certificate) => form.setData('tax_certificate', certificate)}
                 />
             )}
+            <PaymentDaysField
+                value={data.payment_days}
+                error={errors.payment_days}
+                onChange={(days) => form.setData('payment_days', days)}
+            />
             <TextAreaField
                 label="Message to them (optional)"
                 help="Goes in the email that says their account is ready."

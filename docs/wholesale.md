@@ -16,7 +16,7 @@ Open **Wholesale**, **Applications**, then **Form settings** to let businesses a
 
 The form asks for the business, a person, an address, and if they want a website, the number of a resale certificate and a message. Applying gives nobody an account or a look at your wholesale prices.
 
-- **Approve** opens an account with the price list that you choose. Slate emails the person, with your message in it, and they can sign in and order right away. A certificate number that they entered only counts after you check it and turn on **Doesn't pay sales tax**.
+- **Approve** opens an account with the price list and the [days to pay](#paying-later) that you choose. Slate emails the person, with your message in it, and they can sign in and order right away. A certificate number that they entered only counts after you check it and turn on **Doesn't pay sales tax**.
 - **Decline** emails them too, unless you turn that off, such as for spam. You can still approve it later.
 
 Someone who already buys for an account can't get a second one. To let another person order for a business that has an account, add them on its page.
@@ -49,9 +49,37 @@ Turn on **Doesn't pay sales tax** for a business that gave you a valid certifica
 
 The exemption counts for every state that you deliver to. If a certificate is only valid in some, don't use it for a business with addresses elsewhere. Ask your accountant when you aren't sure.
 
+## Paying later
+
+An account pays at the checkout, unless you set **Days to pay** on it, such as 30. Then its people can choose to pay later at the checkout, and the order is placed right away. They can still pay at once if they like.
+
+- The items are held, and you can send them before you have the money.
+- Slate emails the customer what they owe and by when, with a link to pay online.
+- When a check or a bank transfer comes in, open the order and choose **Mark as paid**. Add a reference, such as the number of the check, to find it later.
+- **Send reminder** emails the customer the amount and the link again. Slate doesn't send reminders by itself.
+
+**Home** says how many orders are overdue. Find them under **Orders** with the payment filter. An order is overdue a day after the date it was due.
+
+An order is paid in full or not at all, so wait for the whole amount before you mark it. There is no limit to what an account can owe you. Changing the days counts for new orders only.
+
+## Purchase order numbers
+
+Someone who orders for an account can enter a PO number at the checkout. It is on the order, in the emails, and you can search **Orders** for it.
+
+## Entering an order yourself
+
+Choose **Enter an order** under **Orders**, on an account or on a customer, for someone who orders by phone or email.
+
+1. Choose who it is for. Add a new business under **Wholesale** first.
+2. Find the products and enter the quantities. Each has the customer's own price, unless you type an agreed price. Case quantities and the smallest order don't apply to you.
+3. Check the address, and enter what you charge for the delivery.
+4. Choose **Place order**. The customer gets an email.
+
+An account with days to pay has that long. Everyone else gets a link to pay, and you can send the order once they have paid. The items stay held until then, so cancel the order if they don't. This works for customers without a business account too.
+
 ## Orders
 
-Orders of an account are listed on its page. They work like all other [orders](orders.md), and the business pays at the checkout.
+Orders of an account are listed on its page. They work like all other [orders](orders.md).
 
 An account that has ordered can't be deleted. Remove its people instead. They stay customers, and pay the usual prices from then on.
 
@@ -63,6 +91,6 @@ The [WordPress plugin](wordpress.md) still shows the usual prices to everyone, a
 
 ## Not there yet
 
-- Paying later, such as within 30 days, and purchase order numbers
-- Orders that staff enter for a business
+- Paying an order in parts, a limit to what an account can owe, and invoices as a PDF
+- Reminders that go out by themselves, and orders that repeat
 - Products that only some accounts can see, and carts with a mixed case

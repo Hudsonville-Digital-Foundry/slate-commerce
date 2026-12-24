@@ -19,6 +19,8 @@ export interface Company {
     price_list?: PriceList | null;
     tax_exempt: boolean;
     tax_certificate: string;
+    /** How long they have to pay, or 0 when they pay at the checkout. */
+    payment_days: number;
     note: string;
 }
 
