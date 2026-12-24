@@ -43,6 +43,11 @@ type Quote struct {
 	// TaxPending says that the address isn't complete enough to know the tax.
 	TaxPending bool  `json:"tax_pending"`
 	Total      int64 `json:"total"`
+	// StoreCreditAvailable is what a signed-in shopper can use, StoreCredit is
+	// what they use of it, and AmountDue is what is left to pay.
+	StoreCreditAvailable int64 `json:"store_credit_available"`
+	StoreCredit          int64 `json:"store_credit"`
+	AmountDue            int64 `json:"amount_due"`
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
@@ -89,6 +94,8 @@ func (p *Problem) Error() string { return p.Message }
 type Destination struct {
 	Address        models.Address `json:"address"`
 	ShippingRateID string         `json:"shipping_rate_id"`
+	// UseStoreCredit pays with as much of the shopper's store credit as it can.
+	UseStoreCredit bool `json:"use_store_credit"`
 }
 
 // Price works out what a cart costs now.
@@ -123,7 +130,35 @@ func Price(ctx context.Context, cart models.Cart, to Destination) (Quote, error)
 
 	q.Total = q.Subtotal - q.DiscountTotal + q.ShippingTotal + q.TaxTotal
 
-	return q, nil
+	return q, q.useCredit(ctx, cart, to.UseStoreCredit)
+}
+
+func (q *Quote) useCredit(ctx context.Context, cart models.Cart, use bool) error {
+	q.AmountDue = q.Total
+	if cart.CustomerID == nil {
+		return nil
+	}
+
+	customer, err := model.Find[models.Customer](ctx, *cart.CustomerID)
+	if err != nil {
+		return err
+	}
+
+	// What the cart's own unpaid order took comes back when it is ordered again...
+	held, err := db.SelectOne[int64](ctx, `
+		select coalesce(sum(p.amount), 0)::bigint from payments p join orders o on o.id = p.order_id
+		where o.cart_id = ? and o.status = 'pending' and p.provider = ? and p.status = 'paid'`, cart.ID, models.PaidWithCredit)
+	if err != nil {
+		return err
+	}
+
+	q.StoreCreditAvailable = max(customer.StoreCredit+held, 0)
+	if use {
+		q.StoreCredit = min(q.StoreCreditAvailable, q.Total)
+		q.AmountDue -= q.StoreCredit
+	}
+
+	return nil
 }
 
 func (l Line) amount() int64 { return l.Price*l.Quantity - l.Discount }

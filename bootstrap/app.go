@@ -28,6 +28,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
@@ -59,6 +60,7 @@ func Options() laravel.Options {
 				square.New(),
 				googlefeed.New(),
 				shippo.New(),
+				tradeins.New(),
 
 				slate.New(),
 				shopify.New(),
@@ -114,6 +116,12 @@ func share(r *web.Request) (inertia.Props, error) {
 		props["auth"] = map[string]any{
 			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
 		}
+
+		desks, err := module.From(r).Desks(r)
+		if err != nil {
+			return nil, err
+		}
+		props["desks"] = desks
 	}
 
 	return props, nil

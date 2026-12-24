@@ -592,6 +592,10 @@ export interface components {
             last_name: string;
             phone: string;
             accepts_marketing: boolean;
+            /** @description What they can spend at checkout */
+            store_credit: number;
+            /** @description The currency of the store credit */
+            currency: string;
             /** @description The default one comes first */
             addresses: components["schemas"]["SavedAddress"][];
         };
@@ -746,6 +750,12 @@ export interface components {
             /** @description True while the address isn't complete enough to know the tax, such as one in the US without a postal code */
             tax_pending: boolean;
             total: number;
+            /** @description What the cart's signed-in customer can use at checkout */
+            store_credit_available: number;
+            /** @description The store credit that is used */
+            store_credit: number;
+            /** @description The total without the store credit that is used */
+            amount_due: number;
             /** @description What stops this cart from being ordered */
             problems: {
                 field: string;
@@ -1509,6 +1519,11 @@ export interface operations {
                     address?: components["schemas"]["Address"];
                     /** @description The cheapest rate is used when this is empty. */
                     shipping_rate_id?: string;
+                    /**
+                     * @description Pay with as much of the shopper's store credit as possible
+                     * @default false
+                     */
+                    use_store_credit?: boolean;
                 };
             };
         };

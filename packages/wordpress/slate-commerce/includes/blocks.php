@@ -215,6 +215,8 @@ add_action(
 				'reviewSent'    => __( 'Thank you. We read reviews before we show them here.', 'slate-commerce' ),
 				/* translators: %s: the number of an order */
 				'order'         => __( 'Order %s', 'slate-commerce' ),
+				/* translators: %s: an amount of money */
+				'credit'        => __( 'You have %s of store credit. You can use it at checkout.', 'slate-commerce' ),
 				'noOrders'      => __( 'You haven’t ordered anything yet.', 'slate-commerce' ),
 				'noAddresses'   => __( 'You have no addresses yet.', 'slate-commerce' ),
 				'default'       => __( 'Default', 'slate-commerce' ),

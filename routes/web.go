@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/integrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
@@ -32,6 +33,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
@@ -62,13 +64,27 @@ func Web(route *routing.Router, cfg *config.Config) {
 	guest.Post("/login", sessions.Store)
 
 	staffOnly := route.Prefix("/admin").Middleware(auth.Authenticate{})
+	manager := policies.Require(policies.ManageStore())
 	everyone(staffOnly)
-	managers(staffOnly.Middleware(policies.Require(policies.ManageStore())))
+	managers(staffOnly.Middleware(manager))
+	desk := staffOnly.Middleware(policies.WhileOn("trade_ins"))
+	desk.Get("/trade-ins", tradeins.Index)
+	desk.Get("/trade-ins/create", tradeins.Create)
+	desk.Post("/trade-ins", tradeins.Store).Limits(tradeInLimits)
+	desk.Get("/trade-ins/{trade_in}", tradeins.Show)
+	desk.Put("/trade-ins/{trade_in}", tradeins.Update).Limits(tradeInLimits)
+	desk.Post("/trade-ins/{trade_in}/decision", tradeins.StoreDecision)
+	desk.Middleware(manager).Post("/trade-in-rates", tradeins.StoreRate)
+	desk.Middleware(manager).Delete("/trade-in-rates/{trade_in_rate}", tradeins.DestroyRate)
+
 	owners(staffOnly.Middleware(policies.Require(policies.ManageInstallation())))
 
 	route.Get("/", site.Show)
 	route.Fallback(site.Show)
 }
+
+// tradeInLimits leaves room for a box full of single cards.
+var tradeInLimits = web.Limits{Fields: 20_000}
 
 func everyone(route *routing.Router) {
 	route.Get("/", dashboard.Show).Name("admin.dashboard")
@@ -82,6 +98,10 @@ func everyone(route *routing.Router) {
 	route.Post("/orders/{order}/labels", labels.Store).Timeout(90 * time.Second)
 	route.Get("/orders/{order}/labels/{label}", labels.Show).Timeout(90 * time.Second)
 	route.Delete("/orders/{order}/labels/{label}", labels.Destroy).Timeout(3 * time.Minute)
+
+	route.Get("/lookups/customers", lookups.IndexCustomers)
+	route.Post("/lookups/customers", lookups.StoreCustomer)
+	route.Get("/lookups/variants", lookups.IndexVariants)
 
 	route.Get("/inventory", inventory.Index)
 	route.Put("/inventory", inventory.Update)
@@ -114,6 +134,7 @@ func managers(route *routing.Router) {
 	route.Get("/customers", customers.Index)
 	route.Get("/customers/{customer}", customers.Show)
 	route.Put("/customers/{customer}", customers.Update)
+	route.Post("/customers/{customer}/credit", customers.StoreCredit)
 
 	route.Get("/reviews", reviews.Index)
 	route.Put("/reviews/{review}", reviews.Update)

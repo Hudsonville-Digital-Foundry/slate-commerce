@@ -4,7 +4,10 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
+	"strconv"
+	"strings"
 
 	"go.laravel.com/crypt"
 	"go.laravel.com/db"
@@ -17,6 +20,26 @@ import (
 type Settings map[string]string
 
 func (s Settings) On(key string) bool { return s[key] == "true" }
+
+// PPM reads a percentage in millionths, so 12.5 is 125000. The setting must
+// have passed CheckPercentages.
+func (s Settings) PPM(key string) int64 {
+	value, _ := strconv.ParseFloat(strings.TrimSpace(s[key]), 64)
+
+	return int64(math.Round(value * 10_000))
+}
+
+// CheckPercentages refuses settings that aren't between 0 and 100.
+func (s Settings) CheckPercentages(keys ...string) error {
+	for _, key := range keys {
+		value, err := strconv.ParseFloat(strings.TrimSpace(s[key]), 64)
+		if err != nil || !(value >= 0 && value <= 100) {
+			return &Problem{key, "Enter a percentage from 0 to 100, without the percent sign."}
+		}
+	}
+
+	return nil
+}
 
 // Load reads a module's settings, with defaults for what isn't set.
 func (r *Registry) Load(ctx context.Context, id string) (Settings, error) {

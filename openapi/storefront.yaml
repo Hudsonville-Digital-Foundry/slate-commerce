@@ -468,6 +468,7 @@ paths:
               properties:
                 address: { $ref: '#/components/schemas/Address' }
                 shipping_rate_id: { type: string, description: The cheapest rate is used when this is empty. }
+                use_store_credit: { type: boolean, default: false, description: Pay with as much of the shopper's store credit as possible }
       responses:
         '200':
           description: The price
@@ -681,13 +682,15 @@ components:
         account: { $ref: '#/components/schemas/Account' }
     Account:
       type: object
-      required: [email, first_name, last_name, phone, accepts_marketing, addresses]
+      required: [email, first_name, last_name, phone, accepts_marketing, store_credit, currency, addresses]
       properties:
         email: { type: string }
         first_name: { type: string }
         last_name: { type: string }
         phone: { type: string }
         accepts_marketing: { type: boolean }
+        store_credit: { type: integer, description: What they can spend at checkout }
+        currency: { type: string, description: The currency of the store credit }
         addresses:
           description: The default one comes first
           type: array
@@ -846,7 +849,7 @@ components:
     Quote:
       type: object
       required:
-        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, problems]
+        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, store_credit_available, store_credit, amount_due, problems]
       properties:
         currency: { type: string }
         lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
@@ -860,6 +863,9 @@ components:
         tax_total: { type: integer }
         tax_pending: { type: boolean, description: "True while the address isn't complete enough to know the tax, such as one in the US without a postal code" }
         total: { type: integer }
+        store_credit_available: { type: integer, description: What the cart's signed-in customer can use at checkout }
+        store_credit: { type: integer, description: The store credit that is used }
+        amount_due: { type: integer, description: The total without the store credit that is used }
         problems:
           description: What stops this cart from being ordered
           type: array

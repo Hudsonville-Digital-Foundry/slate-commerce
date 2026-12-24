@@ -30,6 +30,7 @@ export interface Settings {
         | 'reply'
         | 'reviewSent'
         | 'order'
+        | 'credit'
         | 'noOrders'
         | 'noAddresses'
         | 'default'
