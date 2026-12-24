@@ -41,7 +41,7 @@ export default function Index({ parts, suppliers, needed, filters }: Props) {
             </PageHeader>
             {needed > 0 && (
                 <Notice>
-                    {needed === 1 ? 'One part runs out or is' : `${needed} parts run out or are`} missing for a repair.{' '}
+                    {needed === 1 ? 'It is time to order a part.' : `It is time to order ${needed} parts.`}{' '}
                     <Link href="/admin/parts/orders/create">See what to order</Link>
                 </Notice>
             )}

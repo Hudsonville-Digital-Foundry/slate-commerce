@@ -185,7 +185,10 @@ func TestPartsAreReorderedBeforeTheyRunOut(t *testing.T) {
 	manager.WithoutRedirects().PostJSON("/admin/parts/orders", order).AssertFound()
 	placed, err := model.Query[models.PartOrder]().First(ctx)
 	must(t, err)
+	must(t, model.Create(ctx, &models.Location{Name: "Annex"}))
+	manager.Delete("/admin/settings/locations/" + text(placed.LocationID)).AssertInvalid("location")
 	manager.WithoutRedirects().Delete("/admin/parts/orders/" + text(placed.ID)).AssertFound()
+	manager.WithoutRedirects().Delete("/admin/settings/locations/" + text(placed.LocationID)).AssertFound()
 	client.AssertDatabaseHas("part_orders", db.Values{"id": placed.ID, "status": models.PartsCanceled})
 
 	manager.WithoutRedirects().Delete("/admin/parts/" + text(part.ID)).AssertFound()

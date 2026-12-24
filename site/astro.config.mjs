@@ -59,6 +59,8 @@ export default defineConfig({
                         'docs/trade-ins',
                         'docs/consignment',
                         'docs/repairs',
+                        'docs/repair-parts',
+                        'docs/repair-guides',
                         'docs/reviews',
                         'docs/checkout',
                         'docs/discounts',

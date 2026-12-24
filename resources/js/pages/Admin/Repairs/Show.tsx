@@ -298,7 +298,7 @@ function TicketForm({ repair, locations, staff, supplies, guides, taxable }: Pro
                                             Add labor
                                         </Button>
                                         <Button type="button" variant="outline" size="sm" onClick={() => add('part')}>
-                                            Add another part
+                                            Add a part you don't stock
                                         </Button>
                                     </div>
                                 </div>

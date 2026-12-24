@@ -86,6 +86,7 @@ const tones: Record<string, Tone> = {
     received: 'waiting',
     ordered: 'waiting',
     working: 'waiting',
+    waiting_for_parts: 'waiting',
     ready: 'good',
     selling: 'good',
     ended: 'waiting',
