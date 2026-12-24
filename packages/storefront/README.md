@@ -107,6 +107,8 @@ await account.signIn('123456');
 
 Someone who buys for a business account can have other prices. When `account.company?.own_prices` is true, ask for them and show those instead. The cart and the checkout have them already.
 
+A business can ask for such an account with `slate.applyForWholesale(...)`. Show a form for it when the store's `wholesale_text` isn't null.
+
 ```ts
 const prices = await slate.account.prices([product.id]);
 const own = withPrices(product, prices); // the same product, with other prices

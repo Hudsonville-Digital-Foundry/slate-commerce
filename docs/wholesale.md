@@ -8,6 +8,19 @@ Sell to other businesses at their own prices, from the same products and the sam
 2. Go back to **Wholesale** and add an account for each business, with that price list.
 3. On the account, add the email address of everyone who orders. Slate doesn't email them, so tell them to [sign in](customers.md#accounts) to your shop with that address.
 
+Businesses can also [apply for an account](#applications) themselves.
+
+## Applications
+
+Open **Wholesale**, **Applications**, then **Form settings** to let businesses apply in your shop. Write the text that stands above the form, say who gets an email about a new application, and choose the price list that new accounts usually get.
+
+The form asks for the business, a person, an address, and if they want a website, the number of a resale certificate and a message. Applying gives nobody an account or a look at your wholesale prices.
+
+- **Approve** opens an account with the price list that you choose. Slate emails the person, with your message in it, and they can sign in and order right away. A certificate number that they entered only counts after you check it and turn on **Doesn't pay sales tax**.
+- **Decline** emails them too, unless you turn that off, such as for spam. You can still approve it later.
+
+Someone who already buys for an account can't get a second one. To let another person order for a business that has an account, add them on its page.
+
 ## Price lists
 
 | Field | What it does |
@@ -44,13 +57,12 @@ An account that has ordered can't be deleted. Remove its people instead. They st
 
 ## In your storefront
 
-The [Astro starter](../templates/astro) shows an account's prices, cases and larger quantities after someone signs in. With your own storefront, [ask for them](storefront-api.md#prices-of-a-business-account).
+The [Astro starter](../templates/astro) shows an account's prices, cases and larger quantities after someone signs in. It also has the application form, at `/wholesale`, with a link at the bottom of every page. Build the site again after you turn the form on or change its text. With your own storefront, [ask for the prices](storefront-api.md#prices-of-a-business-account) and [send applications](storefront-api.md#applications-for-a-business-account) yourself.
 
-The [WordPress plugin](wordpress.md) still shows the usual prices to everyone. The cart and the checkout have the right ones.
+The [WordPress plugin](wordpress.md) still shows the usual prices to everyone, and has no application form. The cart and the checkout have the right prices.
 
 ## Not there yet
 
-- Shops that apply for an account by themselves
 - Paying later, such as within 30 days, and purchase order numbers
 - Orders that staff enter for a business
 - Products that only some accounts can see, and carts with a mixed case

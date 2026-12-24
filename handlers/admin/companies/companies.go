@@ -39,7 +39,12 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Wholesale/Accounts", inertia.Props{"companies": found, "price_lists": lists, "filters": f})
+	waiting, err := model.Query[models.CompanyApplication]().WhereEq("status", models.ApplicationPending).Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Wholesale/Accounts", inertia.Props{"companies": found, "price_lists": lists, "waiting": waiting, "filters": f})
 }
 
 func priceLists(r *web.Request) ([]models.PriceList, error) {

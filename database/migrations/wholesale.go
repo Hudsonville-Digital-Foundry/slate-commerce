@@ -83,3 +83,44 @@ func createWholesaleTables(ctx context.Context) error {
 		table.Index("company_id")
 	})
 }
+
+func createCompanyApplicationTables(ctx context.Context) error {
+	err := schema.Create(ctx, "company_applications", func(table *schema.Blueprint) {
+		table.ID()
+		table.BigInteger("store_id").Default(1).Index()
+		table.String("status").Default("pending").Index()
+		table.String("name")
+		table.String("email").Index()
+		table.JSONB("address")
+		table.String("website").Default("")
+		table.String("tax_certificate").Default("")
+		table.Text("message").Default("")
+		table.Text("reply").Default("")
+		table.ForeignID("company_id").Nullable().Constrained().NullOnDelete()
+		table.ForeignID("user_id").Nullable().Constrained().NullOnDelete()
+		table.TimestampTZ("decided_at").Nullable()
+		table.TimestampsTZ()
+		table.Index("company_id")
+		table.Index("user_id")
+	})
+	if err != nil {
+		return err
+	}
+
+	err = schema.Create(ctx, "wholesale_settings", func(table *schema.Blueprint) {
+		table.ID()
+		table.BigInteger("store_id").Default(1).Unique()
+		table.Boolean("takes_applications").Default(false)
+		table.Text("introduction").Default("")
+		table.String("notify_email").Default("")
+		table.ForeignID("price_list_id").Nullable().Constrained().NullOnDelete()
+		table.TimestampsTZ()
+		table.Index("price_list_id")
+	})
+	if err != nil {
+		return err
+	}
+
+	return run(ctx, `insert into wholesale_settings (introduction, created_at, updated_at)
+		values ('Do you want to sell our products? Tell us about your business. We''ll email you when your account is ready.', now(), now())`)
+}

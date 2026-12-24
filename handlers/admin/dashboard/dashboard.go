@@ -21,6 +21,8 @@ type numbers struct {
 	Products    int64 `json:"products"`
 	Problems    int64 `json:"problems"`
 	Reviews     int64 `json:"reviews"`
+	// Applications counts the businesses that wait for an account.
+	Applications int64 `json:"applications"`
 }
 
 func Show(r *web.Request) *web.Response {
@@ -41,7 +43,8 @@ func Show(r *web.Request) *web.Response {
 			) low) as low_stock,
 			(select count(*) from products where deleted_at is null) as products,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,
-			(select count(*) from reviews where status = 'pending') as reviews`,
+			(select count(*) from reviews where status = 'pending') as reviews,
+			(select count(*) from company_applications where status = 'pending') as applications`,
 		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), date.Now(r).AddDate(0, 0, -30))
 	if err != nil {
 		return web.Fail(err)

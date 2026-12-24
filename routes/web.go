@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/applications"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/companies"
@@ -125,6 +126,13 @@ func managers(route *routing.Router) {
 	route.Post("/wholesale/accounts/{company}/price-list", companies.StorePriceList)
 	route.Post("/wholesale/accounts/{company}/people", companies.StorePerson)
 	route.Delete("/wholesale/accounts/{company}/people/{customer}", companies.DestroyPerson)
+
+	route.Get("/wholesale/applications", applications.Index)
+	route.Put("/wholesale/applications/settings", applications.UpdateSettings)
+	route.Get("/wholesale/applications/{company_application}", applications.Show)
+	route.Delete("/wholesale/applications/{company_application}", applications.Destroy)
+	route.Post("/wholesale/applications/{company_application}/approval", applications.StoreApproval)
+	route.Post("/wholesale/applications/{company_application}/rejection", applications.StoreRejection)
 
 	route.Get("/wholesale/price-lists", pricelists.Index)
 	route.Post("/wholesale/price-lists", pricelists.Store)

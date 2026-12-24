@@ -89,6 +89,13 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                         }
                         <li><a href="/cart">Cart</a></li>
                         <li><a href="/account">Your account</a></li>
+                        {
+                            store.wholesale_text !== null && (
+                                <li>
+                                    <a href="/wholesale">Wholesale</a>
+                                </li>
+                            )
+                        }
                     </ul>
                 </div>
                 <p>

@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { useMoney } from '@/lib/money';
-import type { Company, PriceList } from '@/lib/wholesale';
+import { type Company, listOptions, type PriceList } from '@/lib/wholesale';
 
 /** Adds a business account, or changes one. */
 export function CompanyForm({ company, lists }: { company?: Company; lists: PriceList[] }) {
@@ -40,7 +40,7 @@ export function CompanyForm({ company, lists }: { company?: Company; lists: Pric
                 label="Price list"
                 value={String(data.price_list_id ?? '')}
                 error={errors.price_list_id}
-                options={[['', 'Usual prices'], ...lists.map(({ id, name }): [string, string] => [String(id), name])]}
+                options={listOptions(lists)}
                 onChange={(id) => form.setData('price_list_id', id ? Number(id) : null)}
             />
             <CheckField

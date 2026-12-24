@@ -25,6 +25,8 @@ export type Account = components['schemas']['Account'];
 export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
 /** The business account that a customer buys for. */
 export type Company = components['schemas']['Company'];
+/** What a business fills in to get an account. */
+export type WholesaleApplication = operations['applyForWholesale']['requestBody']['content']['application/json'];
 /** What the signed-in customer pays for a variant. */
 export type OwnPrice = components['schemas']['OwnPrice'];
 export type SavedAddress = components['schemas']['SavedAddress'];
@@ -120,6 +122,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
         /** Emails someone once when a variant is back in stock. Offer it when the store's stock_alerts is true. */
         askForStock: async (email: string, variantID: number) => {
             await call<null>('POST', '/stock-alerts', { email, variant_id: variantID });
+        },
+        /** Asks for a business account. Offer it when the store's wholesale_text isn't null. */
+        applyForWholesale: async (application: WholesaleApplication) => {
+            await call<null>('POST', '/wholesale-applications', application);
         },
         products: {
             list: listProducts,

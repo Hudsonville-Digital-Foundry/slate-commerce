@@ -1,3 +1,5 @@
+import type { Address } from '@/types';
+
 export interface PriceList {
     id: number;
     name: string;
@@ -64,4 +66,34 @@ export function describeQuantities({
     case_quantity: inCase,
 }: Pick<ListedVariant, 'minimum_quantity' | 'case_quantity'>) {
     return [inCase > 1 && `Cases of ${inCase}`, minimum > inCase && `At least ${minimum}`].filter(Boolean).join(', ');
+}
+
+/** A business that asks for an account. */
+export interface Application {
+    id: number;
+    status: 'pending' | 'approved' | 'declined';
+    name: string;
+    email: string;
+    address: Address;
+    website: string;
+    tax_certificate: string;
+    message: string;
+    reply: string;
+    company_id: number | null;
+    company?: Company | null;
+    user?: { name: string } | null;
+    decided_at: string | null;
+    created_at: string;
+}
+
+export interface WholesaleSettings {
+    takes_applications: boolean;
+    introduction: string;
+    notify_email: string;
+    price_list_id: number | null;
+}
+
+/** The choices for what an account pays. */
+export function listOptions(lists: PriceList[]): [string, string][] {
+    return [['', 'Usual prices'], ...lists.map(({ id, name }): [string, string] => [String(id), name])];
 }

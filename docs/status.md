@@ -15,7 +15,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Shipping labels](shipping-labels.md) that you buy, print and void from an order
 - [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses and past orders
 - [Product reviews](reviews.md) that you publish and answer
-- [Wholesale](wholesale.md) prices, case quantities and tax exemption for business accounts
+- [Wholesale](wholesale.md) prices, case quantities and tax exemption for business accounts, which businesses can apply for
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - [Redirects](redirects.md) from your old store's addresses

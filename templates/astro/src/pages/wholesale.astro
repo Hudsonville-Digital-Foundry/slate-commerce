@@ -1,0 +1,113 @@
+---
+import Page from '../layouts/Page.astro';
+import { store } from '../lib/build';
+
+const open = store.wholesale_text !== null;
+---
+
+<Page title="Wholesale">
+    <div class="wrap account">
+        <h1>Wholesale</h1>
+        {
+            open ? (
+                <>
+                    <p class="quiet introduction">{store.wholesale_text}</p>
+                    <form id="application" class="fields two">
+                        <label class="wide">Business name <input name="name" autocomplete="organization" required maxlength="100" /></label>
+                        <label>First name <input name="first_name" autocomplete="given-name" required maxlength="100" /></label>
+                        <label>Last name <input name="last_name" autocomplete="family-name" required maxlength="100" /></label>
+                        <label>Email <input name="email" type="email" autocomplete="email" required maxlength="255" /></label>
+                        <label>Phone <input name="phone" type="tel" autocomplete="tel" required maxlength="30" /></label>
+                        <label class="wide">Address <input name="address1" autocomplete="address-line1" required maxlength="255" /></label>
+                        <label class="wide">
+                            Suite or unit (optional)
+                            <input name="address2" autocomplete="address-line2" maxlength="255" />
+                        </label>
+                        <label>City <input name="city" autocomplete="address-level2" required maxlength="100" /></label>
+                        <label>
+                            State or province code (optional)
+                            <input name="region" autocomplete="address-level1" maxlength="100" />
+                        </label>
+                        <label>Postal code (optional) <input name="postal_code" autocomplete="postal-code" maxlength="20" /></label>
+                        <label>
+                            Country code, such as US
+                            <input name="country" autocomplete="country" required maxlength="2" pattern="[A-Za-z]{2}" />
+                        </label>
+                        <label>Website (optional) <input name="website" maxlength="255" /></label>
+                        <label>
+                            Resale certificate number (optional)
+                            <input name="tax_certificate" maxlength="255" />
+                        </label>
+                        <label class="wide">
+                            What would you like to sell? (optional)
+                            <textarea name="message" rows="4" maxlength="5000" />
+                        </label>
+                        <div class="row wide">
+                            <button>Send application</button>
+                        </div>
+                    </form>
+                    <p id="message" role="status" />
+                </>
+            ) : (
+                <p>We don't take new wholesale customers right now.</p>
+            )
+        }
+        <p class="have">Do you have an account? <a href="/account">Sign in</a> to see your prices.</p>
+    </div>
+</Page>
+
+<script>
+    import { slate } from '../lib/browser';
+
+    const form = document.querySelector<HTMLFormElement>('#application');
+    const message = document.querySelector('#message')!;
+
+    form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button')!;
+        const data = new FormData(form);
+        const value = (name: string) => String(data.get(name) ?? '').trim();
+        button.disabled = true;
+        message.textContent = '';
+
+        try {
+            await slate.applyForWholesale({
+                name: value('name'),
+                email: value('email'),
+                website: value('website'),
+                tax_certificate: value('tax_certificate'),
+                message: value('message'),
+                address: {
+                    first_name: value('first_name'),
+                    last_name: value('last_name'),
+                    phone: value('phone'),
+                    address1: value('address1'),
+                    address2: value('address2'),
+                    city: value('city'),
+                    region: value('region'),
+                    postal_code: value('postal_code'),
+                    country: value('country'),
+                },
+            });
+            message.classList.remove('wrong');
+            message.textContent = `Thank you. We'll read your application and email you at ${value('email')}.`;
+            form.hidden = true;
+        } catch (error) {
+            message.classList.add('wrong');
+            message.textContent = error instanceof Error ? error.message : "That didn't work. Please try again later.";
+        }
+
+        button.disabled = false;
+    });
+</script>
+
+<style>
+    .introduction {
+        margin: 0.5rem 0 1.5rem;
+        white-space: pre-line;
+    }
+
+    .have {
+        margin-top: 1.5rem;
+    }
+</style>
