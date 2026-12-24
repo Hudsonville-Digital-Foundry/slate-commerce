@@ -12,12 +12,18 @@ import type { Customer, Order, Paginated } from '@/types';
 interface Props {
     customer: Customer;
     orders: Paginated<Order>;
-    /** Whether marketing emails to this address are stopped. */
-    unsubscribed: boolean;
+    /** Why this address gets no marketing emails, or empty. */
+    suppression: string;
 }
 
-export default function Show({ customer, orders, unsubscribed }: Props) {
-    const subscribed = customer.accepts_marketing && !unsubscribed;
+const suppressions: Record<string, string> = {
+    unsubscribed: 'Unsubscribed from marketing emails',
+    bounced: "Emails to this address don't arrive",
+    complained: 'Marked an email as spam, so Slate sends no more marketing emails',
+};
+
+export default function Show({ customer, orders, suppression }: Props) {
+    const subscribed = customer.accepts_marketing && !suppression;
     const form = useForm({ note: customer.note });
 
     const submit = (event: FormEvent) => {
@@ -59,8 +65,8 @@ export default function Show({ customer, orders, unsubscribed }: Props) {
                             <p>
                                 {subscribed
                                     ? 'Wants marketing emails'
-                                    : unsubscribed
-                                      ? 'Unsubscribed from marketing emails'
+                                    : suppression
+                                      ? suppressions[suppression]
                                       : 'Has not agreed to marketing emails'}
                             </p>
                             {customer.email && subscribed && (
@@ -78,7 +84,9 @@ export default function Show({ customer, orders, unsubscribed }: Props) {
                                     Unsubscribe
                                 </Button>
                             )}
-                            {customer.email && !subscribed && <Subscribe customer={customer} />}
+                            {customer.email && !subscribed && suppression !== 'complained' && (
+                                <Subscribe customer={customer} />
+                            )}
                         </div>
                         <form onSubmit={submit} className="grid gap-3">
                             <TextAreaField

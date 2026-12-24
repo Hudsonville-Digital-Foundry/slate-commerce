@@ -351,6 +351,37 @@ button.plain {
     text-decoration: underline;
 }
 
+.bottom .signup {
+    display: grid;
+    justify-content: start;
+    gap: 0.5rem;
+    padding-bottom: 0;
+}
+
+.signup div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.signup input {
+    min-width: 16rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+}
+
+.signup p {
+    margin: 0;
+}
+
+.signup p:empty {
+    display: none;
+}
+
 /* Home */
 
 .hero {

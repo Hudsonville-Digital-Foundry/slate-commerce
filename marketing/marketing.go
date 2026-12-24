@@ -5,6 +5,7 @@ package marketing
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -14,6 +15,10 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 )
+
+// influence is how long after following a campaign an order still counts for
+// it.
+const influence = 5 * 24 * time.Hour
 
 // Problem is something that staff have to correct.
 type Problem struct{ Field, Message string }
@@ -67,15 +72,17 @@ func orderPaid(ctx context.Context, event outbox.Event) error {
 	return credit(ctx, order)
 }
 
-// credit ties an order to the last email that its shopper followed back to
-// the cart.
+// credit ties an order to the last email that its shopper followed: one about
+// the cart, or a campaign that they followed in the days before.
 func credit(ctx context.Context, order models.Order) error {
 	_, err := db.Exec(ctx, `
 		update marketing_messages set order_id = ?, updated_at = now()
 		where id = (
-			select id from marketing_messages where cart_id = ? and clicked_at <= ? order by clicked_at desc, id desc limit 1
+			select id from marketing_messages
+			where clicked_at <= ? and (cart_id = ? or marketing_campaign_id is not null and email = ? and clicked_at > ?)
+			order by clicked_at desc, id desc limit 1
 		) and not exists (select 1 from marketing_messages where order_id = ?)`,
-		order.ID, *order.CartID, *order.PaidAt, order.ID)
+		order.ID, *order.PaidAt, *order.CartID, normalize(order.Email), order.PaidAt.Add(-influence), order.ID)
 
 	return err
 }

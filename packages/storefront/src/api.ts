@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/signups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign someone up for marketing emails
+         * @description Show the store's signup_text with the form. Slate emails them a link to confirm it, and the answer doesn't say whether they were subscribed already. Asking again soon sends no second email.
+         */
+        post: operations["signUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products": {
         parameters: {
             query?: never;
@@ -247,6 +267,8 @@ export interface components {
             name: string;
             /** @example USD */
             currency: string;
+            /** @description What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups. */
+            signup_text: string | null;
         };
         Image: {
             /** @description The image as it was uploaded */
@@ -491,6 +513,32 @@ export interface operations {
                     "application/json": components["schemas"]["Store"];
                 };
             };
+        };
+    };
+    signUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Slate has emailed them if it can */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
         };
     };
     listProducts: {

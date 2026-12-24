@@ -60,6 +60,18 @@ const here = Astro.url.pathname.replace(/\/$/, '');
             <slot />
         </main>
         <footer class="bottom">
+            {
+                store.signup_text && (
+                    <form class="wrap signup" id="signup">
+                        <label for="signup-email">{store.signup_text}</label>
+                        <div>
+                            <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="Email address" required />
+                            <button>Sign up</button>
+                        </div>
+                        <p role="status" />
+                    </form>
+                )
+            }
             <div class="wrap">
                 <div>
                     <strong>{store.name}</strong>
@@ -81,7 +93,9 @@ const here = Astro.url.pathname.replace(/\/$/, '');
             </div>
         </footer>
         <script>
-            import { cart } from '../lib/browser';
+            import { SlateError } from '@slate-commerce/storefront';
+
+            import { cart, slate } from '../lib/browser';
 
             const count = document.querySelector('#cart-count')!;
 
@@ -93,6 +107,25 @@ const here = Astro.url.pathname.replace(/\/$/, '');
             });
             // The state holds the error, and the cart page shows it...
             cart.load().catch(() => undefined);
+
+            const signup = document.querySelector<HTMLFormElement>('#signup');
+
+            signup?.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const status = signup.querySelector('[role=status]')!;
+                const button = signup.querySelector('button')!;
+                button.disabled = true;
+
+                try {
+                    await slate.signUp(String(new FormData(signup).get('email')));
+                    signup.reset();
+                    status.textContent = 'Check your inbox for an email to confirm it.';
+                } catch (error) {
+                    status.textContent = error instanceof SlateError && error.status === 422 ? error.message : 'That didn\'t work. Please try again later.';
+                } finally {
+                    button.disabled = false;
+                }
+            });
         </script>
     </body>
 </html>

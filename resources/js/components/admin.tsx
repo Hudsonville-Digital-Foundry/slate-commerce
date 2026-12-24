@@ -51,6 +51,7 @@ const labels: Record<string, string> = {
     partial: 'Partly sent',
     unfulfilled: 'Not sent',
     fulfilled: 'Sent',
+    queued: 'To be sent',
 };
 
 type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
@@ -69,6 +70,9 @@ const tones: Record<string, Tone> = {
     partially_refunded: 'waiting',
     failed: 'bad',
     sent: 'good',
+    scheduled: 'waiting',
+    sending: 'waiting',
+    queued: 'waiting',
 };
 
 const toneClasses: Record<Tone, string> = {

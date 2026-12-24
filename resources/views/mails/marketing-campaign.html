@@ -1,0 +1,26 @@
+{{template "mail::layout" .}}
+
+{{define "head"}}<style>.content .picture { display: block; width: 100%; height: auto; border-radius: 8px; }</style>{{end}}
+
+{{define "header"}}<tr><td style="padding-bottom: 24px; color: #18181b; font-size: 18px; font-weight: 600;">
+    {{if and .PreviewText (not isText)}}<div style="display: none; max-height: 0; overflow: hidden;">{{.PreviewText}}</div>{{end}}{{.Store}}
+</td></tr>{{end}}
+
+{{define "content"}}
+{{range .Blocks}}
+{{if eq .Kind "heading"}}<h1>{{.Text}}</h1>
+{{else if eq .Kind "text"}}<p style="white-space: pre-line;">{{.Text}}</p>
+{{else if eq .Kind "divider"}}<hr style="margin: 24px 0; border: 0; border-top: 1px solid #e4e4e7;">
+{{else if eq .Kind "image"}}{{if not isText}}<p>{{if .URL}}<a href="{{.URL}}"><img class="picture" src="{{.ImageURL}}" width="520" alt="{{.Text}}" style="width: 100%; height: auto;"></a>{{else}}<img class="picture" src="{{.ImageURL}}" width="520" alt="{{.Text}}" style="width: 100%; height: auto;">{{end}}</p>{{end}}
+{{else if eq .Kind "button"}}{{template "mail::button" (dict "Label" .Text "URL" .URL)}}
+{{else if eq .Kind "product"}}
+{{if and .ImageURL (not isText)}}<p style="margin-bottom: 12px;"><a href="{{.URL}}"><img class="picture" src="{{.ImageURL}}" width="520" alt="" style="width: 100%; height: auto;"></a></p>{{end}}
+<p style="margin-bottom: 24px;"><a href="{{.URL}}" style="color: #18181b; font-weight: 600;">{{.Text}}</a><br>{{.Price}}</p>
+{{end}}
+{{end}}
+{{end}}
+
+{{define "footer"}}
+<p style="margin: 0 0 8px;">You get this email because you agreed to news and offers from {{.Store}}. <a href="{{.UnsubscribeURL}}">Unsubscribe</a></p>
+<p style="margin: 0; white-space: pre-line;">{{.PostalAddress}}</p>
+{{end}}

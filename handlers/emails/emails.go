@@ -21,6 +21,28 @@ func ShowCart(r *web.Request) *web.Response {
 	}
 
 	to, err := marketing.Follow(r, message)
+
+	return lead(to, err)
+}
+
+// ShowLink takes someone where a link in a campaign leads.
+func ShowLink(r *web.Request) *web.Response {
+	message, err := find(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	block, err := r.PathInt("block")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	to, err := marketing.FollowLink(r, message, int(block))
+
+	return lead(to, err)
+}
+
+func lead(to string, err error) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}

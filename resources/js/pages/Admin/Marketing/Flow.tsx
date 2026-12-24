@@ -4,7 +4,7 @@ import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, Empty, Notice, PageHeader, Pager, Status } from '@/components/admin';
 import { Select, SelectField, TextAreaField, TextField } from '@/components/field';
-import { OnlyLogged, ResultCards } from '@/components/marketing';
+import { OnlyLogged, Outcome, ResultCards } from '@/components/marketing';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -184,22 +184,6 @@ export default function Flow({ flow, steps, results, messages, codes, only_logge
             </Card>
         </>
     );
-}
-
-function Outcome({ message }: { message: Message }) {
-    if (message.order_id) {
-        return (
-            <a href={`/admin/orders/${message.order_id}`} className="underline underline-offset-4">
-                Ordered
-            </a>
-        );
-    }
-
-    if (message.unsubscribed_at) {
-        return 'Unsubscribed';
-    }
-
-    return message.clicked_at ? 'Clicked' : message.reason;
 }
 
 function StepRow({ flow, step, codes, results }: { flow: FlowData; step: Step; codes: string[]; results?: Results }) {

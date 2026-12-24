@@ -12,6 +12,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type flow struct {
@@ -43,8 +44,25 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	totals, err := marketing.Totals(r, date.Now(r).AddDate(0, 0, -30))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	campaigns, err := model.Query[models.MarketingCampaign]().OrderByDesc("id").Limit(5).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	segments, err := model.Query[models.MarketingSegment]().Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Marketing/Index", inertia.Props{
-		"flows": flows, "settings": settings, "subscribers": subscribers, "only_logged": marketing.OnlyLogged(r),
+		"flows": flows, "campaigns": campaigns, "totals": totals, "settings": settings, "subscribers": subscribers, "segments": segments,
+		"only_logged": marketing.OnlyLogged(r),
+		"webhook":     map[string]any{"url": store.From(r).URL + "/api/webhooks/email/resend", "ready": settings.WebhookSecret != nil},
 	})
 }
 
@@ -53,6 +71,9 @@ type settingsForm struct {
 	ReplyTo       string `json:"reply_to"`
 	AskAtCheckout bool   `json:"ask_at_checkout"`
 	ConsentText   string `json:"consent_text"`
+	SignupForm    bool   `json:"signup_form"`
+	SignupText    string `json:"signup_text"`
+	ProductPath   string `json:"product_path"`
 }
 
 func (f *settingsForm) Rules() validation.Rules {
@@ -60,6 +81,8 @@ func (f *settingsForm) Rules() validation.Rules {
 		rule.Field(&f.PostalAddress, rule.Required, rule.Max(500)),
 		rule.Field(&f.ReplyTo, rule.Email, rule.Max(255)),
 		rule.Field(&f.ConsentText, rule.Required, rule.Max(255)),
+		rule.Field(&f.SignupText, rule.Required, rule.Max(255)),
+		rule.Field(&f.ProductPath, rule.Required, rule.Max(255), rule.Regex(`^/.*\{handle\}.*$`)),
 	)
 }
 
@@ -76,7 +99,26 @@ func UpdateSettings(r *web.Request) *web.Response {
 
 	err = model.Update(r, &settings, map[string]any{
 		"postal_address": f.PostalAddress, "reply_to": f.ReplyTo, "ask_at_checkout": f.AskAtCheckout, "consent_text": f.ConsentText,
+		"signup_form": f.SignupForm, "signup_text": f.SignupText, "product_path": f.ProductPath,
 	})
 
 	return respond.Saved(r, err, "Settings saved.")
+}
+
+type webhookForm struct {
+	WebhookSecret string `json:"webhook_secret"`
+}
+
+func (f *webhookForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.WebhookSecret, rule.Max(255)))
+}
+
+// UpdateWebhook sets what the mail provider signs its news about bounces with.
+func UpdateWebhook(r *web.Request) *web.Response {
+	f, err := r.Validate[webhookForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return respond.Saved(r, marketing.SetWebhookSecret(r, f.WebhookSecret), "Saved.")
 }

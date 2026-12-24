@@ -82,6 +82,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
 
     return {
         store: () => call<Store>('GET', '/store'),
+        /** Emails someone who wants news from the store, for them to confirm it. Show the store's signup_text with it. */
+        signUp: async (email: string) => {
+            await call<null>('POST', '/signups', { email });
+        },
         products: {
             list: listProducts,
             get: (handle: string) => call<Product>('GET', `/products/${part(handle)}`),

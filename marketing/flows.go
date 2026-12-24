@@ -10,13 +10,14 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
-	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 )
 
 const (
 	// An email that is this late isn't sent anymore, such as after the server
 	// was off or when a step was added for carts from last week.
 	latest = 24 * time.Hour
+	// A campaign may take days at a provider that allows few emails a day.
+	latestCampaign = 3 * 24 * time.Hour
 	// Nobody gets the same step again within this time, whatever they do.
 	quiet = 7 * 24 * time.Hour
 
@@ -53,7 +54,15 @@ func Work(ctx context.Context) error {
 		return err
 	}
 
-	return sendDue(ctx)
+	if err := startCampaigns(ctx); err != nil {
+		return err
+	}
+
+	if err := sendDue(ctx); err != nil {
+		return err
+	}
+
+	return finishCampaigns(ctx)
 }
 
 // enrollCarts plans an email for each cart that was left behind long enough
@@ -113,35 +122,4 @@ func enrollCarts(ctx context.Context) error {
 	}
 
 	return nil
-}
-
-// Backlog counts the emails that still have to be sent.
-func Backlog(ctx context.Context) (monitor.Counts, error) {
-	return db.SelectOne[monitor.Counts](ctx, `
-		select count(*) filter (where status = 'waiting') as waiting, 0 as running,
-			count(*) filter (where status = 'failed') as failed,
-			min(next_attempt_at) filter (where status = 'waiting' and next_attempt_at <= ?) as oldest
-		from marketing_messages where status = 'waiting' or status = 'failed' and updated_at > ?`,
-		date.Now(ctx), date.Now(ctx).AddDate(0, 0, -1))
-}
-
-// Results is what came of a flow's emails, or of one of its steps.
-type Results struct {
-	StepID       *int64 `json:"step_id"`
-	Sent         int64  `json:"sent"`
-	Clicked      int64  `json:"clicked"`
-	Unsubscribed int64  `json:"unsubscribed"`
-	Orders       int64  `json:"orders"`
-	Sales        int64  `json:"sales"`
-}
-
-// ResultsOf adds up what was sent since a moment, for each step that still
-// exists and together for the ones that don't.
-func ResultsOf(ctx context.Context, flowID int64, since time.Time) ([]Results, error) {
-	return db.Select[Results](ctx, `
-		select m.marketing_flow_step_id as step_id, count(*) as sent, count(m.clicked_at) as clicked, count(m.unsubscribed_at) as unsubscribed,
-			count(o.id) as orders, coalesce(sum(o.total - o.refunded_total), 0)::bigint as sales
-		from marketing_messages m left join orders o on o.id = m.order_id
-		where m.marketing_flow_id = ? and m.status = 'sent' and m.sent_at > ?
-		group by m.marketing_flow_step_id`, flowID, since)
 }

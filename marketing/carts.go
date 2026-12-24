@@ -3,7 +3,6 @@ package marketing
 import (
 	"context"
 
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
@@ -30,25 +29,11 @@ type Email struct {
 	Store          string
 	PostalAddress  string
 
-	replyTo  string
-	oneClick string
+	envelope
 }
 
 func (e Email) Build() mail.Message {
-	message := mail.Message{Subject: e.Subject, View: "mails.marketing-cart", Data: e}
-
-	if e.replyTo != "" {
-		message.ReplyTo = []mail.Address{mail.Addr(e.replyTo)}
-	}
-
-	if e.oneClick != "" {
-		message.Headers = map[string]string{
-			"List-Unsubscribe":      "<" + e.oneClick + ">",
-			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-		}
-	}
-
-	return message
+	return e.address(mail.Message{Subject: e.Subject, View: "mails.marketing-cart", Data: e})
 }
 
 // Money writes an amount in the store's currency.
@@ -107,7 +92,7 @@ func cartEmail(ctx context.Context, message models.MarketingMessage) (email Emai
 	email.Currency = quote.Currency
 	email.URL = link(ctx, message) + "/cart"
 	email.UnsubscribeURL = link(ctx, message) + "/unsubscribe"
-	email.oneClick = store.From(ctx).URL + "/api/email/" + message.Token + "/unsubscribe"
+	email.oneClick = oneClick(ctx, message)
 	email.Code, err = offer(ctx, cart, quote, message.MarketingFlowStep.DiscountCode)
 
 	return email, "", err
@@ -118,12 +103,8 @@ func compose(ctx context.Context, step models.MarketingFlowStep) (Email, error) 
 
 	return Email{
 		Subject: step.Subject, Step: step, Store: store.From(ctx).Name,
-		PostalAddress: settings.PostalAddress, replyTo: settings.ReplyTo,
+		PostalAddress: settings.PostalAddress, envelope: envelope{replyTo: settings.ReplyTo},
 	}, err
-}
-
-func link(ctx context.Context, message models.MarketingMessage) string {
-	return store.From(ctx).URL + "/email/" + message.Token
 }
 
 // offer returns a step's discount code when it works for a cart that has none.
@@ -142,10 +123,8 @@ func offer(ctx context.Context, cart models.Cart, quote checkout.Quote, code str
 // send them: their checkout with the email's discount, or the store when
 // their cart is gone.
 func Follow(ctx context.Context, message models.MarketingMessage) (string, error) {
-	if message.ClickedAt == nil {
-		if err := model.Update(ctx, &message, db.Values{"clicked_at": date.Now(ctx)}); err != nil {
-			return "", err
-		}
+	if err := clicked(ctx, &message); err != nil {
+		return "", err
 	}
 
 	if err := model.Load(ctx, &message, "cart", "marketing_flow_step"); err != nil {
@@ -184,19 +163,6 @@ func Follow(ctx context.Context, message models.MarketingMessage) (string, error
 	}
 
 	return shop.URL + "/checkout/" + cart.Token, nil
-}
-
-// Stop unsubscribes whoever got a message.
-func Stop(ctx context.Context, message models.MarketingMessage) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		if message.UnsubscribedAt == nil {
-			if err := model.Update(ctx, &message, db.Values{"unsubscribed_at": date.Now(ctx)}); err != nil {
-				return err
-			}
-		}
-
-		return Unsubscribe(ctx, message.Email, SourceEmail)
-	})
 }
 
 // Sample is what a step looks like with a few of the store's products in it.

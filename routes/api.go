@@ -26,6 +26,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/openapi/admin.yaml", openapi.Admin)
 
 	route.Post("/webhooks/payments/{provider}", payments.Webhook)
+	route.Post("/webhooks/email/resend", emails.StoreWebhook)
 
 	// Mail apps unsubscribe people with this, without opening a page...
 	route.Get("/email/{message}/unsubscribe", emails.RedirectToUnsubscribe)
@@ -44,6 +45,9 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
 	shop.Put("/carts/{cart}/contact", storefront.UpdateContact)
 	shop.Post("/carts/{cart}/quote", storefront.Quote)
+
+	// Each of these can send an email...
+	route.Post("/storefront/signups", storefront.StoreSignup).Middleware(middleware.ThrottlePerMinute(5).WithBucket("signups"))
 
 	// Sites ask this for every missing page, which mustn't use up what they need to show products...
 	route.Get("/storefront/redirects", storefront.ShowRedirect).Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront-redirects"))

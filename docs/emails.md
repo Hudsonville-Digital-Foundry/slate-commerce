@@ -10,7 +10,7 @@ Slate emails a customer about an online order three times:
 
 Each links to the page where the customer follows the order. Nobody is emailed about sales in person, imported orders, or orders from systems you sync with.
 
-To remind shoppers of a cart that they left behind, see [Marketing emails](marketing.md).
+To remind shoppers of a cart that they left behind, or to write to many customers at once, see [Marketing emails](marketing.md).
 
 ## Sending them
 

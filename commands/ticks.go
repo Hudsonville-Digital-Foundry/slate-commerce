@@ -59,5 +59,9 @@ func prune(ctx context.Context) error {
 		return err
 	}
 
+	if err := marketing.Prune(ctx); err != nil {
+		return err
+	}
+
 	return checkout.PruneCarts(ctx)
 }
