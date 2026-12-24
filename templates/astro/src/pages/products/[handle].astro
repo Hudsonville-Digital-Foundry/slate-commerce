@@ -15,7 +15,7 @@ export async function getStaticPaths() {
 
     return products.map((product) => ({
         params: { handle: product.handle },
-        props: { product, others: products.filter((other) => other.id !== product.id).slice(0, 4) },
+        props: { product, others: products.filter((other) => other.id !== product.id && !other.card === !product.card).slice(0, 4) },
     }));
 }
 
@@ -57,11 +57,12 @@ const facts = {
             </ol>
         </nav>
         <article class="detail">
-            <Gallery media={mediaOf(product)} />
+            <Gallery media={mediaOf(product)} whole={!!product.card} />
             <div class="buy">
                 <div>
                     {product.vendor && <span class="eyebrow">{product.vendor}</span>}
                     <h1>{product.title}</h1>
+                    {product.card?.rarity && <p class="quiet">{product.card.rarity}</p>}
                     {
                         average !== null && (
                             <a class="rating" href="#reviews">
@@ -71,6 +72,7 @@ const facts = {
                     }
                 </div>
                 <p id="price" class="price">{formatMoney(product.price_min, product.currency)}</p>
+                <p id="terms" class="quiet" hidden></p>
                 <form id="buy" data-handle={product.handle}>
                     {
                         product.options.map((option) => (
@@ -91,7 +93,7 @@ const facts = {
                         <label class="label" for="quantity">Quantity</label>
                         <div class="stepper">
                             <button type="button" data-step="-1" aria-label="One fewer">&minus;</button>
-                            <input id="quantity" name="quantity" type="number" min="1" max="1000" value="1" />
+                            <input id="quantity" name="quantity" type="number" min="1" max="10000" value="1" />
                             <button type="button" data-step="1" aria-label="One more">+</button>
                         </div>
                     </div>
@@ -142,23 +144,33 @@ const facts = {
 </Page>
 
 <script>
-    import { createGallery, findVariant, formatMoney, SlateError } from '@slate-commerce/storefront';
+    import { createGallery, findVariant, formatMoney, type OwnPrice, SlateError, withPrices } from '@slate-commerce/storefront';
 
-    import { cart, slate } from '../../lib/browser';
+    import { cart, ownPrices, slate } from '../../lib/browser';
 
     const form = document.querySelector<HTMLFormElement>('#buy')!;
     const button = form.querySelector<HTMLButtonElement>('.add')!;
     const quantity = form.querySelector<HTMLInputElement>('#quantity')!;
     const price = document.querySelector('#price')!;
+    const terms = document.querySelector<HTMLElement>('#terms')!;
     const message = document.querySelector('#message')!;
     const alert = document.querySelector<HTMLFormElement>('#alert');
     const gallery = createGallery(document.querySelector('.gallery')!);
 
-    const wanted = () => Math.min(1000, Math.max(1, Math.round(Number(quantity.value)) || 1));
+    // Business accounts can have to order a minimum, or whole cases...
+    let least = 1;
+    let inCase = 1;
+
+    const allowed = (units: number) => {
+        const cases = Math.ceil(Math.max(least, Math.round(units) || least) / inCase);
+
+        return Math.min(cases, Math.floor(10000 / inCase)) * inCase;
+    };
+    const wanted = () => allowed(Number(quantity.value));
 
     form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((step) =>
         step.addEventListener('click', () => {
-            quantity.value = String(Math.min(1000, Math.max(1, wanted() + Number(step.dataset.step))));
+            quantity.value = String(allowed(wanted() + Number(step.dataset.step) * inCase));
         }),
     );
 
@@ -169,7 +181,9 @@ const facts = {
 
     const start = async () => {
         // This page was built a while ago, so prices and stock come from Slate now...
-        const product = await slate.products.get(form.dataset.handle!);
+        const found = await slate.products.get(form.dataset.handle!);
+        const prices = await ownPrices([found.id]);
+        const product = withPrices(found, prices);
         const choice = () =>
             Object.fromEntries(product.options.map((option) => [option.name, String(new FormData(form).get(option.name))]));
         const chosen = () => findVariant(product, choice());
@@ -185,9 +199,28 @@ const facts = {
             });
         });
 
+        const showTerms = (own?: OwnPrice) => {
+            [least, inCase] = [own?.minimum_quantity ?? 1, own?.case_quantity ?? 1];
+            quantity.min = String(least);
+            quantity.step = String(inCase);
+            quantity.value = String(wanted());
+
+            const money = (amount: number) => formatMoney(amount, product.currency);
+            const facts = own
+                ? [
+                      inCase > 1 && `Sold in cases of ${inCase}, ${money(own.price * inCase)} a case.`,
+                      least > inCase && `Order at least ${least}.`,
+                      ...own.tiers.slice(1).map((tier) => `${money(tier.price)} each from ${tier.quantity}.`),
+                  ].filter(Boolean)
+                : [];
+            terms.textContent = facts.join(' ');
+            terms.hidden = facts.length === 0;
+        };
+
         const show = () => {
             const variant = chosen();
             const now = choice();
+            showTerms(prices.find((price) => price.variant_id === variant?.id));
             button.disabled = !variant?.available;
             button.textContent = !variant ? 'Not available' : variant.available ? 'Add to cart' : 'Sold out';
 

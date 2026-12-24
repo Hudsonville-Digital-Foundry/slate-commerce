@@ -24,6 +24,6 @@ It says which fields the system can read and write (`Traits`), and opens a `conn
 | `Save` | Writes the given fields of one product, and returns it as the system has it afterwards |
 | `SetStock` | Writes counts, and answers for each one |
 
-Three more interfaces are optional. Add `Authorizer` if owners have to sign in, `Notifier` if the system can send notifications, and `OrderReader` if it has orders to copy.
+Four more interfaces are optional. Add `Authorizer` if owners have to sign in, `Notifier` if the system can send notifications, `OrderReader` if it has orders to copy, and `Lister` for a marketplace where staff choose what is for sale. Set `Lists` in its `Traits`. Categories, conditions and item details then get a page in the admin, and the engine lists, ends and keeps track. With `CardLister`, the marketplace also fills in the details of trading cards.
 
-`modules/slate` is the smallest example, and `modules/woocommerce` one that talks to another server. The comments in `connector/connector.go` say what the sync engine expects of each method.
+`modules/slate` is the smallest example, `modules/woocommerce` one that talks to another server, and `modules/ebay` a marketplace. The comments in `connector/connector.go` say what the sync engine expects of each method.

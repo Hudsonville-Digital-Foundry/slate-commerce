@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
 )
 
@@ -94,7 +95,19 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 
 	_, classifies := provider.(tax.Classifier)
 
-	return inertia.Render("Admin/Products/Edit", inertia.Props{"product": product, "collections": collections, "has_tax_codes": classifies})
+	marketplaces, err := syncing.Marketplaces(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	listings, err := model.Query[models.SyncListing]().WhereEq("product_id", product.ID).WhereNe("status", models.ListingEnded).OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Products/Edit", inertia.Props{
+		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings,
+	})
 }
 
 func Store(r *web.Request) *web.Response {

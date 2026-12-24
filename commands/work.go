@@ -4,6 +4,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
@@ -19,6 +20,7 @@ var Work = []monitor.Work{
 	{Name: "Imports", Path: "/admin/import", Count: importer.Backlog},
 	{Name: "Shipping labels", Path: "/admin/orders", Count: orders.LabelBacklog},
 	{Name: "Videos and animations", Path: "/admin/products", Count: videos.Backlog},
+	{Name: "Card prices", Path: "/admin/singles", Count: singles.Backlog},
 	{Name: "Marketing emails", Path: "/admin/marketing", Count: marketing.Backlog},
 	{Name: "Social media posts", Path: "/admin/marketing/social", Count: social.Backlog},
 	{Name: "Points for orders", Path: "/admin/rewards", Count: rewards.Backlog},

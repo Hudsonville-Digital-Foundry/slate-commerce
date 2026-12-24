@@ -77,6 +77,11 @@ paths:
         - { name: collection, in: query, description: The handle of a collection, schema: { type: string } }
         - { name: tag, in: query, schema: { type: string } }
         - { name: sort, in: query, schema: { type: string, enum: [newest, title, price, '-price'], default: newest } }
+        - { name: singles, in: query, description: 'Trading cards alone, or everything but those', schema: { type: string, enum: [only, none] } }
+        - { name: game, in: query, description: Trading cards of a game by its ID, schema: { type: string } }
+        - { name: set, in: query, description: Trading cards of a set by its name, schema: { type: string } }
+        - { name: condition, in: query, description: Trading cards that can be bought in this condition, schema: { type: string, enum: [nm, lp, mp, hp, dmg, graded] } }
+        - { name: in_stock, in: query, description: Leaves out what is sold out, schema: { type: boolean, default: false } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
       responses:
@@ -90,6 +95,16 @@ paths:
                 properties:
                   data: { type: array, items: { $ref: '#/components/schemas/Product' } }
                   meta: { $ref: '#/components/schemas/PageMeta' }
+  /card-games:
+    get:
+      operationId: listCardGames
+      summary: The games and sets that the store has trading cards of now
+      responses:
+        '200':
+          description: Games by name, with their sets by name
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CardGame' } }
   /products/{handle}:
     get:
       operationId: getProduct
@@ -310,6 +325,30 @@ paths:
         '401': { $ref: '#/components/responses/SignedOut' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Invalid' }
+  /account/prices:
+    get:
+      operationId: listPrices
+      summary: What the customer pays for some products
+      description: |
+        Products have the prices that everyone pays, so that they can be cached.
+        Someone who buys for a business account can have other prices and case
+        quantities, when the account's own_prices is true. Ask for them after
+        the customer signed in, and show these instead. A cart has them already.
+      security: [{ session: [] }]
+      parameters:
+        - { name: products, in: query, required: true, description: 'The IDs of up to 100 products, such as 12,15', schema: { type: string } }
+      responses:
+        '200':
+          description: The price of each variant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/OwnPrice' } }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /account/reviews:
     get:
       operationId: listOwnReviews
@@ -523,7 +562,7 @@ components:
             required: [variant_id, quantity]
             properties:
               variant_id: { type: integer }
-              quantity: { type: integer, minimum: 0, maximum: 1000 }
+              quantity: { type: integer, minimum: 0, maximum: 10000 }
               properties:
                 description: |
                   What the shopper asked for, such as a name to engrave. The same
@@ -744,7 +783,7 @@ components:
               happened_at: { type: string, format: date-time }
     Account:
       type: object
-      required: [email, first_name, last_name, phone, accepts_marketing, store_credit, currency, addresses]
+      required: [email, first_name, last_name, phone, accepts_marketing, store_credit, currency, addresses, company]
       properties:
         email: { type: string }
         first_name: { type: string }
@@ -757,6 +796,35 @@ components:
           description: The default one comes first
           type: array
           items: { $ref: '#/components/schemas/SavedAddress' }
+        company:
+          description: The business account that the customer buys for
+          oneOf: [{ $ref: '#/components/schemas/Company' }, { type: 'null' }]
+    Company:
+      type: object
+      required: [name, own_prices, minimum_order, tax_exempt]
+      properties:
+        name: { type: string }
+        own_prices: { type: boolean, description: "Whether the account's prices may differ from everyone's" }
+        minimum_order: { type: integer, description: 'The least that the items of an order have to come to, or 0' }
+        tax_exempt: { type: boolean }
+    OwnPrice:
+      type: object
+      required: [product_id, variant_id, price, minimum_quantity, case_quantity, tiers]
+      properties:
+        product_id: { type: integer }
+        variant_id: { type: integer }
+        price: { type: integer, description: The price of one unit when buying the minimum quantity }
+        minimum_quantity: { type: integer }
+        case_quantity: { type: integer, description: 'The quantity has to be a multiple of this. 1 means any quantity.' }
+        tiers:
+          description: The price of one unit from each quantity up, the smallest first
+          type: array
+          items:
+            type: object
+            required: [quantity, price]
+            properties:
+              quantity: { type: integer }
+              price: { type: integer }
     SavedAddress:
       type: object
       required: [id, is_default, first_name, last_name, company, address1, address2, city, region, postal_code, country, phone]
@@ -802,7 +870,7 @@ components:
     Product:
       type: object
       required:
-        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, media, variants, currency, price_min, price_max, available, rating]
+        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, media, variants, currency, price_min, price_max, available, rating, card]
       properties:
         id: { type: integer }
         handle: { type: string }
@@ -836,9 +904,49 @@ components:
         price_max: { type: integer }
         available: { type: boolean, description: Whether any variant can be bought now }
         rating: { $ref: '#/components/schemas/Rating' }
+        card:
+          description: Null for anything but a single trading card
+          oneOf: [{ $ref: '#/components/schemas/CardFacts' }, { type: 'null' }]
+    CardFacts:
+      type: object
+      description: Which printing of a trading card a product is
+      required: [game, game_name, set_code, set_name, number, name, rarity, language]
+      properties:
+        game: { type: string, description: 'Such as magic, pokemon or yugioh' }
+        game_name: { type: string }
+        set_code: { type: string, description: Empty when it isn't known }
+        set_name: { type: string }
+        number: { type: string }
+        name: { type: string }
+        rarity: { type: string }
+        language: { type: string, description: 'A code, such as en or ja' }
+    CardCopies:
+      type: object
+      description: The state of a variant's copies of a trading card
+      required: [condition, finish, grader, grade, cert_number]
+      properties:
+        condition: { type: string, enum: ['', nm, lp, mp, hp, dmg], description: Empty for a graded card }
+        finish: { type: string, description: 'Such as Normal, Foil or Reverse Holofoil' }
+        grader: { type: string, description: 'Such as PSA, or empty when it isn''t graded' }
+        grade: { type: string }
+        cert_number: { type: string }
+    CardGame:
+      type: object
+      required: [id, name, sets]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        sets:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            properties:
+              name: { type: string }
+              count: { type: integer, description: How many different cards of the set can be bought now }
     Variant:
       type: object
-      required: [id, title, sku, price, compare_at_price, option_values, available, weight_grams, image]
+      required: [id, title, sku, price, compare_at_price, option_values, available, weight_grams, image, card]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -851,6 +959,9 @@ components:
         image:
           description: The one of the product's images that shows this variant
           oneOf: [{ $ref: '#/components/schemas/Image' }, { type: 'null' }]
+        card:
+          description: Null for anything but copies of a trading card
+          oneOf: [{ $ref: '#/components/schemas/CardCopies' }, { type: 'null' }]
     Collection:
       type: object
       required: [id, handle, title, description_html]
@@ -892,7 +1003,7 @@ components:
         value: { type: string, maxLength: 1000 }
     Line:
       type: object
-      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, discount, tax, total]
+      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total]
       properties:
         id: { type: integer }
         properties: { type: array, description: What the shopper asked for on this line, items: { $ref: '#/components/schemas/Property' } }
@@ -905,6 +1016,8 @@ components:
         image_url: { type: string }
         price: { type: integer, description: The price of one unit }
         quantity: { type: integer }
+        minimum_quantity: { type: integer, description: The least that this customer can order }
+        case_quantity: { type: integer, description: The quantity has to be a multiple of this }
         discount: { type: integer }
         tax: { type: integer }
         total: { type: integer }

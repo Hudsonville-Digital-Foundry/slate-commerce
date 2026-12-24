@@ -28,7 +28,7 @@ When you change how many points a dollar earns, orders that already have their p
 
 All staff can do this, also on a phone.
 
-1. Open **Rewards** and find the customer by name, email or phone.
+1. Open **Rewards** and find the customer by name, email, or phone.
 2. Choose **Redeem** next to the reward, and how they get it.
 3. For money off what they buy now, enter the discount at your register yourself. Slate can't do that in another system.
 

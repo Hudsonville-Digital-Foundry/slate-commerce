@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -244,6 +245,11 @@ func taxesOn(ctx context.Context, t Ticket) (checkout.Taxes, error) {
 
 	if !slices.ContainsFunc(t.Items, func(i Item) bool { return i.Taxable && i.Price > 0 }) {
 		return none, nil
+	}
+
+	terms, err := pricing.For(ctx, &t.CustomerID, nil)
+	if err != nil || terms.TaxExempt() {
+		return none, err
 	}
 
 	location, err := models.Kept[models.Location]().Find(ctx, t.LocationID)

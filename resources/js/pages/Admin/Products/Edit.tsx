@@ -1,13 +1,15 @@
-import { useForm, useHttp } from '@inertiajs/react';
+import { Link, useForm, useHttp } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { FileButton, Gallery } from '@/components/gallery';
+import { ListingBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
+import type { Listing, SyncConnection } from '@/lib/sync';
 import { formatBytes } from '@/lib/units';
 import type { Download, Medium, ProductInput, VariantInput } from '@/types';
 
@@ -15,9 +17,11 @@ interface Props {
     product: ProductInput;
     collections: { id: number; title: string }[];
     has_tax_codes: boolean;
+    marketplaces: SyncConnection[];
+    listings: Listing[];
 }
 
-export default function Edit({ product, collections, has_tax_codes: hasTaxCodes }: Props) {
+export default function Edit({ product, collections, has_tax_codes: hasTaxCodes, marketplaces, listings }: Props) {
     const { currency } = useMoney();
     const form = useForm<ProductInput>({ ...product, options: product.options ?? [], media: product.media ?? [] });
     const errors = form.errors as Record<string, string | undefined>;
@@ -243,6 +247,9 @@ export default function Edit({ product, collections, has_tax_codes: hasTaxCodes 
                             <TagsField tags={data.tags} onChange={(tags) => form.setData('tags', tags)} />
                         </CardContent>
                     </Card>
+                    {product.id !== 0 && marketplaces.length > 0 && (
+                        <Marketplaces productId={product.id} marketplaces={marketplaces} listings={listings} />
+                    )}
                     {collections.length > 0 && (
                         <Card>
                             <CardHeader>
@@ -298,6 +305,47 @@ export default function Edit({ product, collections, has_tax_codes: hasTaxCodes 
                 </div>
             </div>
         </form>
+    );
+}
+
+function Marketplaces({
+    productId,
+    marketplaces,
+    listings,
+}: {
+    productId: number;
+    marketplaces: SyncConnection[];
+    listings: Listing[];
+}) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Marketplaces</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                {marketplaces.map(({ id, name }) => {
+                    const here = listings.filter((listing) => listing.connection_id === id);
+                    const first = here.find((listing) => listing.status === 'refused') ?? here[0];
+                    const query = first?.variant_id ? `?variant=${first.variant_id}` : '';
+
+                    return (
+                        <div key={id} className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="flex items-center gap-2 text-sm font-medium">
+                                {name}
+                                {first && <ListingBadge status={first.status} />}
+                            </span>
+                            <Button asChild variant="outline" size="sm">
+                                <Link href={`/admin/products/${productId}/listings/${id}${query}`}>
+                                    {first ? 'Open listing' : `List on ${name}`}
+                                </Link>
+                            </Button>
+                        </div>
+                    );
+                })}
+            </CardContent>
+        </Card>
     );
 }
 

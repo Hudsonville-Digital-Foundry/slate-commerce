@@ -11,6 +11,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/companies"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
@@ -20,11 +21,13 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/integrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/listings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pricelists"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	adminrepairs "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/repairs"
@@ -32,6 +35,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
@@ -168,6 +172,21 @@ func managers(route *routing.Router) {
 	route.Put("/products/{product}", products.Update).Limits(productLimits)
 	route.Delete("/products/{product}", products.Destroy)
 
+	route.Get("/products/{product}/listings/{connection}", listings.Edit)
+	route.Put("/products/{product}/listings/{connection}", listings.Update)
+	route.Delete("/listings/{listing}", listings.Destroy)
+	route.Get("/listings/{connection}/categories", listings.IndexCategories)
+	route.Get("/listings/{connection}/requirements", listings.ShowRequirements)
+
+	route.Get("/singles", singles.Index)
+	route.Get("/singles/create", singles.Create)
+	route.Get("/singles/card", singles.ShowCard)
+	route.Post("/singles", singles.Store)
+	route.Put("/singles/following", singles.UpdateFollowing)
+	route.Get("/singles/pricing", singles.EditPricing)
+	route.Put("/singles/pricing", singles.UpdatePricing)
+	route.Put("/singles/{single}", singles.Update)
+
 	route.Get("/tax-codes", taxcodes.Index)
 
 	route.Get("/collections", collections.Index)
@@ -179,6 +198,23 @@ func managers(route *routing.Router) {
 	route.Get("/customers/{customer}", customers.Show)
 	route.Put("/customers/{customer}", customers.Update)
 	route.Post("/customers/{customer}/credit", customers.StoreCredit)
+
+	route.Get("/wholesale", companies.Index)
+	route.Post("/wholesale/accounts", companies.Store)
+	route.Get("/wholesale/accounts/{company}", companies.Show)
+	route.Put("/wholesale/accounts/{company}", companies.Update)
+	route.Delete("/wholesale/accounts/{company}", companies.Destroy)
+	route.Post("/wholesale/accounts/{company}/price-list", companies.StorePriceList)
+	route.Post("/wholesale/accounts/{company}/people", companies.StorePerson)
+	route.Delete("/wholesale/accounts/{company}/people/{customer}", companies.DestroyPerson)
+
+	route.Get("/wholesale/price-lists", pricelists.Index)
+	route.Post("/wholesale/price-lists", pricelists.Store)
+	route.Get("/wholesale/price-lists/{price_list}", pricelists.Show)
+	route.Put("/wholesale/price-lists/{price_list}", pricelists.Update)
+	route.Delete("/wholesale/price-lists/{price_list}", pricelists.Destroy)
+	route.Get("/wholesale/price-lists/{price_list}/products/{product}", pricelists.ShowProduct)
+	route.Put("/wholesale/price-lists/{price_list}/products/{product}", pricelists.UpdateProduct).Limits(productLimits)
 
 	route.Get("/reviews", reviews.Index)
 	route.Put("/reviews/{review}", reviews.Update)

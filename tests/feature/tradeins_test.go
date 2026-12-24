@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
@@ -208,4 +210,27 @@ func TestStaffLookUpPeopleAndProducts(t *testing.T) {
 	staff.PostJSON("/admin/lookups/customers", obj{"first_name": "Al", "email": "SAM@example.com"}).AssertInvalid("email")
 	staff.PostJSON("/admin/lookups/customers", obj{"first_name": "Al", "phone": "1"}).AssertCreated().AssertJSONPath("name", "Al")
 	staff.PostJSON("/admin/lookups/customers", obj{"first_name": "Bo"}).AssertCreated()
+}
+
+func TestCardsAreOfferedByTheRulesForSingles(t *testing.T) {
+	client := tests.New(t)
+	newMarket(t, client)
+	ctx := client.Context()
+	enable(t, ctx, "trade_ins", nil)
+	copies := nearMint(2, 200)
+	copies.FollowsMarket = true
+	added := addSingles(t, ctx, "a", bolt(), copies)
+	want, err := singles.OfferOf(ctx, added.VariantIDs[0])
+	must(t, err)
+	staff := signIn(client, models.RoleFulfillment)
+
+	staff.GetJSON("/admin/lookups/variants?search=lightning").AssertJSONPath("data.0.offer.cash", want.Cash).AssertJSONPath("data.0.offer.credit", want.Credit)
+
+	seller := person(t, ctx, "seller@example.com")
+	tradeIn, err := tradeins.Create(ctx, tradeins.Offer{
+		CustomerID: seller.ID, LocationID: mainLocation(t, ctx),
+		Items: []tradeins.Item{{Key: "bolt", VariantID: &added.VariantIDs[0], Title: "Lightning Bolt", Quantity: 1, Price: 200, Cash: want.Cash, Credit: want.Credit}},
+	})
+	must(t, err)
+	staff.Get(fmt.Sprintf("/admin/trade-ins/%d", tradeIn.ID)).AssertProp("offers.bolt.cash", want.Cash)
 }

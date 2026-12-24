@@ -104,7 +104,7 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return err
 		}
 
-		err = model.Update(ctx, &cart, db.Values{"email": normalizeEmail(details.Email), "accepts_marketing": details.AcceptsMarketing})
+		err = model.Update(ctx, &cart, db.Values{"email": NormalizeEmail(details.Email), "accepts_marketing": details.AcceptsMarketing})
 		if err != nil {
 			return err
 		}
@@ -241,13 +241,24 @@ func checkProvider(ctx context.Context, id string) error {
 	return nil
 }
 
+func boughtFor(order *models.Order, company *models.Company) {
+	if company == nil {
+		return
+	}
+
+	order.CompanyID, order.TaxExempt = &company.ID, company.TaxExempt
+	if company.TaxExempt {
+		order.TaxCertificate = company.TaxCertificate
+	}
+}
+
 func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Details) (models.Order, error) {
 	number, err := NextNumber(ctx)
 	if err != nil {
 		return models.Order{}, err
 	}
 
-	email := normalizeEmail(details.Email)
+	email := NormalizeEmail(details.Email)
 
 	customer, err := buyer(ctx, cart, email, details.Address)
 	if err != nil {
@@ -278,6 +289,8 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		PlacedAt:          now,
 		ExpiresAt:         new(now.Add(paymentWindow)),
 	}
+
+	boughtFor(&order, quote.terms.Company)
 
 	if details.Billing != nil && *details.Billing != details.Address {
 		order.BillingAddress = new(db.NewJSON(*details.Billing))

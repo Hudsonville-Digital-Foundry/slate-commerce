@@ -81,6 +81,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/card-games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The games and sets that the store has trading cards of now */
+        get: operations["listCardGames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/{handle}": {
         parameters: {
             query?: never;
@@ -270,6 +287,29 @@ export interface paths {
          * @description Only works for rewards with an amount. Staff give the others in person. Sending the same key again changes nothing.
          */
         post: operations["redeemReward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the customer pays for some products
+         * @description Products have the prices that everyone pays, so that they can be cached.
+         *     Someone who buys for a business account can have other prices and case
+         *     quantities, when the account's own_prices is true. Ask for them after
+         *     the customer signed in, and show these instead. A cart has them already.
+         */
+        get: operations["listPrices"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -658,6 +698,30 @@ export interface components {
             currency: string;
             /** @description The default one comes first */
             addresses: components["schemas"]["SavedAddress"][];
+            /** @description The business account that the customer buys for */
+            company: components["schemas"]["Company"] | null;
+        };
+        Company: {
+            name: string;
+            /** @description Whether the account's prices may differ from everyone's */
+            own_prices: boolean;
+            /** @description The least that the items of an order have to come to, or 0 */
+            minimum_order: number;
+            tax_exempt: boolean;
+        };
+        OwnPrice: {
+            product_id: number;
+            variant_id: number;
+            /** @description The price of one unit when buying the minimum quantity */
+            price: number;
+            minimum_quantity: number;
+            /** @description The quantity has to be a multiple of this. 1 means any quantity. */
+            case_quantity: number;
+            /** @description The price of one unit from each quantity up, the smallest first */
+            tiers: {
+                quantity: number;
+                price: number;
+            }[];
         };
         SavedAddress: {
             id: number;
@@ -725,6 +789,45 @@ export interface components {
             /** @description Whether any variant can be bought now */
             available: boolean;
             rating: components["schemas"]["Rating"];
+            /** @description Null for anything but a single trading card */
+            card: components["schemas"]["CardFacts"] | null;
+        };
+        /** @description Which printing of a trading card a product is */
+        CardFacts: {
+            /** @description Such as magic, pokemon or yugioh */
+            game: string;
+            game_name: string;
+            /** @description Empty when it isn't known */
+            set_code: string;
+            set_name: string;
+            number: string;
+            name: string;
+            rarity: string;
+            /** @description A code, such as en or ja */
+            language: string;
+        };
+        /** @description The state of a variant's copies of a trading card */
+        CardCopies: {
+            /**
+             * @description Empty for a graded card
+             * @enum {string}
+             */
+            condition: "" | "nm" | "lp" | "mp" | "hp" | "dmg";
+            /** @description Such as Normal, Foil or Reverse Holofoil */
+            finish: string;
+            /** @description Such as PSA, or empty when it isn't graded */
+            grader: string;
+            grade: string;
+            cert_number: string;
+        };
+        CardGame: {
+            id: string;
+            name: string;
+            sets: {
+                name: string;
+                /** @description How many different cards of the set can be bought now */
+                count: number;
+            }[];
         };
         Variant: {
             id: number;
@@ -740,6 +843,8 @@ export interface components {
             weight_grams: number;
             /** @description The one of the product's images that shows this variant */
             image: components["schemas"]["Image"] | null;
+            /** @description Null for anything but copies of a trading card */
+            card: components["schemas"]["CardCopies"] | null;
         };
         Collection: {
             id: number;
@@ -791,6 +896,10 @@ export interface components {
             /** @description The price of one unit */
             price: number;
             quantity: number;
+            /** @description The least that this customer can order */
+            minimum_quantity: number;
+            /** @description The quantity has to be a multiple of this */
+            case_quantity: number;
             discount: number;
             tax: number;
             total: number;
@@ -1002,6 +1111,16 @@ export interface operations {
                 collection?: string;
                 tag?: string;
                 sort?: "newest" | "title" | "price" | "-price";
+                /** @description Trading cards alone, or everything but those */
+                singles?: "only" | "none";
+                /** @description Trading cards of a game by its ID */
+                game?: string;
+                /** @description Trading cards of a set by its name */
+                set?: string;
+                /** @description Trading cards that can be bought in this condition */
+                condition?: "nm" | "lp" | "mp" | "hp" | "dmg" | "graded";
+                /** @description Leaves out what is sold out */
+                in_stock?: boolean;
                 page?: number;
                 per_page?: number;
             };
@@ -1021,6 +1140,26 @@ export interface operations {
                         data: components["schemas"]["Product"][];
                         meta: components["schemas"]["PageMeta"];
                     };
+                };
+            };
+        };
+    };
+    listCardGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Games by name, with their sets by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardGame"][];
                 };
             };
         };
@@ -1337,6 +1476,33 @@ export interface operations {
             200: components["responses"]["Rewards"];
             401: components["responses"]["SignedOut"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    listPrices: {
+        parameters: {
+            query: {
+                /** @description The IDs of up to 100 products, such as 12,15 */
+                products: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The price of each variant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnPrice"][];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
             422: components["responses"]["Invalid"];
         };
     };

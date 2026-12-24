@@ -65,12 +65,14 @@ Running your store:
 
 - [Products and collections](docs/products.md)
 - [Stock and locations](docs/inventory.md)
+- [Trading card singles](docs/singles.md)
 - [Orders](docs/orders.md)
 - [Customers](docs/customers.md)
 - [Rewards](docs/rewards.md)
 - [Product reviews](docs/reviews.md)
 - [Checkout, delivery and tax](docs/checkout.md)
 - [Discount codes](docs/discounts.md)
+- [Wholesale](docs/wholesale.md)
 - [Emails to customers](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
 - [Social media](docs/social-media.md)
@@ -86,6 +88,7 @@ Selling in more places:
 
 - [Selling with Square](docs/square.md)
 - [Listing products on Google](docs/google-shopping.md)
+- [Selling on eBay](docs/ebay.md)
 - [Setting up sync](docs/sync.md)
 - [Rules, stock and orders](docs/sync-rules.md)
 - [Following your syncs](docs/sync-monitoring.md)

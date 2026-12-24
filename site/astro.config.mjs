@@ -51,6 +51,7 @@ export default defineConfig({
                     items: [
                         'docs/products',
                         'docs/inventory',
+                        'docs/singles',
                         'docs/orders',
                         'docs/shipping-labels',
                         'docs/customers',
@@ -62,6 +63,7 @@ export default defineConfig({
                         'docs/reviews',
                         'docs/checkout',
                         'docs/discounts',
+                        'docs/wholesale',
                         'docs/emails',
                         'docs/marketing',
                         'docs/social-media',
@@ -77,6 +79,7 @@ export default defineConfig({
                     items: [
                         'docs/square',
                         'docs/google-shopping',
+                        'docs/ebay',
                         'docs/sync',
                         'docs/sync-rules',
                         'docs/sync-monitoring',

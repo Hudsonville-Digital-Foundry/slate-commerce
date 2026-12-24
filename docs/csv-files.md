@@ -72,6 +72,26 @@ Rows with the same name are one order, with an item on each row. `Name` and `Lin
 
 Imported orders are for reference. They don't change stock and can't be refunded from Slate, and each is imported once.
 
+## Trading cards
+
+```csv
+Game,Set,Name,Number,Condition,Finish,Language,Quantity,Price,Grader,Grade,Cert Number,Image URL
+Magic: The Gathering,Magic 2010,Lightning Bolt,146,Near Mint,Foil,English,2,5.50,,,,
+Pokemon,Base Set,Charizard,4/102,,,English,1,900.00,PSA,8,12345678,
+```
+
+These make [singles](singles.md). Import them in the part for TCGplayer, or with `./slate import:shopify singles singles.csv`. TCGplayer's own export works too.
+
+| Column | |
+| :-- | :-- |
+| `Game`, `Name`, `Quantity` | Required. The quantity replaces the stock at your first location. |
+| `Condition` | `Near Mint`, `Lightly Played`, `Moderately Played`, `Heavily Played` or `Damaged`, or `nm`, `lp`, `mp`, `hp` or `dmg`. Leave it empty for a graded card. |
+| `Finish` | Such as `Foil`. Normal if you leave it out. |
+| `Language` | English if you leave it out |
+| `Price` | Needed for cards that are new |
+| `Grader`, `Grade`, `Cert Number` | For a graded card, which is always one copy |
+| `Set`, `Number`, `SKU`, `Image URL` | Optional. The set and number tell printings apart. |
+
 ## Redirects
 
 ```csv

@@ -58,6 +58,7 @@ Place an order the way a customer would:
 | Inventory | Count stock | [Stock and locations](inventory.md) |
 | Customers | Look someone up | [Customers](customers.md) |
 | Discounts | Make codes | [Discount codes](discounts.md) |
+| Wholesale | Add businesses and their prices | [Wholesale](wholesale.md) |
 | Settings | Delivery, tax and locations | [Checkout, delivery and tax](checkout.md) |
 | Import | Bring a store in | [Planning your move](moving.md) |
 | Sync | Keep other systems in step | [Setting up sync](sync.md) |

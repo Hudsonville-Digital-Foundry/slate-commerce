@@ -46,6 +46,17 @@ A product has everything its page needs: images, videos, options, metafields, va
 
 `description_html` is HTML that your staff wrote.
 
+### Trading cards
+
+A [single card](singles.md) is a product with `card`, which has its game, set, number, rarity and language. Each variant has `card` too, with the condition and finish, or the grader, grade and certification number. Both are `null` for other products.
+
+| Parameter | |
+| :-- | :-- |
+| `singles` | `only` for cards, or `none` to leave them out |
+| `game`, `set` | As `GET /api/storefront/card-games` lists them, by `id` and by name |
+| `condition` | `nm`, `lp`, `mp`, `hp`, `dmg` or `graded`, for cards that have a copy like that in stock |
+| `in_stock` | `true` for what can be bought now. Works for all products. |
+
 ### Images
 
 `url` is the image as it was uploaded, which can be large. `sources` has smaller WebP versions of it, each with its `width`, for the browser to choose from:
@@ -150,6 +161,7 @@ Customers sign in with a code from their email. A new email address makes a new 
 | `PUT /account` | Change their name, phone number and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
 | `POST /account/addresses` | Add an address |
 | `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |
+| `GET /account/prices?products=12,15` | [What they pay](#prices-of-a-business-account) for up to 100 products |
 | `GET /account/orders` | Their orders, newest first. `url` is the page of an order. |
 | `GET /account/reviews` | Their reviews, also those that aren't published |
 | `DELETE /account/reviews/{id}` | Delete one |
@@ -160,6 +172,25 @@ The answer is 401 when the session has ended. That happens after 90 days without
 The session is a secret, like a password. Anyone who has it can read that customer's orders and addresses.
 
 To have the checkout fill in the customer's details, send the same header when you start a cart, or call `PUT /carts/{token}/customer` once they sign in. After they sign out, call `DELETE` on the same address.
+
+## Prices of a business account
+
+Products have the prices that everyone pays, so that their answers can be cached. Someone who buys for a [business account](wholesale.md) can have others. Their `GET /account` has a `company`, or `null` for everyone else. When its `own_prices` is true, ask for the prices of the products on the page and show those instead:
+
+```shell
+curl -H "Authorization: Bearer $SESSION" \
+  'https://shop.example.com/api/storefront/account/prices?products=12,15'
+```
+
+| Field | |
+| :-- | :-- |
+| `variant_id`, `product_id` | What the price is for |
+| `minimum_quantity` | The least that the account can order |
+| `case_quantity` | The quantity has to be a multiple of this. 1 means any quantity. |
+| `price` | One unit, when ordering the minimum |
+| `tiers` | One unit from each `quantity` up, the smallest first |
+
+A cart of that customer has the right prices without this. When a quantity isn't allowed or the order is too small, its `problems` say so, and it can't be ordered.
 
 ## Reviews
 

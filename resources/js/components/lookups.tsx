@@ -25,6 +25,8 @@ export interface FoundVariant {
     status: string;
     price: number;
     on_hand: number;
+    /** What the store pays for a trading card with a market price. */
+    offer: { cash: number; credit: number } | null;
 }
 
 interface FinderProps<T> {

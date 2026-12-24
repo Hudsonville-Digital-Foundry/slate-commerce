@@ -19,9 +19,11 @@ interface Props {
     locations: Location[];
     /** How many the store has of each item, by its key. */
     stock: Record<string, number>;
+    /** What the store pays for each trading card with a market price, by its key. */
+    offers: Record<string, FoundVariant['offer']>;
 }
 
-export default function Show({ trade_in: tradeIn, rates, locations, stock }: Props) {
+export default function Show({ trade_in: tradeIn, rates, locations, stock, offers }: Props) {
     const back = { href: '/admin/trade-ins', label: 'Trade-ins' };
 
     if (tradeIn && tradeIn.status !== 'offered') {
@@ -37,16 +39,24 @@ export default function Show({ trade_in: tradeIn, rates, locations, stock }: Pro
         <>
             <PageHeader title={tradeIn ? `Offer ${tradeIn.number}` : 'New offer'} back={back} />
             {/* A saved offer starts over with what the server has... */}
-            <OfferForm key={tradeIn?.id ?? 0} trade_in={tradeIn} rates={rates} locations={locations} stock={stock} />
+            <OfferForm
+                key={tradeIn?.id ?? 0}
+                trade_in={tradeIn}
+                rates={rates}
+                locations={locations}
+                stock={stock}
+                offers={offers}
+            />
         </>
     );
 }
 
-function OfferForm({ trade_in: tradeIn, rates, locations, stock }: Props) {
+function OfferForm({ trade_in: tradeIn, rates, locations, stock, offers }: Props) {
     const { money } = useMoney();
     const [person, setPerson] = useState<Person | null>(tradeIn?.customer ? personOf(tradeIn.customer) : null);
     const [key] = useState(newKey);
     const [onHand, setOnHand] = useState(stock);
+    const [cards, setCards] = useState(offers);
     const form = useForm({
         key,
         customer_id: tradeIn?.customer_id ?? 0,
@@ -96,12 +106,13 @@ function OfferForm({ trade_in: tradeIn, rates, locations, stock }: Props) {
         const itemKey = newKey();
 
         setOnHand({ ...onHand, [itemKey]: variant.on_hand });
+        setCards({ ...cards, [itemKey]: variant.offer });
         add({
             key: itemKey,
             variant_id: variant.id,
             title: [variant.title, variant.variant].filter(Boolean).join(', '),
             ...facts,
-            ...suggest(rates, { ...facts, stock: variant.on_hand }),
+            ...(variant.offer ?? suggest(rates, { ...facts, stock: variant.on_hand })),
         });
     };
 
@@ -140,6 +151,7 @@ function OfferForm({ trade_in: tradeIn, rates, locations, stock }: Props) {
                                     <ItemFields
                                         item={item}
                                         stock={onHand[item.key] ?? 0}
+                                        card={cards[item.key] ?? null}
                                         rates={rates}
                                         errorOf={(field) => errors[`items.${index}.${field}`]}
                                         onChange={(next) => form.setData('items', items.with(index, next))}
@@ -225,19 +237,28 @@ function OfferForm({ trade_in: tradeIn, rates, locations, stock }: Props) {
 interface ItemFieldsProps {
     item: TradeInItem;
     stock: number;
+    card: FoundVariant['offer'];
     rates: Rates;
     errorOf: (field: string) => string | undefined;
     onChange: (item: TradeInItem) => void;
     onRemove: () => void;
 }
 
-function ItemFields({ item, stock, rates, errorOf, onChange, onRemove }: ItemFieldsProps) {
+function ItemFields({ item, stock, card, rates, errorOf, onChange, onRemove }: ItemFieldsProps) {
     const { currency } = useMoney();
     // The amounts are remembered as text while someone types, so a suggestion needs new fields...
     const [suggested, setSuggested] = useState(0);
     const set = (values: Partial<TradeInItem>) => onChange({ ...item, ...values });
     const priced = (values: Partial<TradeInItem>) => {
         const next = { ...item, ...values };
+
+        // What a card is worth follows the market, not what the store asks for it...
+        if (card) {
+            onChange(next);
+
+            return;
+        }
+
         onChange({ ...next, ...suggest(rates, { ...next, stock }) });
         setSuggested(suggested + 1);
     };
@@ -249,7 +270,13 @@ function ItemFields({ item, stock, rates, errorOf, onChange, onRemove }: ItemFie
                 {item.variant_id ? (
                     <p className="flex-1 text-sm">
                         <span className="font-medium">{item.title}</span>
-                        <span className="block text-muted-foreground">{stock} on hand</span>
+                        <span className="block text-muted-foreground">
+                            {stock} on hand
+                            {card &&
+                                (card.cash + card.credit === 0
+                                    ? ". By your rules for singles, you don't buy it."
+                                    : ', priced by your rules for singles')}
+                        </span>
                     </p>
                 ) : (
                     <div className="grid flex-1 gap-3 sm:grid-cols-3">

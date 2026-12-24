@@ -7,7 +7,8 @@ import { shop } from '../config';
 import Page from '../layouts/Page.astro';
 import { collections, slate } from '../lib/build';
 
-const products = await slate.products.all();
+// Single trading cards have a page of their own, because there may be thousands.
+const products = await slate.products.all({ singles: 'none' });
 const shelves = await Promise.all(
     collections.map(async (collection) => {
         const inside = await slate.products.all({ collection: collection.handle });

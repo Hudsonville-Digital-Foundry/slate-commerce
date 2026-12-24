@@ -188,3 +188,24 @@ func TestDeclinedEstimatesAndRepairsWithoutATaxAddress(t *testing.T) {
 		t.Fatalf("balance is %d", got)
 	}
 }
+
+func TestExemptAccountsPayNoTaxOnRepairs(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	taxedLocation(t, ctx)
+	enable(t, ctx, "test_payments", nil)
+	enable(t, ctx, "repairs", nil)
+	company(t, ctx, models.Company{Name: "Arcade", TaxExempt: true, TaxCertificate: "IN-1"}, "arcade@example.com")
+	buyer, err := model.Query[models.Customer]().WhereEq("email", "arcade@example.com").First(ctx)
+	must(t, err)
+
+	signIn(client, models.RoleFulfillment).WithoutRedirects().PostJSON("/admin/repairs", ticket(t, ctx, buyer.ID)).AssertFound()
+	repair := theRepair(t, ctx)
+	if repair.TaxTotal != 0 || repair.TaxPending {
+		t.Fatalf("tax is %d", repair.TaxTotal)
+	}
+
+	signIn(client, models.RoleFulfillment).WithoutRedirects().PutJSON("/admin/repairs/"+text(repair.ID)+"/status", obj{"status": "ready"}).AssertFound()
+	payRepair(t, client, "/repairs/"+repair.Token, 8000)
+	client.AssertDatabaseHas("orders", db.Values{"tax_exempt": true, "tax_certificate": "IN-1", "total": 8000})
+}

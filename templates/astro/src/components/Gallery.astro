@@ -3,14 +3,16 @@ import { srcset, type Medium } from '@slate-commerce/storefront';
 
 interface Props {
     media: Medium[];
+    /** Shows all of each picture, instead of cutting it to a square. */
+    whole?: boolean;
 }
 
-const { media } = Astro.props;
+const { media, whole } = Astro.props;
 const sizes = '(min-width: 46rem) 34rem, 100vw';
 const label = ({ alt }: Medium) => (alt ? `Play video: ${alt}` : 'Play video');
 ---
 
-<div class="gallery">
+<div class:list={['gallery', whole && 'whole']}>
     {media.length === 0 && <div class="picture" />}
     {
         media.map((each, index) => {
