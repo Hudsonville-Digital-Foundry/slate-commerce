@@ -11,6 +11,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
@@ -26,11 +27,13 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
+	adminrepairs "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
@@ -38,6 +41,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/signups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
@@ -50,6 +54,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/checkout/orders/{order}/reviews", checkout.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
 	route.Get("/checkout/{cart}", checkout.Show)
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
+
+	mine := route.Middleware(policies.WhileOn("repairs"))
+	mine.Get("/repairs/{repair}", repairs.Show)
+	mine.Post("/repairs/{repair}/answer", repairs.StoreAnswer).Middleware(middleware.ThrottlePerMinute(20).WithBucket("repairs"))
+	mine.Post("/repairs/{repair}/payments", repairs.StorePayment).Middleware(middleware.ThrottlePerMinute(20).WithBucket("repairs"))
 
 	route.Get("/email/{message}/cart", emails.ShowGoal)
 	route.Get("/email/{message}/go", emails.ShowGoal)
@@ -77,6 +86,30 @@ func Web(route *routing.Router, cfg *config.Config) {
 	desk.Post("/trade-ins/{trade_in}/decision", tradeins.StoreDecision)
 	desk.Middleware(manager).Post("/trade-in-rates", tradeins.StoreRate)
 	desk.Middleware(manager).Delete("/trade-in-rates/{trade_in_rate}", tradeins.DestroyRate)
+
+	consigns := staffOnly.Middleware(policies.WhileOn("consignment"))
+	consigns.Get("/consignments", consignment.Index)
+	consigns.Get("/consignments/create", consignment.Create)
+	consigns.Post("/consignments", consignment.Store).Limits(tradeInLimits)
+	consigns.Get("/consignments/{consignment}", consignment.Show)
+	consigns.Put("/consignments/{consignment}", consignment.Update)
+	consigns.Post("/consignment-items/{item}/returns", consignment.StoreReturn)
+	consigns.Post("/consignment-items/{item}/sales", consignment.StoreSale)
+	consigns.Middleware(manager).Put("/consignment-items/{item}", consignment.UpdateItem)
+	consigns.Middleware(manager).Get("/consignors", consignment.IndexOwners)
+	consigns.Middleware(manager).Get("/consignors/{customer}", consignment.ShowOwner)
+	consigns.Middleware(manager).Post("/consignors/{customer}/payouts", consignment.StorePayout)
+	consigns.Middleware(manager).Post("/consignors/{customer}/corrections", consignment.StoreCorrection)
+
+	bench := staffOnly.Middleware(policies.WhileOn("repairs"))
+	bench.Get("/repairs", adminrepairs.Index)
+	bench.Get("/repairs/create", adminrepairs.Create)
+	bench.Post("/repairs", adminrepairs.Store).Timeout(time.Minute)
+	bench.Get("/repairs/{repair}", adminrepairs.Show)
+	bench.Put("/repairs/{repair}", adminrepairs.Update).Timeout(time.Minute)
+	bench.Put("/repairs/{repair}/status", adminrepairs.UpdateStatus)
+	bench.Post("/repairs/{repair}/notes", adminrepairs.StoreNote)
+	bench.Post("/repairs/{repair}/payments", adminrepairs.StorePayment)
 
 	points := staffOnly.Middleware(policies.WhileOn("rewards"))
 	points.Get("/rewards", rewards.Index)
@@ -180,6 +213,16 @@ func managers(route *routing.Router) {
 	route.Post("/marketing/segments/counts", segments.StoreCount)
 	route.Put("/marketing/segments/{segment}", segments.Update)
 	route.Delete("/marketing/segments/{segment}", segments.Destroy)
+	route.Get("/marketing/social", social.Index)
+	route.Get("/marketing/social/products/{product}", social.ShowProduct)
+	route.Get("/marketing/social/posts/create", social.Create)
+	route.Post("/marketing/social/posts", social.Store)
+	route.Get("/marketing/social/posts/{post}", social.Show)
+	route.Put("/marketing/social/posts/{post}", social.Update)
+	route.Delete("/marketing/social/posts/{post}", social.Destroy)
+	route.Post("/marketing/social/posts/{post}/copies", social.StoreCopy)
+	route.Delete("/marketing/social/posts/{post}/schedule", social.DestroySchedule)
+	route.Post("/marketing/social/posts/{post}/retries", social.StoreRetry)
 
 	route.Get("/discounts", discounts.Index)
 	route.Post("/discounts", discounts.Store)
@@ -237,6 +280,14 @@ func owners(route *routing.Router) {
 	route.Get("/sync/authorized", syncs.StoreSignIn)
 	route.Get("/sync/rules", syncs.EditRules)
 	route.Put("/sync/rules", syncs.UpdateRules)
+
+	route.Get("/marketing/social/accounts/create", social.CreateAccount)
+	route.Post("/marketing/social/accounts", social.StoreAccount)
+	route.Get("/marketing/social/accounts/{account}", social.EditAccount)
+	route.Put("/marketing/social/accounts/{account}", social.UpdateAccount)
+	route.Delete("/marketing/social/accounts/{account}", social.DestroyAccount)
+	route.Get("/marketing/social/accounts/{account}/sign-in", social.CreateSignIn)
+	route.Get("/marketing/social/authorized", social.StoreSignIn)
 
 	route.Get("/monitor", monitor.Show)
 

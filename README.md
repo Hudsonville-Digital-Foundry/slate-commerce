@@ -10,7 +10,7 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 - **Products and stock**: variants, collections, images, videos, several locations, and stock that can't be sold twice.
 - **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes, Stripe and PayPal.
 - **Orders**: fulfillment, refunds, cancellation and emails.
-- **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate.
+- **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate. [Rewards](docs/rewards.md) give them points for what they buy.
 - **Selling in person**: products, stock and sales stay in step with [Square](docs/square.md).
 - **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
@@ -67,11 +67,13 @@ Running your store:
 - [Stock and locations](docs/inventory.md)
 - [Orders](docs/orders.md)
 - [Customers](docs/customers.md)
+- [Rewards](docs/rewards.md)
 - [Product reviews](docs/reviews.md)
 - [Checkout, delivery and tax](docs/checkout.md)
 - [Discount codes](docs/discounts.md)
 - [Emails to customers](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
+- [Social media](docs/social-media.md)
 - [Staff and roles](docs/staff.md)
 
 Payments:

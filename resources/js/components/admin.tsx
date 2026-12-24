@@ -53,6 +53,11 @@ const labels: Record<string, string> = {
     fulfilled: 'Sent',
     queued: 'To be sent',
     planned: 'To be sent',
+    estimated: 'Waiting for approval',
+    working: 'Being repaired',
+    ready: 'Ready to pick up',
+    selling: 'For sale',
+    ended: 'Past its end date',
 };
 
 type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
@@ -73,10 +78,16 @@ const tones: Record<string, Tone> = {
     partially_refunded: 'waiting',
     failed: 'bad',
     sent: 'good',
+    posted: 'good',
     scheduled: 'waiting',
     sending: 'waiting',
     queued: 'waiting',
     planned: 'waiting',
+    received: 'waiting',
+    working: 'waiting',
+    ready: 'good',
+    selling: 'good',
+    ended: 'waiting',
 };
 
 const toneClasses: Record<Tone, string> = {

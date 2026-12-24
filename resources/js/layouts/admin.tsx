@@ -7,6 +7,7 @@ import {
     Gift,
     Globe,
     HandCoins,
+    Handshake,
     House,
     KeyRound,
     Layers,
@@ -25,6 +26,7 @@ import {
     Upload,
     UserCog,
     Users,
+    Wrench,
     X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -48,6 +50,8 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/collections', 'Collections', Layers, 'manager'],
             ['/admin/inventory', 'Inventory', Boxes, 'fulfillment'],
             ['/admin/trade-ins', 'Trade-ins', HandCoins, 'fulfillment', 'trade_ins'],
+            ['/admin/consignments', 'Consignment', Handshake, 'fulfillment', 'consignment'],
+            ['/admin/repairs', 'Repairs', Wrench, 'fulfillment', 'repairs'],
             ['/admin/rewards', 'Rewards', Gift, 'fulfillment', 'rewards'],
             ['/admin/customers', 'Customers', Users, 'manager'],
             ['/admin/reviews', 'Reviews', Star, 'manager'],

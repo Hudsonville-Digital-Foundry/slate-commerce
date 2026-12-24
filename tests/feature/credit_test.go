@@ -10,6 +10,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -58,7 +59,7 @@ func TestStoreCreditPaysPartOfAnOrder(t *testing.T) {
 	client.Get("/checkout/"+token).AssertProp("quote.store_credit_available", 1000)
 	page := client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON("/checkout/"+token, creditForm(1000)).Header.Get("X-Inertia-Location")
 	pay(client, strings.TrimPrefix(page, "http://localhost:8000"), "yes")
-	client.Get("/checkout/orders/" + onlyOrder(t, ctx).Token).AssertOK().AssertProp("order.store_credit", 1000)
+	client.Get("/checkout/orders/"+onlyOrder(t, ctx).Token).AssertOK().AssertProp("order.store_credit", 1000)
 
 	order := onlyOrder(t, ctx)
 	if order.PaymentStatus != models.PaymentPaid || order.Total != 2500 || order.Attention != "" || balance(t, ctx, sam.ID) != 0 {
@@ -157,4 +158,42 @@ func TestStaffChangeStoreCreditAndRefundToIt(t *testing.T) {
 		manager.WithoutRedirects().PostJSON(path+"/credit", obj{"key": "a", "kind": "used", "amount": -500, "note": "Sale 12"}).AssertFound()
 	}
 	manager.Get(path).AssertProp("customer.store_credit", 2000).AssertProp("credit.0.note", "Sale 12")
+}
+
+func TestImportingStoreCreditTwiceAddsItOnce(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sam := person(t, ctx, "sam@example.com")
+	file := `Name,Email,Phone,Balance
+Sam Reed,SAM@example.com,,"$1,012.50"
+Pat Lee,,+1 (260) 555-0199,8
+Kim Vale,,,3.25
+Lou Ray,lou@example.com,,-4
+,,,5
+Someone Else,,2605550100,6
+Sam Reed,,260-555-0100,7
+Jo,jo@example.com,,lots
+`
+
+	for range 2 {
+		_, err := importer.Run(ctx, importer.Credit, "notes.csv", strings.NewReader(file))
+		must(t, err)
+	}
+
+	if got := balance(t, ctx, sam.ID); got != 101250 {
+		t.Fatalf("balance is %d", got)
+	}
+	client.AssertDatabaseCount("customers", 3)
+	client.AssertDatabaseCount("credit_entries", 3)
+	client.AssertDatabaseHas("customers", db.Values{"first_name": "Pat", "store_credit": 800})
+	client.AssertDatabaseHas("imports", db.Values{"created": 3, "skipped": 5})
+	client.AssertDatabaseHas("imports", db.Values{"created": 0, "skipped": 8})
+
+	// Someone who had no email address keeps their credit when they get one...
+	again, err := importer.Run(ctx, importer.Credit, "notes.csv", strings.NewReader("Name,Email,Phone,Balance\nPat Lee,pat@example.com,2605550199,9\n"))
+	must(t, err)
+	client.AssertDatabaseHas("customers", db.Values{"email": "pat@example.com", "store_credit": 800})
+	if len(again.Problems.V) != 1 {
+		t.Fatalf("problems: %v", again.Problems.V)
+	}
 }
