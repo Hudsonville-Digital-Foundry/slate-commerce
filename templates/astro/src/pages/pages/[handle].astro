@@ -1,0 +1,24 @@
+---
+import type { Article as Text } from '@slate-commerce/storefront';
+
+import Article from '../../components/Article.astro';
+import Page from '../../layouts/Page.astro';
+import { pages } from '../../lib/build';
+
+export function getStaticPaths() {
+    return pages.map((page) => ({ params: { handle: page.handle }, props: { page } }));
+}
+
+interface Props {
+    page: Text;
+}
+
+const { page } = Astro.props;
+---
+
+<Page title={page.seo_title || page.title} description={page.seo_description} image={page.image?.url}>
+    <article class="wrap article">
+        <h1>{page.title}</h1>
+        <Article article={page} />
+    </article>
+</Page>

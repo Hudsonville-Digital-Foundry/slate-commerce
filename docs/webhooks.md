@@ -14,10 +14,12 @@ Slate can call an address of yours when something happens, so that you don't hav
 | `order.canceled` | The order wasn't paid, staff canceled it, or all of it was refunded before it was sent | The same |
 | `order.fulfilled` | Items were sent | `order_id`, `number`, `fulfillment_id` |
 | `order.refunded` | Money went back | `order_id`, `number`, `refund_id`, `amount`, `currency` |
+| `article.published` | A [page or post](website.md) became public, changed for the public, or moved to another address | `article_id`, `store_id`, `kind`, `handle` |
+| `article.unpublished` | It was taken offline or deleted | The same |
 
 Orders that were imported, or copied from other systems, cause no order events.
 
-`kind` says what changed the stock: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received` or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
+For an article, `kind` is `post` or `page`. For stock, it says what changed it: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received` or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
 
 A request looks like this:
 

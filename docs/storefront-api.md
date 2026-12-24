@@ -13,6 +13,8 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 | `POST /products/{handle}/reviews` | Review it, when signed in |
 | `GET /collections` | Collections, 100 at a time |
 | `GET /collections/{handle}` | One collection |
+| `GET /posts`, `GET /posts/{handle}` | [Blog posts](#posts-and-pages) |
+| `GET /pages`, `GET /pages/{handle}` | [Pages](#posts-and-pages) |
 | `POST /carts` | Start a cart |
 | `GET /carts/{token}` | A cart with current prices |
 | `POST /carts/{token}/items` | Add units of a variant |
@@ -45,6 +47,12 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 A product has everything its page needs: images, videos, options, metafields, variants with their price, weight and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
+
+### Posts and pages
+
+`GET /posts` and `GET /pages` list what is [published](website.md), the latest first. They take `page` and `per_page`, and posts also take `tag`. Drafts, scheduled posts, and changes that aren't published are never in an answer.
+
+`body_html` is clean HTML without scripts. Its headings start at the second level, because your page shows `title` as the first. Its pictures have a `srcset`. A video is an `iframe` of YouTube or Vimeo, so give `iframe` a width and an aspect ratio in your styles.
 
 ### Trading cards
 

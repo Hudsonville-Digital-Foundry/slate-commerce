@@ -30,7 +30,7 @@ const partLabels: Record<string, string> = {
     reviews: 'Product reviews',
 };
 
-const title = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const title = (text: string) => (text === 'posts' ? 'Blog posts' : text.charAt(0).toUpperCase() + text.slice(1));
 
 const busy = ({ status }: Result) => status === 'waiting' || status === 'running';
 
@@ -203,6 +203,10 @@ function Shopify({ kinds }: { kinds: string[] }) {
                     Export CSV files from Shopify and import them in this order: products, inventory, customers, orders.
                     Importing a file again updates what is there, except orders, which are only imported once. Past
                     orders are kept for reference and don't change stock. Redirects can be imported at any time.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                    Shopify has no export for blog posts and pages. The app Matrixify makes one that you can import
+                    here.
                 </p>
                 <form onSubmit={submit} className="grid max-w-md gap-4">
                     <SelectField

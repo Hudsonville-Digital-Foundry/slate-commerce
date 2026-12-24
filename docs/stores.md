@@ -13,7 +13,7 @@ Run a separate installation for each company. Everyone who works in the admin ca
 | Collections and discount codes | Prices and the products themselves |
 | Delivery rates | Tax rates |
 | Orders and carts | Customers and their sign-in |
-| Site and redirects | Staff |
+| Site, pages, blog, and redirects | Staff |
 | Connections to Shopify, Lightspeed, WooCommerce and other systems | Currency |
 
 A few things have to be different in every store, because they are kept together: product and collection handles, and discount codes. Orders share one series of numbers.

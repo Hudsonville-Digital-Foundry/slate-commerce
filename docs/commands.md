@@ -22,9 +22,9 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 | Command | |
 | :-- | :-- |
 | `./slate staff:create` | Create someone who can sign in. Add `--role manager` or `--role fulfillment` for [another role](staff.md) than owner. |
-| `./slate import:shopify <kind> <file>` | Import a [CSV file](shopify.md). The kind is `products`, `inventory`, `customers`, `orders`, `redirects` or [`singles`](csv-files.md#trading-cards). |
+| `./slate import:shopify <kind> <file>` | Import a [CSV file](shopify.md). The kind is `products`, `inventory`, `customers`, `orders`, `redirects`, [`posts`, `pages`](csv-files.md#blog-posts-and-pages), or [`singles`](csv-files.md#trading-cards). |
 | `./slate import:woocommerce <address>` | Import a [WooCommerce store](woocommerce.md) |
-| `./slate images:copy` | Copy product images from other websites into your store |
+| `./slate images:copy` | Copy the images of products, pages, and posts from other websites into your store |
 | `./slate images:process` | Make [smaller versions](images.md) of the images you have, remove camera data such as location, and move them and your videos to your bucket if you use one |
 | `./slate site:deploy <folder>` | Make a [static site](hosting.md) live |
 | `./slate stores:list` | Your [stores](stores.md) and their numbers. The commands to import and to deploy a site are for the first one, unless you add one such as `--store 2`. |

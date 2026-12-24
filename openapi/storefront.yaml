@@ -353,6 +353,67 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Collection' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /posts:
+    get:
+      operationId: listPosts
+      summary: Published blog posts, the latest first
+      parameters:
+        - { name: tag, in: query, description: Only posts with this tag, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
+      responses:
+        '200':
+          description: One page of them
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Article' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+  /posts/{handle}:
+    get:
+      operationId: getPost
+      summary: One post
+      parameters: [{ $ref: '#/components/parameters/Handle' }]
+      responses:
+        '200':
+          description: The post
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /pages:
+    get:
+      operationId: listPages
+      summary: Published pages, the latest first
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
+      responses:
+        '200':
+          description: One page of them
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Article' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+  /pages/{handle}:
+    get:
+      operationId: getPage
+      summary: One page
+      parameters: [{ $ref: '#/components/parameters/Handle' }]
+      responses:
+        '200':
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /redirects:
     get:
       operationId: findRedirect
@@ -598,6 +659,24 @@ components:
             properties:
               url: { type: string }
               width: { type: integer }
+    Article:
+      type: object
+      description: A blog post or a page, as it was last published
+      required: [id, handle, title, body_html, summary, author, tags, image, seo_title, seo_description, published_at]
+      properties:
+        id: { type: integer }
+        handle: { type: string }
+        title: { type: string }
+        body_html: { type: string, description: 'Cleaned HTML, without a heading of the first level' }
+        summary: { type: string, description: 'Plain text, which may be empty' }
+        author: { type: string }
+        tags: { type: array, items: { type: string } }
+        image:
+          description: The picture that goes with it
+          oneOf: [{ $ref: '#/components/schemas/Image' }, { type: 'null' }]
+        seo_title: { type: string, description: Empty when it is the title }
+        seo_description: { type: string }
+        published_at: { type: string, format: date-time }
     Medium:
       type: object
       description: One thing in a product's gallery. It has a video, an embed, or only an image.

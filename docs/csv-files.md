@@ -101,6 +101,24 @@ Redirect from,Redirect to
 
 See [Keeping old links working](redirects.md) for what you can write here.
 
+## Blog posts and pages
+
+```csv
+Handle,Title,Author,Body HTML,Summary HTML,Tags,Published,Published At,Image Src,Image Alt Text
+summer-sale,Summer sale,Sam,<p>Everything must go.</p>,Up to half off.,"news, sales",TRUE,2026-06-01 09:00:00 +0000,https://old.example.com/sale.jpg,A full shelf
+```
+
+| Column | |
+| :-- | :-- |
+| `Title`, `Body HTML` | Required. Slate removes scripts and styles from the text. |
+| `Handle` | The end of the address. Made from the title if you leave it out. Importing the same handle again updates it. |
+| `Published` | `TRUE` publishes it. Otherwise it is a draft. |
+| `Published At` | When it was published, or when it will be. Now if you leave it out. |
+| `Author`, `Summary HTML`, `Tags`, `Image Src`, `Image Alt Text` | Optional |
+| `Metafield: title_tag`, `Metafield: description_tag` | The title and description for search engines |
+
+Pages have the same columns. Choose **Blog posts** or **Pages** for the kind, or use `./slate import:shopify posts posts.csv` and `pages`. See [Pages and your blog](website.md).
+
 ## When there are thousands, or they change every day
 
 Write a script for the [admin API](admin-api.md), which can create and change products and stock. To keep another system connected for good, write a [connector](connectors.md).

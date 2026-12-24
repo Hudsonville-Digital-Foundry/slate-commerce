@@ -8,6 +8,9 @@ export type Medium = components['schemas']['Medium'];
 /** Which printing of a trading card a product is. */
 export type CardFacts = components['schemas']['CardFacts'];
 export type CardGame = components['schemas']['CardGame'];
+/** A blog post or a page of the store's site. */
+export type Article = components['schemas']['Article'];
+export type PostQuery = NonNullable<operations['listPosts']['parameters']['query']>;
 export type Collection = components['schemas']['Collection'];
 export type Cart = components['schemas']['Cart'];
 export type CartLine = components['schemas']['Line'];
@@ -105,6 +108,9 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
     const listProducts = (params: ProductQuery = {}) => call<Page<Product>>('GET', `/products${query(params)}`);
     const listCollections = (params: { page?: number } = {}) =>
         call<Page<Collection>>('GET', `/collections${query(params)}`);
+    const listPosts = (params: PostQuery = {}) => call<Page<Article>>('GET', `/posts${query(params)}`);
+    const listPages = (params: { page?: number; per_page?: number } = {}) =>
+        call<Page<Article>>('GET', `/pages${query(params)}`);
 
     return {
         /** Makes the next calls as the customer with this session, or as a guest. createAccount does it for you. */
@@ -157,6 +163,19 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             list: listCollections,
             get: (handle: string) => call<Collection>('GET', `/collections/${part(handle)}`),
             all: () => every((page) => listCollections({ page })),
+        },
+        /** The blog, the latest post first. */
+        posts: {
+            list: listPosts,
+            get: (handle: string) => call<Article>('GET', `/posts/${part(handle)}`),
+            all: (params: Pick<PostQuery, 'tag'> = {}) =>
+                every((page) => listPosts({ ...params, page, per_page: 100 })),
+        },
+        /** Texts that stay, such as how you ship and who you are. */
+        pages: {
+            list: listPages,
+            get: (handle: string) => call<Article>('GET', `/pages/${part(handle)}`),
+            all: () => every((page) => listPages({ page, per_page: 100 })),
         },
         redirects: {
             /** Where an old address leads now, or null. Ask for pages that your site doesn't have. */
