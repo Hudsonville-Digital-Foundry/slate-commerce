@@ -16,6 +16,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses and past orders
 - [Store credit](store-credit.md) that customers spend at checkout
 - [Trade-ins](trade-ins.md), [consignment](consignment.md) and [repairs](repairs.md), with an online estimate and payment
+- [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts and other automatic emails
 - Imports of Shopify's CSV exports
@@ -40,6 +41,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **Sync** with Shopify, Lightspeed R-Series and WooCommerce. Start with a development store or a few products.
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2 or a real CDN.
 - **YouTube and Vimeo.** Links, their covers and their players were tried without reaching the real sites.
+- **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.

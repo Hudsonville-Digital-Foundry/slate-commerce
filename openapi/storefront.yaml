@@ -77,6 +77,11 @@ paths:
         - { name: collection, in: query, description: The handle of a collection, schema: { type: string } }
         - { name: tag, in: query, schema: { type: string } }
         - { name: sort, in: query, schema: { type: string, enum: [newest, title, price, '-price'], default: newest } }
+        - { name: singles, in: query, description: 'Trading cards alone, or everything but those', schema: { type: string, enum: [only, none] } }
+        - { name: game, in: query, description: Trading cards of a game by its ID, schema: { type: string } }
+        - { name: set, in: query, description: Trading cards of a set by its name, schema: { type: string } }
+        - { name: condition, in: query, description: Trading cards that can be bought in this condition, schema: { type: string, enum: [nm, lp, mp, hp, dmg, graded] } }
+        - { name: in_stock, in: query, description: Leaves out what is sold out, schema: { type: boolean, default: false } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
       responses:
@@ -90,6 +95,16 @@ paths:
                 properties:
                   data: { type: array, items: { $ref: '#/components/schemas/Product' } }
                   meta: { $ref: '#/components/schemas/PageMeta' }
+  /card-games:
+    get:
+      operationId: listCardGames
+      summary: The games and sets that the store has trading cards of now
+      responses:
+        '200':
+          description: Games by name, with their sets by name
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CardGame' } }
   /products/{handle}:
     get:
       operationId: getProduct
@@ -740,7 +755,7 @@ components:
     Product:
       type: object
       required:
-        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, media, variants, currency, price_min, price_max, available, rating]
+        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, images, media, variants, currency, price_min, price_max, available, rating, card]
       properties:
         id: { type: integer }
         handle: { type: string }
@@ -774,9 +789,49 @@ components:
         price_max: { type: integer }
         available: { type: boolean, description: Whether any variant can be bought now }
         rating: { $ref: '#/components/schemas/Rating' }
+        card:
+          description: Null for anything but a single trading card
+          oneOf: [{ $ref: '#/components/schemas/CardFacts' }, { type: 'null' }]
+    CardFacts:
+      type: object
+      description: Which printing of a trading card a product is
+      required: [game, game_name, set_code, set_name, number, name, rarity, language]
+      properties:
+        game: { type: string, description: 'Such as magic, pokemon or yugioh' }
+        game_name: { type: string }
+        set_code: { type: string, description: Empty when it isn't known }
+        set_name: { type: string }
+        number: { type: string }
+        name: { type: string }
+        rarity: { type: string }
+        language: { type: string, description: 'A code, such as en or ja' }
+    CardCopies:
+      type: object
+      description: The state of a variant's copies of a trading card
+      required: [condition, finish, grader, grade, cert_number]
+      properties:
+        condition: { type: string, enum: ['', nm, lp, mp, hp, dmg], description: Empty for a graded card }
+        finish: { type: string, description: 'Such as Normal, Foil or Reverse Holofoil' }
+        grader: { type: string, description: 'Such as PSA, or empty when it isn''t graded' }
+        grade: { type: string }
+        cert_number: { type: string }
+    CardGame:
+      type: object
+      required: [id, name, sets]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        sets:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            properties:
+              name: { type: string }
+              count: { type: integer, description: How many different cards of the set can be bought now }
     Variant:
       type: object
-      required: [id, title, sku, price, compare_at_price, option_values, available, weight_grams, image]
+      required: [id, title, sku, price, compare_at_price, option_values, available, weight_grams, image, card]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -789,6 +844,9 @@ components:
         image:
           description: The one of the product's images that shows this variant
           oneOf: [{ $ref: '#/components/schemas/Image' }, { type: 'null' }]
+        card:
+          description: Null for anything but copies of a trading card
+          oneOf: [{ $ref: '#/components/schemas/CardCopies' }, { type: 'null' }]
     Collection:
       type: object
       required: [id, handle, title, description_html]
