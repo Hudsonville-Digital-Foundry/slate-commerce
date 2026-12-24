@@ -28,6 +28,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Store' }
+  /signups:
+    post:
+      operationId: signUp
+      summary: Sign someone up for marketing emails
+      description: >-
+        Show the store's signup_text with the form. Slate emails them a link to confirm it, and the answer doesn't say whether
+        they were subscribed already. Asking again soon sends no second email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+      responses:
+        '204': { description: Slate has emailed them if it can }
+        '422': { $ref: '#/components/responses/Invalid' }
   /products:
     get:
       operationId: listProducts
@@ -519,10 +538,13 @@ components:
         total: { type: integer }
     Store:
       type: object
-      required: [name, currency]
+      required: [name, currency, signup_text]
       properties:
         name: { type: string }
         currency: { type: string, examples: [USD] }
+        signup_text:
+          type: [string, 'null']
+          description: What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups.
     Image:
       type: object
       required: [url, alt, width, height, sources]

@@ -12,7 +12,7 @@ Each links to the page where the customer follows the order. Nobody is emailed a
 
 Someone who [signs in to your shop](customers.md#accounts) gets one more, with the code they need: "123456 is your code for Your store".
 
-To remind shoppers of a cart that they left behind, see [Marketing emails](marketing.md).
+To remind shoppers of a cart that they left behind, or to write to many customers at once, see [Marketing emails](marketing.md).
 
 ## Sending them
 

@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -23,7 +24,18 @@ import (
 func ShowStore(r *web.Request) *web.Response {
 	s := store.From(r)
 
-	return web.JSON(map[string]string{"name": s.Name, "currency": s.Currency})
+	settings, err := marketing.LoadSettings(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// What people agree to in a signup form, or null when there shouldn't be one...
+	var signup *string
+	if settings.SignupForm {
+		signup = &settings.SignupText
+	}
+
+	return web.JSON(map[string]any{"name": s.Name, "currency": s.Currency, "signup_text": signup})
 }
 
 type product struct {

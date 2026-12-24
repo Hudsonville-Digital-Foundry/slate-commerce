@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
@@ -25,6 +26,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
@@ -34,6 +36,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/signups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
 )
@@ -46,8 +49,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
 
 	route.Get("/email/{message}/cart", emails.ShowCart)
+	route.Get("/email/{message}/links/{block}", emails.ShowLink)
 	route.Get("/email/{message}/unsubscribe", emails.Unsubscribe)
 	route.Post("/email/{message}/unsubscribe", emails.StoreUnsubscribe)
+	route.Get("/email-signup/{signup}", signups.Show)
+	route.Post("/email-signup/{signup}", signups.Update)
 
 	guest := route.Middleware(auth.RedirectIfAuthenticated{})
 	guest.Get("/login", sessions.Create).Name("login")
@@ -122,6 +128,24 @@ func managers(route *routing.Router) {
 	route.Delete("/marketing/steps/{step}", flows.DestroyStep)
 	route.Get("/marketing/steps/{step}/preview", flows.ShowPreview)
 	route.Post("/marketing/steps/{step}/tests", flows.StoreTest)
+	route.Put("/marketing/webhook", marketing.UpdateWebhook)
+	route.Get("/marketing/products", campaigns.IndexProducts)
+	route.Get("/marketing/campaigns", campaigns.Index)
+	route.Post("/marketing/campaigns", campaigns.Store)
+	route.Post("/marketing/previews", campaigns.StorePreview)
+	route.Get("/marketing/campaigns/{campaign}", campaigns.Show)
+	route.Put("/marketing/campaigns/{campaign}", campaigns.Update)
+	route.Delete("/marketing/campaigns/{campaign}", campaigns.Destroy)
+	route.Get("/marketing/campaigns/{campaign}/preview", campaigns.ShowPreview)
+	route.Post("/marketing/campaigns/{campaign}/copies", campaigns.StoreCopy)
+	route.Post("/marketing/campaigns/{campaign}/tests", campaigns.StoreTest)
+	route.Post("/marketing/campaigns/{campaign}/schedule", campaigns.StoreSchedule)
+	route.Delete("/marketing/campaigns/{campaign}/schedule", campaigns.DestroySchedule)
+	route.Get("/marketing/segments", segments.Index)
+	route.Post("/marketing/segments", segments.Store)
+	route.Post("/marketing/segments/counts", segments.StoreCount)
+	route.Put("/marketing/segments/{segment}", segments.Update)
+	route.Delete("/marketing/segments/{segment}", segments.Destroy)
 
 	route.Get("/discounts", discounts.Index)
 	route.Post("/discounts", discounts.Store)

@@ -3,6 +3,8 @@ package models
 import (
 	"time"
 
+	"go.laravel.com/crypt"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
 
@@ -15,12 +17,32 @@ const (
 	AudienceEveryone    = "everyone"
 
 	MessageWaiting = "waiting"
-	MessageSent    = "sent"
+	// MessageQueued waits too, but for a campaign. Versions from before campaigns
+	// would skip it if it had the same status, and they may run at the same time.
+	MessageQueued = "queued"
+	MessageSent   = "sent"
 	// MessageSkipped was no longer wanted when its time came.
 	MessageSkipped = "skipped"
 	MessageFailed  = "failed"
 
 	SuppressedUnsubscribed = "unsubscribed"
+	// SuppressedBounced is an address that can't get emails.
+	SuppressedBounced = "bounced"
+	// SuppressedComplained is for someone who marked an email as spam.
+	SuppressedComplained = "complained"
+
+	CampaignDraft     = "draft"
+	CampaignScheduled = "scheduled"
+	CampaignSending   = "sending"
+	CampaignSent      = "sent"
+	CampaignCanceled  = "canceled"
+
+	BlockHeading = "heading"
+	BlockText    = "text"
+	BlockImage   = "image"
+	BlockButton  = "button"
+	BlockProduct = "product"
+	BlockDivider = "divider"
 )
 
 // MarketingSettings is one row, made by the migration.
@@ -30,12 +52,19 @@ type MarketingSettings struct {
 	ID int64 `json:"-"`
 	// PostalAddress is shown in every marketing email, which the law asks for in
 	// many countries.
-	PostalAddress string    `json:"postal_address"`
-	ReplyTo       string    `json:"reply_to"`
-	AskAtCheckout bool      `json:"ask_at_checkout"`
-	ConsentText   string    `json:"consent_text"`
-	CreatedAt     time.Time `json:"-"`
-	UpdatedAt     time.Time `json:"-"`
+	PostalAddress string `json:"postal_address"`
+	ReplyTo       string `json:"reply_to"`
+	AskAtCheckout bool   `json:"ask_at_checkout"`
+	ConsentText   string `json:"consent_text"`
+	// SignupForm lets storefronts sign people up, who agree to SignupText.
+	SignupForm bool   `json:"signup_form"`
+	SignupText string `json:"signup_text"`
+	// ProductPath is where the storefront shows a product, with {handle} in it.
+	ProductPath string `json:"product_path"`
+	// WebhookSecret proves that news about bounces comes from the mail provider.
+	WebhookSecret *crypt.Encrypted[string] `json:"-"`
+	CreatedAt     time.Time                `json:"-"`
+	UpdatedAt     time.Time                `json:"-"`
 }
 
 func (MarketingSettings) TableName() string { return "marketing_settings" }
@@ -110,6 +139,7 @@ type MarketingMessage struct {
 	Subject             string     `json:"subject"`
 	MarketingFlowID     *int64     `json:"-"`
 	MarketingFlowStepID *int64     `json:"-"`
+	MarketingCampaignID *int64     `json:"-"`
 	CartID              *int64     `json:"-"`
 	OrderID             *int64     `json:"order_id"`
 	Status              string     `json:"status"`
@@ -124,5 +154,75 @@ type MarketingMessage struct {
 
 	MarketingFlow     *MarketingFlow     `json:"-" model:"belongs_to"`
 	MarketingFlowStep *MarketingFlowStep `json:"-" model:"belongs_to"`
+	MarketingCampaign *MarketingCampaign `json:"-" model:"belongs_to"`
 	Cart              *Cart              `json:"-" model:"belongs_to"`
+}
+
+// MarketingSignup is an address that was typed into a signup form. It counts
+// once its owner confirms it, because anyone can type anyone's address.
+type MarketingSignup struct {
+	model.Model
+
+	ID          int64
+	Email       string
+	Token       string
+	Wording     string
+	Requests    int
+	RequestedAt time.Time
+	ConfirmedAt *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// MarketingSegment is a group of subscribers. Whoever meets all of its
+// conditions at the time is in it.
+type MarketingSegment struct {
+	model.Model
+
+	ID         int64                `json:"id"`
+	Name       string               `json:"name"`
+	Conditions db.JSON[[]Condition] `json:"conditions"`
+	CreatedAt  time.Time            `json:"-"`
+	UpdatedAt  time.Time            `json:"-"`
+}
+
+// Condition is something that is true for a customer, such as that they
+// ordered at least 2 times.
+type Condition struct {
+	Field    string `json:"field"`
+	Operator string `json:"operator"`
+	Value    string `json:"value"`
+}
+
+// MarketingCampaign is an email that goes to many people once.
+type MarketingCampaign struct {
+	model.Model
+
+	ID                 int64            `json:"id"`
+	Name               string           `json:"name"`
+	Subject            string           `json:"subject"`
+	PreviewText        string           `json:"preview_text"`
+	Blocks             db.JSON[[]Block] `json:"blocks"`
+	MarketingSegmentID *int64           `json:"marketing_segment_id"`
+	Status             string           `json:"status"`
+	// Problem says why Slate didn't send it, or is empty.
+	Problem     string     `json:"problem"`
+	ScheduledAt *time.Time `json:"scheduled_at"`
+	StartedAt   *time.Time `json:"started_at"`
+	FinishedAt  *time.Time `json:"finished_at"`
+	Recipients  int64      `json:"recipients"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+
+	MarketingSegment *MarketingSegment `json:"segment,omitempty" model:"belongs_to"`
+}
+
+// Block is a part of a campaign's email. Which fields it uses depends on its
+// kind.
+type Block struct {
+	Kind      string `json:"kind"`
+	Text      string `json:"text"`
+	URL       string `json:"url"`
+	ImageURL  string `json:"image_url"`
+	ProductID int64  `json:"product_id"`
 }

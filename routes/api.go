@@ -26,6 +26,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/openapi/admin.yaml", openapi.Admin)
 
 	route.Post("/webhooks/payments/{provider}", payments.Webhook)
+	route.Post("/webhooks/email/resend", emails.StoreWebhook)
 
 	// Mail apps unsubscribe people with this, without opening a page...
 	route.Get("/email/{message}/unsubscribe", emails.RedirectToUnsubscribe)
@@ -47,6 +48,9 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Put("/carts/{cart}/contact", storefront.UpdateContact)
 	// A tax service may charge for every new address...
 	shop.Post("/carts/{cart}/quote", storefront.Quote).Middleware(middleware.ThrottlePerMinute(60).WithBucket("quotes"))
+
+	// Each of these can send an email...
+	route.Post("/storefront/signups", storefront.StoreSignup).Middleware(middleware.ThrottlePerMinute(5).WithBucket("signups"))
 
 	shop.Get("/products/{product}/reviews", storefront.IndexReviews)
 	shop.Post("/products/{product}/reviews", storefront.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))

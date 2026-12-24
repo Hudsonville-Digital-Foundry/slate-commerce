@@ -8,6 +8,7 @@ export interface Flow {
 export interface Results {
     /** Null for emails that were deleted since. */
     step_id: number | null;
+    campaign_id?: number | null;
     sent: number;
     clicked: number;
     unsubscribed: number;
@@ -22,7 +23,8 @@ export const flowDescriptions: Record<string, string> = {
 };
 
 export function total(results: Results[]): Results {
-    const sum = (key: Exclude<keyof Results, 'step_id'>) => results.reduce((all, one) => all + one[key], 0);
+    const sum = (key: Exclude<keyof Results, 'step_id' | 'campaign_id'>) =>
+        results.reduce((all, one) => all + one[key], 0);
 
     return {
         step_id: null,

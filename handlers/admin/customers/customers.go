@@ -55,14 +55,14 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	unsubscribed := false
+	suppression := ""
 	if customer.Email != nil {
-		if unsubscribed, err = marketing.Suppressed(r, *customer.Email); err != nil {
+		if suppression, err = marketing.Suppression(r, *customer.Email); err != nil {
 			return web.Fail(err)
 		}
 	}
 
-	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders, "reviews": reviews, "unsubscribed": unsubscribed})
+	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders, "reviews": reviews, "suppression": suppression})
 }
 
 type subscriptionForm struct {
@@ -86,6 +86,14 @@ func UpdateSubscription(r *web.Request) *web.Response {
 	}
 
 	if f.Subscribed {
+		suppression, err := marketing.Suppression(r, *customer.Email)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if suppression == models.SuppressedComplained {
+			return web.Invalid("subscribed", "This customer marked an email as spam, so Slate doesn't write to them anymore.")
+		}
+
 		return respond.Saved(r, marketing.Subscribe(r, *customer.Email, marketing.SourceStaff, ""), "Customer subscribed.")
 	}
 

@@ -105,6 +105,25 @@ func TestAShopperIsRemindedOfTheirCartAndOrders(t *testing.T) {
 	}
 }
 
+func TestSignedInShoppersAreRemindedWithoutTypingTheirAddress(t *testing.T) {
+	client := tests.New(t).Freeze()
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	shirt := sell(t, ctx, "Shirt", 2500, 5)
+	abandonedCarts(t, ctx, models.AudienceSubscribers)
+
+	robin, sam := customer(t, client, "robin@example.com"), customer(t, client, "sam@example.com")
+	must(t, marketing.Subscribe(ctx, "robin@example.com", marketing.SourceAccount, ""))
+
+	for _, shopper := range []*laraveltest.Client{robin, sam} {
+		shopper.PutJSON(api+"/carts/"+newCart(t, client, shirt.ID, 1)+"/customer", obj{}).AssertOK()
+	}
+
+	work(t, client, 61*time.Minute)
+	sent.AssertSentTimes[marketing.Email](1)
+	sent.AssertSent(func(_ marketing.Email, email *mail.Email) bool { return email.HasTo("robin@example.com") })
+}
+
 func TestOnlyWantedRemindersAreSent(t *testing.T) {
 	for name, test := range map[string]struct {
 		audience string
@@ -192,10 +211,11 @@ func TestAReminderThatFailsIsTriedAgain(t *testing.T) {
 	client.AssertDatabaseHas("marketing_messages", db.Values{"status": "waiting", "attempts": 1})
 	work(t, client, 30*time.Second)
 	client.AssertDatabaseHas("marketing_messages", db.Values{"status": "waiting", "attempts": 1})
+	// Being too fast isn't the email's fault...
 	work(t, client, time.Minute)
-	client.AssertDatabaseHas("marketing_messages", db.Values{"status": "waiting", "attempts": 2})
+	client.AssertDatabaseHas("marketing_messages", db.Values{"status": "waiting", "attempts": 1})
 	work(t, client, 6*time.Minute)
-	client.AssertDatabaseHas("marketing_messages", db.Values{"status": "sent", "attempts": 3, "reason": ""})
+	client.AssertDatabaseHas("marketing_messages", db.Values{"status": "sent", "attempts": 2, "reason": ""})
 
 	// Resend uses the key to deliver an email only once...
 	if len(keys) != 3 || keys[0] == "" || keys[0] != keys[1] || keys[1] != keys[2] {
@@ -249,7 +269,7 @@ func TestAgreeingAtCheckout(t *testing.T) {
 	client.Get("/checkout/"+cart).AssertProp("consent", "").AssertProp("reminds", false)
 
 	manager := signIn(client.NewBrowser(), models.RoleManager)
-	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "1 Main St", "ask_at_checkout": true, "consent_text": "Yes to news"}).AssertRedirectContains("")
+	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "1 Main St", "ask_at_checkout": true, "consent_text": "Yes to news", "signup_text": "News", "product_path": "/products/{handle}"}).AssertRedirectContains("")
 	client.Get("/checkout/"+cart).AssertProp("consent", "Yes to news")
 
 	form := checkoutForm(2500)

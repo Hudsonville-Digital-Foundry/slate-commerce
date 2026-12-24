@@ -61,6 +61,10 @@ func prune(ctx context.Context) error {
 		return err
 	}
 
+	if err := marketing.Prune(ctx); err != nil {
+		return err
+	}
+
 	if err := accounts.Prune(ctx); err != nil {
 		return err
 	}
