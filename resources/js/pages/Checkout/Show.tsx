@@ -52,6 +52,8 @@ export default function Show({ cart, quote: initial, customer, payments, countri
         shipping_rate_id: '',
         provider: payments[0]?.id ?? '',
         expected_total: initial.total,
+        use_store_credit: false,
+        expected_credit: 0,
         accepts_marketing: false,
     });
     const { data } = form;
@@ -69,8 +71,9 @@ export default function Show({ cart, quote: initial, customer, payments, countri
         const timer = setTimeout(() => {
             setPricing(true);
             const address = { country, region, postal_code: postalCode, city, address1 };
+            const body = { address, shipping_rate_id: data.shipping_rate_id, use_store_credit: data.use_store_credit };
 
-            send<Quote>('POST', `${api}/quote`, { address, shipping_rate_id: data.shipping_rate_id }, stop.signal)
+            send<Quote>('POST', `${api}/quote`, body, stop.signal)
                 .then((next) => {
                     // A rate that isn't offered for this address can't stay chosen...
                     if (data.shipping_rate_id && !next.shipping_rates.some((r) => r.id === data.shipping_rate_id)) {
@@ -93,7 +96,7 @@ export default function Show({ cart, quote: initial, customer, payments, countri
             stop.abort();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [api, country, region, postalCode, city, address1, data.shipping_rate_id, attempt]);
+    }, [api, country, region, postalCode, city, address1, data.shipping_rate_id, data.use_store_credit, attempt]);
 
     const applyCode = async () => {
         try {
@@ -127,6 +130,7 @@ export default function Show({ cart, quote: initial, customer, payments, countri
             ...now,
             shipping_rate_id: quote.shipping_rate?.id ?? '',
             expected_total: quote.total,
+            expected_credit: quote.store_credit,
         }));
         form.post(`/checkout/${cart}`, { onError: () => setAttempt((n) => n + 1) });
     };
@@ -136,6 +140,7 @@ export default function Show({ cart, quote: initial, customer, payments, countri
     const codeProblem = quote.problems.find((problem) => problem.field === 'discount_code');
     const refused = Object.entries(errors).filter(([key]) => key !== 'email' && !/^(billing_)?address\./.test(key));
     const known = country.length === 2;
+    const covered = data.use_store_credit && known && quote.amount_due === 0;
 
     return (
         <CheckoutPage store={store}>
@@ -246,16 +251,29 @@ export default function Show({ cart, quote: initial, customer, payments, countri
                     )}
                     <fieldset className="grid gap-2">
                         <legend className="mb-3 text-base font-semibold">Payment</legend>
-                        {payments.length === 0 && <p>This store can't take payments yet.</p>}
-                        {payments.map((payment) => (
-                            <Choice
-                                key={payment.id}
-                                name="provider"
-                                checked={payment.id === data.provider}
-                                onChange={() => form.setData('provider', payment.id)}
-                                label={payment.label}
-                            />
-                        ))}
+                        {quote.store_credit_available > 0 && (
+                            <div className="mb-2">
+                                <CheckField
+                                    label={`Use my store credit (${money(quote.store_credit_available)})`}
+                                    checked={data.use_store_credit}
+                                    onChange={(use) => form.setData('use_store_credit', use)}
+                                />
+                            </div>
+                        )}
+                        {payments.length === 0 && !covered && <p>This store can't take payments yet.</p>}
+                        {covered ? (
+                            <p className="text-muted-foreground">Your store credit pays for the whole order.</p>
+                        ) : (
+                            payments.map((payment) => (
+                                <Choice
+                                    key={payment.id}
+                                    name="provider"
+                                    checked={payment.id === data.provider}
+                                    onChange={() => form.setData('provider', payment.id)}
+                                    label={payment.label}
+                                />
+                            ))
+                        )}
                     </fieldset>
                 </div>
                 <aside
@@ -305,6 +323,11 @@ export default function Show({ cart, quote: initial, customer, payments, countri
                             ['Tax', known && !quote.tax_pending ? money(quote.tax_total) : 'Next'],
                         ]}
                         total={money(quote.total)}
+                        credit={
+                            quote.store_credit > 0
+                                ? { used: money(-quote.store_credit), due: money(quote.amount_due) }
+                                : undefined
+                        }
                     />
                     {[...problems.map((p) => p.message), ...refused.map(([, message]) => message ?? '')]
                         .filter((message, index, all) => all.indexOf(message) === index)
@@ -323,9 +346,15 @@ export default function Show({ cart, quote: initial, customer, payments, countri
                     )}
                     <Button
                         size="lg"
-                        disabled={form.processing || pricing || offline || problems.length > 0 || payments.length === 0}
+                        disabled={
+                            form.processing ||
+                            pricing ||
+                            offline ||
+                            problems.length > 0 ||
+                            (payments.length === 0 && !covered)
+                        }
                     >
-                        Continue to payment
+                        {covered ? 'Place order' : 'Continue to payment'}
                     </Button>
                 </aside>
             </form>

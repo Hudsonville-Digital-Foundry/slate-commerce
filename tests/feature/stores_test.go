@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
@@ -15,6 +16,8 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/apikeys"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -36,8 +39,8 @@ func secondStore(t testing.TB, client *laraveltest.Client) (models.Store, contex
 	return row, ctx
 }
 
-// offer says which stores sell a product.
-func offer(t testing.TB, ctx context.Context, v models.Variant, stores ...int64) {
+// offerIn says which stores sell a product.
+func offerIn(t testing.TB, ctx context.Context, v models.Variant, stores ...int64) {
 	t.Helper()
 	products := []models.Product{{ID: v.ProductID}}
 	found, err := model.Find[models.Product](ctx, v.ProductID)
@@ -66,7 +69,7 @@ func TestEachStoreSellsItsOwnProducts(t *testing.T) {
 	second, there := secondStore(t, client)
 	game, cola := sell(t, ctx, "Game", 6000, 3), sell(t, there, "Cola", 300, 10)
 	both := sell(t, ctx, "Sticker", 100, 5)
-	offer(t, ctx, both, models.FirstStore, second.ID)
+	offerIn(t, ctx, both, models.FirstStore, second.ID)
 
 	if got := titles(client.GetJSON(api + "/products")); got != "Game, Sticker" {
 		t.Errorf("the first store sells %s", got)
@@ -87,7 +90,7 @@ func TestEachStoreSellsItsOwnProducts(t *testing.T) {
 	client.Get("/checkout/" + cart).AssertNotFound()
 
 	// What is taken out of the store leaves carts too...
-	offer(t, ctx, cola, models.FirstStore)
+	offerIn(t, ctx, cola, models.FirstStore)
 	quote := client.GetJSON(sodas + api + "/carts/" + cart).AssertOK().JSON[obj]()
 	if len(quote["problems"].([]any)) == 0 && len(quote["lines"].([]any)) > 0 {
 		t.Errorf("the cart still sells it: %v", quote)
@@ -351,4 +354,138 @@ func TestSinglesAreSoldInTheStoreThatAddsThem(t *testing.T) {
 
 	client.GetJSON(api + "/card-games").AssertJSON([]any{})
 	client.GetJSON(sodas+api+"/card-games").AssertJSONPath("0.sets.0.count", 1)
+}
+
+func TestAStoreHasItsOwnPrices(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	second, there := secondStore(t, client)
+	cola, tonic := sell(t, there, "Cola", 300, 100), sell(t, there, "Tonic", 280, 100)
+	offerIn(t, ctx, cola, models.FirstStore, second.ID)
+
+	usual := priceList(t, ctx, models.PriceList{Name: "Public", PercentOff: 1000, AllowsDiscounts: true})
+	onList(t, ctx, usual, tonic, 1, 1, pricing.Tier{Quantity: 1, Price: 400})
+	owner := signIn(client, models.RoleOwner)
+	settings := obj{"name": "Craft Sodas", "url": sodas, "price_list_id": 999}
+	owner.PutJSON("/admin/stores/"+text(second.ID), settings).AssertInvalid("price_list_id")
+	settings["price_list_id"] = usual.ID
+	owner.PutJSON("/admin/stores/"+text(second.ID), settings).AssertOK()
+	owner.DeleteJSON("/admin/wholesale/price-lists/" + text(usual.ID)).AssertInvalid("price_list")
+
+	client.GetJSON(api+"/products/cola").AssertJSONPath("price_min", 300)
+	client.GetJSON(sodas+api+"/products/cola").AssertJSONPath("price_min", 270).AssertJSONPath("variants.0.price", 270)
+	client.GetJSON(sodas+api+"/products?sort=price").AssertJSONPath("data.0.title", "Cola").AssertJSONPath("data.1.price_max", 400)
+	client.GetJSON(sodas+api+"/products?sort=-price").AssertJSONPath("data.0.title", "Tonic")
+
+	inCart := func(shopper *laraveltest.Client, host string) *webtest.Response {
+		cart := shopper.PostJSON(host+api+"/carts", obj{}).AssertCreated().JSON[obj]()["token"].(string)
+
+		return shopper.PostJSON(host+api+"/carts/"+cart+"/items", obj{"variant_id": cola.ID, "quantity": 24}).AssertOK()
+	}
+	inCart(client, "").AssertJSONPath("subtotal", 24*300)
+	inCart(client, sodas).AssertJSONPath("subtotal", 24*270)
+
+	// A shop with a list of its own pays that, and one without pays what
+	// everyone does...
+	cases := priceList(t, ctx, models.PriceList{Name: "Shops", PercentOff: 4000})
+	company(t, ctx, models.Company{Name: "Corner Deli", PriceListID: &cases.ID}, "deli@example.com")
+	inCart(customer(t, client, "deli@example.com"), sodas).AssertJSONPath("subtotal", 24*180)
+	company(t, ctx, models.Company{Name: "Cafe"}, "cafe@example.com")
+	inCart(customer(t, client, "cafe@example.com"), sodas).AssertJSONPath("subtotal", 24*270)
+}
+
+func TestTheCounterWorksForTheChosenStore(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	second, _ := secondStore(t, client)
+	for _, id := range []string{"trade_ins", "consignment", "repairs"} {
+		enable(t, ctx, id, nil)
+	}
+	sam := person(t, ctx, "sam@example.com")
+	place := mainLocation(t, ctx)
+	staff := signIn(client, models.RoleOwner).WithoutRedirects().WithHeader("X-Store", text(second.ID))
+
+	staff.PostJSON(tradeInPath, obj{"key": "bottles", "customer_id": sam.ID, "location_id": place, "items": []obj{
+		{"title": "Old bottle", "quantity": 1, "price": 2000, "cash": 800, "credit": 1000},
+	}}).AssertFound()
+	offered, err := model.Query[models.TradeIn]().First(ctx)
+	must(t, err)
+
+	// Whoever pays for it may be working on the other store by then...
+	signIn(client, models.RoleOwner).PostJSON(tradeInPath+"/"+text(offered.ID)+"/decision", obj{"accepted": true, "payout": "credit"}).AssertOK()
+	entry, err := model.Query[models.CreditEntry]().First(ctx)
+	must(t, err)
+	if offered.StoreID != second.ID || entry.StoreID != second.ID || balance(t, ctx, sam.ID) != 1000 {
+		t.Errorf("trade-in of store %d, credit of store %d", offered.StoreID, entry.StoreID)
+	}
+	sold, err := model.Query[models.Product]().Scope(models.SoldIn(second.ID)).Exists(ctx)
+	must(t, err)
+	if !sold {
+		t.Error("what came in isn't sold in the store that bought it")
+	}
+	staff.Get(tradeInPath+"?store_id=1").AssertOK().AssertProp("trade_ins.total", 0)
+
+	staff.PostJSON("/admin/repairs", ticket(t, ctx, sam.ID)).AssertFound()
+	repair := theRepair(t, ctx)
+	if repair.StoreID != second.ID {
+		t.Fatalf("repair of store %d", repair.StoreID)
+	}
+	client.Get(sodas + "/repairs/" + repair.Token).AssertOK()
+	client.Get("/repairs/" + repair.Token).AssertNotFound()
+	must(t, client.Tick("deliver-events"))
+	sent.AssertSent(func(_ mails.Repair, email *mail.Email) bool {
+		return email.From.Email == "hello@sodas.example.com" && strings.Contains(email.HTML, sodas+"/repairs/"+repair.Token)
+	})
+}
+
+func TestRewardsAndTextsStayWithTheFirstStore(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	second, _ := secondStore(t, client)
+	enable(t, ctx, "rewards", nil)
+	must(t, rewards.SaveProgram(ctx, models.RewardProgram{RateMilli: 1000, StartsAt: date.Now(ctx).AddDate(0, 0, -7)}))
+	robin := customer(t, client, "robin@example.com")
+	robin.GetJSON(api + "/account/rewards").AssertOK()
+	robin.GetJSON(sodas + api + "/account/rewards").AssertNotFound()
+
+	member, err := model.Query[models.Customer]().WhereEq("email", "robin@example.com").First(ctx)
+	must(t, err)
+	for number, storeID := range map[string]int64{"1": models.FirstStore, "2": second.ID} {
+		must(t, model.Create(ctx, &models.Order{
+			StoreID: storeID, Number: number, Token: number, Source: models.SourceOnline, CustomerID: &member.ID, Currency: "USD", Subtotal: 5000, Total: 5000,
+			Status: models.OrderOpen, PaymentStatus: models.PaymentPaid, FulfillmentStatus: models.Fulfilled, PlacedAt: date.Now(ctx), PaidAt: new(date.Now(ctx)),
+		}))
+	}
+	must(t, client.Tick("rewards"))
+	entries, err := model.Query[models.PointsEntry]().Count(ctx)
+	must(t, err)
+	if entries != 1 {
+		t.Errorf("%d orders gave points", entries)
+	}
+}
+
+func TestBusinessesApplyToOneStore(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	second, _ := secondStore(t, client)
+	owner := signIn(client, models.RoleOwner).WithHeader("X-Store", text(second.ID))
+	owner.PutJSON(applications+"/settings", obj{"takes_applications": true, "introduction": "Stock our sodas.", "notify_email": "sales@sodas.example.com"}).AssertOK()
+
+	client.GetJSON(api+"/store").AssertJSONPath("wholesale_text", nil)
+	client.PostJSON(api+"/wholesale-applications", applicationOf("deli@example.com")).AssertNotFound()
+	client.GetJSON(sodas+api+"/store").AssertJSONPath("wholesale_text", "Stock our sodas.")
+	client.PostJSON(sodas+api+"/wholesale-applications", applicationOf("deli@example.com")).AssertNoContent()
+
+	application, err := model.Query[models.CompanyApplication]().First(ctx)
+	must(t, err)
+	if application.StoreID != second.ID {
+		t.Fatalf("they applied to store %d", application.StoreID)
+	}
+	signIn(client, models.RoleOwner).PostJSON(applications+"/"+text(application.ID)+"/approval", obj{"name": "Corner Deli"}).AssertOK()
+	must(t, client.Tick("deliver-events"))
+	sent.AssertSent(func(_ mails.Application, email *mail.Email) bool {
+		return email.HasTo("deli@example.com") && email.From.Email == "hello@sodas.example.com" && email.ReplyTo[0].Email == "sales@sodas.example.com"
+	})
 }

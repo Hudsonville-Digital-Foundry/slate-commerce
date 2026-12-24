@@ -24,7 +24,7 @@ Refund it from the order's page. The refund appears in Stripe as well.
 A live key takes real money. It only works when `APP_ENV` is `production` and `APP_URL` starts with `https://`, so a copy of your store on your own computer can't charge anyone.
 
 1. Finish activating your account in Stripe.
-2. In Stripe's live mode, add the webhook again. It has its own signing secret.
+2. In live mode in Stripe, add the webhook again. It has its own signing secret.
 3. In Slate, open **Modules**, then **Stripe**. Replace the key and the signing secret together, then save. Slate asks Stripe whether the key works.
 4. Place a small order with your own card, check that it shows as paid in both places, then refund it.
 

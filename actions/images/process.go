@@ -15,13 +15,17 @@ import (
 	"go.laravel.com/str"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 )
 
 // Check finds out whether browsers can see what Slate puts in the bucket. It
 // has nothing to check when images are on the server.
 func Check(ctx context.Context) error {
-	if CurrentDisk(ctx) != bucket {
+	if !configured(ctx, bucket) {
 		return nil
+	}
+	if pause.On(ctx) {
+		return pause.Err
 	}
 
 	disk, name, contents := storage.Use(bucket), folder+"check-"+strings.ToLower(str.Random(20))+".txt", []byte("Slate can use this bucket.")

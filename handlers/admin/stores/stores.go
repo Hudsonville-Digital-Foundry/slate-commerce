@@ -22,10 +22,16 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	lists, err := model.Query[models.PriceList]().OrderBy("name").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	first := store.First(r)
 
 	return inertia.Render("Admin/Stores", inertia.Props{
 		"first": map[string]any{"id": first.ID, "name": first.Name, "url": first.URL, "site_url": first.SiteURL}, "others": rows,
+		"price_lists": lists,
 	})
 }
 

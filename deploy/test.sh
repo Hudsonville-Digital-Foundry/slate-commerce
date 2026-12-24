@@ -29,6 +29,7 @@ expect() { [ "$2" = "$3" ] || { echo "$1: expected \"$3\", got \"$2\""; exit 1; 
 sql() { (cd "$work/store" && docker compose exec -T db psql -qAtU slate -c "$1"); }
 files() { (cd "$work/store" && ./slate exec sh -c "$1"); }
 answers() { curl -sS -o /dev/null -w '%{http_code}' -H 'Host: shop.example.com' http://127.0.0.1:8123/login 2>&1 || true; }
+paused() { files 'if [ -e storage/app/private/paused ]; then echo yes; else echo no; fi'; }
 # running VERSION: it is the only one, and visitors reach it.
 running() {
     expect "Version" "$(grep ^SLATE_VERSION= .env)" "SLATE_VERSION=$1"
@@ -221,6 +222,7 @@ visit
 visited 503
 running v1.0.0
 expect "What came just before the update" "$(sql "select count(*) from collections where handle = 'last'")" 1
+expect "Paused" "$(paused)" no
 echo v2.0.0 > "$work/releases/latest"
 expect "What an automatic update does with it" "$(./slate update --auto 2>&1)" ""
 
@@ -236,13 +238,27 @@ echo broken > "$work/broken.tar.gz"
 sql "delete from collections"
 files 'rm storage/app/public/kept.txt'
 sed -i 's/^APP_KEY=.*/APP_KEY=lost/' .env
+tar -xzf "$backup" -C "$work" database.dump files.tar env compose.yaml slate
+printf '#!/bin/sh\n' > "$work/slate"
+tar -czf "$work/older.tar.gz" -C "$work" database.dump files.tar env compose.yaml slate
+rm "$work/database.dump" "$work/files.tar" "$work/env" "$work/compose.yaml" "$work/slate"
+./slate restore "$work/older.tar.gz" --yes && { echo "It restored a version that can't start paused."; exit 1; }
+running v1.0.0
 ./slate restore "$backup" --yes
 running v0.0.1
+expect "Paused" "$(paused)" yes
+expect "When the backup was made" "$(files 'cat storage/app/private/paused' | cut -c 1-10)" "$(tar -tvzf "$backup" --utc --full-time database.dump | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}')"
+expect "Status" "$(./slate status 2>&1 | grep -c 'This store is paused')" 1
+./slate resume
+expect "Paused" "$(paused)" no
 expect "Key" "$(grep ^APP_KEY= .env)" "$key"
 expect "Collection" "$(sql 'select title from collections')" Kept
 expect "File" "$(files 'cat storage/app/public/kept.txt')" kept
 ./slate update --auto
 running v0.0.1
+./slate restore --live "$backup" --yes
+running v0.0.1
+expect "Paused" "$(paused)" no
 
 step Handle HTTPS
 sed -i 's/^COMPOSE_PROFILES=http,/COMPOSE_PROFILES=https,/; s/shop.example.com/shop.localhost/' .env

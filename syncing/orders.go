@@ -145,6 +145,17 @@ func (r *run) copyOrder(ctx context.Context, o connector.Order) (bool, error) {
 			order.CustomerID = &customer.ID
 		}
 
+		// Someone at a counter often gives no more than a phone number...
+		if order.CustomerID == nil && order.Email == "" {
+			customer, err := checkout.CustomerByPhone(ctx, order.ShippingAddress.V)
+			if err != nil {
+				return err
+			}
+			if customer != nil {
+				order.CustomerID = &customer.ID
+			}
+		}
+
 		if !known {
 			if order.Number, err = checkout.NextNumber(ctx); err != nil {
 				return err
@@ -176,6 +187,7 @@ func digestOf(o connector.Order) (string, error) {
 
 func describeOrder(ctx context.Context, order *models.Order, o connector.Order) {
 	order.ExternalNumber, order.OriginPlace, order.ExternalURL = clean(o.Number, 255), clean(o.Place, 255), o.URL
+	order.ExternalBuyer = clean(o.Buyer, 255)
 	order.PlacedAt, order.PaidAt, order.CanceledAt = o.Placed, o.PaidAt, o.Canceled
 
 	if order.Currency = strings.ToUpper(o.Currency); len(order.Currency) != 3 {

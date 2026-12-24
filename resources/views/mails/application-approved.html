@@ -1,0 +1,8 @@
+<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 20px;">Your account is ready</h1>
+    <p>{{.Application.Name}} can now order at {{.Store}} at its own prices.</p>
+    {{if .Application.Reply}}<p style="white-space: pre-line; border-left: 3px solid #e4e4e7; padding-left: 12px;">{{.Application.Reply}}</p>{{end}}
+    <p>Sign in with this email address, {{.Application.Email}}. We'll send you a code, so you don't need a password. The shop shows your prices once you're signed in.</p>
+    <p><a href="{{.URL}}">Go to {{.Store}}</a></p>
+    <p style="color: #71717a;">{{.Store}}</p>
+</div>

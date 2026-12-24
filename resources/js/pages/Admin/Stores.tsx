@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Confirm, EditDialog, PageHeader } from '@/components/admin';
-import { TextField } from '@/components/field';
+import { SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,19 +17,31 @@ interface Address {
 interface Store extends Address {
     email: string;
     reply_to: string;
+    price_list_id: number | null;
 }
 
-export default function Stores({ first, others }: { first: Address; others: Store[] }) {
+interface PriceList {
+    id: number;
+    name: string;
+}
+
+interface Props {
+    first: Address;
+    others: Store[];
+    price_lists: PriceList[];
+}
+
+export default function Stores({ first, others, price_lists: priceLists }: Props) {
     return (
         <>
             <PageHeader title="Stores">
                 <EditDialog title="Add store" trigger={<Button>Add store</Button>}>
-                    {(close) => <StoreForm close={close} />}
+                    {(close) => <StoreForm priceLists={priceLists} close={close} />}
                 </EditDialog>
             </PageHeader>
             <p className="max-w-prose text-sm text-muted-foreground">
                 Run several storefronts from here. Each has its own address, products, collections, discounts, delivery
-                rates and emails. Stock, customers, taxes, payments and staff are shared.
+                rates, and emails. They share your stock, customers, taxes, payments, and staff.
             </p>
             <Card>
                 <CardContent>
@@ -65,7 +77,9 @@ export default function Stores({ first, others }: { first: Address; others: Stor
                                                 </Button>
                                             }
                                         >
-                                            {(close) => <StoreForm store={store} close={close} />}
+                                            {(close) => (
+                                                <StoreForm store={store} priceLists={priceLists} close={close} />
+                                            )}
                                         </EditDialog>
                                         <Confirm
                                             label="Delete"
@@ -83,13 +97,14 @@ export default function Stores({ first, others }: { first: Address; others: Stor
     );
 }
 
-function StoreForm({ store, close }: { store?: Store; close: () => void }) {
+function StoreForm({ store, priceLists, close }: { store?: Store; priceLists: PriceList[]; close: () => void }) {
     const form = useForm({
         name: store?.name ?? '',
         url: store?.url ?? '',
         site_url: store?.site_url ?? '',
         email: store?.email ?? '',
         reply_to: store?.reply_to ?? '',
+        price_list_id: store?.price_list_id ?? null,
     });
 
     const submit = (event: FormEvent) => {
@@ -108,7 +123,7 @@ function StoreForm({ store, close }: { store?: Store; close: () => void }) {
             />
             <TextField
                 label="Address"
-                help="Its checkout is here. The domain has to point at this server and be in SLATE_DOMAIN too."
+                help="People check out here. Point the domain at this server, and add it to SLATE_DOMAIN too."
                 type="url"
                 placeholder="https://shop.example.com"
                 required
@@ -139,6 +154,17 @@ function StoreForm({ store, close }: { store?: Store; close: () => void }) {
                 value={form.data.reply_to}
                 error={form.errors.reply_to}
                 onChange={(email) => form.setData('reply_to', email)}
+            />
+            <SelectField
+                label="Prices"
+                help="Pick a price list if this store charges something else. You make those under Wholesale, where you also decide whether discount codes work with them."
+                value={String(form.data.price_list_id ?? '')}
+                error={form.errors.price_list_id}
+                options={[
+                    ['', 'The usual prices'],
+                    ...priceLists.map(({ id, name }): [string, string] => [String(id), name]),
+                ]}
+                onChange={(id) => form.setData('price_list_id', id === '' ? null : Number(id))}
             />
             <Button disabled={form.processing}>Save</Button>
         </form>

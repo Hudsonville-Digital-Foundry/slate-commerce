@@ -49,7 +49,7 @@ const before = (product: Product) => {
                             <span class="hidden">{product.rating.count === 1 ? 'review' : 'reviews'}</span>
                         </div>
                     )}
-                    <div class="quiet">
+                    <div class="quiet" data-product={product.id} data-currency={product.currency}>
                         {product.price_min !== product.price_max && 'From '}
                         {formatMoney(product.price_min, product.currency)}
                         {before(product) && (
@@ -67,3 +67,26 @@ const before = (product: Product) => {
         ))
     }
 </ul>
+
+<script>
+    import { formatMoney } from '@slate-commerce/storefront';
+
+    import { ownPrices } from '../lib/browser';
+
+    // The page has the prices that everyone pays. Business accounts can have others...
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-product]')];
+
+    if (cards.length > 0) {
+        void ownPrices(cards.map((card) => Number(card.dataset.product))).then((prices) =>
+            cards.forEach((card) => {
+                const own = prices.filter((price) => price.product_id === Number(card.dataset.product)).map(({ price }) => price);
+
+                if (own.length > 0) {
+                    const from = own.some((price) => price !== own[0]) ? 'From ' : '';
+                    card.textContent = from + formatMoney(Math.min(...own), card.dataset.currency!);
+                    card.closest('.card')?.querySelector('.sale')?.remove();
+                }
+            }),
+        );
+    }
+</script>

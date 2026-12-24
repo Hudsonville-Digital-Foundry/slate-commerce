@@ -19,7 +19,7 @@ You can set up Slate next to the store you have now, fill it, and only switch wh
 
 | | Shopify | WooCommerce | Lightspeed | Square |
 | :-- | :-: | :-: | :-: | :-: |
-| Products, variants and prices | Yes | Yes | Yes | Yes |
+| Products, variants, and prices | Yes | Yes | Yes | Yes |
 | Product images | Yes | Yes | Yes | |
 | Weights and images per variant | Yes | Yes | | |
 | Files of digital products | | Partly | | |
@@ -34,7 +34,7 @@ You can set up Slate next to the store you have now, fill it, and only switch wh
 
 ## Import once, or keep both in step
 
-An import copies what is there at that moment. [Sync](sync.md) keeps Shopify, Lightspeed or WooCommerce connected, so that a sale in one place lowers the stock in the other.
+An import copies what is there at that moment. [Sync](sync.md) keeps Shopify, Lightspeed, or WooCommerce connected, so that a sale in one place lowers the stock in the other.
 
 - **You leave the old system behind:** import, check, import once more on the day you switch.
 - **You keep it for a while, or for your shop floor:** connect it with sync.
@@ -46,7 +46,7 @@ An import copies what is there at that moment. [Sync](sync.md) keeps Shopify, Li
 2. **Give every variant a SKU** in your old store, each a different one. Slate matches products by it.
 3. **Bring your data** with your platform's guide. Read the notes that Slate lists afterwards.
 4. **Copy the images** with `./slate images:copy` if the guide says so. Until then your old platform still serves them.
-5. **[Set up your store](setup.md):** delivery, tax, payments and email don't come along.
+5. **[Set up your store](setup.md):** delivery, tax, payments, and email don't come along.
 6. **Build your [storefront](storefronts.md)**, or connect [your WordPress site](wordpress.md).
 7. **Add [redirects](redirects.md)** so that old links and search results keep working.
 8. **Place a test order** from the product page to the refund.

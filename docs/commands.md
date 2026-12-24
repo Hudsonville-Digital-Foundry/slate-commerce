@@ -14,7 +14,7 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 | `./slate updates on`, `off` | Install new versions [by itself](updating.md#automatic-updates), or don't |
 | `./slate rollback` | [Undo](updating.md#going-back) the last update |
 | `./slate backup` | Save everything to a [file](updating.md#backups) |
-| `./slate restore <file>` | Replace the store with a [backup](updating.md#restoring) |
+| `./slate restore <file>` | Replace the store with a [backup](updating.md#restoring). It starts paused, unless you add `--live`. |
 | `./slate exec <command>` | Run any command inside Slate's container |
 
 ## Looking after the store
@@ -24,6 +24,8 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 | `./slate staff:create` | Create someone who can sign in. Add `--role manager` or `--role fulfillment` for [another role](staff.md) than owner. |
 | `./slate import:shopify <kind> <file>` | Import a [CSV file](shopify.md). The kind is `products`, `inventory`, `customers`, `orders`, `redirects`, [`posts`, `pages`](csv-files.md#blog-posts-and-pages), or [`singles`](csv-files.md#trading-cards). |
 | `./slate import:woocommerce <address>` | Import a [WooCommerce store](woocommerce.md) |
+| `./slate resume` | Switch everything on in a [restored store](updating.md#switching-a-restored-store-on) |
+| `./slate pause` | Stop everything that reaches other services, and all background work |
 | `./slate images:copy` | Copy the images of products, pages, and posts from other websites into your store |
 | `./slate images:process` | Make [smaller versions](images.md) of the images you have, remove camera data such as location, and move them and your videos to your bucket if you use one |
 | `./slate site:deploy <folder>` | Make a [static site](hosting.md) live |

@@ -222,7 +222,7 @@ func TestStaffChangeEachFlow(t *testing.T) {
 		res := manager.WithoutRedirects().PostJSON(path+"/steps", step)
 
 		switch flow.Kind {
-		case models.FlowAbandonedCart:
+		case models.FlowAbandonedCart, models.FlowBirthday:
 			res.AssertInvalid("delay_minutes")
 		case models.FlowBackInStock:
 			res.AssertInvalid("subject")
@@ -231,4 +231,33 @@ func TestStaffChangeEachFlow(t *testing.T) {
 			client.AssertDatabaseHas("marketing_flow_steps", db.Values{"marketing_flow_id": flow.ID, "discount_code": "WELCOME", "shows_products": true})
 		}
 	}
+}
+
+func TestCustomersHearFromTheStoreOnTheirBirthday(t *testing.T) {
+	client := tests.New(t).TravelTo(time.Date(2027, 7, 1, 12, 0, 0, 0, time.UTC))
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	startRewards(t, ctx, 1)
+	changeProgram(t, ctx, db.Values{"time_zone": "America/Indiana/Indianapolis"})
+	switchOn(t, ctx, models.FlowBirthday, models.AudienceSubscribers)
+	for _, email := range []string{"sam@example.com", "kim@example.com"} {
+		must(t, model.Create(ctx, &models.Customer{Email: &email, FirstName: "Sam", Birthday: "07-04"}))
+	}
+	must(t, marketing.Subscribe(ctx, "sam@example.com", marketing.SourceStaff, ""))
+
+	at := func(year, hour, want int) {
+		t.Helper()
+		client.TravelTo(time.Date(year, 7, 4, hour, 5, 0, 0, time.UTC))
+		must(t, client.Tick("marketing"))
+		sent.AssertSentTimes[marketing.Email](want)
+	}
+
+	// Nine in the morning there is 13:00 UTC...
+	at(2027, 12, 0)
+	at(2027, 13, 1)
+	at(2027, 14, 1)
+	sent.AssertSent(func(m marketing.Email, email *mail.Email) bool {
+		return m.Subject == "Happy birthday, Sam!" && email.HasTo("sam@example.com")
+	})
+	at(2028, 13, 2)
 }

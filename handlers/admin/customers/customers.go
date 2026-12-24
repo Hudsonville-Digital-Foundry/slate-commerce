@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -40,7 +41,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	customer, err := model.Query[models.Customer]().With("addresses").FromRoute(r)
+	customer, err := model.Query[models.Customer]().With("addresses", "company").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -62,8 +63,58 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
-	return inertia.Render("Admin/Customers/Show", inertia.Props{"customer": customer, "orders": orders, "reviews": reviews, "suppression": suppression})
+	entries, err := model.Query[models.CreditEntry]().With("user").WhereEq("customer_id", customer.ID).
+		OrderByDesc("happened_at").OrderByDesc("id").Limit(50).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Customers/Show", inertia.Props{
+		"customer": customer, "orders": orders, "reviews": reviews, "suppression": suppression, "credit": entries,
+	})
 }
+
+type creditForm struct {
+	// Key makes a repeated click count once.
+	Key string `json:"key"`
+	// Kind says whether the customer spent it in person, or staff corrected it.
+	Kind   string `json:"kind"`
+	Amount int64  `json:"amount"`
+	Note   string `json:"note"`
+}
+
+func (f *creditForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Key, rule.Required, rule.Max(100)),
+		rule.Field(&f.Kind, rule.Required, rule.In(models.CreditUsed, models.CreditAdjusted)),
+		rule.Field(&f.Note, rule.Required.Message("Say what this is for."), rule.Max(255)),
+	)
+}
+
+func StoreCredit(r *web.Request) *web.Response {
+	customer, err := model.FromRoute[models.Customer](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[creditForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if f.Amount == 0 || max(f.Amount, -f.Amount) > mostCredit || f.Kind == models.CreditUsed && f.Amount > 0 {
+		return web.Invalid("amount", "Enter an amount.")
+	}
+
+	err = credit.Add(r, credit.Entry{
+		CustomerID: customer.ID, Amount: f.Amount, Kind: f.Kind, Note: f.Note, Key: "staff:" + f.Key, UserID: &models.CurrentUser(r).ID,
+	})
+
+	return respond.Saved(r, err, "Store credit changed.")
+}
+
+// mostCredit catches typing mistakes.
+const mostCredit = 1_000_000_00
 
 type subscriptionForm struct {
 	Subscribed bool `json:"subscribed"`

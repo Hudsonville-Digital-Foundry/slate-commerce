@@ -73,11 +73,25 @@ type Customer struct {
 	Tags             db.JSON[[]string] `json:"tags"`
 	// SignedInAt is when the customer last signed in to their account.
 	SignedInAt *time.Time `json:"signed_in_at"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
+	// StoreCredit is the sum of their credit entries. It is below zero when they
+	// spent credit in two places before either knew of the other.
+	StoreCredit int64 `json:"store_credit"`
+	// Points is the sum of their points entries. It is below zero when an order
+	// was refunded after its points were spent.
+	Points int64 `json:"points"`
+	// CompanyID is set for someone who buys for a business account.
+	CompanyID *int64 `json:"company_id"`
+	// Birthday is a month and a day, such as 02-29, or empty.
+	Birthday string `json:"-"`
+	// ReferralCode is what the customer gives to friends. It is made when they
+	// first need it.
+	ReferralCode *string   `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`
+	Company   *Company          `json:"company,omitzero" model:"belongs_to"`
 }
 
 // CustomerAddress is an entry in a customer's address book. Orders keep their
@@ -145,11 +159,15 @@ type Order struct {
 	OriginPlace      string `json:"origin_place"`
 	ExternalNumber   string `json:"external_number"`
 	ExternalURL      string `json:"external_url"`
+	// ExternalBuyer is what the other system calls the buyer.
+	ExternalBuyer string `json:"external_buyer"`
 	// ExternalDigest tells whether anything about the original changed.
 	ExternalDigest string `json:"-"`
 
-	CartID         *int64 `json:"-"`
-	CustomerID     *int64 `json:"customer_id"`
+	CartID     *int64 `json:"-"`
+	CustomerID *int64 `json:"customer_id"`
+	// CompanyID is the business account that the order was placed for.
+	CompanyID      *int64 `json:"company_id"`
 	Email          string `json:"email"`
 	Currency       string `json:"currency"`
 	Subtotal       int64  `json:"subtotal"`
@@ -172,7 +190,10 @@ type Order struct {
 	TaxReference string `json:"-"`
 	// TaxEstimated says that the provider didn't answer, so that the store's own
 	// rates were used after all.
-	TaxEstimated      bool   `json:"-"`
+	TaxEstimated bool `json:"-"`
+	// TaxExempt says that the company paid no tax, because of TaxCertificate.
+	TaxExempt         bool   `json:"tax_exempt"`
+	TaxCertificate    string `json:"tax_certificate"`
 	Status            string `json:"status"`
 	PaymentStatus     string `json:"payment_status"`
 	FulfillmentStatus string `json:"fulfillment_status"`
@@ -194,6 +215,7 @@ type Order struct {
 	TaxLines     []TaxLine       `json:"tax_lines,omitzero" model:"has_many"`
 	Discounts    []OrderDiscount `json:"discounts,omitzero" model:"has_many"`
 	Customer     *Customer       `json:"customer,omitzero" model:"belongs_to"`
+	Company      *Company        `json:"company,omitzero" model:"belongs_to"`
 }
 
 // Collected reports whether the order's money has been taken.
@@ -347,16 +369,18 @@ type Refund struct {
 	ID      int64 `json:"id"`
 	OrderID int64 `json:"-"`
 	// PaymentID is the payment that the money goes back to.
-	PaymentID   *int64    `json:"payment_id"`
-	UserID      *int64    `json:"user_id"`
-	Key         string    `json:"-"`
-	Amount      int64     `json:"amount"`
-	Reason      string    `json:"reason"`
-	Status      string    `json:"status"`
-	ProviderRef string    `json:"-"`
-	Error       string    `json:"error"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"-"`
+	PaymentID   *int64 `json:"payment_id"`
+	UserID      *int64 `json:"user_id"`
+	Key         string `json:"-"`
+	Amount      int64  `json:"amount"`
+	Reason      string `json:"reason"`
+	Status      string `json:"status"`
+	ProviderRef string `json:"-"`
+	Error       string `json:"error"`
+	// AsCredit says that the customer got store credit for it.
+	AsCredit  bool      `json:"as_credit"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"-"`
 
 	Items []RefundItem `json:"items,omitzero" model:"has_many"`
 	User  *User        `json:"user,omitzero" model:"belongs_to"`

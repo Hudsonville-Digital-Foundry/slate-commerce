@@ -33,6 +33,8 @@ type Store struct {
 	Sender mail.Address
 	// ReplyTo is where answers to those emails go, if that is somewhere else.
 	ReplyTo []mail.Address
+	// PriceListID is the price list of the store, if it has one.
+	PriceListID *int64
 }
 
 // Package reads the store's settings from the environment.

@@ -1,6 +1,6 @@
 # Moving from Shopify
 
-Slate imports the CSV files that Shopify exports: products, stock, customers, past orders and redirects. Read [Planning your move](moving.md) first for the whole path.
+Slate imports the CSV files that Shopify exports: products, stock, customers, past orders, and redirects. Read [Planning your move](moving.md) first for the whole path.
 
 > [!NOTE]
 > The importer follows Shopify's documented format, but hasn't been tried with a file from a real store. Check the result before you switch.
@@ -15,7 +15,7 @@ Slate imports the CSV files that Shopify exports: products, stock, customers, pa
 | Orders | Orders, Export |
 | Redirects | Content, Menus, View URL redirects, Export |
 
-Choose all products, customers and orders, and the plain CSV format. Shopify emails large exports.
+Choose all products, customers, and orders, and the plain CSV format. Shopify emails large exports.
 
 ## Importing into Slate
 
@@ -51,13 +51,13 @@ Then copy the product images. Until you do, Shopify still serves them, which sto
 
 | In Shopify | In Slate |
 | :-- | :-- |
-| Products and variants | The same, with their handles, tags, prices, barcodes, weights, images per variant and search titles |
-| Active, draft and archived | The same |
+| Products and variants | The same, with their handles, tags, prices, barcodes, weights, images per variant, and search titles |
+| Active, draft, and archived | The same |
 | Collections | Only if the file has a **Collection** column. See [below](#collections). |
 | Product metafields | Text on the product, which your storefront can read |
 | Locations | Locations with the same names, made from the inventory file |
 | Variants that keep selling when out of stock | Variants without a stock count |
-| Customers | Customers with their address, note, tags and whether they want marketing emails. Slate skips those without an email address. |
+| Customers | Customers with their address, note, tags, and whether they want marketing emails. Slate skips those without an email address. |
 | Orders | Orders for reference. They can't be refunded from Slate and don't change stock. New orders carry on from the highest number. |
 
 Not imported: passwords, gift cards, subscriptions, discount codes, and shipping and tax settings. The files of digital products aren't in the export either, so [add them yourself](products.md#selling-downloads). Your theme can't be moved. See [Building a storefront](storefronts.md).

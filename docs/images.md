@@ -1,12 +1,12 @@
-# Product images, videos and CDNs
+# Product images, videos, and CDNs
 
 Slate makes smaller WebP versions of every product image, so that a phone doesn't download a photo made for a large screen. It also converts videos and animations to files that play everywhere. The files are on your server, or in a storage bucket with a CDN in front of it.
 
 ## Sizes
 
-When you upload or import an image, Slate makes versions that are 200, 400, 800, 1200 and 2000 pixels wide, up to the width of the image. It turns photos upright and converts their colors for the web. The Astro starter, the WordPress plugin, the checkout and the admin use these versions.
+When you upload or import an image, Slate makes versions that are 200, 400, 800, 1200, and 2000 pixels wide, up to the width of the image. It turns photos upright and converts their colors for the web. The Astro starter, the WordPress plugin, the checkout, and the admin use these versions.
 
-- The original is kept, and anyone can download it. Slate removes what the camera wrote in JPEG, PNG and WebP images, such as the place and time of the photo. The picture keeps its quality and colors.
+- The original is kept, and anyone can download it. Slate removes what the camera wrote in JPEG, PNG, and WebP images, such as the place and time of the photo. The picture keeps its quality and colors.
 - Slate doesn't remove such details from GIF and AVIF images. Do that yourself before you upload them.
 - GIFs that move get [smaller versions in the background](#videos-and-animations). Other GIFs, AVIF images, animated PNG and WebP images, and images of more than 50 megapixels are shown as they are.
 - Images on other websites have no smaller versions. `./slate images:copy` copies them into your store and makes them.
@@ -23,7 +23,7 @@ A site that is built ahead of time shows them after you [build it again](hosting
 
 ## Videos and animations
 
-Converting a video takes a lot of work, so Slate does it in the background, one file at a time, on half of the processor and after everything else. The product's page in the admin shows how far it is. If Slate restarts halfway, it starts that file again.
+Converting a video takes a lot of work, so Slate does it in the background, one file at a time, on half of the processor, and after everything else. The product's page in the admin shows how far it is. If Slate restarts halfway, it starts that file again.
 
 - **Videos** become MP4 files that are 1080 and 720 pixels on the shorter side, or less if the video is smaller. Phones get the small one. Nothing downloads until a shopper plays it, unless the video plays by itself.
 - **GIFs** get smaller versions that still move, as WebP. The original is kept.
@@ -35,11 +35,11 @@ Slate uses [ffmpeg](https://ffmpeg.org) for this. The Docker image has it. If yo
 
 ## Using a bucket and a CDN
 
-You don't need this to start. It takes the work of sending images off your server, and shoppers far away get them faster. Slate works with Amazon S3 and services that are compatible with it, such as Cloudflare R2, DigitalOcean Spaces and MinIO.
+You don't need this to start. It takes the work of sending images off your server, and shoppers far away get them faster. Slate works with Amazon S3 and services that are compatible with it, such as Cloudflare R2, DigitalOcean Spaces, and MinIO.
 
 1. Make a bucket for this store alone.
 2. Put a CDN in front of it that lets anyone read the files, on a domain such as `images.example.com`. For R2, connect a custom domain to the bucket. For S3, use CloudFront.
-3. Make a key that can read, write and delete files in this bucket only.
+3. Make a key that can read, write, and delete files in this bucket only.
 4. Add the settings to `.env`:
 
    ```ini
@@ -85,4 +85,4 @@ Files never change once they are stored, so let the CDN and browsers keep them f
 
 ## Going back
 
-Copy the bucket's `products` folder to `storage/app/public/products`, remove `AWS_BUCKET` from `.env` and restart Slate. To move to another bucket, copy the folder there and change the settings.
+Copy the bucket's `products` folder to `storage/app/public/products`, remove `AWS_BUCKET` from `.env`, and restart Slate. To move to another bucket, copy the folder there and change the settings.

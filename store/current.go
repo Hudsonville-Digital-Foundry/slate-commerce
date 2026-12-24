@@ -77,7 +77,7 @@ func All(ctx context.Context) ([]*Store, error) {
 
 func describe(ctx context.Context, row models.Store) *Store {
 	s := *First(ctx)
-	s.ID, s.Name = row.ID, row.Name
+	s.ID, s.Name, s.PriceListID = row.ID, row.Name, row.PriceListID
 	s.Sender = mail.Addr(cmp.Or(row.Email, config.From(ctx).Mail.FromAddress), row.Name)
 
 	if row.URL != nil {

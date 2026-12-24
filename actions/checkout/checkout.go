@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -42,6 +43,8 @@ type Details struct {
 	// ExpectedTotal is the total the shopper saw. Nobody is asked to pay
 	// anything else.
 	ExpectedTotal int64
+	// ExpectedCredit is the store credit that the shopper saw being used.
+	ExpectedCredit int64
 }
 
 // Place turns a cart into an order that waits for payment, and returns where
@@ -101,7 +104,7 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return err
 		}
 
-		err = model.Update(ctx, &cart, db.Values{"email": normalizeEmail(details.Email), "accepts_marketing": details.AcceptsMarketing})
+		err = model.Update(ctx, &cart, db.Values{"email": NormalizeEmail(details.Email), "accepts_marketing": details.AcceptsMarketing})
 		if err != nil {
 			return err
 		}
@@ -123,7 +126,11 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return &Problem{"cart", "The total has changed to " + money.Format(quote.Total, quote.Currency) + ". Check it and try again."}
 		}
 
-		if quote.Total > 0 {
+		if quote.StoreCredit != details.ExpectedCredit {
+			return &Problem{"cart", "Your store credit has changed to " + money.Format(quote.StoreCreditAvailable, quote.Currency) + ". Check it and try again."}
+		}
+
+		if quote.AmountDue > 0 {
 			if err := checkProvider(ctx, details.Provider); err != nil {
 				return err
 			}
@@ -149,12 +156,16 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return err
 		}
 
-		if order.Total == 0 {
+		if err := payWithCredit(ctx, order, quote.StoreCredit); err != nil {
+			return err
+		}
+
+		if quote.AmountDue == 0 {
 			return markPaid(ctx, &order)
 		}
 
 		return model.Create(ctx, &models.Payment{
-			OrderID: order.ID, Provider: details.Provider, Status: string(payment.Pending), Amount: order.Total, Currency: order.Currency,
+			OrderID: order.ID, Provider: details.Provider, Status: string(payment.Pending), Amount: quote.AmountDue, Currency: order.Currency,
 		})
 	})
 
@@ -167,6 +178,54 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 	}
 
 	return order, items, err
+}
+
+func payWithCredit(ctx context.Context, order models.Order, amount int64) error {
+	if amount == 0 {
+		return nil
+	}
+
+	err := credit.Add(ctx, credit.Entry{
+		CustomerID: *order.CustomerID, Amount: -amount, Kind: models.CreditOrder, Note: "Order " + order.Number,
+		Key: fmt.Sprintf("order:%d", order.ID), OrderID: &order.ID,
+	})
+	if _, ok := errors.AsType[*credit.Problem](err); ok {
+		return &Problem{"cart", "Your store credit has changed. Check the total and try again."}
+	}
+	if err != nil {
+		return err
+	}
+
+	return model.Create(ctx, &models.Payment{
+		OrderID: order.ID, Provider: models.PaidWithCredit, Status: string(payment.Paid), Amount: amount, Currency: order.Currency,
+		PaidAt: new(date.Now(ctx)),
+	})
+}
+
+// returnCredit gives back the store credit of an order that nobody finished
+// paying for.
+func returnCredit(ctx context.Context, order models.Order) error {
+	paid, err := model.Query[models.Payment]().WhereEq("order_id", order.ID).
+		WhereEq("provider", models.PaidWithCredit).WhereEq("status", payment.Paid).Get(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, p := range paid {
+		if err := model.Update(ctx, &p, db.Values{"status": payment.Canceled}); err != nil {
+			return err
+		}
+
+		err := credit.Add(ctx, credit.Entry{
+			CustomerID: *order.CustomerID, Amount: p.Amount, Kind: models.CreditReleased, Note: "Order " + order.Number + " wasn't paid",
+			Key: fmt.Sprintf("released:%d", p.ID), OrderID: &order.ID,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func checkProvider(ctx context.Context, id string) error {
@@ -182,13 +241,24 @@ func checkProvider(ctx context.Context, id string) error {
 	return nil
 }
 
+func boughtFor(order *models.Order, company *models.Company) {
+	if company == nil {
+		return
+	}
+
+	order.CompanyID, order.TaxExempt = &company.ID, company.TaxExempt
+	if company.TaxExempt {
+		order.TaxCertificate = company.TaxCertificate
+	}
+}
+
 func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Details) (models.Order, error) {
 	number, err := NextNumber(ctx)
 	if err != nil {
 		return models.Order{}, err
 	}
 
-	email := normalizeEmail(details.Email)
+	email := NormalizeEmail(details.Email)
 
 	customer, err := buyer(ctx, cart, email, details.Address)
 	if err != nil {
@@ -220,6 +290,8 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		PlacedAt:          now,
 		ExpiresAt:         new(now.Add(paymentWindow)),
 	}
+
+	boughtFor(&order, quote.terms.Company)
 
 	if details.Billing != nil && *details.Billing != details.Address {
 		order.BillingAddress = new(db.NewJSON(*details.Billing))
@@ -273,6 +345,47 @@ func Customer(ctx context.Context, email string, address models.Address) (models
 	}
 
 	return customer, SaveAddress(ctx, customer.ID, address)
+}
+
+// CustomerByPhone finds the customer of a sale that has a phone number and no
+// email address, or adds one. It returns nil when there is no usable number.
+//
+// Customers type their own number in their account, so one with an email address
+// only matches when the last name does too.
+func CustomerByPhone(ctx context.Context, address models.Address) (*models.Customer, error) {
+	number := strings.Map(func(r rune) rune {
+		if r < '0' || r > '9' {
+			return -1
+		}
+
+		return r
+	}, address.Phone)
+	if len(number) < 7 {
+		return nil, nil
+	}
+	number = number[max(len(number)-10, 0):]
+
+	return db.TransactionValue(ctx, func(ctx context.Context) (*models.Customer, error) {
+		// Two sales at once would otherwise add the same person twice...
+		if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtext('customer phone'), hashtext(?))", number); err != nil {
+			return nil, err
+		}
+
+		customer, err := model.Query[models.Customer]().
+			WhereRaw(`phone <> '' and right(regexp_replace(phone, '\D', '', 'g'), 10) = ?`, number).
+			WhereRaw("(email is null or last_name <> '' and lower(last_name) = lower(?))", address.LastName).
+			OrderByRaw("email is null desc, id").First(ctx)
+		if !db.IsNotFound(err) {
+			return &customer, err
+		}
+
+		customer = models.Customer{FirstName: address.FirstName, LastName: address.LastName, Phone: address.Phone}
+		if err := model.Create(ctx, &customer); err != nil {
+			return nil, err
+		}
+
+		return &customer, SaveAddress(ctx, customer.ID, address)
+	})
 }
 
 // SaveAddress makes an address the default one in a customer's address book.
@@ -403,7 +516,7 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 		Reference: order.Number,
 		Email:     order.Email,
 		Currency:  order.Currency,
-		Amount:    order.Total,
+		Amount:    due.Amount,
 		ExpiresAt: *order.ExpiresAt,
 		ReturnURL: orderURL,
 		CancelURL: orderURL + "?canceled=1",
@@ -423,6 +536,11 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 	}
 	if order.TaxTotal > 0 {
 		req.Items = append(req.Items, payment.Item{Name: "Tax", Amount: order.TaxTotal})
+	}
+
+	// Providers want lines that add up to what is left to pay...
+	if due.Amount != order.Total {
+		req.Items = []payment.Item{{Name: "Order " + order.Number + " after store credit", Amount: due.Amount}}
 	}
 
 	session, err := provider.Start(ctx, req)
@@ -595,10 +713,10 @@ func record(ctx context.Context, due models.Payment, result payment.Payment, out
 			return order, err
 		case result.Status != payment.Paid || order.Collected():
 			return order, nil
-		case result.Amount != order.Total || result.Currency != order.Currency:
+		case result.Amount != due.Amount || result.Currency != order.Currency:
 			err = model.Update(ctx, &order, db.Values{
-				"attention": "The payment is " + money.Format(result.Amount, result.Currency) + ", but the order is " +
-					money.Format(order.Total, order.Currency) + ". Check it at the payment provider.",
+				"attention": "The payment is " + money.Format(result.Amount, result.Currency) + ", but it should be " +
+					money.Format(due.Amount, order.Currency) + ". Check it at the payment provider.",
 				"expires_at": nil,
 			})
 
@@ -659,6 +777,10 @@ func cancelLocked(ctx context.Context, order *models.Order, outcome string) erro
 	_, err := model.Query[models.Payment]().WhereEq("order_id", order.ID).WhereEq("status", payment.Pending).
 		Update(ctx, db.Values{"status": payment.Canceled})
 	if err != nil {
+		return err
+	}
+
+	if err := returnCredit(ctx, *order); err != nil {
 		return err
 	}
 

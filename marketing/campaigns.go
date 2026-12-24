@@ -361,12 +361,12 @@ func layOut(ctx context.Context, campaign models.MarketingCampaign, firstName st
 
 	shop := store.From(ctx)
 	newsletter := Newsletter{
-		Subject: greet(campaign.Subject, firstName), PreviewText: greet(campaign.PreviewText, firstName),
+		Subject: Greet(campaign.Subject, firstName), PreviewText: Greet(campaign.PreviewText, firstName),
 		Store: shop.Name, PostalAddress: settings.PostalAddress, envelope: envelope{replyTo: settings.ReplyTo},
 	}
 
 	for i, block := range campaign.Blocks.V {
-		shown := Shown{Kind: block.Kind, Text: greet(block.Text, firstName), ImageURL: shop.Absolute(block.ImageURL)}
+		shown := Shown{Kind: block.Kind, Text: Greet(block.Text, firstName), ImageURL: shop.Absolute(block.ImageURL)}
 		address := block.URL
 
 		switch block.Kind {
@@ -460,9 +460,9 @@ func productURL(ctx context.Context, settings models.MarketingSettings, product 
 
 var firstNames = regexp.MustCompile(`\{first_name(?:\|([^{}]*))?\}`)
 
-// greet fills in {first_name}, or what follows the line in {first_name|there}
+// Greet fills in {first_name}, or what follows the line in {first_name|there}
 // for people whose name isn't known.
-func greet(text, firstName string) string {
+func Greet(text, firstName string) string {
 	return firstNames.ReplaceAllStringFunc(text, func(found string) string {
 		return cmp.Or(firstName, firstNames.FindStringSubmatch(found)[1])
 	})

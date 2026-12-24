@@ -22,6 +22,6 @@ cd ../.. && go run . site:deploy templates/astro/dist
 
 [Building a storefront](../../docs/storefronts.md) lists the other ways to deploy.
 
-Pages are built ahead of time, so build again after you add products. Prices, stock and reviews on a product page are refreshed in the browser. The stars in product lists aren't.
+Pages are built ahead of time, so build again after you add products. Prices, stock, and reviews on a product page are refreshed in the browser. The stars in product lists aren't.
 
 The account page emails shoppers a code. On a test installation, the code is in Slate's log. To use the starter outside this repository, copy the folder and change the path of `@slate-commerce/storefront` in `package.json`.

@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/storage"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -37,9 +38,10 @@ func configured(ctx context.Context, disk string) bool {
 	return ok
 }
 
-// CurrentDisk is the name of the disk that new images and videos go to.
+// CurrentDisk is the name of the disk that new images and videos go to. A
+// paused copy keeps them itself, because the bucket belongs to the real store.
 func CurrentDisk(ctx context.Context) string {
-	if configured(ctx, bucket) {
+	if configured(ctx, bucket) && !pause.On(ctx) {
 		return bucket
 	}
 
@@ -241,7 +243,7 @@ func Thumbnail(ctx context.Context, image models.ProductMedium) string {
 func Holder(ctx context.Context, name string) (disk *storage.Disk, file string, err error) {
 	file = folder + name
 
-	if CurrentDisk(ctx) == bucket {
+	if configured(ctx, bucket) {
 		there, err := storage.Use(server).Exists(ctx, file)
 		if err != nil {
 			return nil, "", err

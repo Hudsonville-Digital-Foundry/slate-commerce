@@ -4,7 +4,10 @@ import {
     Boxes,
     CircleCheck,
     ExternalLink,
+    Gift,
     Globe,
+    HandCoins,
+    Handshake,
     House,
     KeyRound,
     Layers,
@@ -26,17 +29,19 @@ import {
     Upload,
     UserCog,
     Users,
+    Wrench,
     X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import { Notice } from '@/components/admin';
 import { Select } from '@/components/field';
 import { Mark } from '@/components/mark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type Role = 'owner' | 'manager' | 'fulfillment';
-type Entry = [path: string, label: string, icon: LucideIcon, least: Role];
+type Entry = [path: string, label: string, icon: LucideIcon, least: Role, desk?: string];
 
 const rank: Record<Role, number> = { fulfillment: 0, manager: 1, owner: 2 };
 
@@ -50,7 +55,12 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/singles', 'Singles', SquareStack, 'manager'],
             ['/admin/collections', 'Collections', Layers, 'manager'],
             ['/admin/inventory', 'Inventory', Boxes, 'fulfillment'],
+            ['/admin/trade-ins', 'Trade-ins', HandCoins, 'fulfillment', 'trade_ins'],
+            ['/admin/consignments', 'Consignment', Handshake, 'fulfillment', 'consignment'],
+            ['/admin/repairs', 'Repairs', Wrench, 'fulfillment', 'repairs'],
+            ['/admin/rewards', 'Rewards', Gift, 'fulfillment', 'rewards'],
             ['/admin/customers', 'Customers', Users, 'manager'],
+            ['/admin/wholesale', 'Wholesale', Store, 'manager'],
             ['/admin/reviews', 'Reviews', Star, 'manager'],
             ['/admin/discounts', 'Discounts', TicketPercent, 'manager'],
             ['/admin/marketing', 'Marketing', Megaphone, 'manager'],
@@ -132,7 +142,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     {rank[role] >= rank.manager && <StoreSwitcher path={path} />}
                     <nav aria-label="Admin" className="flex-1">
                         {groups.map(({ name, entries }) => {
-                            const allowed = entries.filter(([, , , least]) => rank[role] >= rank[least]);
+                            const allowed = entries.filter(
+                                ([, , , least, desk]) =>
+                                    rank[role] >= rank[least] && (!desk || props.desks?.includes(desk)),
+                            );
 
                             if (allowed.length === 0) {
                                 return null;
@@ -204,6 +217,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <main id="content" className="mx-auto w-full max-w-6xl min-w-0 space-y-6 p-4 pb-16 md:p-8 md:pb-16">
                 {flash.success && dismissed !== flash && (
                     <Flash message={flash.success} secret={flash.secret} dismiss={() => setDismissed(flash)} />
+                )}
+                {props.paused && path !== '/admin/pause' && (
+                    <Notice>
+                        This copy of your store is paused. It doesn't sync, send emails or texts, publish posts, or take
+                        payments.{' '}
+                        {role === 'owner' ? (
+                            <Link href="/admin/pause">Switch everything on</Link>
+                        ) : (
+                            'The owner can switch everything on.'
+                        )}
+                    </Notice>
                 )}
                 {children}
             </main>

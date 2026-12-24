@@ -40,11 +40,11 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `search` | Part of the title |
 | `collection` | The handle of a collection |
 | `tag` | A tag |
-| `sort` | `newest`, `title`, `price` or `-price` |
+| `sort` | `newest`, `title`, `price`, or `-price` |
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, videos, options, metafields, variants with their price, weight and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
+A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
 
@@ -56,13 +56,13 @@ A product has everything its page needs: images, videos, options, metafields, va
 
 ### Trading cards
 
-A [single card](singles.md) is a product with `card`, which has its game, set, number, rarity and language. Each variant has `card` too, with the condition and finish, or the grader, grade and certification number. Both are `null` for other products.
+A [single card](singles.md) is a product with `card`, which has its game, set, number, rarity, and language. Each variant has `card` too, with the condition and finish, or the grader, grade, and certification number. Both are `null` for other products.
 
 | Parameter | |
 | :-- | :-- |
 | `singles` | `only` for cards, or `none` to leave them out |
 | `game`, `set` | As `GET /api/storefront/card-games` lists them, by `id` and by name |
-| `condition` | `nm`, `lp`, `mp`, `hp`, `dmg` or `graded`, for cards that have a copy like that in stock |
+| `condition` | `nm`, `lp`, `mp`, `hp`, `dmg`, or `graded`, for cards that have a copy like that in stock |
 | `in_stock` | `true` for what can be bought now. Works for all products. |
 
 ### Images
@@ -86,7 +86,7 @@ A [single card](singles.md) is a product with `card`, which has its game, set, n
 
 | | |
 | :-- | :-- |
-| `video` | A file. `sources` are from small to large, each with its `url`, `type`, `width` and `height`. When `loops` is true, play it by itself, muted and over and over. |
+| `video` | A file. `sources` are from small to large, each with its `url`, `type`, `width`, and `height`. When `loops` is true, play it by itself, muted, and over and over. |
 | `embed` | A video on YouTube or Vimeo. `url` is the address for an `<iframe>`. Load it when the shopper clicks the cover, so that the page is fast and those sites don't follow shoppers who don't watch. |
 
 A video that is still being converted isn't in the list yet. The [SDK](../packages/storefront#galleries) and the Astro starter do all of this for you.
@@ -120,7 +120,7 @@ Send `properties` with an item to pass on what the shopper asks for, such as a n
 { "variant_id": 9, "quantity": 1, "properties": [{ "name": "Engraving", "value": "Ada" }] }
 ```
 
-The checkout, the order and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
+The checkout, the order, and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
 
 ### Problems
 
@@ -165,10 +165,11 @@ Customers sign in with a code from their email. A new email address makes a new 
 
 | Request | |
 | :-- | :-- |
-| `GET /account` | Their details and addresses |
-| `PUT /account` | Change their name, phone number and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
+| `GET /account` | Their details, addresses, and [store credit](store-credit.md) |
+| `PUT /account` | Change their name, phone number, and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
 | `POST /account/addresses` | Add an address |
 | `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |
+| `GET /account/prices?products=12,15` | [What they pay](#prices-of-a-business-account) for up to 100 products |
 | `GET /account/orders` | Their orders, newest first. `url` is the page of an order. |
 | `GET /account/reviews` | Their reviews, also those that aren't published |
 | `DELETE /account/reviews/{id}` | Delete one |
@@ -180,13 +181,45 @@ The session is a secret, like a password. Anyone who has it can read that custom
 
 To have the checkout fill in the customer's details, send the same header when you start a cart, or call `PUT /carts/{token}/customer` once they sign in. After they sign out, call `DELETE` on the same address.
 
+## Prices of a business account
+
+Products have the prices that everyone pays, so that their answers can be cached. Someone who buys for a [business account](wholesale.md) can have others. Their `GET /account` has a `company`, or `null` for everyone else. When its `own_prices` is true, ask for the prices of the products on the page and show those instead:
+
+```shell
+curl -H "Authorization: Bearer $SESSION" \
+  'https://shop.example.com/api/storefront/account/prices?products=12,15'
+```
+
+| Field | |
+| :-- | :-- |
+| `variant_id`, `product_id` | What the price is for |
+| `minimum_quantity` | The least that the account can order |
+| `case_quantity` | The quantity has to be a multiple of this. 1 means any quantity. |
+| `price` | One unit, when ordering the minimum |
+| `tiers` | One unit from each `quantity` up, the smallest first |
+
+A cart of that customer has the right prices without this. When a quantity isn't allowed or the order is too small, its `problems` say so, and it can't be ordered.
+
+## Applications for a business account
+
+A business can apply for an [account](wholesale.md#applications) when `GET /store` has a `wholesale_text`. Show that text above your form, and send what they fill in:
+
+```shell
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"name": "Corner Shop", "email": "ines@example.com", "tax_certificate": "MI-3372", "message": "Two cases a week",
+       "address": {"first_name": "Ines", "last_name": "Moss", "address1": "4 Pier Rd", "city": "Holland", "region": "MI", "postal_code": "49423", "country": "US"}}' \
+  https://shop.example.com/api/storefront/wholesale-applications
+```
+
+You get an empty answer with status 204, and Slate emails the person once your staff decide. The same email address can apply three times an hour.
+
 ## Reviews
 
 ```shell
 curl 'https://shop.example.com/api/storefront/products/stoneware-mug/reviews?sort=highest'
 ```
 
-`sort` is `newest`, `highest` or `lowest`. There are 10 on a page, or up to 100 with `per_page`.
+`sort` is `newest`, `highest`, or `lowest`. There are 10 on a page, or up to 100 with `per_page`.
 
 Customers write reviews as plain text, so escape it before you put it in a page. To send one, use a customer's session:
 

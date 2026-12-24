@@ -13,6 +13,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
@@ -20,6 +21,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
 // Ticks run inside the web server, so an installation needs no separate
@@ -32,7 +34,9 @@ var Ticks = []laravel.Tick{
 	{Name: "marketing", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: marketing.Work},
 	{Name: "social", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: social.Work},
 	{Name: "articles", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: articles.Work},
+	{Name: "rewards", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: rewards.Work},
 	{Name: "card-prices", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: singles.Work},
+	{Name: "texts", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: texts.Work},
 	{Name: "import", Every: 3 * time.Second, Jitter: time.Second, When: server, Run: importer.Work},
 	{Name: "convert", Every: 2 * time.Second, Jitter: time.Second, When: server, Run: videos.Work},
 	{Name: "prune", Every: 6 * time.Hour, Jitter: time.Hour, When: server, Run: prune},

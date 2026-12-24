@@ -22,10 +22,13 @@ type Store struct {
 	// SiteURL is where shoppers browse, if Slate doesn't host that.
 	SiteURL string `json:"site_url"`
 	// Email is what the store's emails come from, and ReplyTo where answers go.
-	Email     string    `json:"email"`
-	ReplyTo   string    `json:"reply_to"`
-	CreatedAt time.Time `json:"-"`
-	UpdatedAt time.Time `json:"-"`
+	Email   string `json:"email"`
+	ReplyTo string `json:"reply_to"`
+	// PriceListID is what everyone pays there, except business accounts with a
+	// list of their own. Without it, products have their usual price.
+	PriceListID *int64    `json:"price_list_id"`
+	CreatedAt   time.Time `json:"-"`
+	UpdatedAt   time.Time `json:"-"`
 }
 
 // SoldIn leaves out products that a store doesn't sell.

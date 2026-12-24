@@ -47,6 +47,38 @@ paths:
       responses:
         '204': { description: Slate has emailed them if it can }
         '422': { $ref: '#/components/responses/Invalid' }
+  /wholesale-applications:
+    post:
+      operationId: applyForWholesale
+      summary: Apply for a business account
+      description: >-
+        For a business that wants to buy at its own prices. Show the store's wholesale_text with the form. Staff decide, and
+        Slate emails the person when they approve it. They then sign in with the same email address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, address]
+              properties:
+                name: { type: string, maxLength: 100, description: The name of the business }
+                email: { type: string, format: email, maxLength: 255 }
+                address:
+                  description: Who applies, and where the business is
+                  allOf:
+                    - { $ref: '#/components/schemas/Address' }
+                    - type: object
+                      required: [first_name, last_name, address1, city, country]
+                      properties:
+                        phone: { type: string, maxLength: 30 }
+                website: { type: string, maxLength: 255 }
+                tax_certificate: { type: string, maxLength: 255, description: The number of a resale or exemption certificate }
+                message: { type: string, maxLength: 5000 }
+      responses:
+        '204': { description: Staff can see it now }
+        '404': { description: The store takes no applications }
+        '422': { $ref: '#/components/responses/Invalid' }
   /stock-alerts:
     post:
       operationId: askForStock
@@ -295,6 +327,138 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/Order' } }
                   meta: { $ref: '#/components/schemas/PageMeta' }
         '401': { $ref: '#/components/responses/SignedOut' }
+  /account/rewards:
+    get:
+      operationId: getRewards
+      summary: The customer's points, and what they can get for them
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /account/redemptions:
+    post:
+      operationId: redeemReward
+      summary: Turn points into store credit
+      description: Only works for rewards with an amount. Staff give the others in person. Sending the same key again changes nothing.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reward_id, key]
+              properties:
+                reward_id: { type: integer }
+                key: { type: string, maxLength: 100, description: A new random text for each redemption }
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/prices:
+    get:
+      operationId: listPrices
+      summary: What the customer pays for some products
+      description: |
+        Products have the prices that everyone pays, so that they can be cached.
+        Someone who buys for a business account can have other prices and case
+        quantities, when the account's own_prices is true. Ask for them after
+        the customer signed in, and show these instead. A cart has them already.
+      security: [{ session: [] }]
+      parameters:
+        - { name: products, in: query, required: true, description: 'The IDs of up to 100 products, such as 12,15', schema: { type: string } }
+      responses:
+        '200':
+          description: The price of each variant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/OwnPrice' } }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/birthday:
+    put:
+      operationId: setBirthday
+      summary: Tell the customer's birthday
+      description: They can do this once. Staff can change it later.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [birthday]
+              properties:
+                birthday: { type: string, examples: ['12-31'], description: The month and the day }
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/referral:
+    post:
+      operationId: enterReferral
+      summary: Enter the code of the friend who brought the customer
+      description: Only for new customers, up to 30 days after their first order. Both get their points after that order.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 20 }
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/texts:
+    get:
+      operationId: getTexts
+      summary: Whether the customer gets text messages
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Texts' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: requestTexts
+      summary: Ask for text messages
+      description: >-
+        Show the wording next to the form. Slate texts the phone, and its owner agrees by replying with the keyword.
+        Until then the status is invited.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, maxLength: 30, description: With + and the code of its country, or a number in North America }
+      responses:
+        '200': { $ref: '#/components/responses/Texts' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: stopTexts
+      summary: End the customer's text messages
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Texts' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /account/reviews:
     get:
       operationId: listOwnReviews
@@ -544,6 +708,7 @@ paths:
               properties:
                 address: { $ref: '#/components/schemas/Address' }
                 shipping_rate_id: { type: string, description: The cheapest rate is used when this is empty. }
+                use_store_credit: { type: boolean, default: false, description: Pay with as much of the shopper's store credit as possible }
       responses:
         '200':
           description: The price
@@ -568,7 +733,7 @@ components:
             required: [variant_id, quantity]
             properties:
               variant_id: { type: integer }
-              quantity: { type: integer, minimum: 0, maximum: 1000 }
+              quantity: { type: integer, minimum: 0, maximum: 10000 }
               properties:
                 description: |
                   What the shopper asked for, such as a name to engrave. The same
@@ -594,6 +759,16 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Account' }
+    Rewards:
+      description: The customer's points
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Rewards' }
+    Texts:
+      description: Whether the customer gets text messages
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Texts' }
     SignedOut:
       description: The session doesn't exist or has ended
       content:
@@ -634,7 +809,7 @@ components:
         total: { type: integer }
     Store:
       type: object
-      required: [name, currency, signup_text, stock_alerts]
+      required: [name, currency, signup_text, stock_alerts, wholesale_text]
       properties:
         name: { type: string }
         currency: { type: string, examples: [USD] }
@@ -642,6 +817,9 @@ components:
           type: [string, 'null']
           description: What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups.
         stock_alerts: { type: boolean, description: Whether shoppers can ask for an email when a variant is back in stock }
+        wholesale_text:
+          type: [string, 'null']
+          description: What to show above the form where a business applies for an account. Null when the store takes no applications.
     Image:
       type: object
       required: [url, alt, width, height, sources]
@@ -773,19 +951,120 @@ components:
       properties:
         token: { type: string, description: 'A secret. It works until 90 days after it was last used.' }
         account: { $ref: '#/components/schemas/Account' }
+    Rewards:
+      type: object
+      required: [points, currency, rewards, changes, standing, birthday, referral]
+      properties:
+        points: { type: integer, description: Below zero when an order was refunded after its points were spent }
+        currency: { type: string, description: The currency of the amounts }
+        rewards:
+          description: What the store offers, cheapest first
+          type: array
+          items:
+            type: object
+            required: [id, name, points, amount]
+            properties:
+              id: { type: integer }
+              name: { type: string }
+              points: { type: integer, description: What it takes }
+              amount: { type: integer, description: The store credit it gives, or 0 for something that is only given in person }
+        changes:
+          description: The latest 50 changes, newest first
+          type: array
+          items:
+            type: object
+            required: [points, note, happened_at]
+            properties:
+              points: { type: integer, description: Below zero for points that were spent or taken back }
+              note: { type: string }
+              happened_at: { type: string, format: date-time }
+        standing:
+          description: The customer's level, or null when the store has no levels
+          type: [object, 'null']
+          required: [level, spent, multiplier, next]
+          properties:
+            level: { type: string, description: Empty below the first level }
+            spent: { type: integer, description: What counts for the level }
+            multiplier: { type: number, description: How many times the usual points an order earns }
+            next:
+              description: The next level, or null on the highest
+              type: [object, 'null']
+              required: [name, spend]
+              properties:
+                name: { type: string }
+                spend: { type: integer, description: What it takes in all }
+        birthday:
+          description: Null when the store gives no points for birthdays
+          type: [object, 'null']
+          required: [date, points]
+          properties:
+            date: { type: string, description: 'The month and the day, such as 12-31, or empty while the store doesn’t know it' }
+            points: { type: integer }
+        referral:
+          description: Null when the store gives no points for bringing friends
+          type: [object, 'null']
+          required: [code, points, friend_points, takes_code]
+          properties:
+            code: { type: string, description: What the customer gives to friends }
+            points: { type: integer, description: What the customer gets for each friend }
+            friend_points: { type: integer, description: What a friend gets }
+            takes_code: { type: boolean, description: Whether the customer is new and can still enter the code of a friend }
+    Texts:
+      type: object
+      required: [status, phone, number, keyword, wording]
+      properties:
+        status:
+          type: string
+          enum: [none, invited, joined, stopped]
+          description: Someone who stopped has to text START to the store's number to get texts again
+        phone: { type: string, description: 'The number that it is about, or empty' }
+        number: { type: string, description: "The store's number" }
+        keyword: { type: string, description: What a phone replies to agree }
+        wording: { type: string, description: 'What the customer agrees to, which has to be shown with the form' }
     Account:
       type: object
-      required: [email, first_name, last_name, phone, accepts_marketing, addresses]
+      required: [email, first_name, last_name, phone, accepts_marketing, store_credit, currency, addresses, company]
       properties:
         email: { type: string }
         first_name: { type: string }
         last_name: { type: string }
         phone: { type: string }
         accepts_marketing: { type: boolean }
+        store_credit: { type: integer, description: What they can spend at checkout }
+        currency: { type: string, description: The currency of the store credit }
         addresses:
           description: The default one comes first
           type: array
           items: { $ref: '#/components/schemas/SavedAddress' }
+        company:
+          description: The business account that the customer buys for
+          oneOf: [{ $ref: '#/components/schemas/Company' }, { type: 'null' }]
+    Company:
+      type: object
+      required: [name, own_prices, minimum_order, tax_exempt]
+      properties:
+        name: { type: string }
+        own_prices: { type: boolean, description: "Whether the account's prices may differ from everyone's" }
+        minimum_order: { type: integer, description: 'The least that the items of an order have to come to, or 0' }
+        tax_exempt: { type: boolean }
+    OwnPrice:
+      type: object
+      required: [product_id, variant_id, price, minimum_quantity, case_quantity, tiers]
+      properties:
+        product_id: { type: integer }
+        variant_id: { type: integer }
+        price: { type: integer, description: The price of one unit when buying the minimum quantity }
+        minimum_quantity: { type: integer }
+        case_quantity: { type: integer, description: 'The quantity has to be a multiple of this. 1 means any quantity.' }
+        tiers:
+          description: The price of one unit from each quantity up, the smallest first
+          type: array
+          items:
+            type: object
+            required: [quantity, price]
+            properties:
+              quantity: { type: integer }
+              price: { type: integer }
     SavedAddress:
       type: object
       required: [id, is_default, first_name, last_name, company, address1, address2, city, region, postal_code, country, phone]
@@ -964,7 +1243,7 @@ components:
         value: { type: string, maxLength: 1000 }
     Line:
       type: object
-      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, discount, tax, total]
+      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total]
       properties:
         id: { type: integer }
         properties: { type: array, description: What the shopper asked for on this line, items: { $ref: '#/components/schemas/Property' } }
@@ -977,13 +1256,15 @@ components:
         image_url: { type: string }
         price: { type: integer, description: The price of one unit }
         quantity: { type: integer }
+        minimum_quantity: { type: integer, description: The least that this customer can order }
+        case_quantity: { type: integer, description: The quantity has to be a multiple of this }
         discount: { type: integer }
         tax: { type: integer }
         total: { type: integer }
     Quote:
       type: object
       required:
-        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, problems]
+        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, store_credit_available, store_credit, amount_due, problems]
       properties:
         currency: { type: string }
         lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
@@ -997,6 +1278,9 @@ components:
         tax_total: { type: integer }
         tax_pending: { type: boolean, description: "True while the address isn't complete enough to know the tax, such as one in the US without a postal code" }
         total: { type: integer }
+        store_credit_available: { type: integer, description: What the cart's signed-in customer can use at checkout }
+        store_credit: { type: integer, description: The store credit that is used }
+        amount_due: { type: integer, description: The total without the store credit that is used }
         problems:
           description: What stops this cart from being ordered
           type: array

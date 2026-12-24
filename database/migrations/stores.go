@@ -23,6 +23,7 @@ func createStoresTable(ctx context.Context) error {
 		table.String("site_url").Default("")
 		table.String("email").Default("")
 		table.String("reply_to").Default("")
+		table.ForeignID("price_list_id").Nullable().Constrained().RestrictOnDelete()
 		table.TimestampsTZ()
 	})
 	if err != nil {
@@ -39,8 +40,18 @@ func createStoresTable(ctx context.Context) error {
 
 	for _, table := range []string{
 		"carts", "orders", "shipping_rates", "discounts", "collections", "redirects", "site_releases", "imports", "sync_connections",
+		"trade_ins", "trade_in_rates", "consignments", "consignment_entries", "consignment_payouts", "repairs", "credit_entries", "lots",
 	} {
 		if err := schema.Alter(ctx, table, belongsToStore); err != nil {
+			return err
+		}
+	}
+
+	for _, table := range []string{"company_applications", "wholesale_settings"} {
+		err := schema.Alter(ctx, table, func(table *schema.Blueprint) {
+			table.Foreign("store_id").References("stores", "id").RestrictOnDelete()
+		})
+		if err != nil {
 			return err
 		}
 	}

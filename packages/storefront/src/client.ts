@@ -27,8 +27,17 @@ export type ReviewPage = components['schemas']['ReviewPage'];
 export type OwnReview = components['schemas']['OwnReview'];
 export type ReviewQuery = NonNullable<operations['listReviews']['parameters']['query']>;
 export type ReviewInput = operations['submitReview']['requestBody']['content']['application/json'];
+/** A customer's points, and what they can get for them. */
+export type Rewards = components['schemas']['Rewards'];
+export type Texts = components['schemas']['Texts'];
 export type Account = components['schemas']['Account'];
 export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
+/** The business account that a customer buys for. */
+export type Company = components['schemas']['Company'];
+/** What a business fills in to get an account. */
+export type WholesaleApplication = operations['applyForWholesale']['requestBody']['content']['application/json'];
+/** What the signed-in customer pays for a variant. */
+export type OwnPrice = components['schemas']['OwnPrice'];
 export type SavedAddress = components['schemas']['SavedAddress'];
 export type AddressInput = components['requestBodies']['Address']['content']['application/json'];
 export type Order = components['schemas']['Order'];
@@ -126,6 +135,10 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
         askForStock: async (email: string, variantID: number) => {
             await call<null>('POST', '/stock-alerts', { email, variant_id: variantID });
         },
+        /** Asks for a business account. Offer it when the store's wholesale_text isn't null. */
+        applyForWholesale: async (application: WholesaleApplication) => {
+            await call<null>('POST', '/wholesale-applications', application);
+        },
         products: {
             list: listProducts,
             get: (handle: string) => call<Product>('GET', `/products/${part(handle)}`),
@@ -155,6 +168,47 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
                 own<Account>('PUT', `/account/addresses/${id}`, address),
             deleteAddress: (id: number) => own<Account>('DELETE', `/account/addresses/${id}`),
             orders: (params: { page?: number } = {}) => own<Page<Order>>('GET', `/account/orders${query(params)}`),
+            /** The customer's points, or null when the store has no rewards. */
+            rewards: async (): Promise<Rewards | null> => {
+                try {
+                    return await own<Rewards>('GET', '/account/rewards');
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
+            /**
+             * Turns points into store credit, for a reward with an amount. Use a new random key each time that the
+             * customer asks for one, and the same key when you try again.
+             */
+            redeem: (rewardID: number, key: string) =>
+                own<Rewards>('POST', '/account/redemptions', { reward_id: rewardID, key }),
+            /** What the customer pays for up to 100 products, when their company has own_prices. */
+            prices: async (productIds: number[]) =>
+                (await own<{ data: OwnPrice[] }>('GET', `/account/prices${query({ products: productIds.join(',') })}`))
+                    .data,
+            /** Tells the customer's birthday as a month and a day, such as 12-31. Only staff can change it later. */
+            setBirthday: (birthday: string) => own<Rewards>('PUT', '/account/birthday', { birthday }),
+            /** Enters the code of the friend who brought this customer. */
+            enterReferral: (code: string) => own<Rewards>('POST', '/account/referral', { code }),
+            /** Whether the customer gets text messages, or null when the store sends none. */
+            texts: async (): Promise<Texts | null> => {
+                try {
+                    return await own<Texts>('GET', '/account/texts');
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
+            /** Texts the phone, whose owner agrees by replying. Show the wording next to your form. */
+            requestTexts: (phone: string) => own<Texts>('POST', '/account/texts', { phone }),
+            stopTexts: () => own<Texts>('DELETE', '/account/texts'),
             reviews: (params: { page?: number } = {}) =>
                 own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
             deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),

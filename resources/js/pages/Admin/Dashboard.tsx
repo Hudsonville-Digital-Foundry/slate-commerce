@@ -36,6 +36,7 @@ interface Props {
         products: number;
         problems: number;
         reviews: number;
+        applications: number;
     };
     filters: { store_id: number };
     recent: Order[];
@@ -105,6 +106,12 @@ export default function Dashboard({
                 <Notice tone="info">
                     {summary.reviews} {summary.reviews === 1 ? 'review is' : 'reviews are'} waiting for you.{' '}
                     <Link href="/admin/reviews?status=pending">Read and publish</Link>
+                </Notice>
+            )}
+            {summary.applications > 0 && auth?.role !== 'fulfillment' && (
+                <Notice tone="info">
+                    {summary.applications} {summary.applications === 1 ? 'business wants' : 'businesses want'} to buy
+                    wholesale. <Link href="/admin/wholesale/applications?status=pending">Read and decide</Link>
                 </Notice>
             )}
             {setup && <GettingStarted setup={setup} owner={owner} />}

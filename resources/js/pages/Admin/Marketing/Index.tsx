@@ -54,13 +54,16 @@ export default function Index({
         <>
             <PageHeader title="Marketing" description="Emails and posts that bring customers back.">
                 <Button asChild variant="outline">
+                    <Link href="/admin/marketing/texts">Text messages</Link>
+                </Button>
+                <Button asChild variant="outline">
                     <Link href="/admin/marketing/social">Social media</Link>
                 </Button>
                 <NewCampaign />
             </PageHeader>
             {stores.length > 1 && (
                 <Notice tone="info">
-                    Marketing only works for {stores[0]?.name} for now, whichever store you are working on.
+                    Marketing only works for {stores[0]?.name} for now, whichever store you're working on.
                 </Notice>
             )}
             {onlyLogged && <OnlyLogged />}

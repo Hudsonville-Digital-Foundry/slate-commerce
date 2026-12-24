@@ -25,6 +25,8 @@ type Details struct {
 	SiteURL string `json:"site_url"`
 	Email   string `json:"email"`
 	ReplyTo string `json:"reply_to"`
+	// PriceListID is what shoppers pay, or nil for the usual prices.
+	PriceListID *int64 `json:"price_list_id"`
 }
 
 // Save adds a store, or changes the one that the row holds. The settings of the
@@ -57,11 +59,16 @@ func Save(ctx context.Context, row models.Store, d Details) (models.Store, error
 		}
 	}
 
+	row.PriceListID = d.PriceListID
 	row.Name, row.URL, row.SiteURL, row.Email, row.ReplyTo = strings.TrimSpace(d.Name), &address, siteURL, d.Email, d.ReplyTo
 
 	err = models.Save(ctx, row.ID, &row)
 	if db.IsUniqueViolation(err) {
 		return row, &Problem{"url", "Another store already has this domain."}
+	}
+
+	if db.FailureOf(err) == db.ForeignKeyViolation {
+		return row, &Problem{"price_list_id", "This price list is gone. Choose another one."}
 	}
 
 	return row, err
@@ -75,7 +82,7 @@ func Delete(ctx context.Context, row models.Store) error {
 
 	err := model.Delete(ctx, &row)
 	if db.FailureOf(err) == db.ForeignKeyViolation {
-		return &Problem{"store", row.Name + " has products, orders or settings, so it can't be deleted."}
+		return &Problem{"store", row.Name + " has products, orders, or settings, so it can't be deleted."}
 	}
 
 	return err
