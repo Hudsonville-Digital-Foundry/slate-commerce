@@ -17,9 +17,11 @@ interface Props {
     trade_in: TradeIn | null;
     rates: Rates;
     locations: Location[];
+    /** How many the store has of each item, by its key. */
+    stock: Record<string, number>;
 }
 
-export default function Show({ trade_in: tradeIn, rates, locations }: Props) {
+export default function Show({ trade_in: tradeIn, rates, locations, stock }: Props) {
     const back = { href: '/admin/trade-ins', label: 'Trade-ins' };
 
     if (tradeIn && tradeIn.status !== 'offered') {
@@ -35,15 +37,16 @@ export default function Show({ trade_in: tradeIn, rates, locations }: Props) {
         <>
             <PageHeader title={tradeIn ? `Offer ${tradeIn.number}` : 'New offer'} back={back} />
             {/* A saved offer starts over with what the server has... */}
-            <OfferForm key={tradeIn?.id ?? 0} tradeIn={tradeIn} rates={rates} locations={locations} />
+            <OfferForm key={tradeIn?.id ?? 0} trade_in={tradeIn} rates={rates} locations={locations} stock={stock} />
         </>
     );
 }
 
-function OfferForm({ tradeIn, rates, locations }: { tradeIn: TradeIn | null; rates: Rates; locations: Location[] }) {
+function OfferForm({ trade_in: tradeIn, rates, locations, stock }: Props) {
     const { money } = useMoney();
     const [person, setPerson] = useState<Person | null>(tradeIn?.customer ? personOf(tradeIn.customer) : null);
     const [key] = useState(newKey);
+    const [onHand, setOnHand] = useState(stock);
     const form = useForm({
         key,
         customer_id: tradeIn?.customer_id ?? 0,
@@ -84,12 +87,21 @@ function OfferForm({ tradeIn, rates, locations }: { tradeIn: TradeIn | null; rat
             return;
         }
 
+        const named = [...rates.types.map((rate) => rate.condition), ...conditions];
+        const facts = {
+            product_type: variant.product_type,
+            condition: variant.variant.split(' / ').find((value) => named.includes(value)) ?? '',
+            price: variant.price,
+        };
+        const itemKey = newKey();
+
+        setOnHand({ ...onHand, [itemKey]: variant.on_hand });
         add({
+            key: itemKey,
             variant_id: variant.id,
             title: [variant.title, variant.variant].filter(Boolean).join(', '),
-            product_type: variant.product_type,
-            price: variant.price,
-            ...suggest(rates, variant.product_type, variant.price),
+            ...facts,
+            ...suggest(rates, { ...facts, stock: variant.on_hand }),
         });
     };
 
@@ -127,6 +139,7 @@ function OfferForm({ tradeIn, rates, locations }: { tradeIn: TradeIn | null; rat
                                 <li key={item.key}>
                                     <ItemFields
                                         item={item}
+                                        stock={onHand[item.key] ?? 0}
                                         rates={rates}
                                         errorOf={(field) => errors[`items.${index}.${field}`]}
                                         onChange={(next) => form.setData('items', items.with(index, next))}
@@ -211,20 +224,21 @@ function OfferForm({ tradeIn, rates, locations }: { tradeIn: TradeIn | null; rat
 
 interface ItemFieldsProps {
     item: TradeInItem;
+    stock: number;
     rates: Rates;
     errorOf: (field: string) => string | undefined;
     onChange: (item: TradeInItem) => void;
     onRemove: () => void;
 }
 
-function ItemFields({ item, rates, errorOf, onChange, onRemove }: ItemFieldsProps) {
+function ItemFields({ item, stock, rates, errorOf, onChange, onRemove }: ItemFieldsProps) {
     const { currency } = useMoney();
     // The amounts are remembered as text while someone types, so a suggestion needs new fields...
     const [suggested, setSuggested] = useState(0);
     const set = (values: Partial<TradeInItem>) => onChange({ ...item, ...values });
     const priced = (values: Partial<TradeInItem>) => {
         const next = { ...item, ...values };
-        onChange({ ...next, ...suggest(rates, next.product_type, next.price) });
+        onChange({ ...next, ...suggest(rates, { ...next, stock }) });
         setSuggested(suggested + 1);
     };
     const name = item.title || 'this item';
@@ -233,7 +247,10 @@ function ItemFields({ item, rates, errorOf, onChange, onRemove }: ItemFieldsProp
         <div className="grid gap-3">
             <div className="flex items-start gap-3">
                 {item.variant_id ? (
-                    <p className="flex-1 text-sm font-medium">{item.title}</p>
+                    <p className="flex-1 text-sm">
+                        <span className="font-medium">{item.title}</span>
+                        <span className="block text-muted-foreground">{stock} on hand</span>
+                    </p>
                 ) : (
                     <div className="grid flex-1 gap-3 sm:grid-cols-3">
                         <TextField
@@ -256,11 +273,11 @@ function ItemFields({ item, rates, errorOf, onChange, onRemove }: ItemFieldsProp
                             list="conditions"
                             maxLength={200}
                             value={item.condition}
-                            onChange={(condition) => set({ condition })}
+                            onChange={(condition) => priced({ condition })}
                         />
                         <datalist id="product-types">
-                            {rates.types.map((rate) => (
-                                <option key={rate.id} value={rate.product_type} />
+                            {[...new Set(rates.types.map((rate) => rate.product_type))].filter(Boolean).map((type) => (
+                                <option key={type} value={type} />
                             ))}
                         </datalist>
                     </div>

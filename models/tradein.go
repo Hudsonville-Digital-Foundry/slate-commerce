@@ -78,15 +78,22 @@ func (i TradeInItem) Paid(payout string) int64 {
 	return i.Cash
 }
 
-// TradeInRate is what the store pays for one type of product, in millionths of
-// its price. The module's settings hold what it pays for everything else.
+// TradeInRate is what the store pays for some items, in millionths of their
+// price. An empty type or condition fits every item. When several rates fit,
+// the one that says most about the item counts. The module's settings hold what
+// the store pays when none does.
 type TradeInRate struct {
 	model.Model
 
-	ID          int64     `json:"id"`
-	ProductType string    `json:"product_type"`
-	CashPPM     int64     `json:"cash_ppm" db:"cash_ppm"`
-	CreditPPM   int64     `json:"credit_ppm" db:"credit_ppm"`
-	CreatedAt   time.Time `json:"-"`
-	UpdatedAt   time.Time `json:"-"`
+	ID          int64  `json:"id"`
+	ProductType string `json:"product_type"`
+	Condition   string `json:"condition"`
+	// MinimumPrice is what the item has to sell for at least, and MinimumStock
+	// how many the store has to have already.
+	MinimumPrice int64     `json:"minimum_price"`
+	MinimumStock int64     `json:"minimum_stock"`
+	CashPPM      int64     `json:"cash_ppm" db:"cash_ppm"`
+	CreditPPM    int64     `json:"credit_ppm" db:"credit_ppm"`
+	CreatedAt    time.Time `json:"-"`
+	UpdatedAt    time.Time `json:"-"`
 }

@@ -19,9 +19,11 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shippo"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/slate"
@@ -61,6 +63,8 @@ func Options() laravel.Options {
 				googlefeed.New(),
 				shippo.New(),
 				tradeins.New(),
+				consignment.New(),
+				repairs.New(),
 
 				slate.New(),
 				shopify.New(),

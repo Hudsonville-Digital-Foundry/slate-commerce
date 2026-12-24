@@ -293,7 +293,7 @@ func accept(ctx context.Context, tradeIn *models.TradeIn, payout string, at time
 }
 
 // variantOf finds what an item goes into stock as. Something new becomes a
-// draft product, so that staff can add pictures before it is for sale.
+// draft product.
 func variantOf(ctx context.Context, tradeIn models.TradeIn, item *models.TradeInItem) (int64, error) {
 	if item.VariantID != nil {
 		known, err := models.Kept[models.Variant]().WhereEq("id", *item.VariantID).Exists(ctx)
@@ -304,24 +304,10 @@ func variantOf(ctx context.Context, tradeIn models.TradeIn, item *models.TradeIn
 		return *item.VariantID, err
 	}
 
-	product := catalog.Product{
-		Title: item.Title, ProductType: item.ProductType, Status: models.ProductDraft,
-		// Used things often share a title...
-		Handle: fmt.Sprintf("%s %s %d", item.Title, tradeIn.Number, item.Position+1),
-	}
-	variant := catalog.Variant{Price: item.Price, TrackInventory: true, RequiresShipping: true, Taxable: true}
-
-	if item.Condition != "" {
-		product.Options, variant.OptionValues = []string{models.ConditionOption}, []string{item.Condition}
-	}
-	product.Variants = []catalog.Variant{variant}
-
-	saved, err := catalog.Save(ctx, product)
-	if err != nil {
-		return 0, err
-	}
-
-	variantID, err := models.Kept[models.Variant]().WhereEq("product_id", saved.ID).Value[int64](ctx, "id")
+	variantID, err := catalog.AddUsed(ctx, catalog.Used{
+		Title: item.Title, ProductType: item.ProductType, Condition: item.Condition, Price: item.Price,
+		Ref: fmt.Sprintf("%s-%d", tradeIn.Number, item.Position+1),
+	})
 	if err != nil {
 		return 0, err
 	}

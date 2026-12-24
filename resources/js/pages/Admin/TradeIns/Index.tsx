@@ -3,13 +3,13 @@ import { HandCoins, SearchX } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { Confirm, EditDialog, Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
-import { Select, TextField } from '@/components/field';
+import { MoneyField, Select, TextField } from '@/components/field';
 import { personOf } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate, useMoney } from '@/lib/money';
-import { type Rates, statuses, type TradeIn, worth } from '@/lib/trade-ins';
+import { conditions, type Rate, type Rates, statuses, type TradeIn, worth } from '@/lib/trade-ins';
 import type { Paginated } from '@/types';
 
 interface Props {
@@ -108,9 +108,22 @@ export default function Index({ trade_ins: tradeIns, filters, rates }: Props) {
     );
 }
 
+/** Which items a rate is for, in words. */
+const describe = (rate: RateValues, money: (amount: number) => string) =>
+    [
+        rate.product_type,
+        rate.condition,
+        rate.minimum_price > 0 && `${money(rate.minimum_price)} or more`,
+        rate.minimum_stock > 0 && `${rate.minimum_stock} or more in stock`,
+    ]
+        .filter(Boolean)
+        .join(', ');
+
 const percent = (ppm: number) => `${ppm / 10_000}%`;
 
 function RatesCard({ rates }: { rates: Rates }) {
+    const { money } = useMoney();
+
     return (
         <Card>
             <CardHeader>
@@ -120,13 +133,14 @@ function RatesCard({ rates }: { rates: Rates }) {
             </CardHeader>
             <CardContent className="grid gap-4 text-sm">
                 <p className="text-muted-foreground">
-                    A part of the price that you sell for. An offer starts with these amounts, and you can change them
-                    for each item. The usual rate is in the settings of the Trade-ins module.
+                    A part of the price that you sell for. When several rates fit an item, the one that says most about
+                    it counts. An offer starts with these amounts, and you can change them for each item. The usual rate
+                    is in the settings of the Trade-ins module.
                 </p>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Product type</TableHead>
+                            <TableHead>For</TableHead>
                             <TableHead className="text-right">Cash or check</TableHead>
                             <TableHead className="text-right">Store credit</TableHead>
                             <TableHead>
@@ -143,14 +157,14 @@ function RatesCard({ rates }: { rates: Rates }) {
                         </TableRow>
                         {rates.types.map((rate) => (
                             <TableRow key={rate.id}>
-                                <TableCell className="font-medium">{rate.product_type}</TableCell>
+                                <TableCell className="font-medium">{describe(rate, money)}</TableCell>
                                 <TableCell className="text-right">{percent(rate.cash_ppm)}</TableCell>
                                 <TableCell className="text-right">{percent(rate.credit_ppm)}</TableCell>
                                 <TableCell className="text-right">
                                     <RateDialog trigger="Edit" rate={rate} />
                                     <Confirm
                                         label="Delete"
-                                        question={`Use the usual rate for ${rate.product_type}?`}
+                                        question={`Delete the rate for ${describe(rate, money)}?`}
                                         href={`/admin/trade-in-rates/${rate.id}`}
                                     />
                                 </TableCell>
@@ -159,22 +173,29 @@ function RatesCard({ rates }: { rates: Rates }) {
                     </TableBody>
                 </Table>
                 <RateDialog
-                    trigger="Add a product type"
-                    rate={{ product_type: '', cash_ppm: rates.cash_ppm, credit_ppm: rates.credit_ppm }}
+                    trigger="Add a rate"
+                    rate={{
+                        product_type: '',
+                        condition: '',
+                        minimum_price: 0,
+                        minimum_stock: 0,
+                        cash_ppm: rates.cash_ppm,
+                        credit_ppm: rates.credit_ppm,
+                    }}
                 />
             </CardContent>
         </Card>
     );
 }
 
-type RateValues = Omit<Rates['types'][number], 'id'>;
+type RateValues = Omit<Rate, 'id'>;
 
 function RateDialog({ trigger, rate }: { trigger: string; rate: RateValues }) {
     return (
         <EditDialog
-            title={rate.product_type || trigger}
+            title={trigger === 'Edit' ? 'Change rate' : trigger}
             trigger={
-                rate.product_type ? (
+                trigger === 'Edit' ? (
                     <Button variant="ghost" size="sm">
                         {trigger}
                     </Button>
@@ -191,8 +212,13 @@ function RateDialog({ trigger, rate }: { trigger: string; rate: RateValues }) {
 }
 
 function RateForm({ rate, close }: { rate: RateValues; close: () => void }) {
+    const { currency, money } = useMoney();
+    const known = 'id' in rate;
     const form = useForm({
         product_type: rate.product_type,
+        condition: rate.condition,
+        minimum_price: rate.minimum_price,
+        minimum_stock: String(rate.minimum_stock || ''),
         cash_ppm: String(rate.cash_ppm / 10_000),
         credit_ppm: String(rate.credit_ppm / 10_000),
     });
@@ -200,7 +226,8 @@ function RateForm({ rate, close }: { rate: RateValues; close: () => void }) {
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.transform((data) => ({
-            product_type: data.product_type,
+            ...data,
+            minimum_stock: Number(data.minimum_stock),
             cash_ppm: Math.round(Number(data.cash_ppm) * 10_000),
             credit_ppm: Math.round(Number(data.credit_ppm) * 10_000),
         }));
@@ -223,15 +250,47 @@ function RateForm({ rate, close }: { rate: RateValues; close: () => void }) {
 
     return (
         <form onSubmit={submit} className="grid gap-4">
-            <TextField
-                label="Product type"
-                help="The same as on your products, such as Consoles."
-                required
-                disabled={rate.product_type !== ''}
-                value={form.data.product_type}
-                error={form.errors.product_type}
-                onChange={(value) => form.setData('product_type', value)}
-            />
+            {known ? (
+                <p className="text-sm font-medium">{describe(rate, money)}</p>
+            ) : (
+                <>
+                    <p className="text-sm text-muted-foreground">Leave empty what doesn't matter.</p>
+                    <TextField
+                        label="Product type"
+                        help="The same as on your products, such as Consoles."
+                        value={form.data.product_type}
+                        error={form.errors.product_type}
+                        onChange={(value) => form.setData('product_type', value)}
+                    />
+                    <TextField
+                        label="Condition"
+                        list="rate-conditions"
+                        value={form.data.condition}
+                        error={form.errors.condition}
+                        onChange={(value) => form.setData('condition', value)}
+                    />
+                    <datalist id="rate-conditions">
+                        {conditions.map((condition) => (
+                            <option key={condition} value={condition} />
+                        ))}
+                    </datalist>
+                    <MoneyField
+                        label="Sells for at least"
+                        currency={currency}
+                        value={form.data.minimum_price}
+                        error={form.errors.minimum_price}
+                        onChange={(value) => form.setData('minimum_price', value)}
+                    />
+                    <TextField
+                        label="You already have at least"
+                        type="number"
+                        min={0}
+                        value={form.data.minimum_stock}
+                        error={form.errors.minimum_stock}
+                        onChange={(value) => form.setData('minimum_stock', value)}
+                    />
+                </>
+            )}
             {field('cash_ppm', 'Cash or check, in percent')}
             {field('credit_ppm', 'Store credit, in percent')}
             <Button disabled={form.processing} className="w-fit">

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -67,7 +68,7 @@ func loadRates(r *web.Request) (rates, error) {
 		return rates{}, err
 	}
 
-	types, err := model.Query[models.TradeInRate]().OrderBy("product_type").Get(r)
+	types, err := model.Query[models.TradeInRate]().OrderBy("product_type").OrderBy("condition").OrderBy("minimum_price").OrderBy("minimum_stock").Get(r)
 
 	return rates{CashPPM: usual.PPM("cash_percent"), CreditPPM: usual.PPM("credit_percent"), Types: append([]models.TradeInRate{}, types...)}, err
 }
@@ -96,7 +97,22 @@ func form(r *web.Request, tradeIn *models.TradeIn) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/TradeIns/Show", inertia.Props{"trade_in": tradeIn, "rates": rates, "locations": locations})
+	stock := map[string]int64{}
+	if tradeIn != nil {
+		for _, item := range tradeIn.Items {
+			if item.VariantID == nil {
+				continue
+			}
+
+			onHand, err := model.Query[models.InventoryLevel]().WhereEq("variant_id", *item.VariantID).Sum[int64](r, "on_hand")
+			if err != nil {
+				return web.Fail(err)
+			}
+			stock[item.Key] = onHand
+		}
+	}
+
+	return inertia.Render("Admin/TradeIns/Show", inertia.Props{"trade_in": tradeIn, "rates": rates, "locations": locations, "stock": stock})
 }
 
 type offerForm struct {
@@ -171,31 +187,44 @@ func StoreDecision(r *web.Request) *web.Response {
 }
 
 type rateForm struct {
-	ProductType string `json:"product_type"`
-	CashPPM     int64  `json:"cash_ppm"`
-	CreditPPM   int64  `json:"credit_ppm"`
+	ProductType  string `json:"product_type"`
+	Condition    string `json:"condition"`
+	MinimumPrice int64  `json:"minimum_price"`
+	MinimumStock int64  `json:"minimum_stock"`
+	CashPPM      int64  `json:"cash_ppm"`
+	CreditPPM    int64  `json:"credit_ppm"`
 }
 
 func (f *rateForm) Rules() validation.Rules {
 	const wrong = "Enter a percentage from 0 to 100."
 
 	return validation.For(f,
-		rule.Field(&f.ProductType, rule.Required, rule.Max(255)),
+		rule.Field(&f.ProductType, rule.Max(255)),
+		rule.Field(&f.Condition, rule.Max(255)),
+		rule.Field(&f.MinimumPrice, rule.Min(int64(0))),
+		rule.Field(&f.MinimumStock, rule.Min(int64(0))),
 		rule.Field(&f.CashPPM, rule.Between(int64(0), int64(1_000_000)).Message(wrong)),
 		rule.Field(&f.CreditPPM, rule.Between(int64(0), int64(1_000_000)).Message(wrong)),
 	)
 }
 
-// StoreRate sets what the store pays for a product type, also when it already
-// had a rate.
+// StoreRate sets what the store pays for some items, also when there was a rate
+// for the same ones.
 func StoreRate(r *web.Request) *web.Response {
 	f, err := r.Validate[rateForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	_, _, err = model.UpdateOrCreate[models.TradeInRate](r,
-		map[string]any{"product_type": strings.TrimSpace(f.ProductType)}, map[string]any{"cash_ppm": f.CashPPM, "credit_ppm": f.CreditPPM})
+	items := db.Values{
+		"product_type": strings.TrimSpace(f.ProductType), "condition": strings.TrimSpace(f.Condition),
+		"minimum_price": f.MinimumPrice, "minimum_stock": f.MinimumStock,
+	}
+	if items["product_type"] == "" && items["condition"] == "" && f.MinimumPrice == 0 && f.MinimumStock == 0 {
+		return web.Invalid("product_type", "Say which items this is for. The usual rate is in the module's settings.")
+	}
+
+	_, _, err = model.UpdateOrCreate[models.TradeInRate](r, items, db.Values{"cash_ppm": f.CashPPM, "credit_ppm": f.CreditPPM})
 
 	return respond.Saved(r, err, "Rate saved.")
 }

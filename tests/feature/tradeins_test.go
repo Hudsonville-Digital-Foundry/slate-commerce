@@ -51,7 +51,7 @@ func TestTradingInForStoreCredit(t *testing.T) {
 	staff.Get(tradeInPath).AssertNotFound()
 	enable(t, ctx, "trade_ins", nil)
 	staff.Get(tradeInPath).AssertOK().AssertInertia("Admin/TradeIns/Index").AssertProp("rates.credit_ppm", 500000).AssertProp("desks", []any{"trade_ins"})
-	staff.Get(tradeInPath + "/create").AssertOK().AssertProp("trade_in", nil)
+	staff.Get(tradeInPath+"/create").AssertOK().AssertProp("trade_in", nil)
 
 	offer := obj{"key": "click", "customer_id": sam.ID, "location_id": mainLocation(t, ctx), "items": []obj{
 		{"variant_id": game.ID, "title": "Star Racer", "quantity": 2, "price": 2000, "cash": 800, "credit": 1000},
@@ -174,6 +174,14 @@ func TestManagersSetWhatTradeInsPay(t *testing.T) {
 	rate["cash_ppm"] = 0
 	manager.WithoutRedirects().PostJSON("/admin/trade-in-rates", rate).AssertFound()
 	manager.Get(tradeInPath).AssertProp("rates.types.0.cash_ppm", 0)
+
+	rate["product_type"] = ""
+	manager.PostJSON("/admin/trade-in-rates", rate).AssertInvalid("product_type")
+	rate["condition"], rate["minimum_stock"] = "Damaged", 5
+	manager.WithoutRedirects().PostJSON("/admin/trade-in-rates", rate).AssertFound()
+	manager.Get(tradeInPath).AssertProp("rates.types.0.condition", "Damaged").AssertProp("rates.types.0.minimum_stock", 5)
+	_, err := model.Query[models.TradeInRate]().WhereEq("condition", "Damaged").Delete(ctx)
+	must(t, err)
 
 	saved, err := model.Query[models.TradeInRate]().First(ctx)
 	must(t, err)

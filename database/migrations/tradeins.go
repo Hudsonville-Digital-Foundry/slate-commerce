@@ -62,9 +62,13 @@ func createTradeInTables(ctx context.Context) error {
 
 	return schema.Create(ctx, "trade_in_rates", func(table *schema.Blueprint) {
 		table.ID()
-		table.String("product_type").Unique()
+		table.String("product_type").Default("")
+		table.String("condition").Default("")
+		table.BigInteger("minimum_price").Default(0)
+		table.BigInteger("minimum_stock").Default(0)
 		table.Integer("cash_ppm")
 		table.Integer("credit_ppm")
 		table.TimestampsTZ()
+		table.Unique("product_type", "condition", "minimum_price", "minimum_stock")
 	})
 }
