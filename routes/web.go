@@ -92,6 +92,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	desk.Get("/trade-ins/{trade_in}", tradeins.Show)
 	desk.Put("/trade-ins/{trade_in}", tradeins.Update).Limits(tradeInLimits)
 	desk.Post("/trade-ins/{trade_in}/decision", tradeins.StoreDecision)
+	desk.Middleware(manager).Post("/trade-ins/{trade_in}/lot", lots.StoreTradeIn)
 	desk.Middleware(manager).Post("/trade-in-rates", tradeins.StoreRate)
 	desk.Middleware(manager).Delete("/trade-in-rates/{trade_in_rate}", tradeins.DestroyRate)
 
