@@ -2,6 +2,8 @@
 
 **Marketing** in the admin sends emails that bring customers back, and keeps track of who agreed to them. You can write [campaigns](#campaigns) to many people at once, and let Slate write [by itself](#automatic-emails), such as to shoppers who left a cart behind. Owners and managers can use it.
 
+To plan posts on Facebook, Instagram, Threads and Bluesky, see [Social media](social-media.md).
+
 ## Before you start
 
 1. [Set up sending](emails.md#sending-them). Until then, Slate only writes emails to its log.

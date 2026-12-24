@@ -15,7 +15,7 @@ export async function getStaticPaths() {
 
     return products.map((product) => ({
         params: { handle: product.handle },
-        props: { product, others: products.filter((other) => other.id !== product.id).slice(0, 4) },
+        props: { product, others: products.filter((other) => other.id !== product.id && !other.card === !product.card).slice(0, 4) },
     }));
 }
 
@@ -57,11 +57,12 @@ const facts = {
             </ol>
         </nav>
         <article class="detail">
-            <Gallery media={mediaOf(product)} />
+            <Gallery media={mediaOf(product)} whole={!!product.card} />
             <div class="buy">
                 <div>
                     {product.vendor && <span class="eyebrow">{product.vendor}</span>}
                     <h1>{product.title}</h1>
+                    {product.card?.rarity && <p class="quiet">{product.card.rarity}</p>}
                     {
                         average !== null && (
                             <a class="rating" href="#reviews">

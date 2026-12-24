@@ -31,7 +31,9 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
@@ -107,6 +109,15 @@ func managers(route *routing.Router) {
 	route.Put("/products/{product}", products.Update).Limits(productLimits)
 	route.Delete("/products/{product}", products.Destroy)
 
+	route.Get("/singles", singles.Index)
+	route.Get("/singles/create", singles.Create)
+	route.Get("/singles/card", singles.ShowCard)
+	route.Post("/singles", singles.Store)
+	route.Put("/singles/following", singles.UpdateFollowing)
+	route.Get("/singles/pricing", singles.EditPricing)
+	route.Put("/singles/pricing", singles.UpdatePricing)
+	route.Put("/singles/{single}", singles.Update)
+
 	route.Get("/tax-codes", taxcodes.Index)
 
 	route.Get("/collections", collections.Index)
@@ -175,6 +186,16 @@ func managers(route *routing.Router) {
 	route.Post("/marketing/segments/counts", segments.StoreCount)
 	route.Put("/marketing/segments/{segment}", segments.Update)
 	route.Delete("/marketing/segments/{segment}", segments.Destroy)
+	route.Get("/marketing/social", social.Index)
+	route.Get("/marketing/social/products/{product}", social.ShowProduct)
+	route.Get("/marketing/social/posts/create", social.Create)
+	route.Post("/marketing/social/posts", social.Store)
+	route.Get("/marketing/social/posts/{post}", social.Show)
+	route.Put("/marketing/social/posts/{post}", social.Update)
+	route.Delete("/marketing/social/posts/{post}", social.Destroy)
+	route.Post("/marketing/social/posts/{post}/copies", social.StoreCopy)
+	route.Delete("/marketing/social/posts/{post}/schedule", social.DestroySchedule)
+	route.Post("/marketing/social/posts/{post}/retries", social.StoreRetry)
 
 	route.Get("/discounts", discounts.Index)
 	route.Post("/discounts", discounts.Store)
@@ -232,6 +253,14 @@ func owners(route *routing.Router) {
 	route.Get("/sync/authorized", syncs.StoreSignIn)
 	route.Get("/sync/rules", syncs.EditRules)
 	route.Put("/sync/rules", syncs.UpdateRules)
+
+	route.Get("/marketing/social/accounts/create", social.CreateAccount)
+	route.Post("/marketing/social/accounts", social.StoreAccount)
+	route.Get("/marketing/social/accounts/{account}", social.EditAccount)
+	route.Put("/marketing/social/accounts/{account}", social.UpdateAccount)
+	route.Delete("/marketing/social/accounts/{account}", social.DestroyAccount)
+	route.Get("/marketing/social/accounts/{account}/sign-in", social.CreateSignIn)
+	route.Get("/marketing/social/authorized", social.StoreSignIn)
 
 	route.Get("/monitor", monitor.Show)
 

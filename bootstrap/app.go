@@ -19,14 +19,19 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/bluesky"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/justtcg"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/meta"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/scryfall"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shippo"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/slate"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcgdex"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
@@ -59,11 +64,19 @@ func Options() laravel.Options {
 				square.New(),
 				googlefeed.New(),
 				shippo.New(),
+				scryfall.New(),
+				tcgdex.New(),
+				justtcg.New(),
 
 				slate.New(),
 				shopify.New(),
 				lightspeed.New(),
 				woocommerce.New(),
+
+				meta.NewFacebook(),
+				meta.NewInstagram(),
+				meta.NewThreads(),
+				bluesky.New(),
 			),
 		},
 

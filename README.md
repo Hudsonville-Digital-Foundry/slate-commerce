@@ -65,6 +65,7 @@ Running your store:
 
 - [Products and collections](docs/products.md)
 - [Stock and locations](docs/inventory.md)
+- [Trading card singles](docs/singles.md)
 - [Orders](docs/orders.md)
 - [Customers](docs/customers.md)
 - [Product reviews](docs/reviews.md)
@@ -73,6 +74,7 @@ Running your store:
 - [Wholesale](docs/wholesale.md)
 - [Emails to customers](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
+- [Social media](docs/social-media.md)
 - [Staff and roles](docs/staff.md)
 
 Payments:

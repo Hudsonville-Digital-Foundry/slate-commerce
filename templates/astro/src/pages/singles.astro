@@ -1,0 +1,208 @@
+---
+import Page from '../layouts/Page.astro';
+import { cardGames } from '../lib/build';
+---
+
+<Page title="Singles" description="Single trading cards, by condition and finish.">
+    <div class="wrap">
+        <div class="heading" style="padding-top: 2rem">
+            <h1>Singles</h1>
+            <span class="quiet" id="count" role="status"></span>
+        </div>
+        <form class="card-filters" id="filters">
+            <label>
+                Card
+                <input type="search" name="search" autocomplete="off" />
+            </label>
+            <label>
+                Game
+                <select name="game">
+                    <option value="">All games</option>
+                    {cardGames.map(({ id, name }) => <option value={id}>{name}</option>)}
+                </select>
+            </label>
+            <label>
+                Set
+                <select name="set"><option value="">All sets</option></select>
+            </label>
+            <label>
+                Condition
+                <select name="condition">
+                    <option value="">Any condition</option>
+                    <option value="nm">Near Mint</option>
+                    <option value="lp">Lightly Played</option>
+                    <option value="mp">Moderately Played</option>
+                    <option value="hp">Heavily Played</option>
+                    <option value="dmg">Damaged</option>
+                    <option value="graded">Graded</option>
+                </select>
+            </label>
+            <label>
+                Sort by
+                <select name="sort">
+                    <option value="title">Name</option>
+                    <option value="newest">Newest</option>
+                    <option value="price">Lowest price</option>
+                    <option value="-price">Highest price</option>
+                </select>
+            </label>
+        </form>
+        <p id="problem" class="wrong" role="alert"></p>
+        <ul class="singles" id="singles"></ul>
+        <p class="more"><button id="more" class="light" hidden>Show more</button></p>
+    </div>
+</Page>
+
+<script>
+    import { type CardGame, formatMoney, type Product, type ProductQuery, type Variant, srcset } from '@slate-commerce/storefront';
+
+    import { cart, make, slate } from '../lib/browser';
+
+    // Stock and prices of cards change all day, so this page reads them from
+    // Slate when someone opens it, and not when the site is built.
+    const form = document.querySelector<HTMLFormElement>('#filters')!;
+    const list = document.querySelector('#singles')!;
+    const count = document.querySelector('#count')!;
+    const problem = document.querySelector('#problem')!;
+    const more = document.querySelector<HTMLButtonElement>('#more')!;
+    const game = form.elements.namedItem('game') as HTMLSelectElement;
+    const set = form.elements.namedItem('set') as HTMLSelectElement;
+    let games: CardGame[] = [];
+    let page = 1;
+    let latest = 0;
+
+    const chosen = () =>
+        Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value)]).filter(([, value]) => value));
+
+    const fillSets = (value = '') => {
+        const sets = games.filter(({ id }) => !game.value || id === game.value).flatMap(({ sets }) => sets);
+        const names = [...new Set(sets.map(({ name }) => name).filter(Boolean))].sort();
+        set.replaceChildren(new Option('All sets', ''), ...names.map((name) => new Option(name, name)));
+        set.value = names.includes(value) ? value : '';
+    };
+
+    const fillGames = (value: string) => {
+        game.replaceChildren(new Option('All games', ''), ...games.map(({ id, name }) => new Option(name, id)));
+        game.value = games.some(({ id }) => id === value) ? value : '';
+    };
+
+    const copies = (product: Product, variant: Variant) => {
+        const row = make('li');
+        const finish = variant.card?.finish && variant.card.finish !== 'Normal' ? `, ${variant.card.finish}` : '';
+        const name = `${variant.option_values[0] ?? variant.title}${finish}`;
+        const add = make('button', 'light', 'Add');
+        const price = make('span', 'price', formatMoney(variant.price, product.currency));
+        add.setAttribute('aria-label', `Add ${product.title}, ${name}`);
+        add.addEventListener('click', async () => {
+            add.disabled = true;
+
+            try {
+                await cart.add(variant.id, 1);
+                add.textContent = 'Added';
+                note.textContent = '';
+            } catch (error) {
+                note.textContent = error instanceof Error ? error.message : 'Something went wrong. Try again.';
+            }
+
+            add.disabled = false;
+            setTimeout(() => (add.textContent = 'Add'), 1500);
+        });
+        const note = make('p', 'wrong');
+        note.setAttribute('role', 'status');
+        row.append(make('span', '', name), price, add, note);
+
+        return row;
+    };
+
+    const describe = (product: Product, condition = '') => {
+        const { card } = product;
+        const item = make('li', 'single');
+        const [image] = product.images;
+
+        if (image) {
+            const picture = make('img', 'whole');
+            Object.assign(picture, { src: image.url, srcset: srcset(image) ?? '', sizes: '9rem', alt: '', loading: 'lazy' });
+            item.append(picture);
+        } else {
+            item.append(make('div', 'blank'));
+        }
+
+        const text = make('div');
+        const printing = [card?.set_name, card?.number && `#${card.number}`].filter(Boolean).join(' ');
+        const available = product.variants.filter((variant) => variant.available);
+        // The condition that someone looks for comes first...
+        const wanted = (variant: Variant) => (condition === 'graded' ? !!variant.card?.grader : !!condition && variant.card?.condition === condition);
+        available.sort((a, b) => Number(wanted(b)) - Number(wanted(a)));
+        const rows = make('ul');
+        rows.append(...available.map((variant) => copies(product, variant)));
+        text.append(
+            make('h2', '', card?.name ?? product.title),
+            make('p', 'quiet', [printing, card?.rarity, card?.language !== 'en' && card?.language.toUpperCase()].filter(Boolean).join(', ')),
+            rows,
+        );
+        item.append(text);
+
+        return item;
+    };
+
+    const show = async (next = 1) => {
+        const turn = ++latest;
+        const filters = chosen();
+        more.disabled = true;
+
+        try {
+            const found = await slate.products.list({ ...(filters as ProductQuery), singles: 'only', in_stock: true, page: next, per_page: 24 });
+
+            // Someone may have typed on while this was on its way...
+            if (turn !== latest) {
+                return;
+            }
+
+            page = next;
+            problem.textContent = '';
+            const items = found.data.map((product) => describe(product, filters.condition));
+            next === 1 ? list.replaceChildren(...items) : list.append(...items);
+            count.textContent = found.meta.total === 1 ? '1 card' : `${found.meta.total} cards`;
+            more.hidden = found.meta.last_page <= next;
+        } catch {
+            problem.textContent = "We can't reach the store right now. Try again in a moment.";
+        } finally {
+            more.disabled = false;
+        }
+    };
+
+    let typing: ReturnType<typeof setTimeout>;
+    const changed = () => {
+        const asked = new URLSearchParams(chosen()).toString();
+        history.replaceState(null, '', asked ? `?${asked}` : location.pathname);
+        void show();
+    };
+
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('input', (event) => {
+        clearTimeout(typing);
+
+        if (event.target === game) {
+            fillSets(set.value);
+        }
+
+        typing = setTimeout(changed, (event.target as HTMLElement).tagName === 'INPUT' ? 300 : 0);
+    });
+    more.addEventListener('click', () => void show(page + 1));
+
+    const start = async () => {
+        const asked = new URLSearchParams(location.search);
+
+        for (const name of ['search', 'condition', 'sort']) {
+            const field = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+            field.value = asked.get(name) ?? field.value;
+        }
+
+        games = await slate.cardGames();
+        fillGames(asked.get('game') ?? '');
+        fillSets(asked.get('set') ?? '');
+        await show();
+    };
+
+    start().catch(() => (problem.textContent = "We can't reach the store right now. Try again in a moment."));
+</script>
