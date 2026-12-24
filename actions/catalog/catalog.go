@@ -25,13 +25,16 @@ import (
 // Product is a product as staff, an import or another system describes it.
 // Saving it replaces everything about the product except its stock.
 type Product struct {
-	ID             int64             `json:"id"`
-	Title          string            `json:"title"`
-	Handle         string            `json:"handle"`
-	Description    string            `json:"description"`
-	Status         string            `json:"status"`
-	Vendor         string            `json:"vendor"`
-	ProductType    string            `json:"product_type"`
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	Handle      string `json:"handle"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
+	Vendor      string `json:"vendor"`
+	ProductType string `json:"product_type"`
+	// TaxCode is one of the tax provider's codes, or empty for its usual one. Nil
+	// leaves the product's code alone.
+	TaxCode        *string           `json:"tax_code"`
 	Tags           []string          `json:"tags"`
 	Options        []string          `json:"options"`
 	Metafields     map[string]string `json:"metafields"`
@@ -253,6 +256,9 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 		product.Status = input.Status
 		product.Vendor = input.Vendor
 		product.ProductType = input.ProductType
+		if input.TaxCode != nil {
+			product.TaxCode = strings.TrimSpace(*input.TaxCode)
+		}
 		product.Tags = db.NewJSON(input.Tags)
 		product.Options = db.NewJSON(options(input))
 		product.Metafields = db.NewJSON(input.Metafields)
@@ -557,7 +563,7 @@ func Describe(p models.Product) Product {
 
 	d := Product{
 		ID: p.ID, Title: p.Title, Handle: p.Handle, Description: p.Description, Status: p.Status, Vendor: p.Vendor,
-		ProductType: p.ProductType, Tags: p.Tags.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle,
+		ProductType: p.ProductType, TaxCode: &p.TaxCode, Tags: p.Tags.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle,
 		SEODescription: p.SEODescription, CollectionIDs: []int64{},
 	}
 

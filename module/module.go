@@ -299,20 +299,55 @@ func (r *Registry) Label(id string) (LabelOption, bool) {
 	return LabelOption{}, false
 }
 
-// Tax returns the tax provider that has taken over, or nil.
-func (r *Registry) Tax(ctx context.Context) (tax.Provider, error) {
+// Tax returns the tax provider that has taken over and its module, or nil.
+func (r *Registry) Tax(ctx context.Context) (tax.Provider, Info, error) {
 	on, err := enabledModules(ctx)
 	if err != nil {
-		return nil, err
+		return nil, Info{}, err
 	}
 
 	for _, offer := range r.taxes {
 		if on[offer.info.ID] {
-			return offer.provider, nil
+			return offer.provider, offer.info, nil
 		}
 	}
 
-	return nil, nil
+	return nil, Info{}, nil
+}
+
+// TaxCodes lists the codes for kinds of goods, or none when the store's tax
+// provider has no such codes.
+func (r *Registry) TaxCodes(ctx context.Context) ([]tax.Code, error) {
+	provider, _, err := r.Tax(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if classifier, ok := provider.(tax.Classifier); ok {
+		return classifier.Codes(ctx)
+	}
+
+	return []tax.Code{}, nil
+}
+
+// TestTax names the tax provider when its answers aren't meant for real orders,
+// and is empty otherwise.
+func (r *Registry) TestTax(ctx context.Context) (string, error) {
+	provider, info, err := r.Tax(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	tester, ok := provider.(tax.Tester)
+	if !ok {
+		return "", nil
+	}
+
+	if testing, err := tester.Testing(ctx); err != nil || !testing {
+		return "", err
+	}
+
+	return info.Name, nil
 }
 
 // Connector finds what a module added with Registrar.Connector.

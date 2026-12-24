@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"log/slog"
 	"maps"
 	"slices"
 	"strconv"
@@ -39,12 +40,18 @@ type Quote struct {
 	ShippingRate  *shipping.Rate  `json:"shipping_rate"`
 	ShippingTotal int64           `json:"shipping_total"`
 	TaxTotal      int64           `json:"tax_total"`
-	Total         int64           `json:"total"`
+	// TaxPending says that the address isn't complete enough to know the tax.
+	TaxPending bool  `json:"tax_pending"`
+	Total      int64 `json:"total"`
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
 	discount      *models.Discount
 	shippingTaxes []tax.Tax
+	taxProvider   string
+	taxReference  string
+	// taxEstimated says that the tax provider didn't answer.
+	taxEstimated bool
 }
 
 type Line struct {
@@ -66,6 +73,7 @@ type Line struct {
 
 	variant models.Variant
 	options models.Properties
+	taxCode string
 	taxes   []tax.Tax
 }
 
@@ -160,6 +168,7 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 			Quantity:   item.Quantity,
 			Properties: item.Properties.V,
 			variant:    variant,
+			taxCode:    product.TaxCode,
 		}
 
 		if len(product.Options.V) > 0 {
@@ -352,27 +361,17 @@ func (q *Quote) addTax(ctx context.Context, address models.Address) error {
 		return nil
 	}
 
-	sale := tax.Sale{Address: address, Currency: q.Currency, Shipping: q.ShippingTotal}
+	sale := tax.Sale{Address: address, Currency: q.Currency, Shipping: q.ShippingTotal, Delivered: q.NeedsShipping}
 	for _, line := range q.Lines {
-		sale.Lines = append(sale.Lines, tax.Line{VariantID: line.VariantID, Amount: line.amount(), Taxable: line.variant.Taxable})
+		sale.Lines = append(sale.Lines, tax.Line{
+			ID: line.ID, VariantID: line.VariantID, SKU: line.SKU, Code: line.taxCode,
+			Amount: line.amount(), Quantity: line.Quantity, Taxable: line.variant.Taxable,
+		})
 	}
 
-	provider, err := module.From(ctx).Tax(ctx)
-	if err != nil {
+	result, err := q.taxesOn(ctx, sale)
+	if err != nil || result == nil {
 		return err
-	}
-
-	if provider == nil {
-		provider = fixedRates{}
-	}
-
-	result, err := provider.Calculate(ctx, sale)
-	if err != nil {
-		return err
-	}
-
-	if len(result.Lines) != len(q.Lines) {
-		return errors.New("the tax provider didn't answer for every line")
 	}
 
 	q.shippingTaxes, q.TaxTotal = result.Shipping, tax.Sum(result.Shipping)
@@ -382,6 +381,59 @@ func (q *Quote) addTax(ctx context.Context, address models.Address) error {
 	}
 
 	return nil
+}
+
+// taxesOn asks the store's tax provider, or uses its fixed rates. The result is
+// nil when there is no telling what the tax is.
+func (q *Quote) taxesOn(ctx context.Context, sale tax.Sale) (*tax.Result, error) {
+	provider, info, err := module.From(ctx).Tax(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if provider == nil {
+		result, err := fixedRates{}.Calculate(ctx, sale)
+
+		return &result, err
+	}
+
+	result, err := provider.Calculate(ctx, sale)
+	if err == nil && len(result.Lines) != len(sale.Lines) {
+		err = errors.New("the tax provider didn't answer for every line")
+	}
+
+	switch {
+	case err == nil:
+		q.taxProvider, q.taxReference = info.ID, result.Reference
+
+		return &result, nil
+	case errors.Is(err, tax.ErrIncomplete):
+		q.TaxPending = true
+
+		return nil, nil
+	case errors.Is(err, tax.ErrAddress):
+		q.TaxPending = true
+		q.problem("address.postal_code", "We can't find this address. Check the postal code, the city and the state.")
+
+		return nil, nil
+	case ctx.Err() != nil:
+		return nil, ctx.Err()
+	}
+
+	slog.ErrorContext(ctx, "the tax could not be worked out", "module", info.ID, "error", err)
+
+	// Without rates of its own, the store would charge no tax and still owe it...
+	if known, err := model.Query[models.TaxRate]().Exists(ctx); err != nil || !known {
+		q.TaxPending = true
+		q.problem("tax", "We can't work out the tax right now. Try again in a few minutes.")
+
+		return nil, err
+	}
+
+	q.taxProvider, q.taxEstimated = info.ID, true
+	result, err = fixedRates{}.Calculate(ctx, sale)
+
+	return &result, err
 }
 
 type fixedRates struct{}

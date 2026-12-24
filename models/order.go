@@ -162,7 +162,14 @@ type Order struct {
 	// BillingAddress is nil when it is the same as the shipping address.
 	BillingAddress *db.JSON[Address] `json:"billing_address"`
 	// TaxesIncluded says that the prices already have the tax in them.
-	TaxesIncluded     bool   `json:"taxes_included"`
+	TaxesIncluded bool `json:"taxes_included"`
+	// TaxProvider is the module that worked out the tax, or empty for the store's
+	// own rates, and TaxReference is what it knows the calculation by.
+	TaxProvider  string `json:"-"`
+	TaxReference string `json:"-"`
+	// TaxEstimated says that the provider didn't answer, so that the store's own
+	// rates were used after all.
+	TaxEstimated      bool   `json:"-"`
 	Status            string `json:"status"`
 	PaymentStatus     string `json:"payment_status"`
 	FulfillmentStatus string `json:"fulfillment_status"`

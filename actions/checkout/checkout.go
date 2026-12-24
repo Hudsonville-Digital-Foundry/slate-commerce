@@ -115,6 +115,10 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return &quote.Problems[0]
 		}
 
+		if quote.TaxPending {
+			return &Problem{"address.postal_code", "Enter a complete postal code, so that we can work out the tax."}
+		}
+
 		if quote.Total != details.ExpectedTotal {
 			return &Problem{"cart", "The total has changed to " + money.Format(quote.Total, quote.Currency) + ". Check it and try again."}
 		}
@@ -204,6 +208,9 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		DiscountTotal:     quote.DiscountTotal,
 		ShippingTotal:     quote.ShippingTotal,
 		TaxTotal:          quote.TaxTotal,
+		TaxProvider:       quote.taxProvider,
+		TaxReference:      quote.taxReference,
+		TaxEstimated:      quote.taxEstimated,
 		Total:             quote.Total,
 		ShippingAddress:   new(db.NewJSON(details.Address)),
 		Status:            models.OrderPending,
@@ -596,9 +603,14 @@ func record(ctx context.Context, due models.Payment, result payment.Payment, out
 }
 
 func markPaid(ctx context.Context, order *models.Order) error {
-	err := model.Update(ctx, order, db.Values{
-		"status": models.OrderOpen, "payment_status": models.PaymentPaid, "paid_at": date.Now(ctx), "expires_at": nil,
-	})
+	values := db.Values{"status": models.OrderOpen, "payment_status": models.PaymentPaid, "paid_at": date.Now(ctx), "expires_at": nil}
+
+	if order.TaxEstimated && order.Total > 0 {
+		values["attention"] = "Your tax service didn't answer when this order was placed, so the tax comes from the rates under Settings. " +
+			"Check it, and add the order to your tax reports yourself."
+	}
+
+	err := model.Update(ctx, order, values)
 	if err != nil {
 		return err
 	}

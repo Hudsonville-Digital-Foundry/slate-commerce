@@ -12,7 +12,7 @@ If you keep stock in more than one place, name your [locations](inventory.md#loc
 
 Under **Settings**, add at least one [delivery rate](checkout.md#delivery) for every country you sell to. A shopper without a rate for their address can't order.
 
-Then add the [tax rates](checkout.md#tax) that apply to you. They are added on top of your prices.
+Then add the [tax rates](checkout.md#tax) that apply to you, or switch on [Stripe Tax](stripe-tax.md) to have the tax worked out for every address. It is added on top of your prices.
 
 ## 3. Take payments
 
@@ -62,7 +62,7 @@ Place an order the way a customer would:
 | Import | Bring a store in | [Planning your move](moving.md) |
 | Sync | Keep other systems in step | [Setting up sync](sync.md) |
 | Redirects | Keep old links working | [Redirects](redirects.md) |
-| Modules | Switch on payments and channels | [Stripe](stripe.md), [PayPal](paypal.md), [Square](square.md), [Google Shopping](google-shopping.md) |
+| Modules | Switch on payments, tax and channels | [Stripe](stripe.md), [Stripe Tax](stripe-tax.md), [PayPal](paypal.md), [Square](square.md), [Google Shopping](google-shopping.md) |
 | Site | Deploy your shop | [Hosting your storefront](hosting.md) |
 | API and webhooks | Connect other software | [APIs](api.md) |
 | Staff | Add people and choose their role | [Staff and roles](staff.md) |

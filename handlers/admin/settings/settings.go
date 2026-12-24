@@ -15,6 +15,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -38,7 +39,14 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Settings", inertia.Props{"locations": locations, "boxes": boxes, "shipping_rates": shipping, "tax_rates": taxes})
+	_, service, err := module.From(r).Tax(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Settings", inertia.Props{
+		"locations": locations, "boxes": boxes, "shipping_rates": shipping, "tax_rates": taxes, "tax_service": service.Name,
+	})
 }
 
 type locationForm struct {
