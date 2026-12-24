@@ -176,7 +176,7 @@ export const useCases: UseCase[] = [
         ],
         missing: [
             noRegister,
-            'Points and rewards, and buying or selling cards as a lot.',
+            'Buying or selling cards as a lot.',
             'A TCGplayer sales channel. Slate imports the inventory file that TCGplayer exports.',
             usedGoodsLaw,
             untested,
