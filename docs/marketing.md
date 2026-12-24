@@ -2,7 +2,7 @@
 
 **Marketing** in the admin sends emails that bring customers back, and keeps track of who agreed to them. You can write [campaigns](#campaigns) to many people at once, and let Slate write [by itself](#automatic-emails), such as to shoppers who left a cart behind. Owners and managers can use it.
 
-To plan posts on Facebook, Instagram, Threads and Bluesky, see [Social media](social-media.md).
+To plan posts on Facebook, Instagram, Threads, and Bluesky, see [Social media](social-media.md).
 
 ## Before you start
 
@@ -20,11 +20,11 @@ For a storefront of your own, see [below](#a-storefront-of-your-own).
 
 ## Campaigns
 
-A campaign is an email that you write once and send to many subscribers. Choose **New campaign**, and build it from headings, texts, images, buttons, products and lines. The preview next to it follows what you type.
+A campaign is an email that you write once and send to many subscribers. Choose **New campaign**, and build it from headings, texts, images, buttons, products, and lines. The preview next to it follows what you type.
 
 - **Who gets it** is all subscribers, or a [segment](#segments). Slate looks at who is in it when the campaign goes out, not when you schedule it.
 - `{first_name|there}` becomes someone's first name, or the word after the line when Slate doesn't know it.
-- A product shows its image, name and price as they are when the email is sent. Products that aren't for sale anymore are left out. If your storefront has its product pages elsewhere, change **Product page address** under **Marketing**.
+- A product shows its image, name, and price as they are when the email is sent. Products that aren't for sale anymore are left out. If your storefront has its product pages elsewhere, change **Product page address** under **Marketing**.
 - **Send me a test** sends it to you alone.
 
 **Send or schedule** sends it now or at a time you choose. Until then, **Change it** makes it a draft again. While it is being sent, **Stop** keeps the rest from going out.
@@ -123,7 +123,7 @@ Someone who ticks the box at checkout is added once they have paid, because anyo
 
 Mail providers stop delivering for stores that keep writing to addresses that don't exist, or to people who mark their emails as spam. With [Resend](emails.md#sending-them), Slate can stop by itself:
 
-1. In Resend, add a webhook with the address shown under **Marketing**, for the events `email.bounced`, `email.complained` and `email.suppressed`.
+1. In Resend, add a webhook with the address shown under **Marketing**, for the events `email.bounced`, `email.complained`, and `email.suppressed`.
 2. Copy its signing secret to **Bounces and complaints** in Slate.
 
 An address that bounced for good gets no more marketing emails, and neither does someone who complained. If a customer tells you that their address works again, choose **Subscribe** on [their page](customers.md). Only the customer can take back a complaint, by choosing marketing emails in [their account](customers.md#accounts). Emails about orders still go out.

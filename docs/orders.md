@@ -1,6 +1,6 @@
 # Orders
 
-**Orders** lists what was sold online, [with Square](square.md) and in [the systems you sync with](sync-rules.md#orders), and what you imported. Each order says where it came from. Filter by status, payment, delivery or where it came from, or search by order number or the customer's full email address.
+**Orders** lists what was sold online, [with Square](square.md), and in [the systems you sync with](sync-rules.md#orders), and what you imported. Each order says where it came from. Filter by status, payment, delivery, or where it came from, or search by order number or the customer's full email address.
 
 ## Status
 
@@ -17,7 +17,7 @@ Slate always asks the payment provider whether an order was paid. Neither the sh
 
 ## Sending an order
 
-Open the order and choose **Send items**. Lower the quantities to send part of it, and send the rest later. Add the carrier, its service, the tracking number and the tracking link if you have them.
+Open the order and choose **Send items**. Lower the quantities to send part of it, and send the rest later. Add the carrier, its service, the tracking number, and the tracking link if you have them.
 
 The customer gets an email, and the page where they follow the order shows the tracking.
 
@@ -53,4 +53,4 @@ Write a **Note for staff** on an order to tell your colleagues something. Custom
 
 ## Emails
 
-Customers get an email when an order is paid, sent or refunded. See [Emails to customers](emails.md) to set up sending.
+Customers get an email when an order is paid, sent, or refunded. See [Emails to customers](emails.md) to set up sending.

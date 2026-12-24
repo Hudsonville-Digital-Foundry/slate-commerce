@@ -44,7 +44,7 @@ An account that has ordered can't be deleted. Remove its people instead. They st
 
 ## In your storefront
 
-The [Astro starter](../templates/astro) shows an account's prices, cases and larger quantities after someone signs in. With your own storefront, [ask for them](storefront-api.md#prices-of-a-business-account).
+The [Astro starter](../templates/astro) shows an account's prices, cases, and larger quantities after someone signs in. With your own storefront, [ask for them](storefront-api.md#prices-of-a-business-account).
 
 The [WordPress plugin](wordpress.md) still shows the usual prices to everyone. The cart and the checkout have the right ones.
 

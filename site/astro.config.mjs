@@ -12,7 +12,8 @@ export default defineConfig({
     integrations: [
         starlight({
             title: 'Slate',
-            description: 'An open source store you run on your own server, familiar to anyone who has used Shopify.',
+            description:
+                'Open source commerce for a business that sells online, on other channels, and at the counter, on a server you choose.',
             logo: { src: './src/assets/mark.svg', replacesTitle: false },
             favicon: '/favicon.svg',
             social: [
@@ -92,6 +93,16 @@ export default defineConfig({
                         'docs/astro-starter',
                         'docs/storefront-sdk',
                         'docs/wordpress',
+                    ],
+                },
+                {
+                    label: 'Hosting Slate',
+                    items: [
+                        'docs/self-hosting',
+                        'docs/cloud-hosting',
+                        'docs/availability',
+                        'docs/backups',
+                        'docs/security',
                     ],
                 },
                 {
