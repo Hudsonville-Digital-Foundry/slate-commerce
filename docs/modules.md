@@ -1,6 +1,6 @@
 # Writing a module
 
-A module is a Go package that adds a payment service, a sales channel, shipping rates, shipping labels, tax, a social network or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
+A module is a Go package that adds a payment service, a sales channel, shipping rates, shipping labels, tax, a catalog or market prices of trading cards, a social network or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
 
 This one offers local delivery for a set price:
 

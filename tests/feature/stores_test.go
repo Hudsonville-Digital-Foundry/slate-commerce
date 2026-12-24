@@ -339,3 +339,16 @@ func TestMarketingIsOnlyForTheFirstStore(t *testing.T) {
 	client.PostJSON(sodas+api+"/signups", obj{"email": "robin@example.com"}).AssertInvalid("email")
 	client.PostJSON(api+"/signups", obj{"email": "robin@example.com"}).AssertNoContent()
 }
+
+func TestSinglesAreSoldInTheStoreThatAddsThem(t *testing.T) {
+	client := tests.New(t)
+	second, _ := secondStore(t, client)
+	newMarket(t, client)
+	signIn(client, models.RoleManager).WithoutRedirects().WithHeader("X-Store", text(second.ID)).PostJSON("/admin/singles", obj{
+		"source": "scryfall", "source_id": boltID, "language": "en", "location_id": mainLocation(t, client.Context()), "key": "one",
+		"copies": []obj{{"condition": "nm", "finish": "Normal", "quantity": 4, "price": 200}},
+	}).AssertValid()
+
+	client.GetJSON(api + "/card-games").AssertJSON([]any{})
+	client.GetJSON(sodas+api+"/card-games").AssertJSONPath("0.sets.0.count", 1)
+}

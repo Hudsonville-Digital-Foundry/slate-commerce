@@ -1,0 +1,73 @@
+# Trading card singles
+
+**Singles** in the admin is for cards that you sell one by one, such as Magic, Pokémon or Lorcana. You look a card up, say how many you have in which condition, and it is for sale.
+
+Each printing of a card is a product, and each condition and finish of it is a variant. So singles have stock, prices, orders and channels like everything else you sell.
+
+> [!NOTE]
+> Slate was tested against simulated versions of Scryfall, TCGdex and JustTCG, not the real ones. Try a few cards first.
+
+## Where cards come from
+
+Switch on the catalogs of your games under **Modules**:
+
+| Module | Games | |
+| :-- | :-- | :-- |
+| **Scryfall** | Magic | Free |
+| **TCGdex** | Pokémon | Free |
+| **JustTCG** | Many others, and market prices for all of them | Needs an API key, and a paid plan for a shop |
+
+You can also enter a card by hand, or [import a file](#importing-what-you-have).
+
+The pictures belong to the makers of the games. Check their rules for shops before you use them. Scryfall asks not to crop its pictures or cover the artist and copyright line, and the Astro starter doesn't.
+
+## Adding cards
+
+1. Open **Singles**, then **Add cards**.
+2. Choose the game, type a name and select **Find**. A set or number narrows it down.
+3. Select the printing you hold.
+4. Enter how many you have in each condition. Foils and other finishes have their own button.
+5. Select **Add to stock**.
+
+Adding a card that you already have adds to its stock. With [several stores](stores.md), a new card is sold in the one you are working on. An empty price keeps the price it has, or takes the market price for a new card.
+
+The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played and Damaged.
+
+**Graded cards** go under **Add a graded copy**. Each has its own certification number and price, because no two are the same. You always price them yourself.
+
+## Prices that follow the market
+
+With JustTCG switched on, Slate reads the market price of your cards once a day. Under **Prices and offers** you choose what to do with it:
+
+- What percentage of the market you ask, how to round it, and your lowest price
+- What a worn card costs when the market has no price for its condition
+- How far a price may move by itself. A bigger change waits until you accept it, under **New prices to check**.
+
+A green arrow marks a price that follows the market. When you type a price, here or on the product's page, it stays as it is. **Follow the market** on the list switches all cards that your search shows.
+
+Market prices are only shown to staff. JustTCG doesn't allow passing them on, and its prices are in US dollars, so it can't be switched on for a store with another currency. When you switch the module off, Slate forgets the market prices and your own prices stay.
+
+## What you pay for cards
+
+**Prices and offers** also has what you pay when someone sells you a card, in cash and in store credit. Add a rule for cards that you pay more or less for, by:
+
+- game, rarity and condition
+- market price
+- how many you already have, in any condition
+
+Slate uses the first rule that a card meets, so put the most specific one on top. With 0 percent, you don't buy it. The amounts are suggestions, on the list and while you add cards.
+
+## Importing what you have
+
+Under **Import**, use **Trading cards from TCGplayer** with the file that TCGplayer exports from your inventory, or [a file of your own](csv-files.md#trading-cards).
+
+The quantities replace what Slate has at your first location, so you can import the same file again. Rows that Slate doesn't understand are skipped and listed with the reason.
+
+> [!TIP]
+> Cards from a file have no picture. Find the same card under **Add cards** and add 0 copies to give it one.
+
+## In your shop
+
+The Astro starter has a page for singles at `/singles`, where shoppers search and filter by game, set and condition. It appears in the menu when you build the site with at least one card in stock. New cards are on that page right away. Their own product pages come with the next build.
+
+For a shop of your own, see [the storefront API](storefront-api.md#trading-cards).

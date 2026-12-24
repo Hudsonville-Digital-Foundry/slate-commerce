@@ -63,6 +63,8 @@ type product struct {
 	PriceMax       int64             `json:"price_max"`
 	Available      bool              `json:"available"`
 	Rating         reviews.Summary   `json:"rating"`
+	// Card is null for anything but a single trading card.
+	Card *cardFacts `json:"card"`
 }
 
 type image struct {
@@ -140,6 +142,8 @@ type variant struct {
 	WeightGrams    int64    `json:"weight_grams"`
 	// Image is the one of the product's images that shows this variant.
 	Image *image `json:"image"`
+	// Card is null for anything but copies of a trading card.
+	Card *cardCopies `json:"card"`
 }
 
 type page[T any] struct {
@@ -164,6 +168,7 @@ type productQuery struct {
 	Tag        string `json:"tag"`
 	Sort       string `json:"sort"`
 	PerPage    int    `json:"per_page"`
+	CardQuery
 }
 
 func (q *productQuery) Rules() validation.Rules {
@@ -171,6 +176,8 @@ func (q *productQuery) Rules() validation.Rules {
 		rule.Field(&q.Search, rule.Max(200)),
 		rule.Field(&q.Sort, rule.In("newest", "title", "price", "-price")),
 		rule.Field(&q.PerPage, rule.Between(1, 100)),
+		rule.Field(&q.Singles, rule.In("only", "none")),
+		rule.Field(&q.Condition, rule.In("nm", "lp", "mp", "hp", "dmg", "graded")),
 	)
 }
 
@@ -190,6 +197,8 @@ func IndexProducts(r *web.Request) *web.Response {
 	if q.Tag != "" {
 		query = query.WhereJSONContains("tags", q.Tag)
 	}
+
+	query = q.narrow(query)
 
 	const lowest = "(select min(v.price) from variants v where v.product_id = products.id and v.deleted_at is null)"
 
@@ -254,10 +263,19 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	cards, copies, err := loadCards(ctx, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	described := make([]product, len(products))
 	for i, p := range products {
 		described[i] = describeProduct(ctx, p, stock)
 		described[i].Rating = ratings[p.ID]
+		described[i].Card = cards[p.ID]
+		for j, v := range described[i].Variants {
+			described[i].Variants[j].Card = copies[v.ID]
+		}
 	}
 
 	return described, nil
