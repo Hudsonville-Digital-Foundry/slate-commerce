@@ -17,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
@@ -28,6 +29,7 @@ var Ticks = []laravel.Tick{
 	{Name: "retry-refunds", Every: 5 * time.Minute, Jitter: 30 * time.Second, When: server, Run: orders.RetryRefunds},
 	{Name: "settle-labels", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: orders.SettleLabels},
 	{Name: "marketing", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: marketing.Work},
+	{Name: "social", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: social.Work},
 	{Name: "card-prices", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: singles.Work},
 	{Name: "import", Every: 3 * time.Second, Jitter: time.Second, When: server, Run: importer.Work},
 	{Name: "convert", Every: 2 * time.Second, Jitter: time.Second, When: server, Run: videos.Work},
