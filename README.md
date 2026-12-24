@@ -1,6 +1,6 @@
 # Slate
 
-Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to merchants who have used Shopify, while leaving them in control of their server, domain and data.
+Slate is an open-source back office for a business that sells in more than one place. It runs your online store and keeps products, stock and orders in step with your counter and the other channels you sell on. It aims to feel familiar to merchants who have used Shopify, and it runs on a server you choose, so your data stays yours.
 
 > [!WARNING]
 > Slate is in early development and is not ready for live stores. It has never taken a real payment, and it is built on Laravel Go, which is itself still in beta.
@@ -9,9 +9,11 @@ Slate is a self-hosted, open-source commerce engine. It aims to feel familiar to
 
 - **Products and stock**: variants, collections, images, videos, several locations, and stock that can't be sold twice.
 - **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes, Stripe and PayPal.
-- **Orders**: fulfillment, refunds, cancellation and emails.
+- **Orders**: fulfillment, [shipping labels](docs/shipping-labels.md), refunds, cancellation and emails.
+- **Wholesale**: [business accounts](docs/wholesale.md) with their own prices and case quantities, from the same stock.
+- **Marketing**: [campaigns, segments and automatic emails](docs/marketing.md), and a [social media calendar](docs/social-media.md).
 - **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate.
-- **Selling in person**: products, stock and sales stay in step with [Square](docs/square.md).
+- **Selling in person**: products, stock and sales stay in step with [Square](docs/square.md) and [Lightspeed R-Series](docs/sync.md). Slate has no register of its own.
 - **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
 - **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers and orders.
@@ -67,6 +69,7 @@ Running your store:
 - [Stock and locations](docs/inventory.md)
 - [Trading card singles](docs/singles.md)
 - [Orders](docs/orders.md)
+- [Shipping labels](docs/shipping-labels.md)
 - [Customers](docs/customers.md)
 - [Product reviews](docs/reviews.md)
 - [Checkout, delivery and tax](docs/checkout.md)
@@ -98,6 +101,14 @@ Your shop:
 - [Astro starter for Slate](templates/astro)
 - [Slate storefront SDK](packages/storefront)
 - [Selling on WordPress](docs/wordpress.md)
+
+Hosting Slate:
+
+- [Hosting Slate on your own server](docs/self-hosting.md)
+- [Hosting Slate in the cloud](docs/cloud-hosting.md)
+- [Staying available](docs/availability.md)
+- [Planning your backups](docs/backups.md)
+- [Keeping your store secure](docs/security.md)
 
 Looking after the server:
 

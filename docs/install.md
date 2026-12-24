@@ -25,7 +25,8 @@ cd slate
 Settings are in `.env`. They are explained in [Settings on the server](configuration.md), and every command in [Commands](commands.md). Next:
 
 - [Set up your store](setup.md)
-- [Make backups](updating.md#backups) every night, from the first day
+- [Make backups](backups.md) every night, from the first day, and keep a copy somewhere else
+- Read [Hosting Slate on your own server](self-hosting.md) for the setup we recommend, and [Keeping your store secure](security.md)
 - [Update](updating.md) with one command when there is a new version, or let Slate do it
 
 ## What runs on your server
@@ -55,5 +56,5 @@ Run it from a folder that holds `slate`, `public/` and a writable `storage/`, un
 
 ## Limits to know about
 
-- Files live on the server's disk, so a store runs on one server.
+- Files live on the server's disk, so a store runs on one server. [Staying available](availability.md) says what that means.
 - Your static site is served from the same address as the admin. Only deploy sites you trust, because their scripts run next to your admin session.

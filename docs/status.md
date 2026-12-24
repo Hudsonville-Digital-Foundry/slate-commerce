@@ -45,6 +45,7 @@ These parts were tested against simulated versions of the services they talk to,
 - **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins or SEO plugins, or on a live site.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
+- **A real server.** Installing, updating and going back were tested in containers on one machine. The installer's own setup of Docker, a nightly update from cron and a real HTTPS certificate haven't been tried. No live store has run on the [setup we recommend](self-hosting.md) yet.
 
 Slate is built on Laravel Go, which is in beta and still changes between versions.
 
@@ -62,5 +63,8 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Admin screens added by modules
 - More than one store per installation. This one is by design: run an installation for each store.
 - Editing or deleting customers in the admin, and changing many products at once
+- A point of sale of Slate's own. At the counter, Slate works with Square and Lightspeed R-Series.
+- Running on [several servers](availability.md#why-not-several-servers), with a managed database or on Kubernetes
+- A second step when staff sign in, and backups that are encrypted by themselves. See [Keeping your store secure](security.md).
 
 To ask for something or report a problem, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues).
