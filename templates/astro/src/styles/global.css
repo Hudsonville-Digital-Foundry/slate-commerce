@@ -518,6 +518,12 @@ button.plain {
     transform: scale(1.04);
 }
 
+/* A trading card names its artist and maker along the edge, so it's never cut. */
+.picture.whole,
+.whole .picture {
+    object-fit: contain;
+}
+
 .card .title {
     font-weight: 550;
 }
@@ -882,7 +888,7 @@ legend,
     aspect-ratio: 1;
     border-radius: var(--radius);
     background: var(--soft);
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .line .title {
@@ -1258,4 +1264,107 @@ legend,
     margin-top: 0.35rem;
     padding-left: 0.9rem;
     border-left: 2px solid var(--line);
+}
+
+/* Single trading cards */
+
+.card-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.card-filters label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.9375rem;
+    font-weight: 550;
+}
+
+.card-filters input,
+.card-filters select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+}
+
+.singles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.single {
+    display: grid;
+    grid-template-columns: clamp(5.5rem, 24vw, 9rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.4);
+    background: var(--surface);
+}
+
+.single > img,
+.single > .blank {
+    aspect-ratio: 5 / 7;
+    object-fit: contain;
+}
+
+.single > .blank {
+    border-radius: var(--radius);
+    background: var(--soft);
+}
+
+.single h2 {
+    font-size: 1.125rem;
+}
+
+.single ul {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.single ul li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0 0.75rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--line);
+}
+
+.single li > :first-child {
+    overflow-wrap: anywhere;
+}
+
+.single li .price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 550;
+}
+
+.single li button {
+    min-width: 4.5rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+}
+
+.single li p {
+    grid-column: 1 / -1;
+}
+
+.more {
+    margin-top: 1.5rem;
+    text-align: center;
 }

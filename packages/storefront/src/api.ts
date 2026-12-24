@@ -81,6 +81,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/card-games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The games and sets that the store has trading cards of now */
+        get: operations["listCardGames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/{handle}": {
         parameters: {
             query?: never;
@@ -661,6 +678,45 @@ export interface components {
             /** @description Whether any variant can be bought now */
             available: boolean;
             rating: components["schemas"]["Rating"];
+            /** @description Null for anything but a single trading card */
+            card: components["schemas"]["CardFacts"] | null;
+        };
+        /** @description Which printing of a trading card a product is */
+        CardFacts: {
+            /** @description Such as magic, pokemon or yugioh */
+            game: string;
+            game_name: string;
+            /** @description Empty when it isn't known */
+            set_code: string;
+            set_name: string;
+            number: string;
+            name: string;
+            rarity: string;
+            /** @description A code, such as en or ja */
+            language: string;
+        };
+        /** @description The state of a variant's copies of a trading card */
+        CardCopies: {
+            /**
+             * @description Empty for a graded card
+             * @enum {string}
+             */
+            condition: "" | "nm" | "lp" | "mp" | "hp" | "dmg";
+            /** @description Such as Normal, Foil or Reverse Holofoil */
+            finish: string;
+            /** @description Such as PSA, or empty when it isn't graded */
+            grader: string;
+            grade: string;
+            cert_number: string;
+        };
+        CardGame: {
+            id: string;
+            name: string;
+            sets: {
+                name: string;
+                /** @description How many different cards of the set can be bought now */
+                count: number;
+            }[];
         };
         Variant: {
             id: number;
@@ -676,6 +732,8 @@ export interface components {
             weight_grams: number;
             /** @description The one of the product's images that shows this variant */
             image: components["schemas"]["Image"] | null;
+            /** @description Null for anything but copies of a trading card */
+            card: components["schemas"]["CardCopies"] | null;
         };
         Collection: {
             id: number;
@@ -923,6 +981,16 @@ export interface operations {
                 collection?: string;
                 tag?: string;
                 sort?: "newest" | "title" | "price" | "-price";
+                /** @description Trading cards alone, or everything but those */
+                singles?: "only" | "none";
+                /** @description Trading cards of a game by its ID */
+                game?: string;
+                /** @description Trading cards of a set by its name */
+                set?: string;
+                /** @description Trading cards that can be bought in this condition */
+                condition?: "nm" | "lp" | "mp" | "hp" | "dmg" | "graded";
+                /** @description Leaves out what is sold out */
+                in_stock?: boolean;
                 page?: number;
                 per_page?: number;
             };
@@ -942,6 +1010,26 @@ export interface operations {
                         data: components["schemas"]["Product"][];
                         meta: components["schemas"]["PageMeta"];
                     };
+                };
+            };
+        };
+    };
+    listCardGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Games by name, with their sets by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardGame"][];
                 };
             };
         };

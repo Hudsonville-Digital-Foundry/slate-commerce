@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/card"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/label"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -95,6 +96,16 @@ func (r *Registrar) Tax(provider tax.Provider) {
 	r.registry.taxes = append(r.registry.taxes, offered[tax.Provider]{r.info, provider})
 }
 
+// Cards adds a catalog of trading cards for staff to find singles in.
+func (r *Registrar) Cards(catalog card.Catalog) {
+	r.registry.cards = append(r.registry.cards, offered[card.Catalog]{r.info, catalog})
+}
+
+// CardPrices says what trading cards sell for.
+func (r *Registrar) CardPrices(pricer card.Pricer) {
+	r.registry.pricers = append(r.registry.pricers, offered[card.Pricer]{r.info, pricer})
+}
+
 // Connector adds a system to sync with. The module's settings are asked for
 // each connection, so one module can connect several accounts, and the module
 // has no switch of its own.
@@ -171,6 +182,8 @@ type Registry struct {
 	shipping []offered[shipping.Provider]
 	labels   []offered[label.Provider]
 	taxes    []offered[tax.Provider]
+	cards    []offered[card.Catalog]
+	pricers  []offered[card.Pricer]
 
 	connectors []offered[connector.Connector]
 }
@@ -348,6 +361,44 @@ func (r *Registry) TestTax(ctx context.Context) (string, error) {
 	}
 
 	return info.Name, nil
+}
+
+// CardCatalogs lists the card catalogs whose modules are switched on, by module
+// ID.
+func (r *Registry) CardCatalogs(ctx context.Context) ([]CardCatalog, error) {
+	on, err := enabledModules(ctx)
+
+	catalogs := []CardCatalog{}
+	for _, offer := range r.cards {
+		if on[offer.info.ID] {
+			catalogs = append(catalogs, CardCatalog{offer.info.ID, offer.info.Name, offer.provider})
+		}
+	}
+
+	return catalogs, err
+}
+
+// CardCatalog is a module that knows trading cards.
+type CardCatalog struct {
+	ID       string
+	Name     string
+	Provider card.Catalog
+}
+
+// CardPricer returns the first price source that is switched on, or nil.
+func (r *Registry) CardPricer(ctx context.Context) (card.Pricer, error) {
+	on, err := enabledModules(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, offer := range r.pricers {
+		if on[offer.info.ID] {
+			return offer.provider, nil
+		}
+	}
+
+	return nil, nil
 }
 
 // Connector finds what a module added with Registrar.Connector.
