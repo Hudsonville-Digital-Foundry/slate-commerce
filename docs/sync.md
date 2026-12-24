@@ -1,6 +1,6 @@
 # Setting up sync
 
-Slate can be the one place where you run your store, whatever you sell with today. It keeps products and stock in step with Shopify, Lightspeed Retail R-Series, and WooCommerce, and copies their orders. Slate leads unless you say otherwise: you can make another system the source of truth for prices, for stock, or for any other part.
+Slate can be the one place where you run your store, whatever you sell with today. It keeps products and stock in step with Shopify, Lightspeed Retail R-Series, and WooCommerce, and copies their orders. It can also [list products on eBay](ebay.md). Slate leads unless you say otherwise: you can make another system the source of truth for prices, for stock, or for any other part.
 
 > [!WARNING]
 > This has been tested against simulated accounts, not real ones yet. Try it with a development store or a few products first, and keep an eye on **Sync** for the first days. Don't let another sync service change the same stock at the same time.
@@ -34,6 +34,10 @@ See [Moving from Lightspeed](lightspeed.md) for how to prepare your items. Choos
 ### WooCommerce
 
 In WordPress, go to **WooCommerce > Settings > Advanced > REST API** and add a key with read and write permissions. The store's address has to start with `https://`.
+
+### eBay
+
+eBay only gets the products that you list there, so it works a little differently. See [Selling on eBay](ebay.md).
 
 ### Slate
 

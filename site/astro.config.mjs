@@ -75,6 +75,7 @@ export default defineConfig({
                     items: [
                         'docs/square',
                         'docs/google-shopping',
+                        'docs/ebay',
                         'docs/sync',
                         'docs/sync-rules',
                         'docs/sync-monitoring',

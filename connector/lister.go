@@ -1,0 +1,112 @@
+package connector
+
+import "context"
+
+// Lister is a client of a marketplace, such as eBay. Nothing is added to it by
+// itself: staff choose what to list, and say what the marketplace wants to know
+// about it. The engine keeps the price, description, images and stock of what
+// is listed in step from then on, and leaves everything else in the account
+// alone. Read must only pass on what List has added.
+type Lister interface {
+	// Categories suggests where something belongs, best first.
+	Categories(ctx context.Context, text string) ([]Category, error)
+	// Requirements says what has to be known to list something in a category.
+	Requirements(ctx context.Context, categoryID string) (Requirements, error)
+	// List puts something up for sale, or brings a listing up to date. It may run
+	// again after its answer got lost, and must not list anything twice.
+	List(ctx context.Context, listing Listing) (Listed, error)
+	// Unlist takes a listing off sale, and returns the last counts of what was
+	// in it. It may run again too.
+	Unlist(ctx context.Context, key string) ([]Level, error)
+}
+
+type Category struct {
+	ID string `json:"id"`
+	// Name includes the categories above it.
+	Name string `json:"name"`
+}
+
+type Requirements struct {
+	// TitleLength is how many characters fit in a title.
+	TitleLength int         `json:"title_length"`
+	Conditions  []Condition `json:"conditions"`
+	Specifics   []Specific  `json:"specifics"`
+	// Terms are choices about the sale itself, such as how to ship.
+	Terms []Specific `json:"terms"`
+}
+
+// Condition is a state that an item can be in. Some have details of their own,
+// such as the grade of a trading card.
+type Condition struct {
+	ID      string     `json:"id"`
+	Name    string     `json:"name"`
+	Details []Specific `json:"details"`
+}
+
+// Specific is something to fill in. Without Options any text will do.
+type Specific struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Required bool     `json:"required"`
+	Options  []Choice `json:"options"`
+	// Free says that other values than the options are fine too.
+	Free bool `json:"free"`
+	// Several values can be given, with semicolons between them.
+	Several bool `json:"several"`
+	// Default is the option to start with.
+	Default string `json:"default"`
+}
+
+type Choice struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// ListingDetails is what staff fill in. The maps are by the ID of a Specific.
+type ListingDetails struct {
+	Title            string            `json:"title"`
+	CategoryID       string            `json:"category_id"`
+	CategoryName     string            `json:"category_name"`
+	Condition        string            `json:"condition"`
+	ConditionDetails map[string]string `json:"condition_details"`
+	ConditionNote    string            `json:"condition_note"`
+	Specifics        map[string]string `json:"specifics"`
+	Terms            map[string]string `json:"terms"`
+}
+
+// Listing is what to put up for sale.
+type Listing struct {
+	// Key stays the same for as long as the listing exists.
+	Key     string
+	Details ListingDetails
+	// Description and Images have the same form as in Fields.
+	Description string
+	Images      string
+	// Options are only given when several variants share the listing.
+	Options  []string
+	Variants []ListingVariant
+}
+
+type ListingVariant struct {
+	SKU     string
+	Barcode string
+	Price   string
+	// Quantity is how many there are. A listing that exists already keeps its
+	// own count, because something may have been sold there a moment ago.
+	Quantity int64
+	// Weight is in grams, or 0 when it isn't known.
+	Weight       int64
+	OptionValues []string
+	// Image is empty when the variant has none of its own.
+	Image string
+}
+
+type Listed struct {
+	// ID and URL are where shoppers find it.
+	ID  string
+	URL string
+	// Product is what Read would pass on. Its ID is the listing's key. Levels
+	// are its counts, and the last ones of variants that are no longer in it.
+	Product Product
+	Levels  []Level
+}

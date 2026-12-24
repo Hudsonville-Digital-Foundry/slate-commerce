@@ -152,5 +152,5 @@ func TestModulesPageLeavesConnectionsToSync(t *testing.T) {
 	if page := owner.Get("/admin/modules").AssertOK(); strings.Contains(page.Body, "Lightspeed") {
 		t.Error("connectors are listed as modules")
 	}
-	owner.Get("/admin/sync/connections/create").AssertInertia("Admin/Sync/Create").AssertPropCount("systems", 4)
+	owner.Get("/admin/sync/connections/create").AssertInertia("Admin/Sync/Create").AssertPropCount("systems", 5)
 }
