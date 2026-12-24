@@ -26,15 +26,15 @@ You can change how many points a dollar earns whenever you like. Orders that alr
 
 ## Levels
 
-Under **Levels** you can give more points to customers who spend more, such as one and a half times the points for everyone who spent 500 dollars.
+Want to treat your best customers a little better? Under **Levels**, you can give more points to people who spend more, such as one and a half times the points for everyone who has spent 500 dollars.
 
 - A level counts what someone paid for goods in the last 12 months, or as many as you choose. Orders from before you started with rewards count too, also [imported](moving.md) ones.
 - An order earns by the level that the customer had when they placed it.
-- Customers move up and down by themselves.
+- You don't have to move anyone. Customers go up and down by themselves.
 
 ## Extra points
 
-Set these under **How customers earn**. Zero switches one off.
+You can also give points for more than buying things. Set these under **How customers earn**, and leave any you don't want at zero.
 
 | | Who gets them | When |
 | :-- | :-- | :-- |
@@ -43,14 +43,14 @@ Set these under **How customers earn**. Zero switches one off.
 | For bringing a friend | The customer who brought someone | After the friend's first order |
 | For the friend | The new customer | After their first order |
 
-Staff can enter a birthday and who brought someone on the customer's page under **Rewards**. Customers do it in their account, where they also find a code to give to friends. They can enter their birthday once, and only you can change it later. Slate keeps the month and the day, not the year. February 29 is celebrated on the 28th in other years.
+Your staff can enter a birthday, or who brought someone in, on the customer's page under **Rewards**. Customers can do it themselves in their account, where they'll also find a code to give to friends. They can enter their birthday once, and after that only you can change it. Slate keeps the month and the day, not the year. If someone was born on February 29, they get their points on the 28th in the years without one.
 
-Someone is new until 30 days after their first order. After that, nobody can be entered as the friend who brought them.
+Someone counts as new until 30 days after their first order. After that, it's too late to say who brought them.
 
-To write to customers on their birthday too, switch on **Birthdays** under [Marketing](marketing.md#automatic-emails). [Text messages](texts.md) can do that too, and tell customers when they have enough points for a reward.
+To write to customers on their birthday too, switch on **Birthdays** under [Marketing](marketing.md#automatic-emails). [Text messages](texts.md) can do the same, and they can let customers know when they've got enough points for a reward.
 
 > [!NOTE]
-> Someone with several email addresses can join more than once, so keep those points low. Slate doesn't take back points for bringing a friend when the friend returns their order. You can do that by hand.
+> Someone with several email addresses can join more than once, so keep those points low. If a friend returns their first order, Slate doesn't take back the points for bringing them, but you can do that by hand.
 
 ## Moving points from another system
 
@@ -62,11 +62,11 @@ Sam Rivera,sam@example.com,260-555-0102,450,1990-12-31
 Pat Lee,,260-555-0199,120,
 ```
 
-Slate finds customers the same way as for [store credit](store-credit.md#moving-balances-from-another-system), and adds those it doesn't know. Each customer gets their points once, so you can correct rows that were skipped and import the file again. Birthdays that Slate knows already stay as they are. In a date such as 4/7/1990, the first number is the month.
+Slate finds customers the same way as for [store credit](store-credit.md#moving-balances-from-another-system), and adds those it doesn't know. Each customer gets their points once, so you can correct rows that were skipped and import the file again. If Slate already knows someone's birthday, it stays as it is. In a date such as 4/7/1990, the first number is the month.
 
 The file doesn't sign anyone up for marketing emails.
 
-Import on the day that you stop giving points in the old system. Choose that day as the first day that counts, or the same orders earn points in both.
+Import on the day you stop giving points in the old system, and choose that same day as the first day that counts. Otherwise the same orders earn points in both.
 
 ## Giving a reward in person
 

@@ -161,7 +161,7 @@ func explain(code, message string) string {
 	case "30003", "30005":
 		return "The phone is off, or nobody has this number."
 	case "30006":
-		return "This is a landline, or its carrier takes no texts."
+		return "This is a landline, or its carrier doesn't take texts."
 	case "21211", "21614":
 		return "This isn't a mobile number."
 	}

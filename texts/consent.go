@@ -267,12 +267,12 @@ func Invite(ctx context.Context, customerID int64, phone string) error {
 
 		switch stopped := !subscription.Granted && subscription.StoppedAt != nil; {
 		case pending >= mostInvites:
-			return &Problem{"phone", "You entered too many numbers. Reply to one of the texts that you got."}
+			return &Problem{"phone", "You've tried a lot of numbers. Reply to one of the texts we sent you."}
 		case stopped:
 			// Services don't deliver to a number that sent STOP, so its owner has to begin...
 			return model.Update(ctx, subscription, db.Values{"invited_customer_id": customerID})
 		case subscription.Invites >= mostInvites, subscription.InvitedAt != nil && subscription.InvitedAt.After(now.Add(-inviteEvery)):
-			return &Problem{"phone", "We texted this number before. Reply " + settings.Keyword + " to that text."}
+			return &Problem{"phone", "We've already texted this number. Reply " + settings.Keyword + " to that text."}
 		}
 
 		err = model.Update(ctx, subscription, db.Values{"invited_customer_id": customerID, "invited_at": now, "invites": subscription.Invites + 1})

@@ -134,7 +134,7 @@ func StoreStop(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, texts.Stop(r, f.Phone, texts.SourceStaff), "This number gets no more texts.")
+	return respond.Saved(r, texts.Stop(r, f.Phone, texts.SourceStaff), "Done. This number won't get any more texts.")
 }
 
 type campaignForm struct {
@@ -169,7 +169,7 @@ func save(r *web.Request, id int64) *web.Response {
 
 	return respond.Saved(r, texts.SaveCampaign(r, models.TextCampaign{
 		ID: id, Name: f.Name, Body: f.Body, MarketingSegmentID: f.MarketingSegmentID,
-	}), "Saved as a draft. Nobody has got it yet.")
+	}), "Saved as a draft. It hasn't gone out to anyone yet.")
 }
 
 func DestroyCampaign(r *web.Request) *web.Response {
@@ -196,7 +196,7 @@ func StoreSchedule(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	message := "It goes out within a minute, or in the morning if it is late now."
+	message := "It goes out within a minute, or in the morning if it's late now."
 	if f.ScheduledAt != nil {
 		message = "Scheduled."
 	}

@@ -133,7 +133,7 @@ func Cancel(ctx context.Context, id int64) error {
 			return model.Update(ctx, &campaign, db.Values{"status": models.CampaignCanceled, "finished_at": date.Now(ctx)})
 		}
 
-		return &Problem{"campaign", "There is nothing left to stop."}
+		return &Problem{"campaign", "There's nothing left to stop."}
 	})
 }
 

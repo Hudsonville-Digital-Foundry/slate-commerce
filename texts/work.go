@@ -32,7 +32,7 @@ const (
 
 	batch = 500
 
-	unsure = "It isn't known whether this arrived, so Slate didn't send it again."
+	unsure = "We don't know whether this arrived, so Slate didn't send it again."
 )
 
 // answers are the kinds of texts that someone waits for, at any time of the day.
@@ -316,7 +316,7 @@ func write(ctx context.Context, message models.TextMessage) (body, unwanted stri
 
 	subscription, err := model.Query[models.TextSubscription]().WhereEq("phone", message.Phone).WhereEq("granted", true).With("customer").First(ctx)
 	if db.IsNotFound(err) {
-		return "", "This number gets no texts anymore.", nil
+		return "", "This number doesn't get texts anymore.", nil
 	}
 	if err != nil {
 		return "", "", err

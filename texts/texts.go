@@ -63,7 +63,7 @@ func SaveSettings(ctx context.Context, changed models.TextSettings) error {
 
 	switch {
 	case !validKeyword.MatchString(changed.Keyword) || meaning(changed.Keyword) != other:
-		return &Problem{"keyword", "Use one word of letters and digits, but not one such as STOP, START or HELP."}
+		return &Problem{"keyword", "Use one word of letters and digits, but not one such as STOP, START, or HELP."}
 	case changed.TimeZone == "" || zoneErr != nil:
 		return &Problem{"time_zone", "Choose a time zone, such as America/New_York."}
 	case changed.FromHour < 8 || changed.UntilHour > 21 || changed.FromHour >= changed.UntilHour:

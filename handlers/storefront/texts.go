@@ -33,7 +33,7 @@ func withTexts(r *web.Request, change func(customer models.Customer) error) *web
 			return web.Fail(err)
 		}
 		if provider == nil {
-			return web.Abortf(http.StatusNotFound, "This store sends no texts.")
+			return web.Abortf(http.StatusNotFound, "This store doesn't send texts.")
 		}
 
 		if err := change(customer); err != nil {

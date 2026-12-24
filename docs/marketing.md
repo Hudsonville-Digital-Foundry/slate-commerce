@@ -74,7 +74,7 @@ Review requests list the products that someone hasn't reviewed yet, and lead to 
 
 Win back counts every order that Slate knows of, also those in your store or from [another system](sync.md). When you switch it on, it doesn't write to everyone who left long ago. For them, make a [segment](#segments) by when they last ordered, and write a campaign.
 
-Birthdays come from [rewards](rewards.md#extra-points): customers enter theirs in their account, or you do it for them. Someone who gave you their birthday for points hasn't agreed to marketing emails with that.
+Birthdays come from [rewards](rewards.md#extra-points): customers enter theirs in their account, or you do it for them. Telling you their birthday for points doesn't mean they've agreed to marketing emails.
 
 For texts, see [Text messages](texts.md).
 

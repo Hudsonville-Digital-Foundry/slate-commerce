@@ -270,7 +270,7 @@ import Page from '../layouts/Page.astro';
         if (standing) {
             const { level, multiplier, spent, next } = standing;
             find('#standing').textContent = [
-                level && `Your level is ${level}. Orders earn ${multiplier} times the points.`,
+                level && `You're on the ${level} level. Your orders earn ${multiplier} times the points.`,
                 next && `Spend ${formatMoney(next.spend - spent, found.currency)} more to reach ${next.name}.`,
             ]
                 .filter(Boolean)
@@ -279,7 +279,7 @@ import Page from '../layouts/Page.astro';
 
         birthdayForm.hidden = !birthday || birthday.date !== '';
         if (birthday) {
-            find('#birthday-points').textContent = `Get ${count(birthday.points)} each year. You can only set it once.`;
+            find('#birthday-points').textContent = `Get ${count(birthday.points)} each year. You can only enter it once, so check it first.`;
         }
 
         find('#referral').hidden = referral === null;
@@ -367,10 +367,10 @@ import Page from '../layouts/Page.astro';
 
         const { status, phone, number, keyword, wording } = found;
         find('#texts-status').textContent = {
-            none: 'Get a text about offers and your points.',
+            none: 'We can text you about offers and your points.',
             invited: `We sent a text to ${phone}. Reply ${keyword} to it to get our texts.`,
-            joined: `You get our texts at ${phone}.`,
-            stopped: `You stopped texts to ${phone}. Text START to ${number} from that phone to get them again.`,
+            joined: `You're getting our texts at ${phone}.`,
+            stopped: `You've stopped our texts to ${phone}. Changed your mind? Text START to ${number} from that phone.`,
         }[status];
         find('#texts-wording').textContent = wording;
         textsForm.hidden = status === 'joined';

@@ -186,10 +186,10 @@ func refer(ctx context.Context, customerID, referrerID int64, field string) erro
 		return err
 	}
 	if program == nil || !program.Refers() {
-		return &Problem{field, "This store gives no points for bringing friends."}
+		return &Problem{field, "This store doesn't give points for bringing friends."}
 	}
 	if customerID == referrerID {
-		return &Problem{field, "Nobody can bring themselves."}
+		return &Problem{field, "People can't bring themselves in. Enter a friend instead."}
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -213,7 +213,7 @@ func refer(ctx context.Context, customerID, referrerID int64, field string) erro
 		case err != nil:
 			return err
 		case b.Referred:
-			return &Problem{field, "A friend was entered already."}
+			return &Problem{field, "There's already a friend entered here."}
 		case mutual:
 			return &Problem{field, "Two customers can't bring each other."}
 		case b.Regular:
@@ -269,7 +269,7 @@ func SetBirthday(ctx context.Context, customer *models.Customer, birthday string
 // birthday is worth points.
 func SetOwnBirthday(ctx context.Context, customer *models.Customer, birthday string) error {
 	if customer.Birthday != "" && customer.Birthday != birthday {
-		return &Problem{"birthday", "Ask the store to change your birthday."}
+		return &Problem{"birthday", "You've already entered your birthday. If it's wrong, ask the store to change it."}
 	}
 	if birthday == "" {
 		return &Problem{"birthday", "Choose a month and a day."}

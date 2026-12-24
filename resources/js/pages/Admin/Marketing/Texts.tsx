@@ -80,7 +80,7 @@ export default function Texts({
         <>
             <PageHeader
                 title="Text messages"
-                description="Texts to customers who asked for them."
+                description="Text the customers who asked to hear from you."
                 back={{ href: '/admin/marketing', label: 'Marketing' }}
             >
                 <EditDialog title="New text" trigger={<Button>New text</Button>}>
@@ -89,7 +89,7 @@ export default function Texts({
             </PageHeader>
             {!service && (
                 <Notice tone="info">
-                    Slate sends no texts yet. An owner has to connect a text service, such as Twilio, under{' '}
+                    Slate can't send texts yet. An owner has to connect a text service, such as Twilio, under{' '}
                     <Link href="/admin/modules">Modules</Link>.
                 </Notice>
             )}
@@ -161,7 +161,7 @@ function Campaigns({ campaigns, segments }: Pick<Props, 'campaigns' | 'segments'
             <CardContent>
                 {campaigns.length === 0 ? (
                     <Empty icon={MessageSquareText} title="No texts yet">
-                        Tell people about an event, a new release or a sale.
+                        Tell people about an event, a new release, or a sale.
                     </Empty>
                 ) : (
                     <ul className="grid gap-3">
@@ -254,7 +254,7 @@ function Send({ campaign }: { campaign: Campaign }) {
                         value={later ? 'later' : 'now'}
                         options={[
                             ['now', 'Now'],
-                            ['later', 'At a time that I choose'],
+                            ['later', 'At a time I choose'],
                         ]}
                         onChange={(value) => setLater(value === 'later')}
                     />
@@ -270,7 +270,7 @@ function Send({ campaign }: { campaign: Campaign }) {
                     )}
                     {!later && (
                         <p className="text-sm text-muted-foreground">
-                            Texts that are sent can&apos;t be taken back, and each one costs money.
+                            Once a text is sent you can&apos;t take it back, and each one costs money.
                         </p>
                     )}
                     {refused && (
@@ -567,8 +567,8 @@ function Replies({ replies }: { replies: Reply[] }) {
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">
                 <p className="text-muted-foreground">
-                    Slate understands the word to join, STOP, and HELP. Read the rest: if someone wants no more texts,
-                    enter their number under “Stop someone’s texts”.
+                    Slate understands the word to join, STOP, and HELP. Read the rest yourself. If someone doesn't want
+                    any more texts, enter their number under “Stop someone’s texts”.
                 </p>
                 {replies.length > 0 && (
                     <ul className="grid gap-2">

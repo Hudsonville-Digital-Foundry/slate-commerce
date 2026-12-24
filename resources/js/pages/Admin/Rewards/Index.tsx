@@ -230,7 +230,7 @@ function Levels({ levels, program, manages }: { levels: Level[]; program: Progra
             <CardContent>
                 {levels.length === 0 ? (
                     <Empty icon={Medal} title="No levels">
-                        Everyone earns the same. Add a level to give more points to customers who spend more.
+                        Everyone earns the same for now. Add a level to give your best customers more points.
                     </Empty>
                 ) : (
                     <Table>
@@ -308,7 +308,7 @@ function LevelForm({ level, close }: { level?: Level; close: () => void }) {
         <form onSubmit={submit} className="grid gap-4">
             <TextField
                 label="Name"
-                help="Such as Gold. Customers see it in their account."
+                help="Such as Gold. Your customers see this in their account."
                 required
                 maxLength={100}
                 value={form.data.name}
@@ -324,7 +324,7 @@ function LevelForm({ level, close }: { level?: Level; close: () => void }) {
             />
             <TextField
                 label="Times the usual points"
-                help="1.5 gives half as many again on each order."
+                help="With 1.5, an order that usually earns 100 points earns 150."
                 type="number"
                 min={1}
                 max={100}
@@ -426,7 +426,9 @@ function Earning({ program, channels }: { program: Program | null; channels: Cha
                     />
                     <fieldset className="grid gap-4 border-t pt-4">
                         <legend className="sr-only">Extra points</legend>
-                        <p className="text-sm text-muted-foreground">Extra points. Zero gives none.</p>
+                        <p className="text-sm text-muted-foreground">
+                            Extra points. Leave any you don&apos;t want at zero.
+                        </p>
                         {extras.map(({ name, field, label, help }) => (
                             <TextField
                                 key={name}
@@ -445,7 +447,7 @@ function Earning({ program, channels }: { program: Program | null; channels: Cha
                     </fieldset>
                     <TextField
                         label="Months that count for a level"
-                        help="What someone spent before then doesn’t count anymore. Zero counts everything."
+                        help="Whatever they spent before that doesn’t count anymore. Zero counts everything."
                         type="number"
                         min={0}
                         max={120}

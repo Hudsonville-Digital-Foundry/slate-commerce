@@ -85,7 +85,7 @@ const kinds: Record<string, FlowKind> = {
     },
     birthday: {
         name: 'Birthdays',
-        description: 'Congratulates customers. Slate knows a birthday when they or you enter it under Rewards.',
+        description: 'Wishes customers a happy birthday. They can enter it in their account, or you can under Rewards.',
         who: 'Customers whose birthday you know, and',
         after: 'after 9 in the morning on their birthday',
         counts: 'Counted from 9 in the morning on their birthday, in the time zone of your store. Up to 30 days.',
