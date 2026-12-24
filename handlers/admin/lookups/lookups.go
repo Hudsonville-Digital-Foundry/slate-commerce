@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -115,6 +116,13 @@ type variant struct {
 	OnHand      int64  `json:"on_hand"`
 }
 
+type offered struct {
+	variant
+
+	// Offer is what the store pays for a trading card with a market price.
+	Offer *singles.Offer `json:"offer"`
+}
+
 func IndexVariants(r *web.Request) *web.Response {
 	q, err := r.Query[search]()
 	if err != nil {
@@ -133,5 +141,14 @@ func IndexVariants(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.JSON(map[string]any{"data": append([]variant{}, found...)})
+	data := make([]offered, len(found))
+	for i, v := range found {
+		offer, err := singles.OfferOf(r, v.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		data[i] = offered{v, offer}
+	}
+
+	return web.JSON(map[string]any{"data": data})
 }

@@ -29,6 +29,8 @@ Managers add other rates under **What you pay**, on the page **Trade-ins**. A ra
 
 Fill in one or more of them. When several rates fit an item, the one that says most about it counts. For example, pay 60% for consoles, but 30% once you have five of that console.
 
+[Trading card singles](singles.md) with a market price don't use these rates. Slate fills in what your [rules for singles](singles.md) say, and tells you when those say not to buy a card.
+
 A rate is where an offer starts. Whoever makes the offer can always change the amounts.
 
 ## Good to know

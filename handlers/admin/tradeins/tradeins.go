@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -97,7 +98,7 @@ func form(r *web.Request, tradeIn *models.TradeIn) *web.Response {
 		return web.Fail(err)
 	}
 
-	stock := map[string]int64{}
+	stock, offers := map[string]int64{}, map[string]*singles.Offer{}
 	if tradeIn != nil {
 		for _, item := range tradeIn.Items {
 			if item.VariantID == nil {
@@ -109,10 +110,16 @@ func form(r *web.Request, tradeIn *models.TradeIn) *web.Response {
 				return web.Fail(err)
 			}
 			stock[item.Key] = onHand
+
+			if offers[item.Key], err = singles.OfferOf(r, *item.VariantID); err != nil {
+				return web.Fail(err)
+			}
 		}
 	}
 
-	return inertia.Render("Admin/TradeIns/Show", inertia.Props{"trade_in": tradeIn, "rates": rates, "locations": locations, "stock": stock})
+	return inertia.Render("Admin/TradeIns/Show", inertia.Props{
+		"trade_in": tradeIn, "rates": rates, "locations": locations, "stock": stock, "offers": offers,
+	})
 }
 
 type offerForm struct {
