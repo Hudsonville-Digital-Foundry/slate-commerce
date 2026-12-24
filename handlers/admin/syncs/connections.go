@@ -73,17 +73,7 @@ func EditConnection(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	// The form never gets to see secrets, only which ones there are...
-	values, stored := map[string]string{}, []string{}
-	for _, field := range info.Settings {
-		value := c.Settings.Value[field.Key]
-
-		if field.Kind != module.Secret {
-			values[field.Key] = value
-		} else if value != "" {
-			stored = append(stored, field.Key)
-		}
-	}
+	values, stored := info.Visible(c.Settings.Value)
 
 	return inertia.Render("Admin/Sync/Connection", inertia.Props{
 		"connection": rows[0], "info": info, "values": values, "stored": stored, "locations": locations, "places": places,

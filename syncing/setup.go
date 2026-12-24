@@ -50,26 +50,9 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 		}
 	}
 
-	settings := map[string]string{}
-	for _, field := range info.Settings {
-		settings[field.Key] = field.Default
-	}
-	maps.Copy(settings, c.Settings.Value)
-
-	for _, field := range info.Settings {
-		value, given := values[field.Key]
-		value = strings.TrimSpace(value)
-
-		if given && (field.Kind != module.Secret || value != "") {
-			settings[field.Key] = value
-		}
-
-		switch {
-		case field.Required && settings[field.Key] == "":
-			return c, &Problem{"settings." + field.Key, field.Label + " is required."}
-		case field.Kind == module.Select && !slices.Contains(field.Options, settings[field.Key]):
-			return c, &Problem{"settings." + field.Key, field.Label + " must be one of the options."}
-		}
+	settings, err := info.Fill(c.Settings.Value, values)
+	if problem, ok := errors.AsType[*module.Problem](err); ok {
+		return c, &Problem{"settings." + problem.Key, problem.Message}
 	}
 
 	changed, before := !maps.Equal(settings, c.Settings.Value), c.Name

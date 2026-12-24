@@ -16,6 +16,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/label"
+	"github.com/hudsonville-digital-foundry/slate-commerce/network"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
@@ -102,6 +103,13 @@ func (r *Registrar) Connector(c connector.Connector) {
 	r.registry.connectors = append(r.registry.connectors, offered[connector.Connector]{r.info, c})
 }
 
+// Network adds a social network to post on. The module's settings are asked for
+// each account, so one module can connect several accounts, and the module has
+// no switch of its own.
+func (r *Registrar) Network(n network.Network) {
+	r.registry.networks = append(r.registry.networks, offered[network.Network]{r.info, n})
+}
+
 // Subscribe handles events published while the module is on. A module may
 // subscribe once, for as many topics as it likes.
 func (r *Registrar) Subscribe(handle func(ctx context.Context, event outbox.Event) error, topics ...string) {
@@ -173,6 +181,7 @@ type Registry struct {
 	taxes    []offered[tax.Provider]
 
 	connectors []offered[connector.Connector]
+	networks   []offered[network.Network]
 }
 
 func From(ctx context.Context) *Registry {
@@ -369,6 +378,36 @@ func (r *Registry) Connectors() []Info {
 	}
 
 	return infos
+}
+
+// Network finds what a module added with Registrar.Network.
+func (r *Registry) Network(id string) (Info, network.Network, bool) {
+	for _, offer := range r.networks {
+		if offer.info.ID == id {
+			return offer.info, offer.provider, true
+		}
+	}
+
+	return Info{}, nil, false
+}
+
+// Networks lists the modules that can post on a social network.
+func (r *Registry) Networks() []Info {
+	infos := make([]Info, len(r.networks))
+	for i, offer := range r.networks {
+		infos[i] = offer.info
+	}
+
+	return infos
+}
+
+// Connects tells whether a module is set up once for each account, instead of
+// having a switch of its own.
+func (r *Registry) Connects(id string) bool {
+	_, _, syncs := r.Connector(id)
+	_, _, posts := r.Network(id)
+
+	return syncs || posts
 }
 
 // Install registers modules with the application. Laravel runs each package
