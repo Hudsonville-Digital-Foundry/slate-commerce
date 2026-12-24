@@ -3,11 +3,25 @@ import type { Customer } from '@/types';
 export interface RepairItem {
     id: number;
     kind: 'labor' | 'part';
+    /** The part in stock that this uses, or null for one that isn't kept. */
+    variant_id: number | null;
     title: string;
     quantity: number;
     price: number;
     taxable: boolean;
     tax: number;
+}
+
+/** How a part of a repair stands where the repair is done. */
+export interface Supply {
+    variant_id: number;
+    sku: string;
+    tracked: boolean;
+    on_hand: number;
+    held: number;
+    /** How many of the held ones aren't on the shelf. */
+    missing: number;
+    on_order: number;
 }
 
 export interface RepairPayment {

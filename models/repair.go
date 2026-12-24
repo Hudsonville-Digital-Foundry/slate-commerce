@@ -101,11 +101,13 @@ type RepairItem struct {
 	ID       int64  `json:"id"`
 	RepairID int64  `json:"-"`
 	Kind     string `json:"kind"`
-	Title    string `json:"title"`
-	Quantity int64  `json:"quantity"`
-	Price    int64  `json:"price"`
-	Taxable  bool   `json:"taxable"`
-	Tax      int64  `json:"tax"`
+	// VariantID is the part in stock that this uses, or nil.
+	VariantID *int64 `json:"variant_id"`
+	Title     string `json:"title"`
+	Quantity  int64  `json:"quantity"`
+	Price     int64  `json:"price"`
+	Taxable   bool   `json:"taxable"`
+	Tax       int64  `json:"tax"`
 	// Taxes is the tax by jurisdiction, for the order that it is paid with.
 	Taxes     db.JSON[json.RawMessage] `json:"-"`
 	Position  int                      `json:"-"`

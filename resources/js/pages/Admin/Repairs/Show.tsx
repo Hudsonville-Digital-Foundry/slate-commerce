@@ -4,11 +4,11 @@ import { type FormEvent, useState } from 'react';
 
 import { EditDialog, Notice, PageHeader, Status } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
-import { CustomerField, type Person, personOf } from '@/components/lookups';
+import { CustomerField, type FoundVariant, type Person, personOf, VariantFinder } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
-import { isOver, paidOf, type Repair, type RepairItem, subtotal, totalOf } from '@/lib/repairs';
+import { isOver, paidOf, type Repair, type RepairItem, type Supply, subtotal, totalOf } from '@/lib/repairs';
 import { newKey } from '@/lib/utils';
 import type { Location } from '@/types';
 
@@ -19,6 +19,7 @@ interface Props {
     url: string;
     locations: Location[];
     staff: { id: number; name: string }[];
+    supplies: Supply[];
     /** Whether a new line is taxed. */
     taxable: Record<RepairItem['kind'], boolean>;
 }
@@ -66,7 +67,7 @@ export default function Show(props: Props) {
 
 type DraftItem = Omit<RepairItem, 'id' | 'tax'> & { key: string };
 
-function TicketForm({ repair, locations, staff, taxable }: Props) {
+function TicketForm({ repair, locations, staff, supplies, taxable }: Props) {
     const { currency } = useMoney();
     const [person, setPerson] = useState<Person | null>(repair?.customer ? personOf(repair.customer) : null);
     const [key] = useState(newKey);
@@ -82,32 +83,44 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
         note: repair?.note ?? '',
         due_on: repair?.due_at?.slice(0, 10) ?? '',
         deposit: repair?.deposit ?? 0,
-        items: (repair?.items ?? []).map(({ id, kind, title, quantity, price, taxable: taxed }): DraftItem => ({
-            key: String(id),
-            kind,
-            title,
-            quantity,
-            price,
-            taxable: taxed,
-        })),
+        items: (repair?.items ?? []).map(
+            ({ id, kind, variant_id, title, quantity, price, taxable: taxed }): DraftItem => ({
+                key: String(id),
+                kind,
+                variant_id,
+                title,
+                quantity,
+                price,
+                taxable: taxed,
+            }),
+        ),
         notify: true,
     });
     const errors = form.errors as Record<string, string | undefined>;
     const { items } = form.data;
     const locked = repair !== null && isOver(repair);
 
-    const add = (kind: RepairItem['kind']) =>
+    const add = (kind: RepairItem['kind'], values: Partial<DraftItem> = {}) =>
         form.setData('items', [
             ...items,
             {
                 key: newKey(),
                 kind,
+                variant_id: null,
                 title: kind === 'labor' ? 'Labor' : '',
                 quantity: 1,
                 price: 0,
                 taxable: taxable[kind],
+                ...values,
             },
         ]);
+
+    const addFromStock = (found: FoundVariant) =>
+        add('part', {
+            variant_id: found.id,
+            title: [found.title, found.variant].filter(Boolean).join(', ').slice(0, 200),
+            price: found.price,
+        });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -212,6 +225,7 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
                                         <li key={item.key}>
                                             <ItemFields
                                                 item={item}
+                                                supply={supplies.find((s) => s.variant_id === item.variant_id)}
                                                 errorOf={(field) => errors[`items.${index}.${field}`]}
                                                 onChange={(next) => form.setData('items', items.with(index, next))}
                                                 onRemove={() =>
@@ -225,14 +239,20 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
                                     ))}
                                 </ul>
                             )}
-                            <div className="flex flex-wrap gap-2">
-                                <Button type="button" variant="outline" size="sm" onClick={() => add('labor')}>
-                                    Add labor
-                                </Button>
-                                <Button type="button" variant="outline" size="sm" onClick={() => add('part')}>
-                                    Add a part
-                                </Button>
-                            </div>
+                            {!locked && (
+                                <div className="grid gap-2">
+                                    <p className="text-sm font-medium">Add a part from your stock</p>
+                                    <VariantFinder onChoose={addFromStock} />
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button type="button" variant="outline" size="sm" onClick={() => add('labor')}>
+                                            Add labor
+                                        </Button>
+                                        <Button type="button" variant="outline" size="sm" onClick={() => add('part')}>
+                                            Add another part
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                             <div className="max-w-56">
                                 <MoneyField
                                     label="Deposit"
@@ -305,12 +325,14 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
 
 interface ItemFieldsProps {
     item: DraftItem;
+    /** Left out for parts that aren't kept in stock, and before the repair is saved. */
+    supply?: Supply;
     errorOf: (field: string) => string | undefined;
     onChange: (item: DraftItem) => void;
     onRemove: () => void;
 }
 
-function ItemFields({ item, errorOf, onChange, onRemove }: ItemFieldsProps) {
+function ItemFields({ item, supply, errorOf, onChange, onRemove }: ItemFieldsProps) {
     const { currency } = useMoney();
     const set = (values: Partial<DraftItem>) => onChange({ ...item, ...values });
 
@@ -325,6 +347,11 @@ function ItemFields({ item, errorOf, onChange, onRemove }: ItemFieldsProps) {
                     error={errorOf('title')}
                     onChange={(title) => set({ title })}
                 />
+                {item.variant_id !== null && (
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                        {supply ? <Stand supply={supply} /> : 'From your stock.'}
+                    </p>
+                )}
             </div>
             <TextField
                 label="Quantity"
@@ -358,6 +385,33 @@ function ItemFields({ item, errorOf, onChange, onRemove }: ItemFieldsProps) {
             </div>
         </div>
     );
+}
+
+function Stand({ supply }: { supply: Supply }) {
+    const { sku, tracked, on_hand, held, missing, on_order } = supply;
+    const start = sku && `${sku}. `;
+
+    if (!tracked) {
+        return `${start}Slate doesn't count this part.`;
+    }
+
+    if (missing > 0) {
+        return (
+            <>
+                {start}
+                <span className="font-medium text-warning">
+                    {missing} missing, {on_order > 0 ? `${on_order} on order.` : 'none on order.'}
+                </span>{' '}
+                {on_order === 0 && (
+                    <Link href="/admin/parts/orders/create" className="underline underline-offset-4">
+                        Order parts
+                    </Link>
+                )}
+            </>
+        );
+    }
+
+    return held > 0 ? `${start}Held for this repair.` : `${start}${on_hand} on hand.`;
 }
 
 function Sums({ repair, items }: { repair: Repair | null; items: DraftItem[] }) {

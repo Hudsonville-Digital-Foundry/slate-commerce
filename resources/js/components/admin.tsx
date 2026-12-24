@@ -84,6 +84,7 @@ const tones: Record<string, Tone> = {
     queued: 'waiting',
     planned: 'waiting',
     received: 'waiting',
+    ordered: 'waiting',
     working: 'waiting',
     ready: 'good',
     selling: 'good',

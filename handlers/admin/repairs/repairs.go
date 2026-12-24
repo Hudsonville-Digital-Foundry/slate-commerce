@@ -51,7 +51,12 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Repairs/Index", inertia.Props{"repairs": found, "filters": f})
+	supplied, err := repairs.Supplied(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Repairs/Index", inertia.Props{"repairs": found, "supplied": append([]int64{}, supplied...), "filters": f})
 }
 
 func Create(r *web.Request) *web.Response { return form(r, nil) }
@@ -89,13 +94,19 @@ func form(r *web.Request, repair *models.Repair) *web.Response {
 		return web.Fail(err)
 	}
 
-	url := ""
+	url, supplies := "", []repairs.Supply{}
 	if repair != nil {
 		url = repairs.URL(r, *repair)
+
+		found, err := repairs.Supplies(r, repair.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		supplies = append(supplies, found...)
 	}
 
 	return inertia.Render("Admin/Repairs/Show", inertia.Props{
-		"repair": repair, "url": url, "locations": locations, "staff": staff,
+		"repair": repair, "url": url, "locations": locations, "staff": staff, "supplies": supplies,
 		"taxable": map[string]bool{models.RepairPart: usual.On("tax_parts"), models.RepairLabor: usual.On("tax_labor")},
 	})
 }

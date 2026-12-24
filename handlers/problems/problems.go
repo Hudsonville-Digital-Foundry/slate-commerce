@@ -15,6 +15,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/parts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
@@ -53,6 +54,10 @@ func Fail(err error) *web.Response {
 	}
 
 	if p, ok := errors.AsType[*repairs.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*parts.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
 	}
 

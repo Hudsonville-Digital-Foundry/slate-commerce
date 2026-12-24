@@ -27,6 +27,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/parts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pricelists"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
@@ -113,6 +114,18 @@ func Web(route *routing.Router, cfg *config.Config) {
 	bench.Put("/repairs/{repair}/status", adminrepairs.UpdateStatus)
 	bench.Post("/repairs/{repair}/notes", adminrepairs.StoreNote)
 	bench.Post("/repairs/{repair}/payments", adminrepairs.StorePayment)
+	bench.Get("/parts", parts.Index)
+	bench.Get("/parts/orders", parts.IndexOrders)
+	bench.Get("/parts/orders/create", parts.CreateOrder)
+	bench.Post("/parts/orders", parts.StoreOrder)
+	bench.Get("/parts/orders/{part_order}", parts.ShowOrder)
+	bench.Delete("/parts/orders/{part_order}", parts.DestroyOrder)
+	bench.Post("/parts/orders/{part_order}/receipts", parts.StoreReceipt)
+	bench.Middleware(manager).Post("/parts", parts.Store)
+	bench.Middleware(manager).Put("/parts/{part}", parts.Update)
+	bench.Middleware(manager).Delete("/parts/{part}", parts.Destroy)
+	bench.Middleware(manager).Post("/suppliers", parts.StoreSupplier)
+	bench.Middleware(manager).Put("/suppliers/{supplier}", parts.UpdateSupplier)
 
 	owners(staffOnly.Middleware(policies.Require(policies.ManageInstallation())))
 
