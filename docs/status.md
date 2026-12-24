@@ -1,6 +1,6 @@
 # What's ready
 
-Slate is in early development and isn't ready for live stores yet. This page says what you can rely on, what still has to be proven, and what Slate doesn't do.
+Slate is in early development and isn't ready for live stores yet. This page says what you can rely on, what's new and still needs a real-world test, and what Slate doesn't do.
 
 ## Works today
 
@@ -29,9 +29,9 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - A [system monitor](monitor.md) for the server and the background work
 - Updating without closing the store, by hand or [every night by itself](updating.md#automatic-updates), and going back, backing up, and restoring with one command each. Installing takes one command too, once the first release is out.
 
-## Works, but not proven yet
+## New, and you can help test it
 
-These parts were tested against simulated versions of the services they talk to, not real accounts:
+These parts pass our own tests, but those tests talk to simulated versions of the services, not real accounts. So nobody has tried them for real yet, and you shouldn't trust them with real money or real customers until someone has. You don't need to write code to help: [Help test Slate](help-test.md) says how to try one with a test account and tell us what happened.
 
 - **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
 - **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).

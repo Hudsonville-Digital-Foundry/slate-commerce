@@ -128,7 +128,7 @@ const usedGoodsLaw =
 const ownersPortal =
     'A page where consignment owners can follow their sales, bank transfers to them, and printed agreements.';
 const untested =
-    'Proof with real accounts. So far, eBay, Square, Lightspeed, and the payment services have only been tried against simulated versions.';
+    "A track record with real accounts. eBay, Square, Lightspeed, and the payment services are new, and so far we've only tried them against stand-ins. You can help us test them.";
 
 export const useCases: UseCase[] = [
     {

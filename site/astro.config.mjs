@@ -31,6 +31,7 @@ export default defineConfig({
                         { label: 'Introduction', slug: 'docs' },
                         'docs/status',
                         'docs/trying-slate',
+                        'docs/help-test',
                         'docs/install',
                         'docs/setup',
                     ],

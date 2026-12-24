@@ -145,15 +145,15 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
 
 <Marketing
     title="Features of Slate"
-    description="Everything Slate does today for a business that sells online, on other channels, and at the counter, with a note on what hasn't been proven with real accounts."
+    description="Everything Slate does today for a business that sells online, on other channels, and at the counter, with a note on the new parts you can help us test."
 >
     <section class="hero page-hero">
         <div class="wrap">
             <p class="eyebrow">Features</p>
             <h1>Here's everything Slate does today.</h1>
             <p class="lede">
-                It's a long list, so we grouped it. Parts marked "Not proven yet" pass our tests against a simulated service, but we haven't tried them with a real account.{' '}
-                <a href={url('docs/status/')}>What's ready</a> has the details, along with what isn't there yet.
+                It's a long list, so we grouped it. Parts marked "New! Help us test it" pass our own tests, but nobody has tried them with a real account yet. You don't need to write code to help.{' '}
+                <a href={url('docs/help-test/')}>Here's how to try one</a>, and <a href={url('docs/status/')}>What's ready</a> says what each part has been through.
             </p>
             <nav class="jump" aria-label="On this page">
                 {groups.map((group) => <a href={`#${group.id}`}>{group.title}</a>)}
@@ -173,7 +173,7 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
                                 <a href={url(doc)}>
                                     <strong>{name}</strong>
                                     <span>{what}</span>
-                                    {unproven && <em class="tag">Not proven yet</em>}
+                                    {unproven && <em class="tag">New! Help us test it</em>}
                                 </a>
                             </li>
                         ))}
