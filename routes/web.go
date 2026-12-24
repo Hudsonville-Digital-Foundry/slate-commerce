@@ -23,6 +23,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/listings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
@@ -191,6 +192,17 @@ func managers(route *routing.Router) {
 	route.Put("/singles/following", singles.UpdateFollowing)
 	route.Get("/singles/pricing", singles.EditPricing)
 	route.Put("/singles/pricing", singles.UpdatePricing)
+	route.Get("/singles/lots", lots.Index)
+	route.Post("/singles/lots", lots.Store)
+	route.Get("/singles/lots/{lot}", lots.Show)
+	route.Put("/singles/lots/{lot}", lots.Update)
+	route.Delete("/singles/lots/{lot}", lots.Destroy)
+	route.Get("/singles/lots/{lot}/cards.csv", lots.ExportCards)
+	route.Post("/singles/lots/{lot}/cards", lots.StoreCards)
+	route.Put("/singles/lots/{lot}/cards/{card}", lots.UpdateCard)
+	route.Post("/singles/lots/{lot}/sale", lots.StoreSale)
+	route.Delete("/singles/lots/{lot}/sale", lots.DestroySale)
+	route.Post("/singles/lots/{lot}/copies", lots.StoreCopy)
 	route.Put("/singles/{single}", singles.Update)
 
 	route.Get("/tax-codes", taxcodes.Index)
