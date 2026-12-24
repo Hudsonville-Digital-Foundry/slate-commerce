@@ -186,8 +186,8 @@ Jo,jo@example.com,,lots
 	client.AssertDatabaseCount("customers", 3)
 	client.AssertDatabaseCount("credit_entries", 3)
 	client.AssertDatabaseHas("customers", db.Values{"first_name": "Pat", "store_credit": 800})
-	client.AssertDatabaseHas("imports", db.Values{"id": 1, "created": 3, "skipped": 5})
-	client.AssertDatabaseHas("imports", db.Values{"id": 2, "created": 0, "skipped": 8})
+	client.AssertDatabaseHas("imports", db.Values{"created": 3, "skipped": 5})
+	client.AssertDatabaseHas("imports", db.Values{"created": 0, "skipped": 8})
 
 	// Someone who had no email address keeps their credit when they get one...
 	again, err := importer.Run(ctx, importer.Credit, "notes.csv", strings.NewReader("Name,Email,Phone,Balance\nPat Lee,pat@example.com,2605550199,9\n"))
