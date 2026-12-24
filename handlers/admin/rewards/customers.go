@@ -9,6 +9,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type birthdayForm struct {
@@ -30,7 +31,7 @@ func UpdateBirthday(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, rewards.SetBirthday(r, &customer, f.Birthday), "Birthday saved.")
+	return respond.Saved(r, rewards.SetBirthday(store.Managing(r), &customer, f.Birthday), "Birthday saved.")
 }
 
 type referralForm struct {
@@ -52,5 +53,5 @@ func StoreReferral(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, rewards.Refer(r, customer.ID, f.ReferrerID), "Saved. Both get their points after the first order.")
+	return respond.Saved(r, rewards.Refer(store.Managing(r), customer.ID, f.ReferrerID), "Saved. Both get their points after the first order.")
 }

@@ -13,7 +13,6 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
-	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	settings "github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
@@ -82,7 +81,12 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 		if err != nil {
 			return web.Fail(err)
 		}
-		if !on || !marketing.Reaches(r) {
+
+		program, err := rewards.Program(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !on || program == nil {
 			return web.Abortf(http.StatusNotFound, "This store has no rewards.")
 		}
 
@@ -91,6 +95,11 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 		}
 
 		if customer, err = model.Find[models.Customer](r, customer.ID); err != nil {
+			return web.Fail(err)
+		}
+
+		points, err := rewards.Balance(r, customer.ID)
+		if err != nil {
 			return web.Fail(err)
 		}
 
@@ -104,7 +113,7 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 			return web.Fail(err)
 		}
 
-		answer := rewardsAnswer{Points: customer.Points, Currency: store.From(r).Currency, Rewards: []reward{}, Changes: []pointsChange{}}
+		answer := rewardsAnswer{Points: points, Currency: store.From(r).Currency, Rewards: []reward{}, Changes: []pointsChange{}}
 		for _, a := range available {
 			answer.Rewards = append(answer.Rewards, reward{a.ID, a.Name, a.Points, a.Amount})
 		}
@@ -117,7 +126,7 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 			answer.Changes = append(answer.Changes, pointsChange{e.Points, note, e.HappenedAt})
 		}
 
-		if err := addExtras(r, customer, &answer); err != nil {
+		if err := addExtras(r, program, customer, &answer); err != nil {
 			return web.Fail(err)
 		}
 
@@ -125,12 +134,7 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 	})
 }
 
-func addExtras(ctx context.Context, customer models.Customer, answer *rewardsAnswer) error {
-	program, err := rewards.Program(ctx)
-	if err != nil || program == nil {
-		return err
-	}
-
+func addExtras(ctx context.Context, program *models.RewardProgram, customer models.Customer, answer *rewardsAnswer) error {
 	s, err := rewards.StandingOf(ctx, program, customer.ID)
 	if err != nil {
 		return err

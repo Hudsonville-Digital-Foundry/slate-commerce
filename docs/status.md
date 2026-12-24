@@ -69,7 +69,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Videos in social media posts, and networks other than Facebook, Instagram, Threads, and Bluesky
 - Admin screens added by modules
-- Marketing emails, text messages, and rewards for a second store, and more than one currency
+- Marketing emails for a second store, and more than one currency
 - Editing or deleting customers in the admin, and changing many products at once
 - A point of sale of Slate's own. At the counter, Slate works with Square and Lightspeed R-Series.
 - Running on [several servers](availability.md#why-not-several-servers), with a managed database or on Kubernetes

@@ -21,6 +21,8 @@ interface Props {
     suppression: string;
     /** The latest changes to their store credit. */
     credit: CreditEntry[];
+    /** What they have in the store that staff are working on. */
+    points: number;
 }
 
 const suppressions: Record<string, string> = {
@@ -29,7 +31,7 @@ const suppressions: Record<string, string> = {
     complained: 'Marked an email as spam, so Slate sends no more marketing emails',
 };
 
-export default function Show({ customer, orders, reviews, suppression, credit }: Props) {
+export default function Show({ customer, orders, reviews, suppression, credit, points }: Props) {
     const subscribed = customer.accepts_marketing && !suppression;
     const rewards = usePage().props.desks?.includes('rewards');
     const form = useForm({ note: customer.note });
@@ -61,7 +63,7 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
                     {rewards && (
                         <Card>
                             <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                                <p className="font-medium tabular-nums">{formatPoints(customer.points)}</p>
+                                <p className="font-medium tabular-nums">{formatPoints(points)}</p>
                                 <Button asChild variant="outline" size="sm">
                                     <Link href={`/admin/rewards/customers/${customer.id}`}>Rewards</Link>
                                 </Button>

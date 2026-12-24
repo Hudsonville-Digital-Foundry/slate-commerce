@@ -54,6 +54,17 @@ Answers to someone who joins, stops, or asks for HELP go out right away.
 
 A text of up to 160 characters counts as one. Longer ones count as several, and emojis or curly quotes bring the limit down to 70. The form shows how many a text counts as. [Twilio's prices](https://www.twilio.com/en-us/sms/pricing/us) come on top of the number and the registration.
 
+## Several stores
+
+If you run [several stores](stores.md), each one that sends texts needs a phone number of its own. The number under **Modules** is your first store's. For another store:
+
+1. Buy a number in the same Twilio account, and register it too.
+2. In the Twilio console, enter the same webhook address for it as for your first number.
+3. In Slate, choose the store in the menu, then open **Marketing** and **Text messages**.
+4. Enter the number under **Phone number**, check the other settings, and save.
+
+People join each store on their own. When someone texts STOP to one, the others can still text them if they joined those too. For now, you can only write to a segment in your first store. The others text everyone who joined.
+
 ## Good to know
 
 - Slate never sends a text twice. If Twilio's answer gets lost on the way, Slate marks the text as failed, even though it may have arrived.

@@ -8,9 +8,11 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type filters struct {
@@ -69,8 +71,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	points, err := rewards.Balance(store.Managing(r), customer.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Customers/Show", inertia.Props{
-		"customer": customer, "orders": orders, "reviews": reviews, "suppression": suppression, "credit": entries,
+		"customer": customer, "orders": orders, "reviews": reviews, "suppression": suppression, "credit": entries, "points": points,
 	})
 }
 

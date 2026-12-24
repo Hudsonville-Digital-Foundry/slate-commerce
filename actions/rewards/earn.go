@@ -21,31 +21,45 @@ import (
 
 // due finds orders whose points may not be right: paid ones that Slate hasn't
 // looked at, and those that changed since. Orders arrive and change in many
-// places, so this looks for them instead of being told. For now, only orders in the first store
-// give points.
+// places, so this looks for them instead of being told.
 const due = `
-	from orders o left join reward_orders r on r.order_id = o.id
-	where o.store_id = 1 and o.placed_at >= ? and case when r.id is null
+	from orders o join reward_programs p on p.store_id = o.store_id left join reward_orders r on r.order_id = o.id
+	where o.placed_at >= p.starts_at and case when r.id is null
 		then o.customer_id is not null and o.source <> 'import' and o.payment_status in ('paid', 'partially_refunded')
 		else r.seen_at <> o.updated_at end`
 
 // Work gives customers the points for their orders and for everything else, and
 // takes them back for what was refunded.
 func Work(ctx context.Context) error {
-	program, err := running(ctx)
-	if err != nil || program == nil {
+	if on, err := module.Enabled(ctx, rewards.ID); err != nil || !on {
 		return err
 	}
 
-	// An order that fails mustn't keep others from their birthday...
-	return errors.Join(settleOrders(ctx, program), giveExtras(ctx, program))
+	programs, err := model.Query[models.RewardProgram]().OrderBy("store_id").Get(ctx)
+	if err != nil {
+		return err
+	}
+
+	// An order that fails mustn't keep others from their birthday, or stop
+	// another store...
+	var failures []error
+	for _, program := range programs {
+		ctx, err := store.On(ctx, program.StoreID)
+		if err != nil {
+			return err
+		}
+
+		failures = append(failures, settleOrders(ctx, &program), giveExtras(ctx, &program))
+	}
+
+	return errors.Join(failures...)
 }
 
 func settleOrders(ctx context.Context, program *models.RewardProgram) error {
 	started := date.Now(ctx)
 
 	for {
-		ids, err := db.Select[int64](ctx, "select o.id"+due+" order by o.updated_at, o.id limit 500", program.StartsAt)
+		ids, err := db.Select[int64](ctx, "select o.id"+due+" and o.store_id = ? order by o.updated_at, o.id limit 500", program.StoreID)
 		if err != nil || len(ids) == 0 {
 			return err
 		}
@@ -66,21 +80,11 @@ func settleOrders(ctx context.Context, program *models.RewardProgram) error {
 
 // Backlog counts the orders that wait for their points, for the system monitor.
 func Backlog(ctx context.Context) (monitor.Counts, error) {
-	program, err := running(ctx)
-	if err != nil || program == nil {
+	if on, err := module.Enabled(ctx, rewards.ID); err != nil || !on {
 		return monitor.Counts{}, err
 	}
 
-	return db.SelectOne[monitor.Counts](ctx, "select count(*) as waiting, 0 as running, 0 as failed, min(o.updated_at) as oldest"+due, program.StartsAt)
-}
-
-func running(ctx context.Context) (*models.RewardProgram, error) {
-	on, err := module.Enabled(ctx, rewards.ID)
-	if err != nil || !on {
-		return nil, err
-	}
-
-	return Program(ctx)
+	return db.SelectOne[monitor.Counts](ctx, "select count(*) as waiting, 0 as running, 0 as failed, min(o.updated_at) as oldest"+due)
 }
 
 // settle makes the points for an order what they should be now.

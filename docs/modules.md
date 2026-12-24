@@ -116,7 +116,8 @@ Slate calls `Publish` again when an answer never came, so a module has to rememb
 
 A module that registers a `texting.Provider` sends the store's [text messages](texts.md). Slate keeps who agreed, writes the texts, and decides when they go out.
 
-- `Number` is the number that people text to.
+- `Number` is the number that people text to in the first store. The other stores have their own, which staff enter under **Text messages**, and `Owns` says whether one belongs to the account.
+- Send each text from its `From`, and pass on the number that someone texted as `To` of a reply. That's how Slate knows which store it's about.
 - `Send` hands over one text. Return `texting.Refused` when the service clearly said no, and `texting.ErrBusy` when the text surely wasn't sent and may be later. After any other error, Slate doesn't send the text again.
 - `Receive` checks that a webhook comes from the service, and returns what someone replied or that a text didn't arrive. The service calls `/api/webhooks/texts/` followed by the module's ID.
 
