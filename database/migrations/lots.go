@@ -40,3 +40,10 @@ func createLotTables(ctx context.Context) error {
 		table.Check("lot_cards_quantity_check", "quantity >= 0 and bought >= 0")
 	})
 }
+
+func addLotsToTradeIns(ctx context.Context) error {
+	return schema.Alter(ctx, "trade_ins", func(table *schema.Blueprint) {
+		table.ForeignID("lot_id").Nullable().Constrained().NullOnDelete()
+		table.Index("lot_id")
+	})
+}

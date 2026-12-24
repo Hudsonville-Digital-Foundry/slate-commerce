@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
@@ -77,7 +78,7 @@ func loadRates(r *web.Request) (rates, error) {
 func Create(r *web.Request) *web.Response { return form(r, nil) }
 
 func Show(r *web.Request) *web.Response {
-	tradeIn, err := model.Query[models.TradeIn]().With("customer", "location", "user", "items.variant.product").FromRoute(r)
+	tradeIn, err := model.Query[models.TradeIn]().With("customer", "location", "user", "lot", "items.variant.product").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -117,9 +118,31 @@ func form(r *web.Request, tradeIn *models.TradeIn) *web.Response {
 		}
 	}
 
+	hasCards, openLots, err := lotsFor(r, tradeIn)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/TradeIns/Show", inertia.Props{
-		"trade_in": tradeIn, "rates": rates, "locations": locations, "stock": stock, "offers": offers,
+		"trade_in": tradeIn, "rates": rates, "locations": locations, "stock": stock, "offers": offers, "has_cards": hasCards, "lots": openLots,
 	})
+}
+
+// lotsFor says whether a trade-in has cards to put in a lot, and which lots are
+// open.
+func lotsFor(r *web.Request, tradeIn *models.TradeIn) (bool, []models.Lot, error) {
+	if tradeIn == nil || tradeIn.Status != models.TradeInAccepted || tradeIn.LotID != nil {
+		return false, nil, nil
+	}
+
+	cards, err := lots.CardsOf(r, tradeIn.ID)
+	if err != nil || len(cards) == 0 {
+		return false, nil, err
+	}
+
+	found, err := model.Query[models.Lot]().WhereEq("status", models.LotOpen).OrderByDesc("id").Get(r)
+
+	return true, found, err
 }
 
 type offerForm struct {

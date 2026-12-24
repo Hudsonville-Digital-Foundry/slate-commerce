@@ -63,7 +63,7 @@ Someone brings in three binders and wants one price for all of it. Or a buyer ca
 
 You can fill it in two ways, and mix them as you like:
 
-- **Add cards that came with the lot** is for a collection you bought. Enter what you paid for it under **Change**.
+- **Add cards that came with the lot** is for a collection you bought. Enter what you paid for it under **Change**. Did you take it in as a [trade-in](trade-ins.md)? Then open the trade-in and choose **Put in lot**, and the cards and what you paid fill themselves in.
 - **Add cards from your stock** searches what you already have. Add cards one by one, or add everything that matches at once. You choose how many copies of each stay in the store, how many go in the lot at most, and the highest price to include.
 
 Cards in a lot are still in your stock, but they're held, so nobody can buy them in your shop. Want to keep the good cards from a collection? Lower how many copies are in the lot, and the rest go on sale in your store.
