@@ -2,12 +2,12 @@ import { useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { Confirm, EditDialog, PageHeader } from '@/components/admin';
-import { CheckField, MoneyField, TextField, WeightField } from '@/components/field';
+import { CheckField, MoneyField, SelectField, TextField, WeightField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
 import { fromGrams, usePreferredWeightUnit, type WeightUnit } from '@/lib/units';
-import type { Location } from '@/types';
+import type { Address, Box, Location } from '@/types';
 
 interface ShippingRate {
     id: number;
@@ -31,15 +31,17 @@ interface TaxRate {
 
 interface Props {
     locations: Location[];
+    boxes: Box[];
     shipping_rates: ShippingRate[];
     tax_rates: TaxRate[];
     /** The module that works out the tax, or empty. */
     tax_service: string;
 }
 
-export default function Settings({ locations, shipping_rates, tax_rates, tax_service: taxService }: Props) {
+export default function Settings({ locations, boxes, shipping_rates, tax_rates, tax_service: taxService }: Props) {
     const { money } = useMoney();
     const [unit] = usePreferredWeightUnit();
+    const small = unit === 'g' || unit === 'kg' ? 'g' : 'oz';
 
     return (
         <>
@@ -98,10 +100,31 @@ export default function Settings({ locations, shipping_rates, tax_rates, tax_ser
                         key={location.id}
                         path={`/admin/settings/locations/${location.id}`}
                         name={location.name}
-                        detail={[location.sells_online ? 'Sells online' : 'In person only']}
+                        detail={[
+                            location.sells_online ? 'Sells online' : 'In person only',
+                            location.address && `${location.address.address1}, ${location.address.city}`,
+                        ]}
                         edit={(close) => (
                             <LocationForm location={location} close={close} position={location.position} />
                         )}
+                    />
+                ))}
+            </Section>
+            <Section
+                title="Boxes"
+                help="The boxes and envelopes you send parcels in, to choose from when you buy a shipping label."
+                add={(close) => <BoxForm close={close} />}
+            >
+                {boxes.map((box) => (
+                    <Row
+                        key={box.id}
+                        path={`/admin/settings/boxes/${box.id}`}
+                        name={box.name}
+                        detail={[
+                            `${box.length} × ${box.width} × ${box.height} ${box.unit}`,
+                            box.weight_grams > 0 && `${fromGrams(box.weight_grams, small)} ${small} empty`,
+                        ]}
+                        edit={(close) => <BoxForm box={box} close={close} />}
                     />
                 ))}
             </Section>
@@ -158,7 +181,7 @@ function Section({
 interface RowProps {
     path: string;
     name: string;
-    detail: (string | false)[];
+    detail: (string | false | null)[];
     edit: FormSlot;
 }
 
@@ -329,8 +352,38 @@ function TaxForm({ rate, close }: { rate?: TaxRate; close: () => void }) {
     );
 }
 
+const noAddress: Address = {
+    first_name: '',
+    last_name: '',
+    company: '',
+    address1: '',
+    address2: '',
+    city: '',
+    region: '',
+    postal_code: '',
+    country: '',
+    phone: '',
+};
+
+const addressFields: [field: keyof Address, label: string, help?: string][] = [
+    ['company', 'Name on the label', 'Leave it empty to use the name of your store.'],
+    ['address1', 'Street'],
+    ['address2', 'Apartment, suite or unit'],
+    ['city', 'City'],
+    ['region', 'State or province', 'A code, such as MI.'],
+    ['postal_code', 'Postal code'],
+    ['country', 'Country', 'A two letter code, such as US.'],
+    ['phone', 'Phone', 'Some carriers ask for it.'],
+];
+
 function LocationForm({ location, position, close }: { location?: Location; position: number; close: () => void }) {
-    const form = useForm({ name: location?.name ?? '', sells_online: location?.sells_online ?? true, position });
+    const form = useForm({
+        name: location?.name ?? '',
+        sells_online: location?.sells_online ?? true,
+        position,
+        address: location?.address ?? noAddress,
+    });
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -345,7 +398,7 @@ function LocationForm({ location, position, close }: { location?: Location; posi
                 label="Name"
                 required
                 value={form.data.name}
-                error={form.errors.name}
+                error={errors.name}
                 onChange={(name) => form.setData('name', name)}
             />
             <TextField
@@ -353,13 +406,101 @@ function LocationForm({ location, position, close }: { location?: Location; posi
                 help="Online orders take stock from the lowest number first."
                 type="number"
                 value={String(form.data.position)}
-                error={form.errors.position}
+                error={errors.position}
                 onChange={(value) => form.setData('position', Number(value))}
             />
             <CheckField
                 label="Sell this stock online"
                 checked={form.data.sells_online}
                 onChange={(value) => form.setData('sells_online', value)}
+            />
+            <fieldset className="grid gap-4 rounded-md border p-4 sm:grid-cols-2">
+                <legend className="px-1 text-sm font-medium">Address</legend>
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                    Needed to buy shipping labels for parcels that leave from here.
+                </p>
+                {addressFields.map(([field, label, help]) => (
+                    <TextField
+                        key={field}
+                        label={label}
+                        help={help}
+                        value={form.data.address[field]}
+                        maxLength={field === 'country' ? 2 : 100}
+                        onChange={(value) => form.setData('address', { ...form.data.address, [field]: value })}
+                    />
+                ))}
+                {errors.address && (
+                    <p role="alert" className="text-sm text-destructive sm:col-span-2">
+                        {errors.address}
+                    </p>
+                )}
+            </fieldset>
+            <Button disabled={form.processing}>Save</Button>
+        </form>
+    );
+}
+
+function BoxForm({ box, close }: { box?: Box; close: () => void }) {
+    const [preferred] = usePreferredWeightUnit();
+    const form = useForm({
+        name: box?.name ?? '',
+        length: String(box?.length ?? ''),
+        width: String(box?.width ?? ''),
+        height: String(box?.height ?? ''),
+        unit: box?.unit ?? (preferred === 'g' || preferred === 'kg' ? 'cm' : 'in'),
+        weight_grams: box?.weight_grams ?? 0,
+    });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            length: Number(data.length),
+            width: Number(data.width),
+            height: Number(data.height),
+        }));
+        form.submit(box ? 'put' : 'post', `/admin/settings/boxes${box ? `/${box.id}` : ''}`, { onSuccess: close });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <TextField
+                label="Name"
+                help="Such as Small box or Padded envelope."
+                required
+                value={form.data.name}
+                error={form.errors.name}
+                onChange={(name) => form.setData('name', name)}
+            />
+            <div className="grid grid-cols-2 gap-4">
+                {(['length', 'width', 'height'] as const).map((side) => (
+                    <TextField
+                        key={side}
+                        type="number"
+                        min={0.01}
+                        step="any"
+                        required
+                        label={side.charAt(0).toUpperCase() + side.slice(1)}
+                        value={form.data[side]}
+                        error={form.errors[side]}
+                        onChange={(value) => form.setData(side, value)}
+                    />
+                ))}
+                <SelectField
+                    label="Unit"
+                    value={form.data.unit}
+                    options={[
+                        ['in', 'Inches'],
+                        ['cm', 'Centimeters'],
+                    ]}
+                    onChange={(unit) => form.setData('unit', unit)}
+                />
+            </div>
+            <WeightField
+                label="Weight when empty"
+                value={form.data.weight_grams}
+                error={form.errors.weight_grams}
+                onChange={(value) => form.setData('weight_grams', value ?? 0)}
             />
             <Button disabled={form.processing}>Save</Button>
         </form>

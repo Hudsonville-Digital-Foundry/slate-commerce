@@ -9,6 +9,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -50,12 +51,17 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments", "tax_lines", "discounts", "customer").FromRoute(r)
+	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments", "tax_lines", "discounts", "customer", "labels.user").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Orders/Show", inertia.Props{"order": order})
+	desk, err := labels.Desk(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Orders/Show", inertia.Props{"order": order, "desk": desk})
 }
 
 type noteForm struct {

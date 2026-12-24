@@ -2,6 +2,7 @@ package commands
 
 import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
@@ -14,6 +15,7 @@ var Work = []monitor.Work{
 	{Name: "Emails, webhooks and other events", Path: "/admin/integrations", Count: outbox.Backlog},
 	{Name: "Sync", Path: "/admin/sync", Count: syncing.Backlog},
 	{Name: "Imports", Path: "/admin/import", Count: importer.Backlog},
+	{Name: "Shipping labels", Path: "/admin/orders", Count: orders.LabelBacklog},
 	{Name: "Videos and animations", Path: "/admin/products", Count: videos.Backlog},
 	{Name: "Marketing emails", Path: "/admin/marketing", Count: marketing.Backlog},
 }

@@ -48,6 +48,7 @@ add_filter(
 		$labels = array(
 			'shop'       => __( 'Slate shop', 'slate-commerce' ),
 			'cart'       => __( 'Slate cart', 'slate-commerce' ),
+			'account'    => __( 'Slate account', 'slate-commerce' ),
 			'product'    => __( 'Slate: shows every product', 'slate-commerce' ),
 			'collection' => __( 'Slate: shows every collection', 'slate-commerce' ),
 		);
@@ -56,6 +57,23 @@ add_filter(
 	},
 	10,
 	2
+);
+
+// Sites from before there were accounts get the page with the update...
+add_action(
+	'admin_init',
+	static function () {
+		$saved = get_option( OPTION );
+
+		if ( ! is_connected() || isset( $saved['pages']['account'] ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$settings = settings();
+		$account  = create_pages( $settings['pages'], array( 'account' ) );
+
+		update_option( OPTION, array_merge( $settings, array( 'pages' => $account ) ) );
+	}
 );
 
 /**
@@ -227,6 +245,7 @@ function settings_page(): void {
 					$labels = array(
 						'shop'       => __( 'Shop page', 'slate-commerce' ),
 						'cart'       => __( 'Cart page', 'slate-commerce' ),
+						'account'    => __( 'Account page', 'slate-commerce' ),
 						'product'    => __( 'Page that shows a product', 'slate-commerce' ),
 						'collection' => __( 'Page that shows a collection', 'slate-commerce' ),
 					);
@@ -281,6 +300,7 @@ function settings_page(): void {
 				<li><code>[slate_product handle="stoneware-mug"]</code></li>
 				<li><code>[slate_collections]</code></li>
 				<li><code>[slate_cart_link]</code> <?php esc_html_e( 'for your header', 'slate-commerce' ); ?></li>
+				<li><code>[slate_account_link]</code> <?php esc_html_e( 'for your header', 'slate-commerce' ); ?></li>
 			</ul>
 		<?php endif; ?>
 	</div>

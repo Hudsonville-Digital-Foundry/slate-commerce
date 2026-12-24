@@ -1,0 +1,59 @@
+import type { AccountStore, Client } from '@slate-commerce/storefront';
+
+/** What the plugin puts in the page. blocks.php has the words. */
+export interface Settings {
+    url: string;
+    cartUrl: string;
+    shopUrl: string;
+    accountUrl: string;
+    /** A product's address, with SLATE-HANDLE where its handle goes. */
+    itemUrl: string;
+    messages: Record<
+        | 'add'
+        | 'soldOut'
+        | 'notAvailable'
+        | 'added'
+        | 'viewCart'
+        | 'empty'
+        | 'shop'
+        | 'remove'
+        | 'quantity'
+        | 'discount'
+        | 'discountCode'
+        | 'apply'
+        | 'subtotal'
+        | 'atCheckout'
+        | 'checkOut'
+        | 'unreachable'
+        | 'stars'
+        | 'verified'
+        | 'reply'
+        | 'reviewSent'
+        | 'order'
+        | 'noOrders'
+        | 'noAddresses'
+        | 'default'
+        | 'change'
+        | 'delete'
+        | 'saved'
+        | 'gettingReady'
+        | 'partlySent'
+        | 'sent'
+        | 'canceled'
+        | 'refunded'
+        | 'pending'
+        | 'published'
+        | 'rejected',
+        string
+    >;
+}
+
+export interface Shop extends Settings {
+    slate: Client;
+    account: AccountStore;
+    money: (amount: number, currency: string) => string;
+    date: (moment: string) => string;
+    productUrl: (handle: string) => URL;
+    /** What to tell the shopper about something that failed. */
+    explain: (error: unknown) => string;
+}

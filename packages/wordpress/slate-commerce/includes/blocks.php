@@ -39,8 +39,9 @@ function blocks(): array {
 			'icon'        => 'products',
 			'render'      => __NAMESPACE__ . '\\render_product',
 			'options'     => array(
-				'handle' => '',
-				'title'  => 'auto',
+				'handle'  => '',
+				'title'   => 'auto',
+				'reviews' => 'auto',
 			),
 		),
 		'cart'        => array(
@@ -55,6 +56,20 @@ function blocks(): array {
 			'description' => __( 'A link to the cart that shows how much is in it, for your header.', 'slate-commerce' ),
 			'icon'        => 'cart',
 			'render'      => __NAMESPACE__ . '\\render_cart_link',
+			'options'     => array(),
+		),
+		'account'     => array(
+			'title'       => __( 'Slate account', 'slate-commerce' ),
+			'description' => __( 'Lets customers sign in, and shows their orders, addresses and reviews.', 'slate-commerce' ),
+			'icon'        => 'admin-users',
+			'render'      => __NAMESPACE__ . '\\render_account',
+			'options'     => array(),
+		),
+		'account-link' => array(
+			'title'       => __( 'Slate account link', 'slate-commerce' ),
+			'description' => __( 'A link to the customer’s account, for your header.', 'slate-commerce' ),
+			'icon'        => 'admin-users',
+			'render'      => __NAMESPACE__ . '\\render_account_link',
 			'options'     => array(),
 		),
 	);
@@ -126,7 +141,7 @@ add_action(
 
 			$supports = array(
 				'html'       => false,
-				'align'      => 'cart-link' === $name ? false : array( 'wide', 'full' ),
+				'align'      => in_array( $name, array( 'cart-link', 'account-link' ), true ) ? false : array( 'wide', 'full' ),
 				'spacing'    => array( 'margin' => true, 'padding' => true ),
 				'typography' => array( 'fontSize' => true ),
 			);
@@ -170,12 +185,13 @@ add_action(
 		}
 
 		$settings = array(
-			'url'      => settings()['url'],
-			'cartUrl'  => page_url( 'cart' ),
-			'shopUrl'  => page_url( 'shop' ),
+			'url'        => settings()['url'],
+			'cartUrl'    => page_url( 'cart' ),
+			'shopUrl'    => page_url( 'shop' ),
+			'accountUrl' => page_url( 'account' ),
 			// The script puts a product's handle in its place...
-			'itemUrl'  => item_url( 'product', 'SLATE-HANDLE' ),
-			'messages' => array(
+			'itemUrl'    => item_url( 'product', 'SLATE-HANDLE' ),
+			'messages'   => array(
 				'add'           => __( 'Add to cart', 'slate-commerce' ),
 				'soldOut'       => __( 'Sold out', 'slate-commerce' ),
 				'notAvailable'  => __( 'Not available', 'slate-commerce' ),
@@ -192,6 +208,27 @@ add_action(
 				'atCheckout'    => __( 'Delivery and tax are added at checkout.', 'slate-commerce' ),
 				'checkOut'      => __( 'Check out', 'slate-commerce' ),
 				'unreachable'   => __( 'We can’t reach the shop right now. Try again in a moment.', 'slate-commerce' ),
+				/* translators: %s: a number from 1 to 5 */
+				'stars'         => __( '%s of 5 stars', 'slate-commerce' ),
+				'verified'      => __( 'Verified buyer', 'slate-commerce' ),
+				'reply'         => __( 'The store replied', 'slate-commerce' ),
+				'reviewSent'    => __( 'Thank you. We read reviews before we show them here.', 'slate-commerce' ),
+				/* translators: %s: the number of an order */
+				'order'         => __( 'Order %s', 'slate-commerce' ),
+				'noOrders'      => __( 'You haven’t ordered anything yet.', 'slate-commerce' ),
+				'noAddresses'   => __( 'You have no addresses yet.', 'slate-commerce' ),
+				'default'       => __( 'Default', 'slate-commerce' ),
+				'change'        => __( 'Change', 'slate-commerce' ),
+				'delete'        => __( 'Delete', 'slate-commerce' ),
+				'saved'         => __( 'Saved.', 'slate-commerce' ),
+				'gettingReady'  => __( 'Getting ready', 'slate-commerce' ),
+				'partlySent'    => __( 'Partly sent', 'slate-commerce' ),
+				'sent'          => __( 'Sent', 'slate-commerce' ),
+				'canceled'      => __( 'Canceled', 'slate-commerce' ),
+				'refunded'      => __( 'Refunded', 'slate-commerce' ),
+				'pending'       => __( 'Waiting for the store', 'slate-commerce' ),
+				'published'     => __( 'Published', 'slate-commerce' ),
+				'rejected'      => __( 'Not shown', 'slate-commerce' ),
 			),
 		);
 

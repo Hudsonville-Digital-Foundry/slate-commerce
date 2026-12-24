@@ -1,0 +1,275 @@
+import type { Order, SavedAddress } from '@slate-commerce/storefront';
+
+import { element, link, say, textButton, value } from './dom.js';
+import type { Shop } from './shared.js';
+
+export function showAccount(root: HTMLElement, shop: Shop) {
+    const { slate, account, messages, money, date, explain, productUrl } = shop;
+    const part = <T extends HTMLElement = HTMLElement>(name: string) =>
+        root.querySelector<T>(`[data-slate-part="${name}"]`)!;
+    const input = (form: HTMLFormElement, name: string) => form.elements.namedItem(name) as HTMLInputElement;
+
+    const emailForm = part<HTMLFormElement>('email');
+    const codeForm = part<HTMLFormElement>('code');
+    const profileForm = part<HTMLFormElement>('profile');
+    const addressForm = part<HTMLFormElement>('address');
+    const message = part('message');
+    let editing: number | undefined;
+    let shownFor = '';
+
+    /** Does something with the button off, and says what went wrong. */
+    const attempt = async (button: HTMLButtonElement, work: () => Promise<unknown>, done = '') => {
+        button.disabled = true;
+        say(message, '');
+
+        try {
+            await work();
+            say(message, done);
+        } catch (error) {
+            say(message, explain(error), true);
+        }
+
+        button.disabled = false;
+    };
+
+    const onSubmit = (form: HTMLFormElement, work: () => Promise<unknown>, done?: string) =>
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            void attempt(form.querySelector<HTMLButtonElement>('[type=submit]')!, work, done);
+        });
+
+    /** Where the shopper was before they had to sign in, if that is a page of this site. */
+    const next = () => {
+        const asked = new URLSearchParams(location.search).get('slate_next');
+
+        try {
+            const address = asked ? new URL(asked, location.origin) : null;
+
+            return address?.origin === location.origin ? address.href : null;
+        } catch {
+            return null;
+        }
+    };
+
+    const askForCode = (open: boolean) => {
+        codeForm.hidden = !open;
+        emailForm.hidden = open;
+        (open ? input(codeForm, 'code') : input(emailForm, 'email')).focus();
+    };
+
+    onSubmit(emailForm, async () => {
+        const email = value(emailForm, 'email');
+        await account.requestCode(email);
+        part('sent-to').textContent = email;
+        askForCode(true);
+    });
+    onSubmit(codeForm, async () => {
+        await account.signIn(value(codeForm, 'code'));
+        codeForm.reset();
+        codeForm.hidden = true;
+        emailForm.hidden = false;
+
+        const page = next();
+
+        if (page) {
+            location.replace(page);
+        }
+    });
+    part('again').addEventListener('click', () => {
+        say(message, '');
+        askForCode(false);
+    });
+    const signOut = part<HTMLButtonElement>('sign-out');
+    signOut.addEventListener('click', () => attempt(signOut, account.signOut));
+
+    const stateOf = (order: Order) => {
+        if (order.status === 'canceled') {
+            return messages.canceled;
+        }
+        if (order.payment_status === 'refunded') {
+            return messages.refunded;
+        }
+
+        return { unfulfilled: messages.gettingReady, partial: messages.partlySent, fulfilled: messages.sent }[
+            order.fulfillment_status
+        ];
+    };
+
+    const showOrders = async (page: number) => {
+        const { data, meta } = await slate.account.orders({ page });
+        const rows = data.map((order) =>
+            element('li', {}, [
+                element('div', {}, [
+                    link(order.url, messages.order.replace('%s', String(order.number))),
+                    element('div', {
+                        className: 'slate-quiet',
+                        textContent: order.items
+                            .map(({ quantity, title }) => (quantity > 1 ? `${quantity} × ${title}` : title))
+                            .join(', '),
+                    }),
+                ]),
+                element('div', {}, [
+                    element('div', { textContent: money(order.total, order.currency) }),
+                    element('div', {
+                        className: 'slate-quiet',
+                        textContent: [stateOf(order), date(order.placed_at)].filter(Boolean).join(' · '),
+                    }),
+                ]),
+            ]),
+        );
+
+        part('orders')[page === 1 ? 'replaceChildren' : 'append'](
+            ...(meta.total === 0 ? [element('li', { textContent: messages.noOrders })] : rows),
+        );
+
+        const more = part<HTMLButtonElement>('more-orders');
+        more.hidden = page >= meta.last_page;
+        more.onclick = () => attempt(more, () => showOrders(page + 1));
+    };
+
+    const showOwnReviews = async () => {
+        const { data } = await slate.account.reviews();
+        part('own-reviews').hidden = data.length === 0;
+        part('reviews').replaceChildren(
+            ...data.map(({ id, product, rating, status }) =>
+                element('li', {}, [
+                    element('div', {}, [
+                        link(productUrl(product.handle).href, product.title),
+                        element('div', {
+                            className: 'slate-quiet',
+                            textContent: `${messages.stars.replace('%s', String(rating))} · ${messages[status]}`,
+                        }),
+                    ]),
+                    textButton(messages.delete, product.title, (button) =>
+                        attempt(button, async () => {
+                            await slate.account.deleteReview(id);
+                            await showOwnReviews();
+                        }),
+                    ),
+                ]),
+            ),
+        );
+    };
+
+    const editAddress = (address?: SavedAddress) => {
+        editing = address?.id;
+        addressForm.reset();
+
+        if (address) {
+            for (const field of addressForm.querySelectorAll('input')) {
+                const saved = address[field.name as keyof SavedAddress];
+
+                if (typeof saved === 'boolean') {
+                    field.checked = saved;
+                } else {
+                    field.value = String(saved);
+                }
+            }
+        }
+
+        addressForm.hidden = false;
+        input(addressForm, 'first_name').focus();
+    };
+
+    const addressCard = (address: SavedAddress) => {
+        const lines = [
+            `${address.first_name} ${address.last_name}`,
+            address.address1,
+            address.address2,
+            [address.city, address.region, address.postal_code].filter(Boolean).join(', '),
+            address.country,
+            address.is_default ? messages.default : '',
+        ];
+
+        return element('li', {}, [
+            element(
+                'address',
+                {},
+                lines.filter((line) => line.trim()).map((line) => element('div', { textContent: line })),
+            ),
+            textButton(messages.change, address.address1, () => editAddress(address)),
+            textButton(messages.delete, address.address1, (button) =>
+                attempt(button, () => account.deleteAddress(address.id)),
+            ),
+        ]);
+    };
+
+    part('new-address').addEventListener('click', () => editAddress());
+    part('cancel-address').addEventListener('click', () => {
+        addressForm.hidden = true;
+    });
+    onSubmit(
+        addressForm,
+        async () => {
+            const field = (name: string) => value(addressForm, name);
+            await account.saveAddress(
+                {
+                    first_name: field('first_name'),
+                    last_name: field('last_name'),
+                    address1: field('address1'),
+                    address2: field('address2'),
+                    city: field('city'),
+                    region: field('region'),
+                    postal_code: field('postal_code'),
+                    country: field('country'),
+                    phone: field('phone'),
+                    is_default: input(addressForm, 'is_default').checked,
+                },
+                editing,
+            );
+            addressForm.hidden = true;
+        },
+        messages.saved,
+    );
+    onSubmit(
+        profileForm,
+        () =>
+            account.update({
+                first_name: value(profileForm, 'first_name'),
+                last_name: value(profileForm, 'last_name'),
+                phone: value(profileForm, 'phone'),
+                accepts_marketing: input(profileForm, 'accepts_marketing').checked,
+            }),
+        messages.saved,
+    );
+
+    account.subscribe(() => {
+        const { account: found, ready, busy } = account.getState();
+
+        if (!ready || busy) {
+            return;
+        }
+
+        part('loading').hidden = true;
+        part('guest').hidden = found !== null;
+        part('customer').hidden = found === null;
+
+        if (!found) {
+            shownFor = '';
+
+            return;
+        }
+
+        part('who').textContent = found.email;
+        part('addresses').replaceChildren(
+            ...(found.addresses.length > 0
+                ? found.addresses.map(addressCard)
+                : [element('li', { textContent: messages.noAddresses })]),
+        );
+
+        // What someone is typing in their details stays when an address changes...
+        if (shownFor !== found.email) {
+            shownFor = found.email;
+            input(profileForm, 'first_name').value = found.first_name;
+            input(profileForm, 'last_name').value = found.last_name;
+            input(profileForm, 'phone').value = found.phone;
+            input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
+            Promise.all([showOrders(1), showOwnReviews()]).catch((error) => say(message, explain(error), true));
+        }
+    });
+
+    account.load().catch((error) => {
+        part('loading').hidden = true;
+        say(message, explain(error), true);
+    });
+}

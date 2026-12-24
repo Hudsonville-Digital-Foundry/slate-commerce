@@ -6,13 +6,14 @@ import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
 import { MoneyField, TextAreaField, TextField } from '@/components/field';
 import { originOf } from '@/components/orders-table';
 import { Properties } from '@/components/properties';
+import { LabelForm, Labels, type PackingDesk } from '@/components/shipping-labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
 import { fromGrams, usePreferredWeightUnit } from '@/lib/units';
 import type { Address, Order, OrderItem } from '@/types';
 
-export default function Show({ order }: { order: Order }) {
+export default function Show({ order, desk }: { order: Order; desk: PackingDesk }) {
     const { money } = useMoney();
     const manages = usePage().props.auth?.role !== 'fulfillment';
     const amount = (value: number) => money(value, order.currency);
@@ -24,6 +25,11 @@ export default function Show({ order }: { order: Order }) {
     );
     const toSend = order.items.some((item) => left(item) > 0);
     const open = order.status === 'open';
+    const sellsLabel =
+        desk.sells &&
+        order.shipping_address !== null &&
+        !order.labels.some((label) => label.status === 'buying') &&
+        order.items.some((item) => item.requires_shipping && left(item) > 0);
     const untouched = order.items.every((item) => item.fulfilled_quantity === 0);
     const titleOf = (id: number) => order.items.find((item) => item.id === id)?.title;
 
@@ -50,8 +56,16 @@ export default function Show({ order }: { order: Order }) {
                     </EditDialog>
                 )}
                 {collected && toSend && open && !order.origin && (
-                    <EditDialog title="Send items" trigger={<Button>Send items</Button>}>
+                    <EditDialog
+                        title="Send items"
+                        trigger={<Button variant={sellsLabel ? 'outline' : 'default'}>Send items</Button>}
+                    >
                         {(close) => <ShipmentForm order={order} close={close} />}
+                    </EditDialog>
+                )}
+                {collected && open && sellsLabel && (
+                    <EditDialog title="Buy a shipping label" trigger={<Button>Buy shipping label</Button>}>
+                        {(close) => <LabelForm order={order} desk={desk} left={left} close={close} />}
                     </EditDialog>
                 )}
             </PageHeader>
@@ -120,6 +134,7 @@ export default function Show({ order }: { order: Order }) {
                             </dl>
                         </CardContent>
                     </Card>
+                    <Labels order={order} />
                     {(order.fulfillments.length > 0 || order.refunds.length > 0) && (
                         <Card>
                             <CardHeader>
@@ -132,7 +147,7 @@ export default function Show({ order }: { order: Order }) {
                                     {order.fulfillments.map((f) => (
                                         <li key={`f${f.id}`}>
                                             <p>
-                                                Sent{' '}
+                                                {f.status === 'canceled' ? 'Not sent after all:' : 'Sent'}{' '}
                                                 {f.items
                                                     .map((i) => `${titleOf(i.order_item_id)} × ${i.quantity}`)
                                                     .join(', ')}
