@@ -73,7 +73,7 @@ export default function Lot(props: Props) {
                             </a>
                         </Button>
                         <EditDialog title="Copy this lot" trigger={<Button variant="outline">Copy</Button>}>
-                            {() => <CopyForm lot={lot} />}
+                            {(close) => <CopyForm lot={lot} close={close} />}
                         </EditDialog>
                     </>
                 )}
@@ -380,7 +380,7 @@ function AddAll({ filters, matches, path }: { filters: Filters; matches: number;
                 </p>
             )}
             <Button className="w-fit" disabled={form.processing}>
-                {matches === 1 ? 'Add what is in stock' : `Add all ${matches.toLocaleString()} that match`}
+                {matches === 1 ? 'Add what is in stock' : 'Add all that match'}
             </Button>
         </form>
     );
@@ -474,12 +474,12 @@ function SaleForm({ lot, price, close }: { lot: LotType; price: number; close: (
     );
 }
 
-function CopyForm({ lot }: { lot: LotType }) {
+function CopyForm({ lot, close }: { lot: LotType; close: () => void }) {
     const form = useForm({ name: lot.name });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(`/admin/singles/lots/${lot.id}/copies`);
+        form.post(`/admin/singles/lots/${lot.id}/copies`, { onSuccess: close });
     };
 
     return (
