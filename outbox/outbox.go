@@ -33,9 +33,11 @@ const (
 	OrderRefunded    = "order.refunded"
 )
 
-// What happens to a business that applies for an account. Only Slate's own
-// emails follow these.
+// Only Slate's own emails follow these.
 const (
+	// OrderOwed is for an order that the customer pays later.
+	OrderOwed = "order.owed"
+
 	ApplicationReceived = "company_application.received"
 	ApplicationDecided  = "company_application.decided"
 )

@@ -129,7 +129,7 @@ func sendable(order models.Order, items []models.OrderItem, quantities Quantitie
 		return nil, &Problem{"order", "This order is from " + order.Origin + ". Send it there, and it changes here too."}
 	case order.Status == models.OrderCanceled:
 		return nil, &Problem{"order", "This order is canceled."}
-	case !order.Collected():
+	case !order.Sendable():
 		return nil, &Problem{"order", "This order hasn't been paid."}
 	}
 
@@ -219,6 +219,17 @@ func lock(ctx context.Context, orderID int64) (models.Order, []models.OrderItem,
 	items, err := model.Query[models.OrderItem]().WhereEq("order_id", orderID).OrderBy("variant_id").OrderBy("id").Get(ctx)
 
 	return order, items, err
+}
+
+// Refresh works out how far an order is after it was paid. The order has to be
+// locked.
+func Refresh(ctx context.Context, order *models.Order) error {
+	items, err := model.Query[models.OrderItem]().WhereEq("order_id", order.ID).Get(ctx)
+	if err != nil {
+		return err
+	}
+
+	return refresh(ctx, order, items, nil)
 }
 
 // refresh works out how far an order is from its items and its payments.
@@ -334,7 +345,12 @@ func Cancel(ctx context.Context, orderID int64, userID *int64) (models.Order, er
 			return order, err
 		}
 
-		return order, End(ctx, &order, order.PaymentStatus, userID)
+		outcome := order.PaymentStatus
+		if order.Owed() {
+			outcome = models.PaymentVoided
+		}
+
+		return order, End(ctx, &order, outcome, userID)
 	})
 	if err != nil || order.Status == models.OrderCanceled {
 		return order, err
@@ -455,14 +471,22 @@ func finishRefund(ctx context.Context, refund models.Refund) (models.Refund, err
 		return refund, err
 	}
 
-	provider, ok := module.From(ctx).Payment(from.Provider)
-	if !ok {
-		return refund, &Problem{"order", "The module that took this payment isn't installed anymore."}
-	}
+	var (
+		ref       string
+		refundErr error
+	)
 
-	ref, refundErr := provider.Refund(ctx, payment.Refund{
-		Key: "refund-" + refund.Key, PaymentRef: from.Ref, Amount: refund.Amount, Currency: from.Currency,
-	})
+	// Staff return money themselves that didn't come through a provider...
+	if !from.Manual() {
+		provider, ok := module.From(ctx).Payment(from.Provider)
+		if !ok {
+			return refund, &Problem{"order", "The module that took this payment isn't installed anymore."}
+		}
+
+		ref, refundErr = provider.Refund(ctx, payment.Refund{
+			Key: "refund-" + refund.Key, PaymentRef: from.Ref, Amount: refund.Amount, Currency: from.Currency,
+		})
+	}
 
 	switch {
 	case errors.Is(refundErr, payment.ErrRefused):
