@@ -23,6 +23,8 @@ The customer gets an email, and the page where they follow the order shows the t
 
 Items that are only a [download](products.md#selling-downloads) are marked as sent when the order is paid. The order shows the weight of what is left to send, if your variants have weights.
 
+To buy the postage in Slate too, see [Shipping labels](shipping-labels.md).
+
 ## Refunding
 
 Choose **Refund**, enter an amount up to what is left, and say how many of each item to put back in stock. The money goes back the way it was paid.

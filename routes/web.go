@@ -17,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/imports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/integrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
@@ -69,6 +70,10 @@ func everyone(route *routing.Router) {
 	route.Get("/orders/{order}", orders.Show)
 	route.Put("/orders/{order}", orders.Update)
 	route.Post("/orders/{order}/fulfillments", orders.StoreFulfillment)
+	route.Post("/orders/{order}/label-quotes", labels.StoreQuote).Timeout(90 * time.Second)
+	route.Post("/orders/{order}/labels", labels.Store).Timeout(90 * time.Second)
+	route.Get("/orders/{order}/labels/{label}", labels.Show).Timeout(90 * time.Second)
+	route.Delete("/orders/{order}/labels/{label}", labels.Destroy).Timeout(3 * time.Minute)
 
 	route.Get("/inventory", inventory.Index)
 	route.Put("/inventory", inventory.Update)
@@ -147,6 +152,9 @@ func managers(route *routing.Router) {
 	route.Post("/settings/locations", settings.SaveLocation)
 	route.Put("/settings/locations/{location}", settings.SaveLocation)
 	route.Delete("/settings/locations/{location}", settings.DestroyLocation)
+	route.Post("/settings/boxes", settings.SaveBox)
+	route.Put("/settings/boxes/{box}", settings.SaveBox)
+	route.Delete("/settings/boxes/{box}", settings.DestroyBox)
 	route.Post("/settings/shipping-rates", settings.SaveShippingRate)
 	route.Put("/settings/shipping-rates/{shipping_rate}", settings.SaveShippingRate)
 	route.Delete("/settings/shipping-rates/{shipping_rate}", settings.DestroyShippingRate)

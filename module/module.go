@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/routing"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
+	"github.com/hudsonville-digital-foundry/slate-commerce/label"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
@@ -82,6 +83,11 @@ func (r *Registrar) Payment(provider payment.Provider) {
 // Shipping adds delivery options at checkout, next to the store's flat rates.
 func (r *Registrar) Shipping(provider shipping.Provider) {
 	r.registry.shipping = append(r.registry.shipping, offered[shipping.Provider]{r.info, provider})
+}
+
+// Labels buys shipping labels for orders in the admin.
+func (r *Registrar) Labels(provider label.Provider) {
+	r.registry.labels = append(r.registry.labels, offered[label.Provider]{r.info, provider})
 }
 
 // Tax takes over from the store's fixed tax rates.
@@ -163,6 +169,7 @@ type Registry struct {
 	modules  []Module
 	payments []offered[payment.Provider]
 	shipping []offered[shipping.Provider]
+	labels   []offered[label.Provider]
 	taxes    []offered[tax.Provider]
 
 	connectors []offered[connector.Connector]
@@ -257,6 +264,39 @@ func (r *Registry) Shipping(ctx context.Context) (map[string]shipping.Provider, 
 	}
 
 	return providers, err
+}
+
+// LabelOption is a module that sells shipping labels.
+type LabelOption struct {
+	ID       string
+	Name     string
+	Provider label.Provider
+}
+
+// Labels lists the label providers whose modules are switched on.
+func (r *Registry) Labels(ctx context.Context) ([]LabelOption, error) {
+	on, err := enabledModules(ctx)
+
+	options := []LabelOption{}
+	for _, offer := range r.labels {
+		if on[offer.info.ID] {
+			options = append(options, LabelOption{offer.info.ID, offer.info.Name, offer.provider})
+		}
+	}
+
+	return options, err
+}
+
+// Label finds a provider even when its module is off, because labels that
+// were bought with it can still be printed and voided.
+func (r *Registry) Label(id string) (LabelOption, bool) {
+	for _, offer := range r.labels {
+		if offer.info.ID == id {
+			return LabelOption{offer.info.ID, offer.info.Name, offer.provider}, true
+		}
+	}
+
+	return LabelOption{}, false
 }
 
 // Tax returns the tax provider that has taken over and its module, or nil.

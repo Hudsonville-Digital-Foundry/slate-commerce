@@ -39,11 +39,14 @@ running() {
 }
 # Caddy can drop a visit when it takes over a new configuration.
 configurations() { docker compose logs http | grep -c 'autosaved config' || true; }
+# The pause keeps 8 visitors under 400 visits a second. Docker opens a connection
+# for each, and its port stays taken for a minute, so with more than 470 a second
+# this machine runs out of its 28,000 ports.
 visit() {
     : > "$work/visits"
     touch "$work/visiting"
     for _ in 1 2 3 4 5 6 7 8; do
-        while [ -e "$work/visiting" ]; do printf '%s\n' "$(answers)" >> "$work/visits"; done &
+        while [ -e "$work/visiting" ]; do printf '%s\n' "$(answers)" >> "$work/visits"; sleep 0.02; done &
     done
 }
 # Everyone who came since visit saw the store, or what else is given.

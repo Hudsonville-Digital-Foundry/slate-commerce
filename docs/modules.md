@@ -1,6 +1,6 @@
 # Writing a module
 
-A module is a Go package that adds a payment service, a sales channel, shipping rates, tax or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
+A module is a Go package that adds a payment service, a sales channel, shipping rates, shipping labels, tax or another feature. It is compiled into Slate and then switched on and configured in the admin, where Slate draws its settings form.
 
 This one offers local delivery for a set price:
 
@@ -88,6 +88,7 @@ The package can live in `modules/` or in a Go module of its own.
 | :-- | :-- |
 | `Payment` | A way to pay. See `payment.Provider`. |
 | `Shipping` | Delivery options at checkout. See `shipping.Provider`. |
+| `Labels` | Shipping labels to buy from an order in the admin. See `label.Provider`. |
 | `Tax` | A tax calculation that replaces the fixed rates. See `tax.Provider`, and `modules/stripe/tax.go` for one that also reports sales. |
 | `Subscribe` | A handler for [events](webhooks.md#events), such as a paid order or changed stock. |
 | `Every` | Work that repeats, such as fetching sales from another system. |
@@ -101,7 +102,7 @@ A module can also keep links between Slate's records and another system's (`Link
 
 - **Expect repeats.** An event is delivered at least once, so handling it twice must be harmless. `Event.ID` stays the same.
 - **Pass on the keys you are given.** `payment.Request.Key` and `payment.Refund.Key` stay the same when Slate tries again. Send them as the provider's idempotency key.
-- **Say when you don't know.** Wrap `payment.ErrRefused` only when the provider clearly said no. After any other error, Slate assumes the money may have moved and asks again.
+- **Say when you don't know.** Wrap `payment.ErrRefused`, or return `label.Refused`, only when the provider clearly said no. After any other error, Slate assumes the money may have moved and asks again.
 - **Don't trust a webhook's contents.** Verify its signature and return the payment's reference. Slate then looks the payment up.
 - **Never change a module's ID.** It is stored with orders.
 
