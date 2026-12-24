@@ -8,18 +8,25 @@ Sell to other businesses at their own prices, from the same products and the sam
 2. Go back to **Wholesale** and add an account for each business, with that price list.
 3. On the account, add the email address of everyone who orders. Slate doesn't email them, so tell them to [sign in](customers.md#accounts) to your shop with that address.
 
-Businesses can also [apply for an account](#applications) themselves.
+You don't have to add everyone yourself, because businesses can also [apply for an account](#applications) in your shop.
 
 ## Applications
 
-Open **Wholesale**, **Applications**, then **Form settings** to let businesses apply in your shop. Write the text that stands above the form, say who gets an email about a new application, and choose the price list that new accounts usually get.
+The application form is off until you want it. To turn it on:
 
-The form asks for the business, a person, an address, and if they want a website, the number of a resale certificate and a message. Applying gives nobody an account or a look at your wholesale prices.
+1. Open **Wholesale**, then **Applications**, then **Form settings**.
+2. Turn on **Businesses can apply in your shop**, and write the text that goes above the form.
+3. Say who gets an email when someone applies.
+4. Choose the price list that you give most new accounts. You can still pick another one each time.
 
-- **Approve** opens an account with the price list that you choose. Slate emails the person, with your message in it, and they can sign in and order right away. A certificate number that they entered only counts after you check it and turn on **Doesn't pay sales tax**.
-- **Decline** emails them too, unless you turn that off, such as for spam. You can still approve it later.
+The form asks for the business, who you'll be dealing with, and their address. There's also room for a website, a resale certificate number, and a message, if they want to add them. Filling in the form doesn't open an account or show anyone your wholesale prices. That only happens when you say yes.
 
-Someone who already buys for an account can't get a second one. To let another person order for a business that has an account, add them on its page.
+When an application comes in, open it and decide:
+
+- **Approve** opens an account with the price list you choose. Slate emails them the good news, along with your message if you wrote one, and they can sign in and order right away. If they gave you a certificate number, check it first. They pay sales tax until you turn on **Doesn't pay sales tax**.
+- **Decline** emails them too. If it's spam, turn that email off first. You can still approve them later if you change your mind.
+
+Each person can only buy for one account. If someone new at a business you already sell to wants to order, add them on that account's page instead.
 
 ## Price lists
 
@@ -57,7 +64,7 @@ An account that has ordered can't be deleted. Remove its people instead. They st
 
 ## In your storefront
 
-The [Astro starter](../templates/astro) shows an account's prices, cases, and larger quantities after someone signs in. It also has the application form, at `/wholesale`, with a link at the bottom of every page. Build the site again after you turn the form on or change its text. With your own storefront, [ask for the prices](storefront-api.md#prices-of-a-business-account) and [send applications](storefront-api.md#applications-for-a-business-account) yourself.
+The [Astro starter](../templates/astro) shows an account's prices, cases, and larger quantities after someone signs in. It also has the application form, at `/wholesale`, with a link at the bottom of every page. After you turn the form on or change its text, build the site again so that your shop shows it. With your own storefront, [ask for the prices](storefront-api.md#prices-of-a-business-account) and [send applications](storefront-api.md#applications-for-a-business-account) yourself.
 
 The [WordPress plugin](wordpress.md) still shows the usual prices to everyone, and has no application form. The cart and the checkout have the right prices.
 

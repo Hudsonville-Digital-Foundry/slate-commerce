@@ -203,7 +203,7 @@ curl -X POST -H 'Content-Type: application/json' \
   https://shop.example.com/api/storefront/wholesale-applications
 ```
 
-The answer is empty with status 204. Slate emails the person when staff decide. An email address can apply three times an hour.
+You get an empty answer with status 204, and Slate emails the person once your staff decide. The same email address can apply three times an hour.
 
 ## Reviews
 
