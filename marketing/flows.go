@@ -31,6 +31,10 @@ const (
 
 // Active reports whether a flow is on.
 func Active(ctx context.Context, kind string) (bool, error) {
+	if !Reaches(ctx) {
+		return false, nil
+	}
+
 	return model.Query[models.MarketingFlow]().WhereEq("kind", kind).WhereEq("active", true).Exists(ctx)
 }
 
@@ -74,7 +78,7 @@ func SaveStep(ctx context.Context, flow models.MarketingFlow, step models.Market
 	}
 
 	if step.DiscountCode = checkout.NormalizeCode(step.DiscountCode); step.DiscountCode != "" {
-		exists, err := model.Query[models.DiscountCode]().WhereEq("code", step.DiscountCode).Exists(ctx)
+		exists, err := model.Query[models.DiscountCode]().WhereRelationEq("discount", "store_id", models.FirstStore).WhereEq("code", step.DiscountCode).Exists(ctx)
 		if err != nil {
 			return err
 		}
@@ -152,10 +156,10 @@ func enrollCarts(ctx context.Context) error {
 		Email  string
 	}](ctx, `
 		with known as (
-			select id, email, accepts_marketing, updated_at from carts where email <> ''
+			select id, email, accepts_marketing, updated_at from carts where store_id = 1 and email <> ''
 			union all
 			select k.id, p.email, k.accepts_marketing, k.updated_at
-			from carts k join customers p on p.id = k.customer_id where k.email = '' and p.email <> ''
+			from carts k join customers p on p.id = k.customer_id where k.store_id = 1 and k.email = '' and p.email <> ''
 		), newest as (
 			select distinct on (email) id, email, accepts_marketing, updated_at
 			from known order by email, updated_at desc, id desc
@@ -216,18 +220,18 @@ var occasions = map[string]string{
 		where granted and source in ('checkout', 'account', 'signup') and created_at > ?`,
 	models.FlowAfterPurchase: `
 		select id as about_id, lower(email) as email, paid_at as at from orders
-		where source = 'online' and status <> 'canceled' and payment_status <> 'refunded' and email <> '' and paid_at > ?`,
+		where store_id = 1 and source = 'online' and status <> 'canceled' and payment_status <> 'refunded' and email <> '' and paid_at > ?`,
 	models.FlowReviewRequest: `
 		select o.id as about_id, lower(o.email) as email, max(f.created_at) as at
 		from fulfillments f join orders o on o.id = f.order_id
-		where f.status <> 'canceled' and o.source = 'online' and o.fulfillment_status = 'fulfilled' and o.customer_id is not null
+		where f.status <> 'canceled' and o.store_id = 1 and o.source = 'online' and o.fulfillment_status = 'fulfilled' and o.customer_id is not null
 			and o.payment_status in ('paid', 'partially_refunded') and o.email <> '' and f.created_at > ?
 		group by o.id`,
 	// Orders in person or in another shop count too...
 	models.FlowWinBack: `
 		select o.id as about_id, c.email, o.paid_at as at from orders o join customers c on c.id = o.customer_id
-		where o.status <> 'canceled' and c.email <> '' and o.paid_at > ? and not exists (
-			select 1 from orders n where n.customer_id = o.customer_id and n.status <> 'canceled' and (n.paid_at, n.id) > (o.paid_at, o.id)
+		where o.store_id = 1 and o.status <> 'canceled' and c.email <> '' and o.paid_at > ? and not exists (
+			select 1 from orders n where n.customer_id = o.customer_id and n.store_id = 1 and n.status <> 'canceled' and (n.paid_at, n.id) > (o.paid_at, o.id)
 		)`,
 }
 

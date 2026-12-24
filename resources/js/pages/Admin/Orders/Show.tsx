@@ -7,6 +7,7 @@ import { MoneyField, TextAreaField, TextField } from '@/components/field';
 import { originOf } from '@/components/orders-table';
 import { Properties } from '@/components/properties';
 import { LabelForm, Labels, type PackingDesk } from '@/components/shipping-labels';
+import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, useMoney } from '@/lib/money';
@@ -15,6 +16,7 @@ import type { Address, Order, OrderItem } from '@/types';
 
 export default function Show({ order, desk }: { order: Order; desk: PackingDesk }) {
     const { money } = useMoney();
+    const storeName = useStoreName();
     const manages = usePage().props.auth?.role !== 'fulfillment';
     const amount = (value: number) => money(value, order.currency);
     const collected = ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status);
@@ -72,6 +74,7 @@ export default function Show({ order, desk }: { order: Order; desk: PackingDesk 
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <Status value={order.payment_status} />
                 <Status value={order.status === 'canceled' ? 'canceled' : order.fulfillment_status} />
+                {storeName(order.store_id) && `${storeName(order.store_id)}, `}
                 {originOf(order)}, {formatDate(order.placed_at)}
             </p>
             {order.origin && <Origin order={order} />}

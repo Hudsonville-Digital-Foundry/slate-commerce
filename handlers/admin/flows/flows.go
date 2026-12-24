@@ -48,7 +48,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	codes, err := model.Query[models.DiscountCode]().OrderBy("code").Limit(200).Pluck[string](r, "code")
+	codes, err := model.Query[models.DiscountCode]().WhereRelationEq("discount", "store_id", models.FirstStore).OrderBy("code").Limit(200).Pluck[string](r, "code")
 	if err != nil {
 		return web.Fail(err)
 	}

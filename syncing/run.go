@@ -246,11 +246,11 @@ func (r *run) update(ctx context.Context, values db.Values) error {
 
 func (r *run) subscribe(ctx context.Context) {
 	notifier, ok := r.client.(connector.Notifier)
-	if !ok || !store.From(ctx).Production || !strings.HasPrefix(store.From(ctx).URL, "https://") {
+	if !ok || !store.First(ctx).Production || !strings.HasPrefix(store.First(ctx).URL, "https://") {
 		return
 	}
 
-	address := fmt.Sprintf("%s/api/sync/%d/notifications", strings.TrimRight(store.From(ctx).URL, "/"), r.connection.ID)
+	address := fmt.Sprintf("%s/api/sync/%d/notifications", strings.TrimRight(store.First(ctx).URL, "/"), r.connection.ID)
 
 	// Without notifications, changes are still found by looking for them...
 	if err := notifier.Subscribe(ctx, address); err != nil {

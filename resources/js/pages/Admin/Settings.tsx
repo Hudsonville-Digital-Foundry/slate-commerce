@@ -1,8 +1,9 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { Confirm, EditDialog, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextField, WeightField } from '@/components/field';
+import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
@@ -40,6 +41,8 @@ interface Props {
 
 export default function Settings({ locations, boxes, shipping_rates, tax_rates, tax_service: taxService }: Props) {
     const { money } = useMoney();
+    const { store } = usePage().props;
+    const storeName = useStoreName();
     const [unit] = usePreferredWeightUnit();
     const small = unit === 'g' || unit === 'kg' ? 'g' : 'oz';
 
@@ -47,7 +50,7 @@ export default function Settings({ locations, boxes, shipping_rates, tax_rates, 
         <>
             <PageHeader title="Settings" />
             <Section
-                title="Delivery"
+                title={storeName(store.id) ? `Delivery for ${store.name}` : 'Delivery'}
                 help="Shoppers choose one of these at checkout."
                 add={(close) => <ShippingForm close={close} />}
             >

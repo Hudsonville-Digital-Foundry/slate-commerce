@@ -21,6 +21,7 @@ type filters struct {
 	Payment     string `json:"payment"`
 	Fulfillment string `json:"fulfillment"`
 	Source      string `json:"source"`
+	StoreID     int64  `json:"store_id"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -42,6 +43,7 @@ func Index(r *web.Request) *web.Response {
 		WhereEqIf(f.Payment != "", "payment_status", f.Payment).
 		WhereEqIf(f.Fulfillment != "", "fulfillment_status", f.Fulfillment).
 		WhereEqIf(f.Source != "", "source", f.Source).
+		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
 		OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)

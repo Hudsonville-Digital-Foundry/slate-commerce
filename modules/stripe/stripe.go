@@ -81,7 +81,7 @@ func checkKey(ctx context.Context, key string) error {
 	}
 
 	// A copy of a live store on someone's computer must not charge its customers...
-	if s := store.From(ctx); live(key) && (!s.Production || !strings.HasPrefix(s.URL, "https://")) {
+	if s := store.First(ctx); live(key) && (!s.Production || !strings.HasPrefix(s.URL, "https://")) {
 		return &module.Problem{Key: "secret_key", Message: "A live key only works in production, at an address that starts with https://."}
 	}
 

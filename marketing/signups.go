@@ -42,7 +42,7 @@ func SignUp(ctx context.Context, email string) error {
 	if err != nil {
 		return err
 	}
-	if !settings.SignupForm {
+	if !settings.SignupForm || !Reaches(ctx) {
 		return &Problem{"email", "This store doesn't take signups now."}
 	}
 

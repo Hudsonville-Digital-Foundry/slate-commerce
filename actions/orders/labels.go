@@ -136,7 +136,11 @@ func shipmentOf(ctx context.Context, order models.Order, req LabelRequest) (labe
 
 	from, to := location.Address.V, order.ShippingAddress.V
 	if from.Company == "" {
-		from.Company = store.From(ctx).Name
+		sender, err := store.Find(ctx, order.StoreID)
+		if err != nil {
+			return label.Shipment{}, err
+		}
+		from.Company = sender.Name
 	}
 
 	if crossesCustoms(from, to) {

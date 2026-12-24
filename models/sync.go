@@ -14,7 +14,10 @@ import (
 type SyncConnection struct {
 	model.Model
 
-	ID        int64  `json:"id"`
+	ID int64 `json:"id"`
+	// StoreID is the store whose products and orders the account has. It means
+	// nothing for Slate's own catalog, which has those of every store.
+	StoreID   int64  `json:"store_id" db:",default"`
 	Connector string `json:"connector"`
 	Name      string `json:"name"`
 	// Account tells which account this is, so that a connection can't be

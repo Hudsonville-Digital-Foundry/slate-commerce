@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"flag"
 	"os"
 	"path/filepath"
 
@@ -9,9 +10,10 @@ import (
 	"go.laravel.com/console"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
-type Import struct{}
+type Import struct{ store int64 }
 
 func (*Import) Name() string        { return "import:shopify" }
 func (*Import) Description() string { return "Import a CSV file exported from Shopify" }
@@ -23,7 +25,14 @@ func (*Import) Arguments() []laravel.Argument {
 	}
 }
 
-func (*Import) Run(ctx context.Context, c *console.Console) error {
+func (i *Import) Flags(flags *flag.FlagSet) { flags.Int64Var(&i.store, "store", 1, storeFlag) }
+
+func (i *Import) Run(ctx context.Context, c *console.Console) error {
+	ctx, err := store.On(ctx, i.store)
+	if err != nil {
+		return err
+	}
+
 	file, err := os.Open(c.Args[1])
 	if err != nil {
 		return err

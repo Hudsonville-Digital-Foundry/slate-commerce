@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -31,7 +32,7 @@ var ErrOrdered = &Problem{"cart", "This cart has already been ordered. Start a n
 
 // NewCart starts a cart. The customer is nil unless the shopper is signed in.
 func NewCart(ctx context.Context, customerID *int64) (models.Cart, error) {
-	cart := models.Cart{Token: rand.Text(), CustomerID: customerID}
+	cart := models.Cart{StoreID: store.From(ctx).ID, Token: rand.Text(), CustomerID: customerID}
 	err := model.Create(ctx, &cart)
 
 	return cart, err
@@ -128,8 +129,8 @@ func checkProperties(given models.Properties) (models.Properties, error) {
 }
 
 func checkAddable(ctx context.Context, cart models.Cart, variantID int64) error {
-	forSale, err := models.Kept[models.Variant]().WhereEq("id", variantID).
-		WhereRelationEq("product", "status", models.ProductActive).Exists(ctx)
+	forSale, err := models.OnSale(cart.StoreID).
+		WhereRaw("id = (select product_id from variants where id = ? and deleted_at is null)", variantID).Exists(ctx)
 	if err != nil {
 		return err
 	}

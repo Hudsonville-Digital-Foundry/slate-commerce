@@ -1,6 +1,8 @@
 package sites
 
 import (
+	"context"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -15,12 +17,16 @@ import (
 const UploadLimit = 256 << 20
 
 func Index(r *web.Request) *web.Response {
-	releases, err := model.Query[models.SiteRelease]().OrderByDesc("id").Get(r)
+	releases, err := model.Query[models.SiteRelease]().WhereEq("store_id", store.Managed(r).ID).OrderByDesc("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Site", inertia.Props{"releases": releases, "url": store.From(r).URL})
+	for i := range releases {
+		releases[i].Active = releases[i].Active || releases[i].Live
+	}
+
+	return inertia.Render("Admin/Site", inertia.Props{"releases": releases, "url": store.Managed(r).URL})
 }
 
 type form struct {
@@ -28,13 +34,14 @@ type form struct {
 }
 
 func Store(r *web.Request) *web.Response {
-	_, err := Receive(r, models.CurrentUser(r).Name)
+	_, err := Receive(r, store.Managing(r), models.CurrentUser(r).Name)
 
 	return respond.Saved(r, err, "Your site is live.")
 }
 
-// Receive deploys the zip archive that a request uploads as "site".
-func Receive(r *web.Request, source string) (models.SiteRelease, error) {
+// Receive deploys the zip archive that a request uploads as "site", for the
+// store that ctx is about.
+func Receive(r *web.Request, ctx context.Context, source string) (models.SiteRelease, error) {
 	f, err := r.Bind[form]()
 	if err != nil {
 		return models.SiteRelease{}, err
@@ -50,7 +57,7 @@ func Receive(r *web.Request, source string) (models.SiteRelease, error) {
 	}
 	defer archive.Close()
 
-	return sites.DeployZip(r, archive, f.Site.Size, source)
+	return sites.DeployZip(ctx, archive, f.Site.Size, source)
 }
 
 func Activate(r *web.Request) *web.Response {
@@ -63,5 +70,5 @@ func Activate(r *web.Request) *web.Response {
 }
 
 func Deactivate(r *web.Request) *web.Response {
-	return respond.Saved(r, sites.Deactivate(r), "The site is offline.")
+	return respond.Saved(r, sites.Deactivate(store.Managing(r)), "The site is offline.")
 }

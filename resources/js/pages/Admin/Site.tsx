@@ -27,7 +27,7 @@ export default function Site({ releases, url }: { releases: Release[]; url: stri
 
     return (
         <>
-            <PageHeader title="Site">
+            <PageHeader ofStore title="Site">
                 {releases.some((release) => release.active) && (
                     <>
                         <Button asChild variant="outline">

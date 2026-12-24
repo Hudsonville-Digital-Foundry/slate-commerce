@@ -75,7 +75,7 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(auth.Session[models.User]{}, store.Choose{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -106,14 +106,24 @@ func configure(cfg *config.Config, _ *config.Env) {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
-	props := inertia.Props{"store": map[string]string{
-		"name": store.From(r).Name, "currency": store.From(r).Currency, "url": store.From(r).SiteURL,
-	}}
+	s := store.Managed(r)
+	props := inertia.Props{"store": map[string]any{"id": s.ID, "name": s.Name, "currency": s.Currency, "url": s.SiteURL}}
 
 	if user := models.CurrentUser(r); user != nil {
 		props["auth"] = map[string]any{
 			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
 		}
+
+		stores, err := store.All(r)
+		if err != nil {
+			return nil, err
+		}
+
+		choices := make([]map[string]any, len(stores))
+		for i, s := range stores {
+			choices[i] = map[string]any{"id": s.ID, "name": s.Name}
+		}
+		props["stores"] = choices
 	}
 
 	return props, nil

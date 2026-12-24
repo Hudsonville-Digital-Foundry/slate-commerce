@@ -2,6 +2,7 @@ import { Link, router, usePage, usePoll } from '@inertiajs/react';
 
 import { Empty } from '@/components/admin';
 import { JobTable, StateBadge, SyncHeader } from '@/components/sync';
+import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ago, type ConnectionRow, count, type SyncJob } from '@/lib/sync';
@@ -131,6 +132,7 @@ function Steps({ connections, rules }: { connections: ConnectionRow[]; rules: nu
 
 function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owner: boolean }) {
     const { waiting, state } = connection;
+    const storeName = useStoreName();
     const path = `/admin/sync/connections/${connection.id}`;
     const post = (action: string, data = {}) => router.post(`${path}/${action}`, data, { preserveScroll: true });
 
@@ -154,6 +156,7 @@ function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owne
                     <StateBadge connection={connection} />
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
+                    {storeName(connection.store_id) && `For ${storeName(connection.store_id)}. `}
                     {connection.name !== connection.system && `${connection.system}. `}
                     {connection.last_read_at ? `Last checked ${ago(connection.last_read_at)}` : 'Not checked yet'}
                 </p>

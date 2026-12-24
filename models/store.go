@@ -1,0 +1,48 @@
+package models
+
+import (
+	"time"
+
+	"go.laravel.com/model"
+)
+
+// FirstStore is the store that every installation starts with. Its name and
+// addresses are in the environment, and whatever doesn't name a store is its.
+const FirstStore int64 = 1
+
+// Store is one of the stores that an installation runs. Its fields are empty
+// for the first one. Package store has the settings of any store.
+type Store struct {
+	model.Model
+
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// URL is where Slate answers for the store, without a trailing slash.
+	URL *string `json:"url"`
+	// SiteURL is where shoppers browse, if Slate doesn't host that.
+	SiteURL string `json:"site_url"`
+	// Email is what the store's emails come from, and ReplyTo where answers go.
+	Email     string    `json:"email"`
+	ReplyTo   string    `json:"reply_to"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
+}
+
+// SoldIn leaves out products that a store doesn't sell.
+func SoldIn(storeID int64) func(q *model.Builder[Product]) *model.Builder[Product] {
+	return func(q *model.Builder[Product]) *model.Builder[Product] {
+		return q.WhereRaw(SoldInSQL("products.id"), storeID, storeID)
+	}
+}
+
+// SoldInSQL is a condition that a store sells the product with an ID. It takes
+// the store twice.
+func SoldInSQL(productID string) string {
+	return `(exists (select 1 from product_store s where s.product_id = ` + productID + ` and s.store_id = ?)
+		or ? = 1 and not exists (select 1 from product_store s where s.product_id = ` + productID + `))`
+}
+
+// OnSale finds the products that shoppers of a store can see.
+func OnSale(storeID int64) *model.Builder[Product] {
+	return Kept[Product]().WhereEq("status", ProductActive).Scope(SoldIn(storeID))
+}

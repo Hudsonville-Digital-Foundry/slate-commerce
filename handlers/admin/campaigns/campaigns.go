@@ -293,7 +293,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := models.Kept[models.Product]().WhereEq("status", models.ProductActive).With("media.stored_image", "media.video.poster").OrderBy("title").Limit(20)
+	query := models.OnSale(models.FirstStore).With("media.stored_image", "media.video.poster").OrderBy("title").Limit(20)
 	if s.Search != "" {
 		query = query.WhereContains("title", s.Search)
 	}

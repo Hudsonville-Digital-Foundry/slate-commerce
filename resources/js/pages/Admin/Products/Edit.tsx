@@ -1,10 +1,11 @@
-import { useForm, useHttp } from '@inertiajs/react';
+import { useForm, useHttp, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { FileButton, Gallery } from '@/components/gallery';
+import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
@@ -13,12 +14,14 @@ import type { Download, Medium, ProductInput, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
-    collections: { id: number; title: string }[];
+    collections: { id: number; title: string; store_id: number }[];
     has_tax_codes: boolean;
 }
 
 export default function Edit({ product, collections, has_tax_codes: hasTaxCodes }: Props) {
     const { currency } = useMoney();
+    const { stores = [] } = usePage().props;
+    const storeName = useStoreName();
     const form = useForm<ProductInput>({ ...product, options: product.options ?? [], media: product.media ?? [] });
     const errors = form.errors as Record<string, string | undefined>;
     const { data } = form;
@@ -243,6 +246,36 @@ export default function Edit({ product, collections, has_tax_codes: hasTaxCodes 
                             <TagsField tags={data.tags} onChange={(tags) => form.setData('tags', tags)} />
                         </CardContent>
                     </Card>
+                    {stores.length > 1 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <h2>Sold in</h2>
+                                </CardTitle>
+                                <p className="text-sm text-muted-foreground">
+                                    Every store sells from the same stock, at the same prices.
+                                </p>
+                            </CardHeader>
+                            <CardContent className="grid gap-3">
+                                {stores.map(({ id, name }) => (
+                                    <CheckField
+                                        key={id}
+                                        label={name}
+                                        checked={data.store_ids.includes(id)}
+                                        onChange={(checked) =>
+                                            form.setData(
+                                                'store_ids',
+                                                checked
+                                                    ? [...data.store_ids, id]
+                                                    : data.store_ids.filter((other) => other !== id),
+                                            )
+                                        }
+                                    />
+                                ))}
+                                {errors.store_ids && <p className="text-xs text-destructive">{errors.store_ids}</p>}
+                            </CardContent>
+                        </Card>
+                    )}
                     {collections.length > 0 && (
                         <Card>
                             <CardHeader>
@@ -251,10 +284,10 @@ export default function Edit({ product, collections, has_tax_codes: hasTaxCodes 
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="grid gap-3">
-                                {collections.map(({ id, title }) => (
+                                {collections.map(({ id, title, store_id: storeId }) => (
                                     <CheckField
                                         key={id}
-                                        label={title}
+                                        label={storeName(storeId) ? `${title} (${storeName(storeId)})` : title}
                                         checked={data.collection_ids.includes(id)}
                                         onChange={(checked) =>
                                             form.setData(

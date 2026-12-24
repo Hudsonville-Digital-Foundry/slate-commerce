@@ -31,7 +31,7 @@ func ShowStore(r *web.Request) *web.Response {
 
 	// What people agree to in a signup form, or null when there shouldn't be one...
 	var signup *string
-	if settings.SignupForm {
+	if settings.SignupForm && marketing.Reaches(r) {
 		signup = &settings.SignupText
 	}
 
@@ -180,7 +180,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := models.Kept[models.Product]().WhereEq("status", models.ProductActive).
+	query := models.OnSale(store.From(r).ID).
 		WhereContainsIf(q.Search != "", "title", q.Search)
 
 	if q.Collection != "" {
@@ -313,7 +313,7 @@ type collection struct {
 }
 
 func IndexCollections(r *web.Request) *web.Response {
-	found, err := model.Query[models.Collection]().OrderBy("title").OrderBy("id").Paginate(r, r.Page(100))
+	found, err := model.Query[models.Collection]().WhereEq("store_id", store.From(r).ID).OrderBy("title").OrderBy("id").Paginate(r, r.Page(100))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -327,7 +327,7 @@ func IndexCollections(r *web.Request) *web.Response {
 }
 
 func ShowCollection(r *web.Request) *web.Response {
-	c, err := model.Query[models.Collection]().FromRouteBy(r, "collection", "handle")
+	c, err := model.Query[models.Collection]().WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "collection", "handle")
 	if err != nil {
 		return web.Fail(err)
 	}

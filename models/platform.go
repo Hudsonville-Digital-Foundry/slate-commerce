@@ -106,12 +106,16 @@ type SyncIssue struct {
 type SiteRelease struct {
 	model.Model
 
-	ID        int64     `json:"id"`
-	Directory string    `json:"-"`
-	Source    string    `json:"source"`
-	Files     int       `json:"files"`
-	Bytes     int64     `json:"bytes"`
+	ID        int64  `json:"id"`
+	StoreID   int64  `json:"store_id" db:",default"`
+	Directory string `json:"-"`
+	Source    string `json:"source"`
+	Files     int    `json:"files"`
+	Bytes     int64  `json:"bytes"`
+	// Active says that the release is the first store's site, and Live that it
+	// is another store's.
 	Active    bool      `json:"active"`
+	Live      bool      `json:"-"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"-"`
 }
@@ -129,6 +133,7 @@ type Import struct {
 	model.Model
 
 	ID       int64             `json:"id"`
+	StoreID  int64             `json:"store_id" db:",default"`
 	Kind     string            `json:"kind"`
 	Filename string            `json:"filename"`
 	Created  int               `json:"created"`

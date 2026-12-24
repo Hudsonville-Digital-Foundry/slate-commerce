@@ -149,7 +149,7 @@ func (r *run) copyOrder(ctx context.Context, o connector.Order) (bool, error) {
 			if order.Number, err = checkout.NextNumber(ctx); err != nil {
 				return err
 			}
-			order.Token, order.Note = rand.Text(), clean(o.Note, 5000)
+			order.StoreID, order.Token, order.Note = c.StoreID, rand.Text(), clean(o.Note, 5000)
 		}
 
 		if err := models.Save(ctx, order.ID, &order); err != nil {

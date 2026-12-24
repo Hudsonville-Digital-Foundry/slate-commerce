@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -23,16 +24,28 @@ type numbers struct {
 	Reviews     int64 `json:"reviews"`
 }
 
+type filters struct {
+	StoreID int64 `json:"store_id"`
+}
+
 func Show(r *web.Request) *web.Response {
+	f, err := r.Query[filters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// Stock, products and reviews belong to every store...
+	const chosen = " and (? = 0 or store_id = ?) "
+
 	summary, err := db.SelectOne[numbers](r, `
 		select
 			(select coalesce(sum(total - refunded_total), 0)::bigint from orders
-				where payment_status in ('paid', 'partially_refunded', 'refunded') and currency = ? and placed_at > ?) as sales,
+				where payment_status in ('paid', 'partially_refunded', 'refunded') and currency = ? and placed_at > ?`+chosen+`) as sales,
 			(select count(*) from orders
-				where payment_status in ('paid', 'partially_refunded', 'refunded') and status <> 'canceled' and placed_at > ?) as orders,
+				where payment_status in ('paid', 'partially_refunded', 'refunded') and status <> 'canceled' and placed_at > ?`+chosen+`) as orders,
 			(select count(*) from orders
-				where status = 'open' and payment_status in ('paid', 'partially_refunded') and source = 'online') as unfulfilled,
-			(select count(*) from orders where attention <> '') as attention,
+				where status = 'open' and payment_status in ('paid', 'partially_refunded') and source = 'online'`+chosen+`) as unfulfilled,
+			(select count(*) from orders where attention <> ''`+chosen+`) as attention,
 			(select count(*) from (
 				select v.id from variants v join products p on p.id = v.product_id
 				left join inventory_levels l on l.variant_id = v.id
@@ -42,12 +55,13 @@ func Show(r *web.Request) *web.Response {
 			(select count(*) from products where deleted_at is null) as products,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,
 			(select count(*) from reviews where status = 'pending') as reviews`,
-		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), date.Now(r).AddDate(0, 0, -30))
+		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID,
+		f.StoreID, f.StoreID, f.StoreID, f.StoreID)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	recent, err := model.Query[models.Order]().WhereNe("status", models.OrderCanceled).OrderByDesc("placed_at").Limit(8).Get(r)
+	recent, err := model.Query[models.Order]().WhereNe("status", models.OrderCanceled).WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).OrderByDesc("placed_at").Limit(8).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -62,7 +76,7 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
-	props := inertia.Props{"summary": summary, "recent": recent, "test_payments": testing, "test_tax": testTax}
+	props := inertia.Props{"summary": summary, "filters": f, "recent": recent, "test_payments": testing, "test_tax": testTax}
 
 	if models.CurrentUser(r).Role != models.RoleFulfillment {
 		if props["setup"], err = setup(r, summary.Products > 0); err != nil {
@@ -82,7 +96,7 @@ type progress struct {
 }
 
 func setup(r *web.Request, products bool) (progress, error) {
-	delivery, err := model.Query[models.ShippingRate]().WhereEq("active", true).Exists(r)
+	delivery, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).WhereEq("active", true).Exists(r)
 	if err != nil {
 		return progress{}, err
 	}
@@ -93,11 +107,13 @@ func setup(r *web.Request, products bool) (progress, error) {
 	}
 
 	// A storefront that is hosted somewhere else has no release here.
-	site := store.From(r).SiteURL != store.From(r).URL
+	site := store.Managed(r).SiteURL != store.Managed(r).URL
 	if !site {
-		if site, err = model.Query[models.SiteRelease]().WhereEq("active", true).Exists(r); err != nil {
+		live, err := sites.Live(r, store.Managed(r).ID)
+		if err != nil {
 			return progress{}, err
 		}
+		site = live != nil
 	}
 
 	return progress{Products: products, Delivery: delivery, Payments: len(payments) > 0, Site: site}, nil

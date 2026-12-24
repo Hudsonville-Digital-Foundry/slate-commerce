@@ -36,7 +36,7 @@ const (
 func AskForStock(ctx context.Context, email string, variantID int64) error {
 	if _, active, err := running(ctx, models.FlowBackInStock); err != nil {
 		return err
-	} else if !active {
+	} else if !active || !Reaches(ctx) {
 		return &Problem{"email", "This store doesn't send these emails now."}
 	}
 
@@ -76,10 +76,15 @@ func waitFor(ctx context.Context, email string, variantID int64) error {
 // it can be bought now.
 func variantForSale(ctx context.Context, variantID int64) (*models.Variant, bool, error) {
 	variant, err := models.Kept[models.Variant]().WhereEq("id", variantID).With("product.media.stored_image", "product.media.video.poster").First(ctx)
-	if db.IsNotFound(err) || err == nil && (variant.Product.Status != models.ProductActive || variant.Product.DeletedAt != nil) {
+	if db.IsNotFound(err) {
 		return nil, false, nil
 	}
 	if err != nil {
+		return nil, false, err
+	}
+
+	onSale, err := models.OnSale(models.FirstStore).WhereEq("id", variant.ProductID).Exists(ctx)
+	if err != nil || !onSale {
 		return nil, false, err
 	}
 
@@ -103,7 +108,7 @@ func enrollAlerts(ctx context.Context) error {
 			update stock_alerts set notified_at = ?, updated_at = ? where id in (
 				select a.id from stock_alerts a
 				join variants v on v.id = a.variant_id and v.deleted_at is null
-				join products p on p.id = v.product_id and p.deleted_at is null and p.status = 'active'
+				join products p on p.id = v.product_id and p.deleted_at is null and p.status = 'active' and `+models.SoldInSQL("p.id")+`
 				where a.notified_at is null and `+inStock+`
 				order by a.id limit ? for update of a skip locked
 			) returning id, email
@@ -111,7 +116,7 @@ func enrollAlerts(ctx context.Context) error {
 		insert into marketing_messages (token, email, marketing_flow_id, marketing_flow_step_id, about_id, status, next_attempt_at, created_at, updated_at)
 		select replace(gen_random_uuid()::text, '-', ''), email, ?, ?, id, ?, ?, ?, ? from told
 		order by id on conflict (marketing_flow_step_id, about_id) do nothing`,
-		now, now, enrolled, flow.ID, flow.Steps[0].ID, models.MessagePlanned, now, now, now)
+		now, now, models.FirstStore, models.FirstStore, enrolled, flow.ID, flow.Steps[0].ID, models.MessagePlanned, now, now, now)
 
 	return err
 }

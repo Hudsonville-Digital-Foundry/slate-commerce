@@ -424,7 +424,7 @@ func productsByID(ctx context.Context, ids []int64) (map[int64]models.Product, e
 		return products, nil
 	}
 
-	found, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).WhereIn("id", ids).
+	found, err := models.OnSale(models.FirstStore).WhereIn("id", ids).
 		With("variants", "media.stored_image", "media.video.poster").Get(ctx)
 	for _, product := range found {
 		if len(product.Variants) > 0 {

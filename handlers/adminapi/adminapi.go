@@ -40,9 +40,10 @@ func pageOf[T any](p *pagination.Paginator[T]) page[T] {
 }
 
 type productFilters struct {
-	SKU    string `json:"sku"`
-	Handle string `json:"handle"`
-	Status string `json:"status"`
+	SKU     string `json:"sku"`
+	Handle  string `json:"handle"`
+	Status  string `json:"status"`
+	StoreID int64  `json:"store_id"`
 }
 
 func IndexProducts(r *web.Request) *web.Response {
@@ -52,6 +53,9 @@ func IndexProducts(r *web.Request) *web.Response {
 	}
 
 	query := models.Kept[models.Product]().WhereEqIf(f.Handle != "", "handle", f.Handle).WhereEqIf(f.Status != "", "status", f.Status)
+	if f.StoreID != 0 {
+		query = query.Scope(models.SoldIn(f.StoreID))
+	}
 	if f.SKU != "" {
 		query = query.WhereRelationEq("variants", "sku", f.SKU)
 	}
@@ -129,11 +133,13 @@ func showProduct(r *web.Request, status int, find func() (models.Product, error)
 }
 
 func load(ctx context.Context, products []models.Product) error {
-	if err := catalog.Load(ctx, products, "variants.downloads"); err != nil {
+	if err := catalog.Load(ctx, products, "variants.downloads", "stores"); err != nil {
 		return err
 	}
 
-	for _, p := range products {
+	for at, p := range products {
+		products[at].StoreIDs = p.SoldBy()
+
 		for i := range p.Media {
 			if p.Media[i].Video != nil {
 				p.Media[i].URL = store.From(ctx).Absolute(p.Media[i].URL)
@@ -223,6 +229,7 @@ type orderFilters struct {
 	PaymentStatus     string `json:"payment_status"`
 	FulfillmentStatus string `json:"fulfillment_status"`
 	Source            string `json:"source"`
+	StoreID           int64  `json:"store_id"`
 }
 
 var orderRelations = []string{"items", "fulfillments.items", "refunds.items", "payments", "tax_lines", "discounts"}
@@ -238,6 +245,7 @@ func IndexOrders(r *web.Request) *web.Response {
 		WhereEqIf(f.PaymentStatus != "", "payment_status", f.PaymentStatus).
 		WhereEqIf(f.FulfillmentStatus != "", "fulfillment_status", f.FulfillmentStatus).
 		WhereEqIf(f.Source != "", "source", f.Source).
+		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
 		With(orderRelations...).
 		OrderBy("id").Paginate(r, r.Page(50))
 	if err != nil {
@@ -293,7 +301,7 @@ func StoreFulfillment(r *web.Request) *web.Response {
 }
 
 func StoreRelease(r *web.Request) *web.Response {
-	release, err := sites.Receive(r, "API")
+	release, err := sites.Receive(r, r, "API")
 	if err != nil {
 		return problems.Fail(err)
 	}

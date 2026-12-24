@@ -32,8 +32,8 @@ type Problem struct {
 
 func (p *Problem) Error() string { return p.Message }
 
-// Configure saves what staff filled in about a connection, and creates it when
-// the ID is zero. An empty secret keeps the one that is stored.
+// Configure saves what staff filled in about a connection, and creates it for
+// the store that ctx is about when the ID is zero. An empty secret keeps the one that is stored.
 func Configure(ctx context.Context, c models.SyncConnection, name string, values map[string]string) (models.SyncConnection, error) {
 	info, found, ok := module.From(ctx).Connector(c.Connector)
 	if !ok {
@@ -80,6 +80,7 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 
 	created := c.ID == 0
 	if created {
+		c.StoreID = store.From(ctx).ID
 		c.Secrets, c.CopiesOrders = crypt.NewEncrypted(map[string]string{}), true
 		if err := model.Create(ctx, &c); err != nil {
 			return c, err
@@ -171,7 +172,7 @@ func verify(ctx context.Context, c *models.SyncConnection, client connector.Clie
 		return &Problem{"settings", "These settings don't work: " + explain(err)}
 	}
 
-	if ours := store.From(ctx).Currency; profile.Currency != "" && profile.Currency != ours {
+	if ours := store.First(ctx).Currency; profile.Currency != "" && profile.Currency != ours {
 		return &Problem{"settings", fmt.Sprintf("%s sells in %s, but this store sells in %s.", profile.Name, profile.Currency, ours)}
 	}
 
@@ -194,7 +195,7 @@ func verify(ctx context.Context, c *models.SyncConnection, client connector.Clie
 
 const signInState = "sign_in_state"
 
-func redirect(ctx context.Context) string { return store.From(ctx).URL + "/admin/sync/authorized" }
+func redirect(ctx context.Context) string { return store.First(ctx).URL + "/admin/sync/authorized" }
 
 // StartSignIn returns the address where the owner lets Slate into an account.
 func StartSignIn(ctx context.Context, c models.SyncConnection) (string, error) {

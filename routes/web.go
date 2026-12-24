@@ -30,6 +30,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/stores"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
@@ -207,6 +208,11 @@ func owners(route *routing.Router) {
 	route.Put("/sync/rules", syncs.UpdateRules)
 
 	route.Get("/monitor", monitor.Show)
+
+	route.Get("/stores", stores.Index)
+	route.Post("/stores", stores.Store)
+	route.Put("/stores/{store}", stores.Update)
+	route.Delete("/stores/{store}", stores.Destroy)
 
 	route.Get("/staff", staff.Index)
 	route.Post("/staff", staff.Store)

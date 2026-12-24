@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -138,7 +139,7 @@ func Additions(ctx context.Context, c models.SyncConnection) (int, error) {
 		return 0, err
 	}
 
-	return db.SelectOne[int](ctx, "select count(*) from ("+additions+") a", c.ID, c.ID, false, date.Now(ctx), c.ID)
+	return db.SelectOne[int](ctx, "select count(*) from ("+additions+") a", additionsFor(c, false, date.Now(ctx))...)
 }
 
 // target is one of a connection's products.
@@ -161,13 +162,17 @@ func waitingAdditions(ctx context.Context, c models.SyncConnection, limit int) (
 		return nil, nil
 	}
 
-	return db.Select[target](ctx, additions+" order by p.id limit ?", c.ID, c.ID, true, date.Now(ctx), c.ID, limit)
+	return db.Select[target](ctx, additions+" order by p.id limit ?", append(additionsFor(c, true, date.Now(ctx)), limit)...)
 }
 
 // additions finds products, and new variants of products, that a connection
 // doesn't have. Each needs a SKU that no other product has, because that is
 // how it is found again if the answer to its creation gets lost.
-const additions = `
+//
+// A connection only gets what its own store sells, so that one store's
+// products don't end up in another's register. Until Slate has a product, it
+// belongs to the stores of the connections that do.
+var additions = `
 	select p.id as product_id, coalesce(o.external_id, '') as external_id
 	from sync_products p
 	left join lateral (
@@ -194,7 +199,24 @@ const additions = `
 				)
 			)
 		)
-		and (jsonb_array_length(p.options) > 0 or (select count(*) from sync_variants v where v.sync_product_id = p.id) = 1)`
+		and (jsonb_array_length(p.options) > 0 or (select count(*) from sync_variants v where v.sync_product_id = p.id) = 1)
+		and (? or case
+			when exists (` + inSlate + `) then exists (` + inSlate + ` and ` + models.SoldInSQL("g.id") + `)
+			else exists (
+				select 1 from sync_records r join sync_connections c on c.id = r.sync_connection_id
+				where r.sync_product_id = p.id and r.sync_variant_id is null and r.external_id is not null and c.store_id = ?
+			)
+		end)`
+
+// inSlate finds a synced product p in Slate's own catalog, as g.
+const inSlate = `
+	select 1 from sync_records r join sync_connections c on c.id = r.sync_connection_id and c.connector = '` + SlateConnector + `'
+	join products g on g.id::text = r.external_id
+	where r.sync_product_id = p.id and r.sync_variant_id is null`
+
+func additionsFor(c models.SyncConnection, retries bool, now time.Time) []any {
+	return []any{c.ID, c.ID, retries, now, c.ID, c.Connector == SlateConnector, c.StoreID, c.StoreID, c.StoreID}
+}
 
 func (r *run) sendProducts(ctx context.Context) (bool, error) {
 	targets, err := waitingProducts(ctx, r.connection, productBatch)
@@ -335,6 +357,7 @@ func (f *family) additionFor(connectionID int64, externalID string) (connector.P
 		}
 
 		written.fields[""] = change.Fields
+		change.StoreIDs = f.stores()
 	}
 
 	for _, v := range f.variants {
@@ -346,6 +369,19 @@ func (f *family) additionFor(connectionID int64, externalID string) (connector.P
 	}
 
 	return change, written
+}
+
+// stores are those of the connections that have the product.
+func (f *family) stores() []int64 {
+	ids := []int64{}
+	for _, r := range f.records {
+		if r.SyncVariantID == nil && r.ExternalID != nil {
+			ids = append(ids, f.connections[r.SyncConnectionID].StoreID)
+		}
+	}
+	slices.Sort(ids)
+
+	return slices.Compact(ids)
 }
 
 func writable(traits connector.Traits, fields []connector.Field) []connector.Field {
