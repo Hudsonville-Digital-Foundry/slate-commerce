@@ -25,6 +25,8 @@ New reviews wait under **Reviews**, and **Home** says how many there are. For ea
 
 Publish the critical ones too. Hiding reviews because they are negative misleads shoppers, and in many countries it is against the law. Reject spam, insults, and reviews of something else.
 
+To get more of them, switch on **Review requests** under [**Marketing**](marketing.md#automatic-emails). It asks customers some time after their order was sent.
+
 You can't change what a customer wrote.
 
 ## Where they appear

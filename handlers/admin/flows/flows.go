@@ -2,6 +2,8 @@
 package flows
 
 import (
+	"strings"
+
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/mail"
@@ -10,17 +12,20 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
-const (
-	maxSteps = 10
-	// Carts are kept for 60 days, and nobody wants to hear about one that long.
-	longestDelay = 30 * 24 * 60
-)
+// covers says what a flow writes about once it is on.
+var covers = map[string]string{
+	models.FlowAbandonedCart: "It covers carts from now on.",
+	models.FlowWelcome:       "Everyone who signs up from now on gets it.",
+	models.FlowAfterPurchase: "It covers orders from now on.",
+	models.FlowReviewRequest: "It covers orders that you send from now on.",
+	models.FlowWinBack:       "It covers customers from the day that they've been away for long enough.",
+	models.FlowBackInStock:   "Your storefront can take requests now.",
+}
 
 func Show(r *web.Request) *web.Response {
 	flow, err := model.Query[models.MarketingFlow]().FromRouteBy(r, "flow", "id")
@@ -48,8 +53,15 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	wanted := []marketing.Wanted{}
+	if flow.Kind == models.FlowBackInStock {
+		if wanted, err = marketing.MostWanted(r); err != nil {
+			return web.Fail(err)
+		}
+	}
+
 	return inertia.Render("Admin/Marketing/Flow", inertia.Props{
-		"flow": flow, "steps": steps, "results": results, "messages": messages, "codes": codes,
+		"flow": flow, "steps": steps, "results": results, "messages": messages, "codes": codes, "wanted": wanted,
 		"only_logged": marketing.OnlyLogged(r),
 	})
 }
@@ -78,7 +90,7 @@ func Update(r *web.Request) *web.Response {
 	if f.Active != flow.Active {
 		message = "Switched off. Emails that were waiting won't be sent."
 		if f.Active {
-			message = "Switched on. It covers carts from now on."
+			message = "Switched on. " + covers[flow.Kind]
 		}
 	}
 
@@ -86,18 +98,18 @@ func Update(r *web.Request) *web.Response {
 }
 
 type stepForm struct {
-	DelayMinutes int    `json:"delay_minutes"`
-	Subject      string `json:"subject"`
-	PreviewText  string `json:"preview_text"`
-	Heading      string `json:"heading"`
-	Body         string `json:"body"`
-	Button       string `json:"button"`
-	DiscountCode string `json:"discount_code"`
+	DelayMinutes  int    `json:"delay_minutes"`
+	Subject       string `json:"subject"`
+	PreviewText   string `json:"preview_text"`
+	Heading       string `json:"heading"`
+	Body          string `json:"body"`
+	Button        string `json:"button"`
+	DiscountCode  string `json:"discount_code"`
+	ShowsProducts bool   `json:"shows_products"`
 }
 
 func (f *stepForm) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.DelayMinutes, rule.Between(15, longestDelay)),
 		rule.Field(&f.Subject, rule.Required, rule.Max(200), rule.Regex(`^[^\r\n]*$`)),
 		rule.Field(&f.PreviewText, rule.Max(200)),
 		rule.Field(&f.Heading, rule.Required, rule.Max(200)),
@@ -113,15 +125,7 @@ func StoreStep(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	count, err := model.Query[models.MarketingFlowStep]().WhereEq("marketing_flow_id", flow.ID).Count(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if count >= maxSteps {
-		return web.Invalid("subject", "This can send up to 10 emails.")
-	}
-
-	return saveStep(r, models.MarketingFlowStep{MarketingFlowID: flow.ID})
+	return saveStep(r, flow, models.MarketingFlowStep{})
 }
 
 func UpdateStep(r *web.Request) *web.Response {
@@ -130,30 +134,19 @@ func UpdateStep(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return saveStep(r, step)
+	return saveStep(r, *step.MarketingFlow, step)
 }
 
-func saveStep(r *web.Request, step models.MarketingFlowStep) *web.Response {
+func saveStep(r *web.Request, flow models.MarketingFlow, step models.MarketingFlowStep) *web.Response {
 	f, err := r.Validate[stepForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	code := checkout.NormalizeCode(f.DiscountCode)
-	if code != "" {
-		exists, err := model.Query[models.DiscountCode]().WhereEq("code", code).Exists(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-		if !exists {
-			return web.Invalid("discount_code", "There is no discount with this code. Add it under Discounts first.")
-		}
-	}
-
 	step.DelayMinutes, step.Subject, step.PreviewText, step.Heading = f.DelayMinutes, f.Subject, f.PreviewText, f.Heading
-	step.Body, step.Button, step.DiscountCode = f.Body, f.Button, code
+	step.Body, step.Button, step.DiscountCode, step.ShowsProducts = f.Body, f.Button, f.DiscountCode, f.ShowsProducts
 
-	return respond.Saved(r, models.Save(r, step.ID, &step), "Email saved.")
+	return respond.Saved(r, marketing.SaveStep(r, flow, step), "Email saved.")
 }
 
 func DestroyStep(r *web.Request) *web.Response {
@@ -172,7 +165,9 @@ func ShowPreview(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	sample, err := marketing.Sample(r, step)
+	firstName, _, _ := strings.Cut(models.CurrentUser(r).Name, " ")
+
+	sample, err := marketing.Sample(r, step.MarketingFlow.Kind, step, firstName)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -191,16 +186,16 @@ func StoreTest(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	to := models.CurrentUser(r).Email
-	if err := marketing.SendSample(r, step, to); err != nil {
+	to := models.CurrentUser(r)
+	if err := marketing.SendSample(r, step.MarketingFlow.Kind, step, *to); err != nil {
 		r.Report(err)
 
 		return web.Invalid("test", "The email couldn't be sent: "+err.Error())
 	}
 
-	return respond.Saved(r, nil, "Sent a test to "+to+".")
+	return respond.Saved(r, nil, "Sent a test to "+to.Email+".")
 }
 
 func findStep(r *web.Request) (models.MarketingFlowStep, error) {
-	return model.Query[models.MarketingFlowStep]().FromRouteBy(r, "step", "id")
+	return model.Query[models.MarketingFlowStep]().With("marketing_flow").FromRouteBy(r, "step", "id")
 }

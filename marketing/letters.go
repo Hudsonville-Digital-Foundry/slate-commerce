@@ -93,14 +93,20 @@ func FollowLink(ctx context.Context, message models.MarketingMessage, block int)
 		return cmp.Or(blocks[block].URL, home), nil
 	}
 
+	return productAddress(ctx, blocks[block].ProductID)
+}
+
+// productAddress is where the storefront shows a product, or the storefront
+// itself when it isn't there anymore.
+func productAddress(ctx context.Context, productID int64) (string, error) {
 	settings, err := LoadSettings(ctx)
 	if err != nil {
 		return "", err
 	}
 
-	product, err := models.Kept[models.Product]().WhereEq("id", blocks[block].ProductID).First(ctx)
+	product, err := models.Kept[models.Product]().WhereEq("id", productID).WhereEq("status", models.ProductActive).First(ctx)
 	if db.IsNotFound(err) {
-		return home, nil
+		return store.From(ctx).SiteURL, nil
 	}
 
 	return productURL(ctx, settings, product), err

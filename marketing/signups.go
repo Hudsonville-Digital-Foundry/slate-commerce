@@ -98,10 +98,16 @@ func Confirm(ctx context.Context, signup models.MarketingSignup) error {
 	})
 }
 
-// Prune forgets addresses of people who never confirmed them.
+// Prune forgets addresses of people who never confirmed them, and of those who
+// asked about a product long ago.
 func Prune(ctx context.Context) error {
 	_, err := model.Query[models.MarketingSignup]().WhereNull("confirmed_at").
 		WhereLt("requested_at", date.Now(ctx).Add(-forgotten)).Delete(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = model.Query[models.StockAlert]().WhereLt("created_at", date.Now(ctx).Add(-stale)).Delete(ctx)
 
 	return err
 }

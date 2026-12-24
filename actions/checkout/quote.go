@@ -228,13 +228,11 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 	now := date.Now(ctx)
 
 	switch {
-	case err != nil, !discount.Active,
-		discount.StartsAt != nil && now.Before(*discount.StartsAt),
-		discount.EndsAt != nil && !now.Before(*discount.EndsAt):
+	case err != nil, !discount.Runs(now):
 		q.problem("discount_code", "This discount code isn't valid.")
 
 		return nil
-	case discount.UsageLimit != nil && discount.UsedCount >= *discount.UsageLimit:
+	case discount.UsedUp():
 		q.problem("discount_code", "This discount code has been used up.")
 
 		return nil

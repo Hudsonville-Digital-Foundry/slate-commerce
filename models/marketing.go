@@ -10,6 +10,11 @@ import (
 
 const (
 	FlowAbandonedCart = "abandoned_cart"
+	FlowWelcome       = "welcome"
+	FlowAfterPurchase = "after_purchase"
+	FlowReviewRequest = "review_request"
+	FlowWinBack       = "win_back"
+	FlowBackInStock   = "back_in_stock"
 
 	// Who a flow writes to: people who agreed to marketing emails, or everyone
 	// who didn't unsubscribe.
@@ -20,7 +25,10 @@ const (
 	// MessageQueued waits too, but for a campaign. Versions from before campaigns
 	// would skip it if it had the same status, and they may run at the same time.
 	MessageQueued = "queued"
-	MessageSent   = "sent"
+	// MessagePlanned waits too, for a flow other than abandoned carts. It has a
+	// status of its own for the same reason.
+	MessagePlanned = "planned"
+	MessageSent    = "sent"
 	// MessageSkipped was no longer wanted when its time came.
 	MessageSkipped = "skipped"
 	MessageFailed  = "failed"
@@ -115,17 +123,35 @@ type MarketingFlow struct {
 type MarketingFlowStep struct {
 	model.Model
 
-	ID              int64     `json:"id"`
-	MarketingFlowID int64     `json:"-"`
-	DelayMinutes    int       `json:"delay_minutes"`
-	Subject         string    `json:"subject"`
-	PreviewText     string    `json:"preview_text"`
-	Heading         string    `json:"heading"`
-	Body            string    `json:"body"`
-	Button          string    `json:"button"`
-	DiscountCode    string    `json:"discount_code"`
-	CreatedAt       time.Time `json:"-"`
-	UpdatedAt       time.Time `json:"-"`
+	ID              int64  `json:"id"`
+	MarketingFlowID int64  `json:"-"`
+	DelayMinutes    int    `json:"delay_minutes"`
+	Subject         string `json:"subject"`
+	PreviewText     string `json:"preview_text"`
+	Heading         string `json:"heading"`
+	Body            string `json:"body"`
+	Button          string `json:"button"`
+	DiscountCode    string `json:"discount_code"`
+	// ShowsProducts adds what sells best, apart from what the person has bought.
+	ShowsProducts bool      `json:"shows_products"`
+	CreatedAt     time.Time `json:"-"`
+	UpdatedAt     time.Time `json:"-"`
+
+	MarketingFlow *MarketingFlow `json:"-" model:"belongs_to"`
+}
+
+// StockAlert is someone who wants to hear when a variant is back in stock.
+type StockAlert struct {
+	model.Model
+
+	ID         int64
+	Email      string
+	VariantID  int64
+	NotifiedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+
+	Variant *Variant `model:"belongs_to"`
 }
 
 // MarketingMessage is one email to one person. Its token is in the email's
@@ -133,24 +159,28 @@ type MarketingFlowStep struct {
 type MarketingMessage struct {
 	model.Model
 
-	ID                  int64      `json:"id"`
-	Token               string     `json:"-"`
-	Email               string     `json:"email"`
-	Subject             string     `json:"subject"`
-	MarketingFlowID     *int64     `json:"-"`
-	MarketingFlowStepID *int64     `json:"-"`
-	MarketingCampaignID *int64     `json:"-"`
-	CartID              *int64     `json:"-"`
-	OrderID             *int64     `json:"order_id"`
-	Status              string     `json:"status"`
-	Reason              string     `json:"reason"`
-	Attempts            int        `json:"-"`
-	NextAttemptAt       time.Time  `json:"-"`
-	SentAt              *time.Time `json:"sent_at"`
-	ClickedAt           *time.Time `json:"clicked_at"`
-	UnsubscribedAt      *time.Time `json:"unsubscribed_at"`
-	CreatedAt           time.Time  `json:"created_at"`
-	UpdatedAt           time.Time  `json:"-"`
+	ID                  int64  `json:"id"`
+	Token               string `json:"-"`
+	Email               string `json:"email"`
+	Subject             string `json:"subject"`
+	MarketingFlowID     *int64 `json:"-"`
+	MarketingFlowStepID *int64 `json:"-"`
+	MarketingCampaignID *int64 `json:"-"`
+	CartID              *int64 `json:"-"`
+	// AboutID is the consent, order or stock alert that the email is about. The
+	// kind of its flow says which.
+	AboutID *int64 `json:"-"`
+	// OrderID is the order that came of it.
+	OrderID        *int64     `json:"order_id"`
+	Status         string     `json:"status"`
+	Reason         string     `json:"reason"`
+	Attempts       int        `json:"-"`
+	NextAttemptAt  time.Time  `json:"-"`
+	SentAt         *time.Time `json:"sent_at"`
+	ClickedAt      *time.Time `json:"clicked_at"`
+	UnsubscribedAt *time.Time `json:"unsubscribed_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"-"`
 
 	MarketingFlow     *MarketingFlow     `json:"-" model:"belongs_to"`
 	MarketingFlowStep *MarketingFlowStep `json:"-" model:"belongs_to"`

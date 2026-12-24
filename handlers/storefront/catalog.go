@@ -35,7 +35,12 @@ func ShowStore(r *web.Request) *web.Response {
 		signup = &settings.SignupText
 	}
 
-	return web.JSON(map[string]any{"name": s.Name, "currency": s.Currency, "signup_text": signup})
+	alerts, err := marketing.Active(r, models.FlowBackInStock)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{"name": s.Name, "currency": s.Currency, "signup_text": signup, "stock_alerts": alerts})
 }
 
 type product struct {

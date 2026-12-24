@@ -1,6 +1,6 @@
 # Marketing emails
 
-**Marketing** in the admin sends emails that bring customers back, and keeps track of who agreed to them. You can write [campaigns](#campaigns) to many people at once, and let Slate write to shoppers who [left a cart behind](#abandoned-carts). Owners and managers can use it.
+**Marketing** in the admin sends emails that bring customers back, and keeps track of who agreed to them. You can write [campaigns](#campaigns) to many people at once, and let Slate write [by itself](#automatic-emails), such as to shoppers who left a cart behind. Owners and managers can use it.
 
 ## Before you start
 
@@ -27,7 +27,7 @@ A campaign is an email that you write once and send to many subscribers. Choose 
 
 **Send or schedule** sends it now or at a time you choose. Until then, **Change it** makes it a draft again. While it is being sent, **Stop** keeps the rest from going out.
 
-Slate sends one email after another, and those about carts go first. When your mail provider asks it to slow down, or you reach your plan's limit for the day, Slate waits and goes on later. Emails that are still waiting after three days are skipped. Large campaigns use up the same limit as emails about orders, so check your plan first.
+Slate sends one email after another, and automatic ones go first. When your mail provider asks it to slow down, or you reach your plan's limit for the day, Slate waits and goes on later. Emails that are still waiting after three days are skipped. Large campaigns use up the same limit as emails about orders, so check your plan first.
 
 If your server was off for more than a day when a campaign had to go out, it becomes a draft again and says so.
 
@@ -46,9 +46,40 @@ A segment is a group of subscribers, such as people who ordered at least twice. 
 
 You can't delete a segment while a draft or scheduled campaign is for it.
 
+## Automatic emails
+
+Slate sends these by itself when something happens. Each is off until you open it under **Marketing** and choose **Switch on**. Look at the emails first with **Preview** or **Send me a test**.
+
+| | Who gets it | When |
+| :-- | :-- | :-- |
+| [Abandoned carts](#abandoned-carts) | Shoppers who didn't pay | One hour and one day after they left |
+| Welcome | People who sign up for your emails, once | Right away |
+| After a purchase | People who ordered on your storefront | 10 days after they paid |
+| Review requests | People whose order was sent | 14 days after the last parcel left |
+| Win back | Customers who stopped ordering | 60 days after their last order |
+| [Back in stock](#back-in-stock) | Shoppers who asked | As soon as the product is back |
+
+You can edit the emails, delete them, change when they go out, and have up to ten of each. Back in stock has one.
+
+- `{first_name|there}` becomes someone's first name, or the word after the line when Slate doesn't know it.
+- **Show popular products** adds up to three products that sold best in the last three months, are in stock, and that the person hasn't bought.
+- A [discount code](discounts.md) is shown as long as it works. Everyone gets the same code, so set a limit or an end date.
+
+They go to people who agreed to marketing emails. For all but the welcome and back in stock, you can [change that](#who-gets-them).
+
+Review requests list the products that someone hasn't reviewed yet, and lead to the page of their order, where they can [write one](reviews.md) without signing in. Nobody is asked about an order that was canceled or refunded.
+
+Win back counts every order that Slate knows of, also those in your store or from [another system](sync.md). When you switch it on, it doesn't write to everyone who left long ago. For them, make a [segment](#segments) by when they last ordered, and write a campaign.
+
+### Back in stock
+
+While this is on, the product pages of the [Astro starter](storefront-api.md) offer to email shoppers when a choice that is sold out is back. Build the site again after you switch it on or off. The admin lists what most people wait for, which helps to decide what to order.
+
+Shoppers get one email for each time that they ask, also when they never agreed to other marketing emails. Asking doesn't sign them up for those. `{product}` becomes the name of the product. If it sells out again before the email is sent, they stay on the list. Slate forgets requests after a year.
+
 ## Abandoned carts
 
-When a shopper is [signed in](customers.md#accounts) or fills in their email address at checkout, and leaves without paying, Slate can remind them of what is in their cart. Open **Abandoned carts**, look at the emails with **Preview** or **Send me a test**, and choose **Switch on**.
+When a shopper is [signed in](customers.md#accounts) or fills in their email address at checkout, and leaves without paying, Slate can remind them of what is in their cart.
 
 It starts with two emails: one hour and one day after the shopper last changed their cart. You can edit them, delete them, and have up to ten. The button takes the shopper back to their own checkout, on any device. If you choose a [discount code](discounts.md), Slate adds it to their cart then, unless the cart already has one. Everyone gets the same code, so set a limit or an end date.
 
@@ -74,7 +105,7 @@ Shoppers who have a newer cart only hear about that one.
 
 ### What came of it
 
-The numbers cover the last 30 days, and for a campaign everything since it went out. **Orders after a click** counts paid orders from carts whose shopper came back through an email. For a campaign, it counts orders with the same email address in the five days after a click. An order counts for one email, the last one that was clicked. Programs that check emails for viruses follow links too, so clicks can be a little too high. Slate doesn't track who opens an email.
+The numbers cover the last 30 days, and for a campaign everything since it went out. **Orders after a click** counts paid orders from carts whose shopper came back through an email. For campaigns and the other automatic emails, it counts orders with the same email address in the five days after a click. An order counts for one email, the last one that was clicked. Programs that check emails for viruses follow links too, so clicks can be a little too high. Slate doesn't track who opens an email.
 
 **Latest** lists each email. **Skipped** means it wasn't needed anymore, and says why. When an email can't be sent, Slate tries five more times over about nine hours.
 
@@ -98,5 +129,7 @@ An address that bounced for good gets no more marketing emails, and neither does
 ## A storefront of your own
 
 To take signups, show the `signup_text` of `GET /store` with your form, and send the address to `POST /signups` in the [storefront API](storefront-api.md). In JavaScript, that is `slate.signUp(email)`. `signup_text` is null while signups are off.
+
+To offer [back in stock](#back-in-stock) emails when `stock_alerts` of `GET /store` is true, send the address and the variant to `POST /stock-alerts`, or call `slate.askForStock(email, variant.id)`. The link in the email adds `?variant=` with the variant's ID to the product's address.
 
 Slate's checkout does all of this for every storefront. If yours asks for an email address earlier, tell Slate with `PUT /carts/{token}/contact` in the [storefront API](storefront-api.md).

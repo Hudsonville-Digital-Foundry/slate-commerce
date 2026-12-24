@@ -414,6 +414,11 @@ func productsIn(ctx context.Context, blocks []models.Block) (map[int64]models.Pr
 		}
 	}
 
+	return productsByID(ctx, ids)
+}
+
+// productsByID leaves out products that aren't for sale anymore.
+func productsByID(ctx context.Context, ids []int64) (map[int64]models.Product, error) {
 	products := map[int64]models.Product{}
 	if len(ids) == 0 {
 		return products, nil

@@ -41,6 +41,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stock-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email someone once when a variant is back in stock
+         * @description Show a form for this next to a variant that isn't available, when the store's stock_alerts is true. The answer doesn't say whether the address already waits for it, or gets no marketing emails.
+         */
+        post: operations["askForStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products": {
         parameters: {
             query?: never;
@@ -470,6 +490,8 @@ export interface components {
             currency: string;
             /** @description What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups. */
             signup_text: string | null;
+            /** @description Whether shoppers can ask for an email when a variant is back in stock */
+            stock_alerts: boolean;
         };
         Image: {
             /** @description The image as it was uploaded */
@@ -856,6 +878,33 @@ export interface operations {
         };
         responses: {
             /** @description Slate has emailed them if it can */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    askForStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    variant_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Slate remembers it */
             204: {
                 headers: {
                     [name: string]: unknown;

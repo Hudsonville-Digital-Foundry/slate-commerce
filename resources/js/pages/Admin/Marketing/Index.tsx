@@ -8,7 +8,7 @@ import { OnlyLogged, ResultCards } from '@/components/marketing';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Campaign } from '@/lib/campaigns';
-import { type Flow, flowDescriptions, flowNames, type Results } from '@/lib/marketing';
+import { describeFlow, type Flow, type Results } from '@/lib/marketing';
 import { NewCampaign } from '@/pages/Admin/Marketing/Campaigns';
 
 interface Settings {
@@ -105,8 +105,8 @@ export default function Index({
                             <Row
                                 key={flow.id}
                                 href={`/admin/marketing/flows/${flow.id}`}
-                                title={flowNames[flow.kind] ?? flow.kind}
-                                note={flowDescriptions[flow.kind] ?? ''}
+                                title={describeFlow(flow.kind).name}
+                                note={describeFlow(flow.kind).description}
                                 status={flow.active ? 'on' : 'off'}
                             />
                         ))}

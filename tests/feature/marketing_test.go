@@ -23,11 +23,17 @@ import (
 func abandonedCarts(t testing.TB, ctx context.Context, audience string) models.MarketingFlow {
 	t.Helper()
 
+	return switchOn(t, ctx, models.FlowAbandonedCart, audience)
+}
+
+func switchOn(t testing.TB, ctx context.Context, kind, audience string) models.MarketingFlow {
+	t.Helper()
+
 	settings, err := marketing.LoadSettings(ctx)
 	must(t, err)
 	must(t, model.Update(ctx, &settings, db.Values{"postal_address": "1 Main St\nHudsonville, MI", "reply_to": "hello@corner.shop"}))
 
-	flow, err := model.Query[models.MarketingFlow]().WhereEq("kind", models.FlowAbandonedCart).First(ctx)
+	flow, err := model.Query[models.MarketingFlow]().WhereEq("kind", kind).First(ctx)
 	must(t, err)
 	must(t, marketing.SaveFlow(ctx, flow, true, audience))
 	must(t, model.Load(ctx, &flow, "steps"))
@@ -291,7 +297,7 @@ func TestStaffManageReminders(t *testing.T) {
 	ctx := client.Context()
 	sent := mailtest.New(client)
 	sell(t, ctx, "Shirt", 2500, 5)
-	flow, err := model.Query[models.MarketingFlow]().With("steps").First(ctx)
+	flow, err := model.Query[models.MarketingFlow]().With("steps").OrderBy("id").First(ctx)
 	must(t, err)
 	path, step := "/admin/marketing/flows/"+text(flow.ID), "/admin/marketing/steps/"+text(flow.Steps[0].ID)
 
@@ -307,7 +313,8 @@ func TestStaffManageReminders(t *testing.T) {
 	change := obj{"delay_minutes": 120, "subject": "Come back", "heading": "Hi", "button": "Go"}
 	manager.PutJSON(step, change).AssertRedirectContains("")
 	client.AssertDatabaseHas("marketing_flow_steps", db.Values{"id": flow.Steps[0].ID, "subject": "Come back", "delay_minutes": 120})
-	manager.PutJSON(step, obj{"delay_minutes": 1, "subject": "", "heading": "Hi", "button": "Go", "discount_code": "X"}).AssertInvalid("delay_minutes", "subject")
+	manager.PutJSON(step, obj{"delay_minutes": 120, "subject": "", "heading": "Hi", "button": "Go"}).AssertInvalid("subject")
+	manager.PutJSON(step, obj{"delay_minutes": 1, "subject": "Hi", "heading": "Hi", "button": "Go"}).AssertInvalid("delay_minutes")
 	change["discount_code"] = "nope"
 	manager.PostJSON(path+"/steps", change).AssertInvalid("discount_code")
 
@@ -316,5 +323,5 @@ func TestStaffManageReminders(t *testing.T) {
 	sent.AssertSent(func(m marketing.Email, _ *mail.Email) bool { return m.Subject == "Test: Come back" })
 
 	manager.Delete(step).AssertRedirectContains("")
-	client.AssertDatabaseCount("marketing_flow_steps", 1)
+	client.AssertDatabaseMissing("marketing_flow_steps", db.Values{"id": flow.Steps[0].ID})
 }

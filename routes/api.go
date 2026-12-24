@@ -52,6 +52,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	// Each of these can send an email...
 	route.Post("/storefront/signups", storefront.StoreSignup).Middleware(middleware.ThrottlePerMinute(5).WithBucket("signups"))
 
+	shop.Post("/stock-alerts", storefront.StoreStockAlert).Middleware(middleware.ThrottlePerMinute(20).WithBucket("stock-alerts"))
+
 	shop.Get("/products/{product}/reviews", storefront.IndexReviews)
 	shop.Post("/products/{product}/reviews", storefront.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
 

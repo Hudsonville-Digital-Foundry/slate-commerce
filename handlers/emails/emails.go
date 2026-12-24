@@ -13,8 +13,9 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
-// ShowCart takes a shopper back to the checkout.
-func ShowCart(r *web.Request) *web.Response {
+// ShowGoal takes someone where the button of an automatic email leads, such as
+// back to their checkout.
+func ShowGoal(r *web.Request) *web.Response {
 	message, err := find(r)
 	if err != nil {
 		return web.Fail(err)
@@ -48,6 +49,23 @@ func lead(to string, err error) *web.Response {
 	}
 
 	return web.Redirect(to).WithHeader("Cache-Control", "private, no-store").WithHeader("Referrer-Policy", "no-referrer")
+}
+
+// ShowProduct takes someone to a product in an automatic email.
+func ShowProduct(r *web.Request) *web.Response {
+	message, err := find(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	product, err := r.PathInt("product")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	to, err := marketing.FollowProduct(r, message, product)
+
+	return lead(to, err)
 }
 
 // Unsubscribe asks first, because programs that check links open them too.

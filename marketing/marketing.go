@@ -16,8 +16,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 )
 
-// influence is how long after following a campaign an order still counts for
-// it.
+// influence is how long after following an email an order still counts for it.
+// Those about a cart are different: they count for that cart.
 const influence = 5 * 24 * time.Hour
 
 // Problem is something that staff have to correct.
@@ -73,13 +73,13 @@ func orderPaid(ctx context.Context, event outbox.Event) error {
 }
 
 // credit ties an order to the last email that its shopper followed: one about
-// the cart, or a campaign that they followed in the days before.
+// the cart, or any other that they followed in the days before.
 func credit(ctx context.Context, order models.Order) error {
 	_, err := db.Exec(ctx, `
 		update marketing_messages set order_id = ?, updated_at = now()
 		where id = (
 			select id from marketing_messages
-			where clicked_at <= ? and (cart_id = ? or marketing_campaign_id is not null and email = ? and clicked_at > ?)
+			where clicked_at <= ? and (cart_id = ? or (marketing_campaign_id is not null or about_id is not null) and email = ? and clicked_at > ?)
 			order by clicked_at desc, id desc limit 1
 		) and not exists (select 1 from marketing_messages where order_id = ?)`,
 		order.ID, *order.PaidAt, *order.CartID, normalize(order.Email), order.PaidAt.Add(-influence), order.ID)
