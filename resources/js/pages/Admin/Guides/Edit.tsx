@@ -74,7 +74,7 @@ export default function Edit({ guide }: { guide: Guide | null }) {
                         />
                         <RichTextField
                             label="Steps"
-                            help="Keep costs and private things in the note for staff, in case you share this text with customers one day."
+                            help="Put costs and anything private in the note for staff, in case you'd like to share these steps with customers one day."
                             value={form.data.body}
                             error={errors.body}
                             onChange={(body) => form.setData('body', body)}
@@ -99,7 +99,7 @@ export default function Edit({ guide }: { guide: Guide | null }) {
                         <CardContent className="grid gap-4">
                             <TextField
                                 label="Device"
-                                help="The brand and model. Empty is for every device."
+                                help="The brand and model. Leave it empty if it goes for any device."
                                 maxLength={255}
                                 value={form.data.device}
                                 error={errors.device}
@@ -107,7 +107,7 @@ export default function Edit({ guide }: { guide: Guide | null }) {
                             />
                             <TextField
                                 label="Fault"
-                                help="In words that customers use, such as: disc stuck, won't read games."
+                                help="In your customers' words, like a stuck disc or a game that won't load."
                                 maxLength={255}
                                 value={form.data.fault}
                                 error={errors.fault}

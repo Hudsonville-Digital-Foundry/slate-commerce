@@ -17,7 +17,7 @@ Add labor and parts with their prices, and a deposit if you want one. Then chang
 
 If the repair becomes more expensive than what they approved, Slate says so. Ask them again in the same way.
 
-You can take [parts from your stock](repair-parts.md), and Slate holds them once the repair starts. A [guide](repair-guides.md) can fill in the work and the parts for you.
+You can use [parts from your stock](repair-parts.md), and Slate sets them aside once the repair starts. If you've written a [guide](repair-guides.md) for it, that can fill in the work and the parts for you.
 
 Someone who approves at the counter or on the phone doesn't need the page. Change the status yourself.
 

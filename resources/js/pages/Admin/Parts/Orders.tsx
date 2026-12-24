@@ -25,7 +25,7 @@ export default function Orders({ orders }: { orders: Paginated<PartOrder> }) {
             </PageHeader>
             {orders.data.length === 0 ? (
                 <Empty icon={PackageOpen} title="Nothing ordered yet">
-                    Write down what you order, and Slate knows which repairs are waiting for it.
+                    When you save what you ordered, the repairs that wait for it show that it's on the way.
                 </Empty>
             ) : (
                 <Card>

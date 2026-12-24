@@ -41,7 +41,7 @@ export default function Index({ parts, suppliers, needed, filters }: Props) {
             </PageHeader>
             {needed > 0 && (
                 <Notice>
-                    {needed === 1 ? 'It is time to order a part.' : `It is time to order ${needed} parts.`}{' '}
+                    {needed === 1 ? "It's time to order a part." : `It's time to order ${needed} parts.`}{' '}
                     <Link href="/admin/parts/orders/create">See what to order</Link>
                 </Notice>
             )}
@@ -50,7 +50,7 @@ export default function Index({ parts, suppliers, needed, filters }: Props) {
                 <Empty icon={filters.search ? SearchX : Cog} title={filters.search ? 'No parts match' : 'No parts yet'}>
                     {filters.search
                         ? 'Try another search.'
-                        : 'Add what you use for repairs. Slate holds it for a repair, takes it out of stock, and says when to order more.'}
+                        : 'Add what you use for repairs. Slate sets it aside for a repair, takes it out of your stock, and tells you when to order more.'}
                 </Empty>
             ) : (
                 <Card>
@@ -188,7 +188,7 @@ function DetailFields({ values, errors, suppliers, onChange }: DetailFieldsProps
             <div className="hidden sm:block" />
             <TextField
                 label="Order more at"
-                help="When this many are left. Empty means only when a repair needs it."
+                help="When you have this many left. Leave it empty to order only when a repair needs it."
                 type="number"
                 min={0}
                 value={String(values.reorder_level ?? '')}
@@ -251,14 +251,14 @@ function NewPart({ suppliers, close }: { suppliers: Supplier[]; close: () => voi
             ) : (
                 <>
                     <div className="grid gap-2">
-                        <p className="text-sm">Choose something you have already, or enter a new part below.</p>
+                        <p className="text-sm">Find something you already have, or enter a new part below.</p>
                         <VariantFinder onChoose={choose} />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <TextField
                             label="Name"
                             className="sm:col-span-2"
-                            help="New parts are draft products, so your shop doesn't show them."
+                            help="New parts start out as draft products, so shoppers won't see them."
                             required
                             maxLength={255}
                             value={form.data.title}

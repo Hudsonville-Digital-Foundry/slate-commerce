@@ -31,7 +31,7 @@ export default function Index({ repairs, supplied, filters }: Props) {
                     <Link href="/admin/repairs/create">New repair</Link>
                 </Button>
             </PageHeader>
-            <Search path="/admin/repairs" placeholder="Number, device, serial or customer" filters={filters}>
+            <Search path="/admin/repairs" placeholder="Number, device, serial, or customer" filters={filters}>
                 <Select
                     name="status"
                     aria-label="Status"

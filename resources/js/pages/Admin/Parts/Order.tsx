@@ -97,7 +97,7 @@ function Receipt({ order }: { order: PartOrder }) {
             <CardContent>
                 <form onSubmit={submit} className="grid gap-4 text-sm">
                     <p className="text-muted-foreground">
-                        Count what is in the box. It goes to the stock of {order.location?.name}.
+                        Count what's in the box. It goes into your stock at {order.location?.name}.
                     </p>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {order.items.map((item, index) => (

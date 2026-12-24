@@ -17,7 +17,7 @@ interface Props {
 export default function Index({ guides, filters }: Props) {
     return (
         <>
-            <PageHeader title="Repair guides" description="What your staff know about repairing things.">
+            <PageHeader title="Repair guides" description="What your staff know about fixing things.">
                 <Button asChild>
                     <Link href="/admin/guides/create">New guide</Link>
                 </Button>
@@ -30,7 +30,7 @@ export default function Index({ guides, filters }: Props) {
                 >
                     {filters.search
                         ? 'Try another word.'
-                        : 'Write down how you repair something once. Slate shows the guide when the same device comes in, with the parts and the work filled in.'}
+                        : 'Write down how you fixed something. The next time a device like it comes in, the guide shows up on the repair and can fill in the work and the parts.'}
                 </Empty>
             ) : (
                 <Card>

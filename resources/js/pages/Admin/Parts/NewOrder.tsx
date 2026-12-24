@@ -94,7 +94,7 @@ export default function NewOrder({ needs, suppliers, locations }: Props) {
         <>
             <PageHeader
                 title="Order parts"
-                description="Order them at your supplier, and save the order here to follow it."
+                description="Place the order with your supplier, and save it here so everyone knows it's coming."
                 back={{ href: '/admin/parts', label: 'Parts' }}
             />
             <form onSubmit={submit} className="grid items-start gap-6 lg:grid-cols-3">
@@ -108,8 +108,8 @@ export default function NewOrder({ needs, suppliers, locations }: Props) {
                         {items.length === 0 && (
                             <p className="text-sm text-muted-foreground">
                                 {needs.length === 0
-                                    ? 'Nothing runs out, and no repair misses a part. Add what you want to order anyway.'
-                                    : 'Nothing is needed from this supplier.'}
+                                    ? 'You have enough of everything, and no repair is missing a part. You can still add what you want to order.'
+                                    : "You don't need anything from this supplier right now."}
                             </p>
                         )}
                         <ul className="grid gap-5 divide-y [&>li:not(:last-child)]:pb-5">
