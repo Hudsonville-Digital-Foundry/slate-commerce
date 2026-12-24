@@ -28,8 +28,8 @@ func Index(r *web.Request) *web.Response {
 	for _, m := range registry.Modules() {
 		info := m.Info()
 
-		// These are set up under Sync, once for each account...
-		if _, _, connects := registry.Connector(info.ID); connects {
+		// These are set up under Sync or Marketing...
+		if registry.Connects(info.ID) {
 			continue
 		}
 
@@ -74,7 +74,7 @@ func Update(r *web.Request) *web.Response {
 	id := r.PathValue("module")
 
 	m, ok := registry.Find(id)
-	if _, _, connects := registry.Connector(id); !ok || connects {
+	if !ok || registry.Connects(id) {
 		return web.Abort(http.StatusNotFound)
 	}
 
