@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/applications"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/companies"
@@ -346,6 +347,14 @@ func managers(route *routing.Router) {
 	route.Get("/sync/jobs", syncs.IndexJobs)
 	route.Get("/sync/jobs/{job}", syncs.ShowJob)
 	route.Post("/sync/connections/{connection}/reads", syncs.StoreRead)
+
+	route.Get("/website", articles.Index)
+	route.Get("/website/articles/create", articles.Create)
+	route.Post("/website/articles", articles.Store)
+	route.Get("/website/articles/{article}", articles.Show)
+	route.Put("/website/articles/{article}", articles.Update)
+	route.Delete("/website/articles/{article}", articles.Destroy)
+	route.Delete("/website/articles/{article}/publication", articles.DestroyPublication)
 
 	route.Get("/redirects", redirects.Index)
 	route.Post("/redirects", redirects.Store)

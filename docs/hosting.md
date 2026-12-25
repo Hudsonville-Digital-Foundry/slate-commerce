@@ -36,7 +36,7 @@ The addresses `/admin`, `/api`, `/checkout`, `/login`, `/storage`, `/build`, and
 
 ### Showing new products
 
-A static site has to be built again to show new products. Prices and stock don't need that if the site reads them in the browser, as the [Astro starter](../templates/astro) does. To rebuild when products change, point a [webhook](webhooks.md) for `product.created`, `product.updated`, and `product.deleted` at your build service.
+A static site has to be built again to show new products. Prices and stock don't need that if the site reads them in the browser, as the [Astro starter](../templates/astro) does. To rebuild when products change, point a [webhook](webhooks.md) for `product.created`, `product.updated`, `product.deleted`, `article.published`, and `article.unpublished` at your build service.
 
 ## Hosting it somewhere else
 

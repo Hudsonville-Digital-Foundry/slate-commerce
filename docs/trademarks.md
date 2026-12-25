@@ -14,6 +14,6 @@ Slate is made by Hudsonville Digital Foundry. It isn't affiliated with, sponsore
 | eBay | eBay is a trademark of eBay Inc. |
 | Google, Google Shopping, Google Merchant Center, and YouTube | These are trademarks of Google LLC. |
 
-Every other product and company name in these pages is a trademark of its owner too. That includes Stripe, PayPal, Shippo, Facebook, Instagram, Threads, Bluesky, Vimeo, TCGplayer, Docker, and the names of the card games.
+Every other product and company name in these pages is a trademark of its owner too. That includes Stripe, PayPal, Shippo, Facebook, Instagram, Threads, Bluesky, Vimeo, TCGplayer, Matrixify, Docker, and the names of the card games.
 
 If you own one of these names and something here looks wrong, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues) and we'll fix it.

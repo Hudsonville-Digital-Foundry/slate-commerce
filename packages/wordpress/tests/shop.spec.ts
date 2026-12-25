@@ -15,7 +15,10 @@ const cartLine = (page: Page, title: string) => page.locator('.slate-line').filt
 
 async function openSettings(page: Page) {
     await page.goto('/wp-login.php');
-    await page.getByLabel('Username or Email Address').fill('admin');
+    // WordPress focuses this field a moment after the page loads, and would catch the password...
+    const username = page.getByLabel('Username or Email Address');
+    await expect(username).toBeFocused();
+    await username.fill('admin');
     await page.getByLabel('Password', { exact: true }).fill('password');
     await page.getByRole('button', { name: 'Log In' }).click();
     await page.waitForURL('**/wp-admin/**');

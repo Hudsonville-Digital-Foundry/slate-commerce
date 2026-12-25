@@ -82,6 +82,12 @@ Owners and managers can also add points or take them away. They leave a note to 
 
 Your customers can see their points and rewards in [their account](customers.md#accounts), in the [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md). If a reward has **Money off**, they can turn it into store credit there and use it at checkout. If you've built your own storefront, you can do the same with `account.rewards` and `account.redeem` of the [SDK](../packages/storefront).
 
+## Several stores
+
+If you run [several stores](stores.md), each one has its own rewards. Choose the store in the menu, and set up how customers earn there, what points buy, and the levels. A store gives no points until you've done that.
+
+Points stay in the store where someone earned them, so nobody trades their soda points for a booster pack. If they turn points into store credit, they can spend that in any of your stores.
+
 ## Good to know
 
 - Someone who gives only a phone number at the counter becomes a customer without an email address. The next time you ring up a sale with that number, Slate knows it's them. If a customer with an email address has the same number, their last name has to match too, because people type that number in themselves.

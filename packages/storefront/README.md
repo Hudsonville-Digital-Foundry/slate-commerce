@@ -15,6 +15,7 @@ const { currency } = await slate.store();
 const { data: mugs, meta } = await slate.products.list({ search: 'mug' });
 const everything = await slate.products.all(); // for building a static site
 const tee = await slate.products.get('everyday-tee');
+const news = await slate.posts.list({ tag: 'News' }); // and slate.pages for your pages
 
 const medium = findVariant(tee, { Size: 'Medium' });
 medium && formatMoney(medium.price, currency); // "$28.00"

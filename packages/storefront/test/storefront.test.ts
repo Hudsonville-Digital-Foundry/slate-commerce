@@ -75,6 +75,23 @@ function memory() {
 const quantity = (cart: Cart | null) => cart?.lines[0]?.quantity;
 
 describe('the client', () => {
+    it('reads the whole blog', async () => {
+        const asked: string[] = [];
+        const client = createClient({
+            fetch: async (input) => {
+                const { pathname, searchParams } = new URL(input as string, 'https://shop.test');
+                asked.push(pathname);
+                const page = Number(searchParams.get('page'));
+
+                return Response.json({ data: [`${searchParams.get('tag')} ${page}`], meta: { page, last_page: 2 } });
+            },
+        });
+
+        expect(await client.posts.all({ tag: 'News' })).toEqual(['News 1', 'News 2']);
+        await client.pages.list();
+        expect(asked).toEqual(['/api/storefront/posts', '/api/storefront/posts', '/api/storefront/pages']);
+    });
+
     it('finds redirects', async () => {
         const client = createClient({
             fetch: async (input) => {

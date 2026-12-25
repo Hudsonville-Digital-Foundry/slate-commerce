@@ -26,11 +26,15 @@ const (
 	TextFailed  = "failed"
 )
 
-// TextSettings is one row, made by the migration.
+// TextSettings are those of one store.
 type TextSettings struct {
 	model.Model
 
-	ID int64 `json:"-"`
+	ID      int64 `json:"-"`
+	StoreID int64 `json:"-" db:",default"`
+	// Number is what the store texts from. It is empty for the first store, whose
+	// number is in the settings of the text service.
+	Number string `json:"number"`
 	// Keyword is what people text to the store to get texts.
 	Keyword string `json:"keyword"`
 	// ConsentText is what people agree to when they text the keyword. The store
@@ -57,6 +61,7 @@ type TextSubscription struct {
 	model.Model
 
 	ID         int64
+	StoreID    int64 `db:",default"`
 	Phone      string
 	Granted    bool
 	CustomerID *int64
@@ -78,6 +83,7 @@ type TextConsent struct {
 	model.Model
 
 	ID        int64
+	StoreID   int64 `db:",default"`
 	Phone     string
 	Granted   bool
 	Source    string
@@ -92,6 +98,7 @@ type TextCampaign struct {
 	model.Model
 
 	ID                 int64      `json:"id"`
+	StoreID            int64      `json:"-" db:",default"`
 	Name               string     `json:"name"`
 	Body               string     `json:"body"`
 	MarketingSegmentID *int64     `json:"marketing_segment_id"`
@@ -109,7 +116,8 @@ type TextCampaign struct {
 type TextMessage struct {
 	model.Model
 
-	ID int64 `json:"id"`
+	ID      int64 `json:"id"`
+	StoreID int64 `json:"-" db:",default"`
 	// Key makes planning the same text again do nothing.
 	Key            string     `json:"-"`
 	Phone          string     `json:"phone"`
@@ -130,6 +138,7 @@ type TextReply struct {
 	model.Model
 
 	ID        int64     `json:"id"`
+	StoreID   int64     `json:"-" db:",default"`
 	Provider  string    `json:"-"`
 	Ref       string    `json:"-"`
 	Phone     string    `json:"phone"`

@@ -439,15 +439,22 @@ func TestTheCounterWorksForTheChosenStore(t *testing.T) {
 	})
 }
 
-func TestRewardsAndTextsStayWithTheFirstStore(t *testing.T) {
+func TestEachStoreHasItsOwnRewards(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
-	second, _ := secondStore(t, client)
+	second, there := secondStore(t, client)
 	enable(t, ctx, "rewards", nil)
-	must(t, rewards.SaveProgram(ctx, models.RewardProgram{RateMilli: 1000, StartsAt: date.Now(ctx).AddDate(0, 0, -7)}))
-	robin := customer(t, client, "robin@example.com")
-	robin.GetJSON(api + "/account/rewards").AssertOK()
-	robin.GetJSON(sodas + api + "/account/rewards").AssertNotFound()
+	program := models.RewardProgram{RateMilli: 1000, StartsAt: date.Now(ctx).AddDate(0, 0, -7), JoinPoints: 5, ReferrerPoints: 10, FriendPoints: 10}
+	must(t, rewards.SaveProgram(ctx, program))
+	path := api + "/account/rewards"
+	robin, atSodas := customer(t, client.NewBrowser(), "robin@example.com"), customer(t, client.NewBrowser(), "robin@example.com")
+	robin.GetJSON(path).AssertOK()
+	robin.GetJSON(sodas + path).AssertNotFound()
+
+	manager := signIn(client, models.RoleManager).WithHeader("X-Store", text(second.ID)).WithoutRedirects()
+	manager.PutJSON("/admin/rewards/program", obj{"rate_milli": 3000, "starts_at": program.StartsAt, "time_zone": "UTC", "birthday_points": 7}).AssertFound()
+	manager.PostJSON("/admin/rewards", obj{"name": "A crate", "points": 100, "amount": 1000, "active": true}).AssertFound()
+	manager.PostJSON("/admin/rewards/levels", obj{"name": "Gold", "spend": 4000, "multiplier_milli": 2000}).AssertFound()
 
 	member, err := model.Query[models.Customer]().WhereEq("email", "robin@example.com").First(ctx)
 	must(t, err)
@@ -458,11 +465,24 @@ func TestRewardsAndTextsStayWithTheFirstStore(t *testing.T) {
 		}))
 	}
 	must(t, client.Tick("rewards"))
-	entries, err := model.Query[models.PointsEntry]().Count(ctx)
+
+	// They signed in at the first store only, so only that one welcomed them...
+	robin.GetJSON(path).AssertJSONPath("points", 55).AssertJSONPath("rewards", []any{}).AssertJSONPath("standing", nil)
+	atSodas.GetJSON(sodas+path).AssertJSONPath("points", 150).AssertJSONPath("standing.level", "Gold").AssertJSONPath("birthday.points", 7)
+
+	crate, err := rewards.Available(there)
 	must(t, err)
-	if entries != 1 {
-		t.Errorf("%d orders gave points", entries)
-	}
+	order := obj{"reward_id": crate[0].ID, "key": "one"}
+	robin.PostJSON(api+"/account/redemptions", order).AssertInvalid("reward_id")
+	atSodas.PostJSON(sodas+api+"/account/redemptions", order).AssertOK().AssertJSONPath("points", 50)
+	client.AssertDatabaseHas("customers", db.Values{"id": member.ID, "store_credit": 1000})
+	signIn(client, models.RoleManager).PutJSON("/admin/rewards/"+text(crate[0].ID), obj{"name": "Mine", "points": 1}).AssertNotFound()
+
+	// Someone can bring a friend to each of them...
+	friend := person(t, ctx, "friend@example.com")
+	must(t, rewards.Refer(ctx, friend.ID, member.ID))
+	must(t, rewards.SaveProgram(there, program))
+	must(t, rewards.Refer(there, friend.ID, member.ID))
 }
 
 func TestBusinessesApplyToOneStore(t *testing.T) {

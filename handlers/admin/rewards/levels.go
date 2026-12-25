@@ -10,6 +10,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type levelForm struct {
@@ -26,7 +27,9 @@ func (f *levelForm) Rules() validation.Rules {
 	)
 }
 
-func StoreLevel(r *web.Request) *web.Response { return saveLevel(r, models.RewardLevel{}) }
+func StoreLevel(r *web.Request) *web.Response {
+	return saveLevel(r, models.RewardLevel{StoreID: store.Managed(r).ID})
+}
 
 func UpdateLevel(r *web.Request) *web.Response {
 	level, err := findLevel(r)
@@ -58,5 +61,5 @@ func DestroyLevel(r *web.Request) *web.Response {
 }
 
 func findLevel(r *web.Request) (models.RewardLevel, error) {
-	return model.Query[models.RewardLevel]().FromRouteBy(r, "level", "id")
+	return model.Query[models.RewardLevel]().WhereEq("store_id", store.Managed(r).ID).FromRouteBy(r, "level", "id")
 }

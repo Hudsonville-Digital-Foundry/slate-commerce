@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
-	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
@@ -33,7 +32,14 @@ func withTexts(r *web.Request, change func(customer models.Customer) error) *web
 		if err != nil {
 			return web.Fail(err)
 		}
-		if provider == nil || !marketing.Reaches(r) {
+
+		number := ""
+		if provider != nil {
+			if number, err = texts.Number(r, provider); err != nil {
+				return web.Fail(err)
+			}
+		}
+		if number == "" {
 			return web.Abortf(http.StatusNotFound, "This store doesn't send texts.")
 		}
 
@@ -46,10 +52,7 @@ func withTexts(r *web.Request, change func(customer models.Customer) error) *web
 			return web.Fail(err)
 		}
 
-		answer := textsAnswer{Keyword: settings.Keyword, Wording: texts.Wording(r, settings)}
-		if answer.Number, err = provider.Number(r); err != nil {
-			return web.Fail(err)
-		}
+		answer := textsAnswer{Number: number, Keyword: settings.Keyword, Wording: texts.Wording(r, settings)}
 		if answer.Status, answer.Phone, err = texts.StatusOf(r, customer.ID); err != nil {
 			return web.Fail(err)
 		}

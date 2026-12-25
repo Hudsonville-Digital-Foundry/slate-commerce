@@ -208,6 +208,8 @@ function Tool({ icon: Icon, label, on, disabled, run }: ToolProps) {
             aria-pressed={on}
             disabled={disabled}
             className={cn(on && 'bg-accent')}
+            // Keeps the cursor in the text...
+            onMouseDown={(event) => event.preventDefault()}
             onClick={run}
         >
             <Icon aria-hidden />

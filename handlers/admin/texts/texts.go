@@ -2,6 +2,7 @@
 package texts
 
 import (
+	"context"
 	"time"
 
 	"go.laravel.com/date"
@@ -12,8 +13,10 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
@@ -25,59 +28,72 @@ type service struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	info, provider, err := module.From(r).Texts(r)
+	ctx := store.Managing(r)
+
+	info, provider, err := module.From(r).Texts(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	var sender *service
 	if provider != nil {
-		number, err := provider.Number(r)
+		number, err := texts.Number(ctx, provider)
 		if err != nil {
 			return web.Fail(err)
 		}
 
-		sender = &service{info.Name, number, texts.WebhookURL(r, info.ID)}
+		sender = &service{info.Name, number, texts.WebhookURL(ctx, info.ID)}
 	}
 
-	settings, err := texts.LoadSettings(r)
+	settings, err := texts.LoadSettings(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	subscribers, err := texts.Subscribers(r)
+	subscribers, err := texts.Subscribers(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	campaigns, err := model.Query[models.TextCampaign]().OrderByDesc("id").Limit(50).Get(r)
+	campaigns, err := texts.Campaigns(ctx).OrderByDesc("id").Limit(50).Get(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	segments, err := model.Query[models.MarketingSegment]().OrderBy("name").Get(r)
+	segments, err := segmentsOf(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	messages, err := model.Query[models.TextMessage]().OrderByDesc("id").Limit(20).Get(r)
+	messages, err := model.Query[models.TextMessage]().WhereEq("store_id", store.Managed(r).ID).OrderByDesc("id").Limit(20).Get(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	replies, err := model.Query[models.TextReply]().OrderByDesc("id").Limit(20).Get(r)
+	replies, err := model.Query[models.TextReply]().WhereEq("store_id", store.Managed(r).ID).OrderByDesc("id").Limit(20).Get(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("Admin/Marketing/Texts", inertia.Props{
-		"service": sender, "settings": settings, "wording": texts.Wording(r, settings), "subscribers": subscribers,
+		"service": sender, "own_number": store.Managed(r).ID != models.FirstStore, "settings": settings, "wording": texts.Wording(ctx, settings), "subscribers": subscribers,
 		"campaigns": append([]models.TextCampaign{}, campaigns...), "segments": append([]models.MarketingSegment{}, segments...),
 		"messages": append([]models.TextMessage{}, messages...), "replies": append([]models.TextReply{}, replies...),
 	})
 }
 
+// segmentsOf returns the segments that a store can text. They only look at the
+// first store for now, as all of marketing does.
+func segmentsOf(ctx context.Context) ([]models.MarketingSegment, error) {
+	if !marketing.Reaches(ctx) {
+		return nil, nil
+	}
+
+	return model.Query[models.MarketingSegment]().OrderBy("name").Get(ctx)
+}
+
 type settingsForm struct {
+	Number       string `json:"number"`
 	Keyword      string `json:"keyword"`
 	ConsentText  string `json:"consent_text"`
 	TimeZone     string `json:"time_zone"`
@@ -91,6 +107,7 @@ type settingsForm struct {
 
 func (f *settingsForm) Rules() validation.Rules {
 	return validation.For(f,
+		rule.Field(&f.Number, rule.Max(30)),
 		rule.Field(&f.Keyword, rule.Required, rule.Max(20)),
 		rule.Field(&f.ConsentText, rule.Required, rule.Max(1000)),
 		rule.Field(&f.TimeZone, rule.Required, rule.Max(100)),
@@ -113,8 +130,8 @@ func UpdateSettings(r *web.Request) *web.Response {
 		return &now
 	}
 
-	return respond.Saved(r, texts.SaveSettings(r, models.TextSettings{
-		Keyword: f.Keyword, ConsentText: f.ConsentText, TimeZone: f.TimeZone, FromHour: f.FromHour, UntilHour: f.UntilHour,
+	return respond.Saved(r, texts.SaveSettings(store.Managing(r), models.TextSettings{
+		Number: f.Number, Keyword: f.Keyword, ConsentText: f.ConsentText, TimeZone: f.TimeZone, FromHour: f.FromHour, UntilHour: f.UntilHour,
 		BirthdaySince: on(f.Birthdays), BirthdayText: f.BirthdayText, RewardSince: on(f.Rewards), RewardText: f.RewardText,
 	}), "Settings saved.")
 }
@@ -134,7 +151,7 @@ func StoreStop(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, texts.Stop(r, f.Phone, texts.SourceStaff), "Done. This number won't get any more texts.")
+	return respond.Saved(r, texts.Stop(store.Managing(r), f.Phone, texts.SourceStaff), "Done. This number won't get any more texts.")
 }
 
 type campaignForm struct {
@@ -153,7 +170,7 @@ func (f *campaignForm) Rules() validation.Rules {
 func StoreCampaign(r *web.Request) *web.Response { return save(r, 0) }
 
 func UpdateCampaign(r *web.Request) *web.Response {
-	campaign, err := model.FromRoute[models.TextCampaign](r, "campaign")
+	campaign, err := texts.Campaigns(store.Managing(r)).FromRoute(r, "campaign")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -166,19 +183,22 @@ func save(r *web.Request, id int64) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if f.MarketingSegmentID != nil && !marketing.Reaches(store.Managing(r)) {
+		return web.Invalid("marketing_segment_id", "This store can only text everyone who joined.")
+	}
 
-	return respond.Saved(r, texts.SaveCampaign(r, models.TextCampaign{
+	return respond.Saved(r, texts.SaveCampaign(store.Managing(r), models.TextCampaign{
 		ID: id, Name: f.Name, Body: f.Body, MarketingSegmentID: f.MarketingSegmentID,
 	}), "Saved as a draft. It hasn't gone out to anyone yet.")
 }
 
 func DestroyCampaign(r *web.Request) *web.Response {
-	campaign, err := model.FromRoute[models.TextCampaign](r, "campaign")
+	campaign, err := texts.Campaigns(store.Managing(r)).FromRoute(r, "campaign")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, texts.DeleteCampaign(r, campaign.ID), "Deleted.")
+	return respond.Saved(r, texts.DeleteCampaign(store.Managing(r), campaign.ID), "Deleted.")
 }
 
 type scheduleForm struct {
@@ -186,7 +206,7 @@ type scheduleForm struct {
 }
 
 func StoreSchedule(r *web.Request) *web.Response {
-	campaign, err := model.FromRoute[models.TextCampaign](r, "campaign")
+	campaign, err := texts.Campaigns(store.Managing(r)).FromRoute(r, "campaign")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -201,14 +221,14 @@ func StoreSchedule(r *web.Request) *web.Response {
 		message = "Scheduled."
 	}
 
-	return respond.Saved(r, texts.Schedule(r, campaign.ID, f.ScheduledAt), message)
+	return respond.Saved(r, texts.Schedule(store.Managing(r), campaign.ID, f.ScheduledAt), message)
 }
 
 func DestroySchedule(r *web.Request) *web.Response {
-	campaign, err := model.FromRoute[models.TextCampaign](r, "campaign")
+	campaign, err := texts.Campaigns(store.Managing(r)).FromRoute(r, "campaign")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, texts.Cancel(r, campaign.ID), "Stopped.")
+	return respond.Saved(r, texts.Cancel(store.Managing(r), campaign.ID), "Stopped.")
 }

@@ -26,7 +26,7 @@ interface Props {
 }
 
 export default function Index({ program, rewards, levels, channels }: Props) {
-    const { auth, stores = [] } = usePage().props;
+    const { auth } = usePage().props;
     const manages = auth?.role !== 'fulfillment';
 
     return (
@@ -35,11 +35,6 @@ export default function Index({ program, rewards, levels, channels }: Props) {
                 title="Rewards"
                 description="Thank your regulars with points for what they buy, and choose what they can trade them for."
             />
-            {stores.length > 1 && (
-                <Notice tone="info">
-                    Rewards only work in {stores[0]?.name} for now, whichever store you're working on.
-                </Notice>
-            )}
             {!program && (
                 <Notice tone="info">
                     Nobody earns points yet.{' '}

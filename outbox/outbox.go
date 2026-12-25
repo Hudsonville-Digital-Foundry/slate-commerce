@@ -34,6 +34,9 @@ const (
 	RepairReceived   = "repair.received"
 	RepairEstimated  = "repair.estimated"
 	RepairReady      = "repair.ready"
+
+	ArticlePublished   = "article.published"
+	ArticleUnpublished = "article.unpublished"
 )
 
 // Only Slate itself follows these.
@@ -52,6 +55,7 @@ var Topics = []string{
 	ProductCreated, ProductUpdated, ProductDeleted, InventoryChanged,
 	OrderPlaced, OrderPaid, OrderCanceled, OrderFulfilled, OrderRefunded,
 	RepairReceived, RepairEstimated, RepairReady,
+	ArticlePublished, ArticleUnpublished,
 }
 
 // Backoff is how long to wait after each failed attempt. A delivery that

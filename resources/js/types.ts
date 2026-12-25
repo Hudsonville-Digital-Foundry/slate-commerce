@@ -266,7 +266,6 @@ export interface Customer {
     /** Null when they never signed in to their account. */
     signed_in_at: string | null;
     store_credit: number;
-    points: number;
     created_at: string;
     /** The business account that this person buys for. */
     company?: { id: number; name: string } | null;
