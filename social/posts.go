@@ -45,7 +45,7 @@ func Save(ctx context.Context, post *models.SocialPost, targets []Target) error 
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if post.ID == 0 {
-			post.Status = models.PostDraft
+			post.StoreID, post.Status = store.From(ctx).ID, models.PostDraft
 			if err := model.Create(ctx, post); err != nil {
 				return err
 			}
@@ -72,7 +72,7 @@ func aim(ctx context.Context, postID int64, targets []Target) error {
 	}
 
 	for _, target := range targets {
-		account, err := model.Query[models.SocialAccount]().WhereEq("id", target.AccountID).WhereNe("account", "").First(ctx)
+		account, err := model.Query[models.SocialAccount]().WhereEq("id", target.AccountID).WhereEq("store_id", store.From(ctx).ID).WhereNe("account", "").First(ctx)
 		if db.IsNotFound(err) {
 			return &Problem{"accounts", "One of the accounts was removed. Choose again."}
 		}
@@ -316,13 +316,13 @@ func changePost(ctx context.Context, postID int64, with func(context.Context, mo
 
 // Between lists the posts that have a place on the calendar in a period.
 func Between(ctx context.Context, from, to time.Time) ([]models.SocialPost, error) {
-	return model.Query[models.SocialPost]().WhereGe("scheduled_at", from).WhereLt("scheduled_at", to).
+	return model.Query[models.SocialPost]().WhereEq("store_id", store.From(ctx).ID).WhereGe("scheduled_at", from).WhereLt("scheduled_at", to).
 		With("deliveries").OrderBy("scheduled_at").OrderBy("id").Get(ctx)
 }
 
 // Unplanned lists the newest drafts that have no time yet.
 func Unplanned(ctx context.Context) ([]models.SocialPost, error) {
-	posts, err := model.Query[models.SocialPost]().WhereNull("scheduled_at").With("deliveries").OrderByDesc("id").Limit(50).Get(ctx)
+	posts, err := model.Query[models.SocialPost]().WhereEq("store_id", store.From(ctx).ID).WhereNull("scheduled_at").With("deliveries").OrderByDesc("id").Limit(50).Get(ctx)
 	if posts == nil {
 		posts = []models.SocialPost{}
 	}

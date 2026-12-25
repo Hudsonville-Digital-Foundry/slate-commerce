@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -48,14 +49,17 @@ func (j *job) customers(ctx context.Context, rows []row) error {
 		}
 
 		customer, created, err := model.UpdateOrCreate[models.Customer](ctx, db.Values{"email": email}, db.Values{
-			"first_name":        address.FirstName,
-			"last_name":         address.LastName,
-			"phone":             strings.TrimPrefix(cmp.Or(r.get("phone"), address.Phone), "'"),
-			"accepts_marketing": yes(r.get("accepts email marketing", "accepts marketing")),
-			"note":              r.get("note"),
-			"tags":              db.NewJSON(list(r.get("tags"))),
+			"first_name": address.FirstName,
+			"last_name":  address.LastName,
+			"phone":      strings.TrimPrefix(cmp.Or(r.get("phone"), address.Phone), "'"),
+			"note":       r.get("note"),
+			"tags":       db.NewJSON(list(r.get("tags"))),
 		})
 		if err != nil {
+			return err
+		}
+
+		if _, err := marketing.SetAgreed(ctx, email, yes(r.get("accepts email marketing", "accepts marketing"))); err != nil {
 			return err
 		}
 

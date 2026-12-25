@@ -25,6 +25,7 @@ export default function Segments({ segments, counts, products, subscribers }: Pr
     return (
         <>
             <PageHeader
+                ofStore
                 title="Segments"
                 description={`Groups of your ${subscribers.toLocaleString()} subscribers, for campaigns.`}
                 back={{ href: '/admin/marketing', label: 'Marketing' }}

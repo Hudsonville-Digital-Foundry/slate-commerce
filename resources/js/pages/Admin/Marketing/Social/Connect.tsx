@@ -27,7 +27,11 @@ export default function Connect({
 
     return (
         <>
-            <PageHeader title="Connect an account" back={{ href: '/admin/marketing/social', label: 'Social media' }} />
+            <PageHeader
+                ofStore
+                title="Connect an account"
+                back={{ href: '/admin/marketing/social', label: 'Social media' }}
+            />
             <div role="group" aria-label="Network" className="grid gap-3 sm:grid-cols-2">
                 {networks.map((option) => (
                     <button

@@ -28,6 +28,7 @@ export default function Account(props: Props) {
     return (
         <>
             <PageHeader
+                ofStore={account.store_id}
                 title={account.name}
                 description={connected ? info.name : 'Not connected yet'}
                 back={{ href: '/admin/marketing/social', label: 'Social media' }}

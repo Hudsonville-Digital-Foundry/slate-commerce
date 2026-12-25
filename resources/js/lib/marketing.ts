@@ -1,5 +1,6 @@
 export interface Flow {
     id: number;
+    store_id: number;
     kind: string;
     active: boolean;
     audience: 'subscribers' | 'everyone';

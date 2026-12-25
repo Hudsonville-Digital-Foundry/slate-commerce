@@ -16,7 +16,7 @@ import (
 // ShowGoal takes someone where the button of an automatic email leads, such as
 // back to their checkout.
 func ShowGoal(r *web.Request) *web.Response {
-	message, err := find(r)
+	r, message, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -28,7 +28,7 @@ func ShowGoal(r *web.Request) *web.Response {
 
 // ShowLink takes someone where a link in a campaign leads.
 func ShowLink(r *web.Request) *web.Response {
-	message, err := find(r)
+	r, message, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -53,7 +53,7 @@ func lead(to string, err error) *web.Response {
 
 // ShowProduct takes someone to a product in an automatic email.
 func ShowProduct(r *web.Request) *web.Response {
-	message, err := find(r)
+	r, message, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -70,7 +70,7 @@ func ShowProduct(r *web.Request) *web.Response {
 
 // Unsubscribe asks first, because programs that check links open them too.
 func Unsubscribe(r *web.Request) *web.Response {
-	message, err := find(r)
+	r, message, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -88,7 +88,7 @@ func Unsubscribe(r *web.Request) *web.Response {
 }
 
 func StoreUnsubscribe(r *web.Request) *web.Response {
-	message, err := find(r)
+	r, message, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -105,7 +105,7 @@ func RedirectToUnsubscribe(r *web.Request) *web.Response {
 }
 
 func StoreOneClick(r *web.Request) *web.Response {
-	message, err := find(r)
+	r, message, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -117,8 +117,19 @@ func StoreOneClick(r *web.Request) *web.Response {
 	return web.NoContent()
 }
 
-func find(r *web.Request) (models.MarketingMessage, error) {
-	return model.Query[models.MarketingMessage]().FromRouteBy(r, "message", "token")
+// find returns an email, and the request as one to its store.
+func find(r *web.Request) (*web.Request, models.MarketingMessage, error) {
+	message, err := model.Query[models.MarketingMessage]().FromRouteBy(r, "message", "token")
+	if err != nil {
+		return r, message, err
+	}
+
+	ctx, err := store.On(r, message.StoreID)
+	if err != nil {
+		return r, message, err
+	}
+
+	return r.WithContext(ctx), message, nil
 }
 
 // mask keeps an address private when an email was forwarded.

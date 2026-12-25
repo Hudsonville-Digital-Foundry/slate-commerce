@@ -54,11 +54,13 @@ const (
 	BlockDivider = "divider"
 )
 
-// MarketingSettings is one row, made by the migration.
+// MarketingSettings has a row for the first store, and for each other one that
+// changed them.
 type MarketingSettings struct {
 	model.Model
 
-	ID int64 `json:"-"`
+	ID      int64 `json:"-"`
+	StoreID int64 `json:"-"`
 	// PostalAddress is shown in every marketing email, which the law asks for in
 	// many countries.
 	PostalAddress string `json:"postal_address"`
@@ -71,6 +73,7 @@ type MarketingSettings struct {
 	// ProductPath is where the storefront shows a product, with {handle} in it.
 	ProductPath string `json:"product_path"`
 	// WebhookSecret proves that news about bounces comes from the mail provider.
+	// Only the first store has it, because the provider is the same for all.
 	WebhookSecret *crypt.Encrypted[string] `json:"-"`
 	CreatedAt     time.Time                `json:"-"`
 	UpdatedAt     time.Time                `json:"-"`
@@ -79,11 +82,13 @@ type MarketingSettings struct {
 func (MarketingSettings) TableName() string { return "marketing_settings" }
 
 // MarketingConsent records that someone agreed to marketing emails or stopped
-// them, as proof of it. Customer.AcceptsMarketing holds the outcome.
+// them, as proof of it. Customer.AcceptsMarketing holds the outcome for the
+// first store, and the table marketing_subscriptions for the others.
 type MarketingConsent struct {
 	model.Model
 
 	ID      int64
+	StoreID int64
 	Email   string
 	Granted bool
 	Source  string
@@ -98,7 +103,10 @@ type MarketingConsent struct {
 type EmailSuppression struct {
 	model.Model
 
-	ID        int64
+	ID int64
+	// StoreID is the store that someone unsubscribed from. It is nil for an
+	// address that gets no emails from any store.
+	StoreID   *int64
 	Email     string
 	Reason    string
 	CreatedAt time.Time
@@ -109,9 +117,10 @@ type EmailSuppression struct {
 type MarketingFlow struct {
 	model.Model
 
-	ID     int64  `json:"id"`
-	Kind   string `json:"kind"`
-	Active bool   `json:"active"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id"`
+	Kind    string `json:"kind"`
+	Active  bool   `json:"active"`
 	// ActivatedAt keeps a flow from writing about what happened before it was on.
 	ActivatedAt *time.Time `json:"activated_at"`
 	Audience    string     `json:"audience"`
@@ -146,6 +155,7 @@ type StockAlert struct {
 	model.Model
 
 	ID         int64
+	StoreID    int64
 	Email      string
 	VariantID  int64
 	NotifiedAt *time.Time
@@ -161,6 +171,7 @@ type MarketingMessage struct {
 	model.Model
 
 	ID                  int64  `json:"id"`
+	StoreID             int64  `json:"store_id"`
 	Token               string `json:"-"`
 	Email               string `json:"email"`
 	Subject             string `json:"subject"`
@@ -195,6 +206,7 @@ type MarketingSignup struct {
 	model.Model
 
 	ID          int64
+	StoreID     int64
 	Email       string
 	Token       string
 	Wording     string
@@ -211,6 +223,7 @@ type MarketingSegment struct {
 	model.Model
 
 	ID         int64                `json:"id"`
+	StoreID    int64                `json:"store_id"`
 	Name       string               `json:"name"`
 	Conditions db.JSON[[]Condition] `json:"conditions"`
 	CreatedAt  time.Time            `json:"-"`
@@ -230,6 +243,7 @@ type MarketingCampaign struct {
 	model.Model
 
 	ID                 int64            `json:"id"`
+	StoreID            int64            `json:"store_id"`
 	Name               string           `json:"name"`
 	Subject            string           `json:"subject"`
 	PreviewText        string           `json:"preview_text"`

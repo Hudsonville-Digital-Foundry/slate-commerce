@@ -22,15 +22,15 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
 
 func marketingSettings(t testing.TB, ctx context.Context, values db.Values) {
 	t.Helper()
 
-	settings, err := marketing.LoadSettings(ctx)
+	_, _, err := model.UpdateOrCreate[models.MarketingSettings](ctx, db.Values{"store_id": store.From(ctx).ID}, values)
 	must(t, err)
-	must(t, model.Update(ctx, &settings, values))
 }
 
 func subscribers(t testing.TB, ctx context.Context, emails ...string) {
@@ -375,7 +375,7 @@ func TestTheMailProviderReportsBounces(t *testing.T) {
 			t.Fatalf("%s: %d", body, status)
 		}
 	}
-	client.AssertDatabaseCount("email_suppressions", 2)
+	client.AssertDatabaseCount("email_suppressions", 3)
 	client.AssertDatabaseHas("email_suppressions", db.Values{"email": "a@example.com", "reason": "bounced"})
 	client.AssertDatabaseHas("email_suppressions", db.Values{"email": "c@example.com", "reason": "complained"})
 	client.AssertDatabaseHas("marketing_consents", db.Values{"email": "c@example.com", "granted": false, "source": "complaint"})
@@ -384,9 +384,9 @@ func TestTheMailProviderReportsBounces(t *testing.T) {
 	for _, email := range []string{"a@example.com", "c@example.com"} {
 		customer, err := model.Query[models.Customer]().WhereEq("email", email).First(ctx)
 		must(t, err)
-		manager.PutJSON("/admin/customers/"+text(customer.ID)+"/subscription", obj{"subscribed": true})
+		manager.PutJSON("/admin/customers/"+text(customer.ID)+"/subscription", obj{"store_id": 1, "subscribed": true})
 	}
-	client.AssertDatabaseCount("email_suppressions", 1)
+	client.AssertDatabaseCount("email_suppressions", 2)
 	client.AssertDatabaseHas("customers", db.Values{"email": "c@example.com", "accepts_marketing": false})
 
 	// Their owner can, in their account

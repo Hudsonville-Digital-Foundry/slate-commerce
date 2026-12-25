@@ -2,6 +2,7 @@ package marketing
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const maxConditions = 10
@@ -36,7 +38,10 @@ const (
 
 var country = regexp.MustCompile(`^[A-Z]{2}$`)
 
-const settled = "o.customer_id = c.id and o.store_id = 1 and o.paid_at is not null and o.status <> 'canceled'"
+// settled is a condition for the orders o that customers c placed in a store.
+func settled(storeID int64) string {
+	return fmt.Sprintf("o.customer_id = c.id and o.store_id = %d and o.paid_at is not null and o.status <> 'canceled'", storeID)
+}
 
 // filter is a part of a query's where clause.
 type filter struct {
@@ -45,7 +50,8 @@ type filter struct {
 }
 
 // compile turns a condition into a filter for customers named c.
-func compile(condition models.Condition, now time.Time) (filter, error) {
+func compile(condition models.Condition, storeID int64, now time.Time) (filter, error) {
+	settled := settled(storeID)
 	field, value := condition.Field, strings.TrimSpace(condition.Value)
 	unknown := &Problem{"conditions", "Choose what each condition looks at."}
 
@@ -124,10 +130,10 @@ func either(operator, sql string, arg any) (filter, error) {
 	return filter{}, &Problem{"conditions", "Choose what each condition looks at."}
 }
 
-// audience is the subscribers who meet all conditions, as customers named c.
+// audience is the subscribers of the store that ctx is about who meet all conditions, as customers named c.
 func audience(ctx context.Context, conditions []models.Condition) (filter, error) {
-	whole := filter{sql: `from customers c where c.accepts_marketing and c.email is not null
-		and not exists (select 1 from email_suppressions s where s.email = c.email)`}
+	storeID := store.From(ctx).ID
+	whole := filter{sql: "from customers c where " + agreed(storeID, "c") + " and c.email is not null and not " + suppressed(storeID, "c.email")}
 
 	sql, args, err := Matching(ctx, conditions)
 	whole.sql += sql
@@ -137,13 +143,14 @@ func audience(ctx context.Context, conditions []models.Condition) (filter, error
 }
 
 // Matching adds conditions to a query's where clause, for customers named c.
+// What they ordered is about the store that ctx is about.
 func Matching(ctx context.Context, conditions []models.Condition) (sql string, args []any, err error) {
 	if len(conditions) > maxConditions {
 		return "", nil, &Problem{"conditions", "A segment can have up to 10 conditions."}
 	}
 
 	for _, condition := range conditions {
-		part, err := compile(condition, date.Now(ctx))
+		part, err := compile(condition, store.From(ctx).ID, date.Now(ctx))
 		if err != nil {
 			return "", nil, err
 		}
@@ -176,6 +183,8 @@ func SaveSegment(ctx context.Context, segment models.MarketingSegment) error {
 	if _, err := audience(ctx, segment.Conditions.V); err != nil {
 		return err
 	}
+
+	segment.StoreID = store.From(ctx).ID
 
 	return models.Save(ctx, segment.ID, &segment)
 }

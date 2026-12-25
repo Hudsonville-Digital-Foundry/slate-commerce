@@ -404,6 +404,19 @@ func TestEachStoreTextsFromItsOwnNumber(t *testing.T) {
 		t.Fatalf("%d people get the second store's texts: %v", n, err)
 	}
 
+	segments := map[int64]int64{}
+	for _, id := range []int64{models.FirstStore, second.ID} {
+		segment := models.MarketingSegment{StoreID: id, Name: "In store " + text(id)}
+		must(t, model.Create(ctx, &segment))
+		segments[id] = segment.ID
+	}
+	toRegulars := obj{"name": "Regulars", "body": "New cola.", "marketing_segment_id": segments[second.ID]}
+	manager.PostJSON(textsPath+"/campaigns", merged(toRegulars, obj{"marketing_segment_id": segments[models.FirstStore]})).AssertInvalid("marketing_segment_id")
+	manager.PostJSON(textsPath+"/campaigns", toRegulars).AssertFound()
+	regulars, err := model.Query[models.TextCampaign]().First(ctx)
+	must(t, err)
+	manager.DeleteJSON(textsPath + "/campaigns/" + text(regulars.ID)).AssertFound()
+
 	manager.PostJSON(textsPath+"/campaigns", obj{"name": "Cola", "body": "New cola."}).AssertFound()
 	campaign, err := model.Query[models.TextCampaign]().First(ctx)
 	must(t, err)
@@ -417,6 +430,7 @@ func TestEachStoreTextsFromItsOwnNumber(t *testing.T) {
 	if n, err := texts.Subscribers(there); err != nil || n != 0 {
 		t.Fatalf("%d people still get the second store's texts: %v", n, err)
 	}
+	manager.Get(textsPath+"?store="+text(second.ID)).AssertPropCount("segments", 1).AssertProp("segments.0.id", segments[second.ID])
 }
 
 func TestPhoneNumbers(t *testing.T) {

@@ -18,6 +18,7 @@ export default function Campaigns({ campaigns, results }: { campaigns: Paginated
     return (
         <>
             <PageHeader
+                ofStore
                 title="Campaigns"
                 description="Emails that you write once and send to many subscribers."
                 back={{ href: '/admin/marketing', label: 'Marketing' }}
