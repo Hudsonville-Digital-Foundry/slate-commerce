@@ -425,6 +425,8 @@ type fakeLightspeed struct {
 	matrices     map[string]string
 	refreshToken string
 	grants       int
+	// refusal is what every request for a token gets instead of one.
+	refusal obj
 	// changed holds the items that count as changed since the last read, and
 	// moved those of which only the stock did.
 	changed map[string]bool
@@ -471,6 +473,14 @@ func (f *fakeLightspeed) answer(req *httpclienttest.Request) httpclienttest.Answ
 
 	if path == "/auth/oauth/token" {
 		body := req.Data()
+		if f.refusal != nil {
+			return httpclienttest.JSON(f.refusal).WithStatus(400)
+		}
+		// The address was never part of the request for the code, so it doesn't
+		// fit that request...
+		if _, sent := body["redirect_uri"]; sent {
+			return httpclienttest.JSON(obj{"error": "invalid_request", "hint": "Check the `redirect_uri` parameter"}).WithStatus(400)
+		}
 		if body["grant_type"] == "refresh_token" && body["refresh_token"] != f.refreshToken {
 			return httpclienttest.Status(400)
 		}
