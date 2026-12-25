@@ -287,6 +287,10 @@ cat > "$work/Storefront" <<END
     handle / {
         respond "Our own shop for {header.X-Forwarded-Host}"
     }
+    handle /long {
+        header Content-Type text/html
+        respond "$(printf 'A long page. %.0s' {1..100})"
+    }
     handle {
         respond "Nothing here" 404
     }
@@ -301,11 +305,12 @@ services:
     volumes: ["$work/Storefront:/Storefront:ro"]
 END
 echo STOREFRONT_SERVER=http://storefront:4321 >> .env
-shows() { curl -sS -H 'Host: shop.example.com' "http://127.0.0.1:8123$1"; }
+shows() { curl -sS -H 'Host: shop.example.com' "http://127.0.0.1:8123$1" "${@:2}"; }
 ./slate start
 ./slate restart
 expect "Front page" "$(shows /)" "Our own shop for shop.example.com"
 expect "Missing page" "$(shows /nothing)" "Nothing here"
+expect "Compression" "$(shows /long -H 'Accept-Encoding: gzip' -o /dev/null -w '%header{content-encoding}')" gzip
 expect "What the storefront reads from Slate" "$(shows /store | grep -c '"currency":"USD"')" 1
 expect "Sign-in page" "$(answers)" 200
 visit

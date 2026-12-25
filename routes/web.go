@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -61,7 +62,9 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/signups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -180,8 +183,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	owners(staffOnly.Middleware(policies.Require(policies.ManageInstallation())))
 
-	route.Get("/", site.Show)
-	route.Fallback(site.Show)
+	// The shop's own pages need no session. Without its cookies, a CDN can keep
+	// them, and crawlers don't fill the sessions table.
+	shop := route.Without(middleware.EncryptCookies{}, middleware.StartSession{}, middleware.ValidateCSRFToken{}, auth.Session[models.User]{}, store.Choose{}, inertia.Middleware{}).
+		Middleware(inertia.Middleware{ErrorPage: "Error"})
+	shop.Get("/", site.Show)
+	shop.Fallback(site.Show)
 }
 
 // tradeInLimits leaves room for a box full of single cards.

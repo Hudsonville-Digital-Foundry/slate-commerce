@@ -34,7 +34,10 @@ func TestAStorefrontWithItsOwnServer(t *testing.T) {
 	must(t, err)
 
 	visitor := client.WithoutRedirects().WithHeader("X-Forwarded-For", "203.0.113.9").WithHeader("X-Forwarded-Proto", "https")
-	visitor.Get("/product/mug?color=blue").AssertOK().AssertSee("A mug").AssertHeader("Cache-Control", "public, max-age=60")
+	page := visitor.Get("/product/mug?color=blue").AssertOK().AssertSee("A mug").AssertHeader("Cache-Control", "public, max-age=60")
+	if cookies := page.Header.Values("Set-Cookie"); len(cookies) > 0 {
+		t.Errorf("the shop's pages set cookies, so no CDN would keep them: %v", cookies)
+	}
 	for header, want := range map[string]string{"X-Forwarded-For": "203.0.113.9", "X-Forwarded-Host": "example.com", "X-Forwarded-Proto": "https"} {
 		if got := asked.Header.Get(header); got != want {
 			t.Errorf("%s: got %q, want %q", header, got, want)
