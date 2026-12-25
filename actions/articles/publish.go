@@ -19,7 +19,7 @@ import (
 
 // Folders are where the Astro starter has each kind of article. Redirects from
 // an address that changed use them.
-var Folders = map[string]string{models.ArticlePage: "/pages/", models.ArticlePost: "/blog/"}
+var Folders = map[string]string{models.ArticlePage: "/pages/", models.ArticlePost: "/blog/", models.ArticleEvent: "/events/"}
 
 // Public starts a query for what visitors of a store may see now.
 func Public(ctx context.Context, storeID int64, kind string) *model.Builder[models.Article] {
@@ -67,7 +67,7 @@ func Write(ctx context.Context, article *models.Article, handle string, text Tex
 			return err
 		}
 
-		return announce(ctx, article)
+		return Announce(ctx, article)
 	})
 	if db.IsUniqueViolation(err) {
 		return &Problem{"handle", "Another one already has this handle."}
@@ -108,7 +108,7 @@ func Publish(ctx context.Context, article *models.Article, at *time.Time) error 
 			return err
 		}
 
-		return announce(ctx, article)
+		return Announce(ctx, article)
 	})
 }
 
@@ -133,7 +133,8 @@ func Delete(ctx context.Context, article models.Article) error {
 	})
 }
 
-func announce(ctx context.Context, article *models.Article) error {
+// Announce tells other systems that the public sees something new.
+func Announce(ctx context.Context, article *models.Article) error {
 	if err := outbox.Publish(ctx, outbox.ArticlePublished, describe(*article)); err != nil {
 		return err
 	}
@@ -165,7 +166,7 @@ func Work(ctx context.Context) error {
 				return err
 			}
 
-			return announce(ctx, &article)
+			return Announce(ctx, &article)
 		})
 		if db.IsNotFound(err) {
 			return nil

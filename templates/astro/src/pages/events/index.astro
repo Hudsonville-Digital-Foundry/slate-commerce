@@ -1,0 +1,80 @@
+---
+import { srcset } from '@slate-commerce/storefront';
+
+import Page from '../../layouts/Page.astro';
+import { events, store } from '../../lib/build';
+import { formatDate, formatPrice, overAt, repeats } from '../../lib/events';
+---
+
+<Page title="Events" description={`What's on at ${store.name}.`} image={events[0]?.image?.url}>
+    <div class="wrap">
+        <nav class="crumbs" aria-label="You are here">
+            <ol>
+                <li><a href="/">Shop</a></li>
+                <li aria-current="page">Events</li>
+            </ol>
+        </nav>
+        <div class="heading">
+            <h1>Events</h1>
+        </div>
+        <p class="quiet" id="none" hidden={events.length > 0}>Nothing is planned right now. Check back soon.</p>
+        <ul class="posts">
+            {
+                events.map((event) => {
+                    const next = event.dates.find((date) => !date.canceled) ?? event.dates[0];
+
+                    return (
+                        <li data-over={overAt(event.dates[event.dates.length - 1])}>
+                            <a href={`/events/${event.handle}`}>
+                                {event.image && (
+                                    <img
+                                        src={event.image.url}
+                                        srcset={srcset(event.image)}
+                                        sizes="(min-width: 46rem) 22rem, 100vw"
+                                        alt=""
+                                        loading="lazy"
+                                        width="640"
+                                        height="360"
+                                    />
+                                )}
+                                {event.dates.map((date) => (
+                                    <time class="quiet" datetime={date.starts_at} data-over={overAt(date)} hidden={date !== next}>
+                                        {formatDate(event, date)}
+                                        {date.canceled && ' (canceled)'}
+                                    </time>
+                                ))}
+                                <h2>{event.title}</h2>
+                                {event.summary && <p>{event.summary}</p>}
+                                <p>
+                                    {[
+                                        event.admission === 'open' ? 'Open to everyone' : formatPrice(event),
+                                        event.repeats && repeats[event.repeats],
+                                        event.place,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </p>
+                            </a>
+                        </li>
+                    );
+                })
+            }
+        </ul>
+    </div>
+</Page>
+
+<script>
+    const over = (element: HTMLElement) => new Date(element.dataset.over!) < new Date();
+    const events = [...document.querySelectorAll<HTMLElement>('li[data-over]')];
+
+    // The site may have been built days ago...
+    for (const event of events) {
+        event.hidden = over(event);
+        const dates = [...event.querySelectorAll<HTMLElement>('time')];
+        if (dates.some((date) => !date.hidden && over(date))) {
+            const next = dates.find((date) => !over(date));
+            dates.forEach((date) => (date.hidden = date !== next));
+        }
+    }
+    document.getElementById('none')!.hidden = events.some((event) => !event.hidden);
+</script>

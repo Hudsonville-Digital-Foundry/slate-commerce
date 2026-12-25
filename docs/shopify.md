@@ -74,7 +74,7 @@ Product addresses, `/products/...`, stay the same if your new site uses them too
 
 ## Blog posts and pages
 
-Shopify itself can't export these. The app [Matrixify](https://matrixify.app) can: export **Blog Posts** and **Pages** as CSV, and import each file under **Import**. Then run `./slate images:copy`, so that their pictures don't depend on your Shopify store. Slate has one blog. If you had several in Shopify, each post gets the name of its old blog as a tag.
+Shopify itself can't export these. The app [Matrixify](https://matrixify.app) can: export **Blog Posts** and **Pages** as CSV, and import each file under **Import**. Then run `./slate images:copy`, so that their pictures don't depend on your Shopify store. Slate has one blog. If you had several in Shopify, each post gets the name of its old blog as a tag. If you used a blog for your events, include the metafields in the export: a post with a date in `event.date` becomes [an event](events.md#bring-your-events-from-shopify).
 
 The usual redirects lead `/blogs/news/my-post` to `/blog/my-post`. Pages keep their address, `/pages/...`. See [Pages and your blog](website.md).
 

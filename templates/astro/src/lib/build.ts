@@ -8,5 +8,7 @@ export const collections = await slate.collections.all();
 /** The latest post first. */
 export const posts = await slate.posts.all();
 export const pages = await slate.pages.all();
+/** Those that aren't over, the next one first. */
+export const events = await slate.events.all();
 /** Empty when the shop has no single trading cards. */
 export const cardGames = await slate.cardGames();

@@ -134,6 +134,8 @@ summer-sale,Summer sale,Sam,<p>Everything must go.</p>,Up to half off.,"news, sa
 | `Published At` | When it was published, or when it will be. Now if you leave it out. |
 | `Author`, `Summary HTML`, `Tags`, `Image Src`, `Image Alt Text` | Optional |
 | `Metafield: title_tag`, `Metafield: description_tag` | The title and description for search engines |
+| `Metafield: event.date` | Makes a blog post an [event](events.md#bring-your-events-from-shopify) that starts then, such as `2026-06-01T18:00:00-04:00` |
+| `Metafield: event.end`, `Metafield: event.location` | When the event ends, and its place |
 
 Pages have the same columns. Choose **Blog posts** or **Pages** for the kind, or use `./slate import:shopify posts posts.csv` and `pages`. See [Pages and your blog](website.md).
 

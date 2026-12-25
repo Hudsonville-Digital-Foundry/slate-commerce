@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { CheckoutPage, Totals } from '@/components/checkout';
+import { PaymentChoice, type PaymentOption } from '@/components/payments';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatMoney } from '@/lib/money';
 import type { Repair as FullRepair } from '@/lib/repairs';
@@ -24,7 +25,7 @@ interface Props {
     /** What the customer can pay now. */
     due: number;
     due_is_deposit: boolean;
-    payments: { id: string; label: string }[];
+    payments: PaymentOption[];
     terms: string;
     store: { name: string; url: string };
 }
@@ -167,26 +168,11 @@ function Payment({ token, amount, label, payments }: PaymentProps) {
 
     return (
         <form onSubmit={submit} className="grid gap-4">
-            {payments.length > 1 && (
-                <fieldset className="grid gap-2">
-                    <legend className="mb-3 text-base font-semibold">Payment</legend>
-                    {payments.map((payment) => (
-                        <label
-                            key={payment.id}
-                            className="flex cursor-pointer items-center gap-3 rounded-md border p-3 hover:bg-muted/50 has-checked:border-brand-strong has-checked:bg-accent/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-                        >
-                            <input
-                                type="radio"
-                                name="provider"
-                                checked={payment.id === form.data.provider}
-                                onChange={() => form.setData('provider', payment.id)}
-                                className="accent-brand-strong outline-none"
-                            />
-                            {payment.label}
-                        </label>
-                    ))}
-                </fieldset>
-            )}
+            <PaymentChoice
+                payments={payments}
+                value={form.data.provider}
+                onChange={(provider) => form.setData('provider', provider)}
+            />
             {errors && (
                 <p role="alert" className="text-destructive">
                     {errors}

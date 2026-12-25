@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/guides"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
@@ -32,6 +33,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/wallet"
 )
 
 func Fail(err error) *web.Response {
@@ -84,6 +86,14 @@ func Fail(err error) *web.Response {
 	}
 
 	if p, ok := errors.AsType[*articles.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*events.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*wallet.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
 	}
 

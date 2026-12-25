@@ -578,6 +578,36 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Article' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /events:
+    get:
+      operationId: listEvents
+      summary: Published events that aren't over, the next one first
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
+      responses:
+        '200':
+          description: One page of them
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Event' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+  /events/{handle}:
+    get:
+      operationId: getEvent
+      summary: One event, also when it is over
+      parameters: [{ $ref: '#/components/parameters/Handle' }]
+      responses:
+        '200':
+          description: The event
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /redirects:
     get:
       operationId: findRedirect
@@ -855,6 +885,34 @@ components:
         seo_title: { type: string, description: Empty when it is the title }
         seo_description: { type: string }
         published_at: { type: string, format: date-time }
+    Event:
+      description: Something that the store hosts
+      allOf:
+        - $ref: '#/components/schemas/Article'
+        - type: object
+          required: [place, address, time_zone, admission, price, currency, repeats, dates]
+          properties:
+            place: { type: string, description: 'Such as the back room, which may be empty' }
+            address: { type: string, description: 'May have several lines, and may be empty' }
+            time_zone: { type: string, description: 'Where the event is, such as America/Detroit' }
+            admission: { type: string, enum: [open, tickets], description: 'open means that anyone can walk in' }
+            price: { type: integer, description: 'What a ticket costs, in cents. 0 is free.' }
+            currency: { type: string }
+            repeats: { type: [string, 'null'], enum: [weekly, fortnightly, monthly, null] }
+            dates:
+              type: array
+              description: The dates that aren't over, or the last one when all are
+              items: { $ref: '#/components/schemas/EventDate' }
+    EventDate:
+      type: object
+      required: [id, starts_at, ends_at, canceled, seats_left, tickets_url]
+      properties:
+        id: { type: integer }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: [string, 'null'], format: date-time }
+        canceled: { type: boolean }
+        seats_left: { type: [integer, 'null'], description: Null when there is no limit }
+        tickets_url: { type: [string, 'null'], description: 'Where people get tickets, or null when nobody can' }
     Medium:
       type: object
       description: One thing in a product's gallery. It has a video, an embed, or only an image.

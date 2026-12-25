@@ -8,9 +8,11 @@ require (
 	github.com/deepteams/webp v1.2.9
 	github.com/kovidgoyal/imaging v1.9.0
 	github.com/microcosm-cc/bluemonday v1.0.27
+	github.com/smallstep/pkcs7 v0.3.0
 	go.laravel.com v0.4.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/net v0.62.0
+	rsc.io/qr v0.2.0
 )
 
 require (

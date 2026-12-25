@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
@@ -244,6 +245,11 @@ func ShowOrder(r *web.Request) *web.Response {
 		}
 	}
 
+	ticketsURL, err := events.TicketsURL(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	files := []file{}
 	for _, d := range downloads {
 		files = append(files, file{d.Filename(), d.Size, checkout.DownloadURL(checkout.OrderURL(r, order), d)})
@@ -262,6 +268,7 @@ func ShowOrder(r *web.Request) *web.Response {
 		"cart_url":    cartURL,
 		"payment_url": paymentURL,
 		"payments":    payments,
+		"tickets_url": ticketsURL,
 		"store":       storeProps(r),
 	}))
 }

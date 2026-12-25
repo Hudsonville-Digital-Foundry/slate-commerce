@@ -1,5 +1,5 @@
-// Package articles holds the screens for the pages and posts of a store's
-// website.
+// Package articles holds the screens for the pages, posts, and events of a
+// store's website.
 package articles
 
 import (
@@ -16,6 +16,8 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/articles"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -29,6 +31,8 @@ const (
 	published = "published"
 )
 
+var kinds = []string{models.ArticlePost, models.ArticlePage, models.ArticleEvent}
+
 func path(article models.Article) string {
 	return listPath + "/articles/" + strconv.FormatInt(article.ID, 10)
 }
@@ -39,7 +43,7 @@ type filters struct {
 }
 
 func (f *filters) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Kind, rule.In(models.ArticlePost, models.ArticlePage)))
+	return validation.For(f, rule.Field(&f.Kind, rule.In(kinds...)))
 }
 
 type summary struct {
@@ -109,6 +113,8 @@ type article struct {
 	Changed     bool       `json:"changed"`
 	PublishedAt *time.Time `json:"published_at"`
 	articles.Text
+	// Event is nil for a page or a post.
+	Event *events.Details `json:"event"`
 }
 
 func Create(r *web.Request) *web.Response {
@@ -120,6 +126,10 @@ func Create(r *web.Request) *web.Response {
 	fresh := article{Kind: f.Kind, Status: draft, Text: articles.Text{Tags: []string{}}}
 	if user := models.CurrentUser(r); f.Kind == models.ArticlePost && user != nil {
 		fresh.Author = user.Name
+	}
+
+	if f.Kind == models.ArticleEvent {
+		fresh.Event = &events.Details{Admission: models.AdmissionOpen, PerBooking: 10}
 	}
 
 	return inertia.Render("Admin/Website/Article", inertia.Props{"article": fresh, "address": store.Managed(r).SiteURL})
@@ -151,28 +161,52 @@ func Show(r *web.Request) *web.Response {
 		shown.Handle = *found.Handle
 	}
 
-	return inertia.Render("Admin/Website/Article", inertia.Props{"article": shown, "address": store.Managed(r).SiteURL})
+	if found.Kind == models.ArticleEvent {
+		event, err := events.Of(r, found.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		shown.Event = new(events.DetailsOf(event))
+	}
+
+	dates, err := nextDates(r, found)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Website/Article", inertia.Props{"article": shown, "address": store.Managed(r).SiteURL, "dates": dates})
+}
+
+// nextDates are when an event takes place next.
+func nextDates(ctx context.Context, article models.Article) ([]models.EventDate, error) {
+	if article.Kind != models.ArticleEvent {
+		return []models.EventDate{}, nil
+	}
+
+	return model.Query[models.EventDate]().WhereRaw("event_id in (select id from events where article_id = ?)", article.ID).
+		WhereRaw(models.UpcomingDateSQL, date.Now(ctx)).OrderBy("starts_at").OrderBy("id").Limit(20).Get(ctx)
 }
 
 // find leaves out the articles of other stores, and guides, which aren't for
 // the website.
 func find(r *web.Request) (models.Article, error) {
 	return model.Query[models.Article]().
-		WhereEq("store_id", store.Managed(r).ID).WhereIn("kind", []string{models.ArticlePost, models.ArticlePage}).
+		WhereEq("store_id", store.Managed(r).ID).WhereIn("kind", kinds).
 		FromRouteBy(r, "article", "id")
 }
 
 type form struct {
 	articles.Text
-	Kind        string     `json:"kind"`
-	Handle      string     `json:"handle"`
-	PublishedAt *time.Time `json:"published_at"`
+	Event       events.Details `json:"event"`
+	Kind        string         `json:"kind"`
+	Handle      string         `json:"handle"`
+	PublishedAt *time.Time     `json:"published_at"`
 	// Publish also shows the public what is saved, from PublishedAt on.
 	Publish bool `json:"publish"`
 }
 
 func (f *form) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Kind, rule.Required, rule.In(models.ArticlePost, models.ArticlePage)))
+	return validation.For(f, rule.Field(&f.Kind, rule.Required, rule.In(kinds...)))
 }
 
 func Store(r *web.Request) *web.Response {
@@ -206,8 +240,18 @@ func Update(r *web.Request) *web.Response {
 // save keeps a draft and publishes it, or does neither.
 func save(r *web.Request, article *models.Article, f form) error {
 	return db.Transaction(store.Managing(r), func(ctx context.Context) error {
-		if err := articles.Write(ctx, article, f.Handle, f.Text); err != nil || !f.Publish {
+		if err := articles.Write(ctx, article, f.Handle, f.Text); err != nil {
 			return err
+		}
+
+		if article.Kind == models.ArticleEvent {
+			if err := events.Save(ctx, article, f.Event); err != nil {
+				return err
+			}
+		}
+
+		if !f.Publish {
+			return nil
 		}
 
 		return articles.Publish(ctx, article, f.PublishedAt)
@@ -231,6 +275,10 @@ func Destroy(r *web.Request) *web.Response {
 	found, err := find(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if err := events.CheckDelete(r, found.ID); err != nil {
+		return problems.Fail(err)
 	}
 
 	return respond.Moved(r, articles.Delete(store.Managing(r), found), listPath+"?kind="+found.Kind, "Deleted.")

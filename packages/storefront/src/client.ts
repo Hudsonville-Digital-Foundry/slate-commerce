@@ -10,6 +10,9 @@ export type CardFacts = components['schemas']['CardFacts'];
 export type CardGame = components['schemas']['CardGame'];
 /** A blog post or a page of the store's site. */
 export type Article = components['schemas']['Article'];
+/** Something that the store hosts, and when. */
+export type Event = components['schemas']['Event'];
+export type EventDate = components['schemas']['EventDate'];
 export type PostQuery = NonNullable<operations['listPosts']['parameters']['query']>;
 export type Collection = components['schemas']['Collection'];
 export type Cart = components['schemas']['Cart'];
@@ -120,6 +123,8 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
     const listPosts = (params: PostQuery = {}) => call<Page<Article>>('GET', `/posts${query(params)}`);
     const listPages = (params: { page?: number; per_page?: number } = {}) =>
         call<Page<Article>>('GET', `/pages${query(params)}`);
+    const listEvents = (params: { page?: number; per_page?: number } = {}) =>
+        call<Page<Event>>('GET', `/events${query(params)}`);
 
     return {
         /** Makes the next calls as the customer with this session, or as a guest. createAccount does it for you. */
@@ -230,6 +235,12 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             list: listPages,
             get: (handle: string) => call<Article>('GET', `/pages/${part(handle)}`),
             all: () => every((page) => listPages({ page, per_page: 100 })),
+        },
+        /** What the store hosts, the next event first. Those that are over aren't listed. */
+        events: {
+            list: listEvents,
+            get: (handle: string) => call<Event>('GET', `/events/${part(handle)}`),
+            all: () => every((page) => listEvents({ page, per_page: 100 })),
         },
         redirects: {
             /** Where an old address leads now, or null. Ask for pages that your site doesn't have. */
