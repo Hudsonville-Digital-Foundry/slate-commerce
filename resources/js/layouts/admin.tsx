@@ -3,6 +3,7 @@ import {
     Activity,
     BookOpen,
     Boxes,
+    CalendarDays,
     CircleCheck,
     Cog,
     ExternalLink,
@@ -40,6 +41,7 @@ import { Notice } from '@/components/admin';
 import { Select } from '@/components/field';
 import { Mark } from '@/components/mark';
 import { Button } from '@/components/ui/button';
+import { forget } from '@/lib/check-in';
 import { cn } from '@/lib/utils';
 
 type Role = 'owner' | 'manager' | 'fulfillment';
@@ -63,6 +65,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/parts', 'Parts', Cog, 'fulfillment', 'repairs'],
             ['/admin/guides', 'Repair guides', BookOpen, 'fulfillment', 'repairs'],
             ['/admin/rewards', 'Rewards', Gift, 'fulfillment', 'rewards'],
+            ['/admin/events', 'Events', CalendarDays, 'fulfillment'],
             ['/admin/customers', 'Customers', Users, 'manager'],
             ['/admin/wholesale', 'Wholesale', Store, 'manager'],
             ['/admin/reviews', 'Reviews', Star, 'manager'],
@@ -211,7 +214,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                             size="icon-sm"
                             aria-label="Sign out"
                             title="Sign out"
-                            onClick={() => router.post('/admin/logout')}
+                            onClick={() => {
+                                forget();
+                                router.post('/admin/logout');
+                            }}
                         >
                             <LogOut />
                         </Button>

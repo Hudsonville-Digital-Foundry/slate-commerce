@@ -28,6 +28,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Redirects](redirects.md) from your old store's addresses
 - The storefront and admin APIs, webhooks, the JavaScript SDK, the Astro starter, and hosting for static sites
 - [Selling on a WordPress site](wordpress.md) with your own theme
+- [Events](events.md) that repeat, free and paid tickets, and check-in with a phone that keeps going when the internet drops
 - [Several stores](stores.md) of one company in one installation
 - Staff roles, and modules that you switch on in the admin
 - A [system monitor](monitor.md) for the server and the background work
@@ -49,6 +50,8 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2, or a real CDN.
 - **YouTube and Vimeo.** Links, their covers, and their players were tried without reaching the real sites.
 - **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG, and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
+- **Tickets in wallets.** No ticket has been opened in Apple Wallet or Google Wallet itself. [Try one on your own phone first](wallet-tickets.md). The codes, and scanning them, don't depend on it.
+- **Ticket scanning.** We tried it in a desktop browser with a pretend camera, not with real phones at a real door. [Run through it once](events.md#check-people-in) before your event.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins, or SEO plugins, or on a live site.

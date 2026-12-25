@@ -15,6 +15,7 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 | `GET /collections/{handle}` | One collection |
 | `GET /posts`, `GET /posts/{handle}` | [Blog posts](#posts-and-pages) |
 | `GET /pages`, `GET /pages/{handle}` | [Pages](#posts-and-pages) |
+| `GET /events`, `GET /events/{handle}` | [Events](#events) |
 | `POST /carts` | Start a cart |
 | `GET /carts/{token}` | A cart with current prices |
 | `POST /carts/{token}/items` | Add units of a variant |
@@ -53,6 +54,21 @@ A product has everything its page needs: images, videos, options, metafields, va
 `GET /posts` and `GET /pages` list what is [published](website.md), the latest first. They take `page` and `per_page`, and posts also take `tag`. Drafts, scheduled posts, and changes that aren't published are never in an answer.
 
 `body_html` is clean HTML without scripts. Its headings start at the second level, because your page shows `title` as the first. Its pictures have a `srcset`. A video is an `iframe` of YouTube or Vimeo, so give `iframe` a width and an aspect ratio in your styles.
+
+### Events
+
+`GET /events` lists the published [events](events.md) that aren't over, the next one first. It takes `page` and `per_page`. An event has everything a post has, and also:
+
+| Field | |
+| :-- | :-- |
+| `place`, `address` | Where it is. Either can be empty, and an address can have several lines. |
+| `time_zone` | Show its dates in this time zone, such as `America/Detroit` |
+| `admission` | `open` when anyone can walk in, or `tickets` |
+| `price`, `currency` | What a ticket costs in cents, before tax. 0 is free. |
+| `repeats` | `weekly`, `fortnightly`, `monthly`, or `null` |
+| `dates` | The dates that aren't over, or only the last one when all of them are |
+
+Each date has `starts_at`, `ends_at`, which can be `null`, `canceled`, `seats_left`, which is `null` without a limit, and `tickets_url`. Link to that address for tickets. It's a page of Slate that takes care of the rest, and `null` when there are no tickets to get. `GET /events/{handle}` still finds an event that is over, because old links lead there.
 
 ### Trading cards
 

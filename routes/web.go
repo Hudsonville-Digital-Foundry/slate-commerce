@@ -18,6 +18,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
+	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/guides"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/imports"
@@ -53,6 +54,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/signups"
@@ -81,6 +83,14 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/email/{message}/unsubscribe", emails.StoreUnsubscribe)
 	route.Get("/email-signup/{signup}", signups.Show)
 	route.Post("/email-signup/{signup}", signups.Update)
+
+	booking := middleware.ThrottlePerMinute(20).WithBucket("bookings")
+	route.Get("/book/{date}", events.Create)
+	route.Post("/book/{date}", events.Store).Middleware(booking)
+	route.Get("/tickets/{booking}", events.Show)
+	route.Get("/tickets/{booking}/codes/{ticket}", events.ShowCode)
+	route.Get("/tickets/{booking}/passes/{ticket}/{wallet}", events.ShowPass)
+	route.Post("/tickets/{booking}/cancellation", events.StoreCancellation).Middleware(booking)
 
 	guest := route.Middleware(auth.RedirectIfAuthenticated{})
 	guest.Get("/login", sessions.Create).Name("login")
@@ -181,6 +191,13 @@ func everyone(route *routing.Router) {
 	route.Post("/orders/{order}/labels", labels.Store).Timeout(90 * time.Second)
 	route.Get("/orders/{order}/labels/{label}", labels.Show).Timeout(90 * time.Second)
 	route.Delete("/orders/{order}/labels/{label}", labels.Destroy).Timeout(3 * time.Minute)
+
+	route.Get("/events", adminevents.Index)
+	route.Get("/events/dates/{date}", adminevents.Show)
+	route.Post("/events/dates/{date}/bookings", adminevents.StoreBooking)
+	route.Get("/check-in/worker.js", adminevents.ShowWorker)
+	route.Get("/check-in/{date}", adminevents.CheckIn)
+	route.Post("/check-in/{date}/scans", adminevents.StoreScans)
 
 	route.Get("/lookups/customers", lookups.IndexCustomers)
 	route.Post("/lookups/customers", lookups.StoreCustomer)
@@ -354,6 +371,13 @@ func managers(route *routing.Router) {
 	route.Delete("/website/articles/{article}", articles.Destroy)
 	route.Delete("/website/articles/{article}/publication", articles.DestroyPublication)
 
+	route.Put("/events/dates/{date}", adminevents.Update)
+	route.Post("/events/dates/{date}/cancellation", adminevents.StoreCancellation)
+	route.Delete("/events/dates/{date}/cancellation", adminevents.DestroyCancellation)
+	route.Post("/website/articles/{article}/dates", adminevents.Store)
+	route.Delete("/events/bookings/{booking}", adminevents.DestroyBooking)
+	route.Delete("/events/bookings/{booking}/tickets/{ticket}", adminevents.DestroyTicket)
+
 	route.Get("/redirects", redirects.Index)
 	route.Post("/redirects", redirects.Store)
 	route.Post("/redirects/usual", redirects.StoreUsual)
@@ -399,6 +423,13 @@ func owners(route *routing.Router) {
 	route.Delete("/marketing/social/accounts/{account}", social.DestroyAccount)
 	route.Get("/marketing/social/accounts/{account}/sign-in", social.CreateSignIn)
 	route.Get("/marketing/social/authorized", social.StoreSignIn)
+
+	route.Get("/events/wallets", adminevents.EditWallets)
+	route.Get("/events/wallets/apple/request", adminevents.ShowAppleRequest)
+	route.Post("/events/wallets/apple", adminevents.UpdateApple)
+	route.Delete("/events/wallets/apple", adminevents.DestroyApple)
+	route.Post("/events/wallets/google", adminevents.UpdateGoogle)
+	route.Delete("/events/wallets/google", adminevents.DestroyGoogle)
 
 	route.Get("/monitor", monitor.Show)
 

@@ -45,6 +45,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Get("/posts/{article}", storefront.ShowPost)
 	shop.Get("/pages", storefront.IndexPages)
 	shop.Get("/pages/{article}", storefront.ShowPage)
+	shop.Get("/events", storefront.IndexEvents)
+	shop.Get("/events/{article}", storefront.ShowEvent)
 	shop.Post("/carts", storefront.StoreCart)
 	shop.Get("/carts/{cart}", storefront.ShowCart)
 	shop.Post("/carts/{cart}/items", storefront.AddItem)

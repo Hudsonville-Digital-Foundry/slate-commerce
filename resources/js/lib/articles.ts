@@ -1,4 +1,4 @@
-export type WebsiteKind = 'post' | 'page';
+export type WebsiteKind = 'post' | 'page' | 'event';
 export type ArticleStatus = 'draft' | 'scheduled' | 'published';
 
 export interface ArticleSummary {
@@ -28,6 +28,23 @@ export interface Article {
     /** Whether the public doesn't see yet what was saved last. */
     changed: boolean;
     published_at: string | null;
+    /** Only for an event. */
+    event: EventDetails | null;
+}
+
+export interface EventDetails {
+    place: string;
+    address: string;
+    time_zone: string;
+    admission: 'open' | 'tickets';
+    price: number;
+    taxable: boolean;
+    seats: number | null;
+    per_booking: number;
+    starts_at: string | null;
+    ends_at: string | null;
+    repeats: '' | 'weekly' | 'fortnightly' | 'monthly';
+    repeats_until: string | null;
 }
 
 export const kinds = {
@@ -46,5 +63,13 @@ export const kinds = {
         none: 'No pages yet',
         about: 'Texts that stay, such as who you are, how you ship, and how returns work.',
         folder: '/pages/',
+    },
+    event: {
+        one: 'Event',
+        many: 'Events',
+        add: 'Add an event',
+        none: 'No events yet',
+        about: 'Game nights, tournaments, and holiday hangouts. Your site shows when they are, and takes them off when they are over.',
+        folder: '/events/',
     },
 };

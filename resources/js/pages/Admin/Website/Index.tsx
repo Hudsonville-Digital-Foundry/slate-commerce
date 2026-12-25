@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { FileText, Newspaper, SearchX } from 'lucide-react';
+import { CalendarDays, FileText, Newspaper, SearchX } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types';
 
 const root = '/admin/website';
+const icons = { post: Newspaper, page: FileText, event: CalendarDays };
 
 interface Props {
     articles: Paginated<ArticleSummary>;
@@ -54,7 +55,7 @@ export default function Website({ articles, filters }: Props) {
                         Try another search.
                     </Empty>
                 ) : (
-                    <Empty icon={kind === 'post' ? Newspaper : FileText} title={names.none} action={add}>
+                    <Empty icon={icons[kind]} title={names.none} action={add}>
                         {names.about}
                     </Empty>
                 )

@@ -534,6 +534,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published events that aren't over, the next one first */
+        get: operations["listEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One event, also when it is over */
+        get: operations["getEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/redirects": {
         parameters: {
             query?: never;
@@ -753,6 +787,39 @@ export interface components {
             seo_description: string;
             /** Format: date-time */
             published_at: string;
+        };
+        /** @description Something that the store hosts */
+        Event: components["schemas"]["Article"] & {
+            /** @description Such as the back room, which may be empty */
+            place: string;
+            /** @description May have several lines, and may be empty */
+            address: string;
+            /** @description Where the event is, such as America/Detroit */
+            time_zone: string;
+            /**
+             * @description open means that anyone can walk in
+             * @enum {string}
+             */
+            admission: "open" | "tickets";
+            /** @description What a ticket costs, in cents. 0 is free. */
+            price: number;
+            currency: string;
+            /** @enum {string|null} */
+            repeats: "weekly" | "fortnightly" | "monthly" | null;
+            /** @description The dates that aren't over, or the last one when all are */
+            dates: components["schemas"]["EventDate"][];
+        };
+        EventDate: {
+            id: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string | null;
+            canceled: boolean;
+            /** @description Null when there is no limit */
+            seats_left: number | null;
+            /** @description Where people get tickets, or null when nobody can */
+            tickets_url: string | null;
         };
         /** @description One thing in a product's gallery. It has a video, an embed, or only an image. */
         Medium: {
@@ -2070,6 +2137,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Article"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listEvents: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of them */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Event"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+        };
+    };
+    getEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
                 };
             };
             404: components["responses"]["NotFound"];

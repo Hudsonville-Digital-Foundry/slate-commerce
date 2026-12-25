@@ -2,7 +2,7 @@
 import '../styles/global.css';
 
 import Icon from '../components/Icon.astro';
-import { cardGames, collections, pages, posts, store } from '../lib/build';
+import { cardGames, collections, events, pages, posts, store } from '../lib/build';
 
 interface Props {
     title?: string;
@@ -59,6 +59,15 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                         )
                     }
                     {
+                        events.length > 0 && (
+                            <li>
+                                <a href="/events" aria-current={here === '/events' ? 'page' : undefined}>
+                                    Events
+                                </a>
+                            </li>
+                        )
+                    }
+                    {
                         posts.length > 0 && (
                             <li>
                                 <a href="/blog" aria-current={here === '/blog' ? 'page' : undefined}>
@@ -106,6 +115,7 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                             ))
                         }
                         {cardGames.length > 0 && <li><a href="/singles">Singles</a></li>}
+                        {events.length > 0 && <li><a href="/events">Events</a></li>}
                         {posts.length > 0 && <li><a href="/blog">Blog</a></li>}
                         {
                             pages.map((page) => (
