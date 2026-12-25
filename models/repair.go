@@ -47,7 +47,10 @@ type Repair struct {
 	Belongings string `json:"belongings"`
 	Problem    string `json:"problem"`
 	// Note is for staff only.
-	Note     string     `json:"note"`
+	Note string `json:"note"`
+	// Findings is what was wrong and what helped, for whoever repairs the next
+	// one. It is for staff only.
+	Findings string     `json:"findings"`
 	DueAt    *time.Time `json:"due_at"`
 	Currency string     `json:"currency"`
 	// Deposit is what the customer is asked to pay before the work starts.
@@ -102,11 +105,13 @@ type RepairItem struct {
 	ID       int64  `json:"id"`
 	RepairID int64  `json:"-"`
 	Kind     string `json:"kind"`
-	Title    string `json:"title"`
-	Quantity int64  `json:"quantity"`
-	Price    int64  `json:"price"`
-	Taxable  bool   `json:"taxable"`
-	Tax      int64  `json:"tax"`
+	// VariantID is the part in stock that this uses, or nil.
+	VariantID *int64 `json:"variant_id"`
+	Title     string `json:"title"`
+	Quantity  int64  `json:"quantity"`
+	Price     int64  `json:"price"`
+	Taxable   bool   `json:"taxable"`
+	Tax       int64  `json:"tax"`
 	// Taxes is the tax by jurisdiction, for the order that it is paid with.
 	Taxes     db.JSON[json.RawMessage] `json:"-"`
 	Position  int                      `json:"-"`

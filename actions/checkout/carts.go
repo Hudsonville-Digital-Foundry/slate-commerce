@@ -40,10 +40,10 @@ func NewCart(ctx context.Context, customerID *int64) (models.Cart, error) {
 	return cart, err
 }
 
-// CompletedOrder returns the paid order that a cart became, or nil.
+// CompletedOrder returns the order that a cart became, or nil.
 func CompletedOrder(ctx context.Context, cart models.Cart) (*models.Order, error) {
 	order, err := openOrder(ctx, cart.ID)
-	if err != nil || order == nil || !order.Collected() {
+	if err != nil || order == nil || !order.Collected() && !order.Owed() {
 		return nil, err
 	}
 

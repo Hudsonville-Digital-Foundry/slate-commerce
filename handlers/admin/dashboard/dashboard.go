@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -17,6 +18,7 @@ type numbers struct {
 	Sales       int64 `json:"sales"`
 	Orders      int64 `json:"orders"`
 	Unfulfilled int64 `json:"unfulfilled"`
+	Overdue     int   `json:"overdue"`
 	Attention   int64 `json:"attention"`
 	LowStock    int64 `json:"low_stock"`
 	Products    int64 `json:"products"`
@@ -46,7 +48,8 @@ func Show(r *web.Request) *web.Response {
 			(select count(*) from orders
 				where payment_status in ('paid', 'partially_refunded', 'refunded') and status <> 'canceled' and placed_at > ?`+chosen+`) as orders,
 			(select count(*) from orders
-				where status = 'open' and payment_status in ('paid', 'partially_refunded') and source = 'online'`+chosen+`) as unfulfilled,
+				where status = 'open' and source = 'online' and fulfillment_status <> 'fulfilled'
+				and (payment_status in ('paid', 'partially_refunded') or payment_status = 'pending' and due_at > placed_at)`+chosen+`) as unfulfilled,
 			(select count(*) from orders where attention <> ''`+chosen+`) as attention,
 			(select count(*) from (
 				select v.id from variants v join products p on p.id = v.product_id
@@ -61,6 +64,10 @@ func Show(r *web.Request) *web.Response {
 		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID,
 		f.StoreID, f.StoreID, f.StoreID, f.StoreID, f.StoreID, f.StoreID)
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if summary.Overdue, err = checkout.Overdue(model.Query[models.Order]().WhereEqIf(f.StoreID != 0, "store_id", f.StoreID), date.Now(r)).Count(r); err != nil {
 		return web.Fail(err)
 	}
 

@@ -32,6 +32,10 @@ export function useMoney() {
     return { currency, money: (amount: number, other?: string) => formatMoney(amount, other ?? currency) };
 }
 
+export function formatDay(value: string): string {
+    return new Date(value).toLocaleDateString(undefined, { dateStyle: 'long' });
+}
+
 export function formatDate(value: string | null): string {
     return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
 }

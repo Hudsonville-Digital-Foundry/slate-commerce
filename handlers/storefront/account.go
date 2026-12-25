@@ -262,15 +262,18 @@ func addressID(r *web.Request) (int64, error) {
 }
 
 type orderSummary struct {
-	Number            string          `json:"number"`
-	PlacedAt          time.Time       `json:"placed_at"`
-	Status            string          `json:"status"`
-	PaymentStatus     string          `json:"payment_status"`
-	FulfillmentStatus string          `json:"fulfillment_status"`
-	Currency          string          `json:"currency"`
-	Total             int64           `json:"total"`
-	RefundedTotal     int64           `json:"refunded_total"`
-	Items             []itemOfAnOrder `json:"items"`
+	Number            string    `json:"number"`
+	PlacedAt          time.Time `json:"placed_at"`
+	Status            string    `json:"status"`
+	PaymentStatus     string    `json:"payment_status"`
+	FulfillmentStatus string    `json:"fulfillment_status"`
+	Currency          string    `json:"currency"`
+	Total             int64     `json:"total"`
+	RefundedTotal     int64     `json:"refunded_total"`
+	PONumber          string    `json:"po_number"`
+	// DueAt is nil when there is nothing left to pay.
+	DueAt *time.Time      `json:"due_at"`
+	Items []itemOfAnOrder `json:"items"`
 	// URL is the page with everything about the order.
 	URL string `json:"url"`
 }
@@ -288,7 +291,7 @@ type itemOfAnOrder struct {
 func IndexOrders(r *web.Request) *web.Response {
 	return signedIn(r, func(customer models.Customer) *web.Response {
 		found, err := model.Query[models.Order]().With("items").WhereEq("customer_id", customer.ID).WhereEq("store_id", store.From(r).ID).
-			WhereRaw("(source <> ? or paid_at is not null)", models.SourceOnline).
+			WhereRaw("(source <> ? or paid_at is not null or due_at is not null)", models.SourceOnline).
 			OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(20))
 		if err != nil {
 			return web.Fail(err)
@@ -298,7 +301,10 @@ func IndexOrders(r *web.Request) *web.Response {
 		for _, o := range found.Items() {
 			summary := orderSummary{
 				Number: o.Number, PlacedAt: o.PlacedAt, Status: o.Status, PaymentStatus: o.PaymentStatus, FulfillmentStatus: o.FulfillmentStatus,
-				Currency: o.Currency, Total: o.Total, RefundedTotal: o.RefundedTotal, Items: []itemOfAnOrder{}, URL: checkout.OrderURL(r, o),
+				Currency: o.Currency, Total: o.Total, RefundedTotal: o.RefundedTotal, PONumber: o.PONumber, Items: []itemOfAnOrder{}, URL: checkout.OrderURL(r, o),
+			}
+			if o.Owed() {
+				summary.DueAt = o.DueAt
 			}
 			for _, i := range o.Items {
 				summary.Items = append(summary.Items, itemOfAnOrder{i.ProductID, i.Title, i.VariantTitle, i.Quantity, i.Total})

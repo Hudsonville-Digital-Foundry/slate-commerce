@@ -54,7 +54,12 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Repairs/Index", inertia.Props{"repairs": found, "filters": f})
+	supplied, err := repairs.Supplied(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Repairs/Index", inertia.Props{"repairs": found, "supplied": append([]int64{}, supplied...), "filters": f})
 }
 
 func Create(r *web.Request) *web.Response { return form(r, nil) }
@@ -92,17 +97,37 @@ func form(r *web.Request, repair *models.Repair) *web.Response {
 		return web.Fail(err)
 	}
 
-	url := ""
+	type used struct {
+		ID    int64  `json:"id"`
+		Title string `json:"title"`
+	}
+
+	url, supplies, guides := "", []repairs.Supply{}, []used{}
 	if repair != nil {
 		ctx, err := store.On(r, repair.StoreID)
 		if err != nil {
 			return web.Fail(err)
 		}
 		url = repairs.URL(ctx, *repair)
+
+		found, err := repairs.Supplies(r, repair.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		supplies = append(supplies, found...)
+
+		helped, err := db.Select[used](r, `
+			select g.id, v.title from repair_guide_uses u join repair_guides g on g.id = u.repair_guide_id
+			join articles a on a.id = g.article_id join article_revisions v on v.id = a.current_revision_id
+			where u.repair_id = ? order by g.id`, repair.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		guides = append(guides, helped...)
 	}
 
 	return inertia.Render("Admin/Repairs/Show", inertia.Props{
-		"repair": repair, "url": url, "locations": locations, "staff": staff,
+		"repair": repair, "url": url, "locations": locations, "staff": staff, "supplies": supplies, "guides": guides,
 		"taxable": map[string]bool{models.RepairPart: usual.On("tax_parts"), models.RepairLabor: usual.On("tax_labor")},
 	})
 }
@@ -117,6 +142,8 @@ type ticketForm struct {
 	Belongings   string         `json:"belongings"`
 	Problem      string         `json:"problem"`
 	Note         string         `json:"note"`
+	Findings     string         `json:"findings"`
+	Guides       []int64        `json:"guides"`
 	DueOn        string         `json:"due_on"`
 	Deposit      int64          `json:"deposit"`
 	Items        []repairs.Item `json:"items"`
@@ -131,13 +158,14 @@ func (f *ticketForm) Rules() validation.Rules {
 		rule.Field(&f.Belongings, rule.Max(255)),
 		rule.Field(&f.Problem, rule.Max(5000)),
 		rule.Field(&f.Note, rule.Max(5000)),
+		rule.Field(&f.Findings, rule.Max(5000)),
 	)
 }
 
 func (f ticketForm) ticket(r *web.Request) (repairs.Ticket, error) {
 	t := repairs.Ticket{
 		Key: f.Key, CustomerID: f.CustomerID, LocationID: f.LocationID, TechnicianID: f.TechnicianID, Device: f.Device, Serial: f.Serial,
-		Belongings: f.Belongings, Problem: f.Problem, Note: f.Note, Deposit: f.Deposit, Items: f.Items, Notify: f.Notify,
+		Belongings: f.Belongings, Problem: f.Problem, Note: f.Note, Findings: f.Findings, Guides: f.Guides, Deposit: f.Deposit, Items: f.Items, Notify: f.Notify,
 		UserID: &models.CurrentUser(r).ID,
 	}
 

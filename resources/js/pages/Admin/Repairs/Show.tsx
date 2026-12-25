@@ -4,11 +4,14 @@ import { type FormEvent, useState } from 'react';
 
 import { EditDialog, Notice, PageHeader, Status } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
-import { CustomerField, type Person, personOf } from '@/components/lookups';
+import { CustomerField, type FoundVariant, type Person, personOf, VariantFinder } from '@/components/lookups';
+import { RepairHelp } from '@/components/repair-guides';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { type Guide, titleOf } from '@/lib/guides';
 import { formatDate, useMoney } from '@/lib/money';
-import { isOver, paidOf, type Repair, type RepairItem, subtotal, totalOf } from '@/lib/repairs';
+import { nameOf } from '@/lib/parts';
+import { isOver, paidOf, type Repair, type RepairItem, type Supply, subtotal, totalOf } from '@/lib/repairs';
 import { newKey } from '@/lib/utils';
 import type { Location } from '@/types';
 
@@ -19,6 +22,9 @@ interface Props {
     url: string;
     locations: Location[];
     staff: { id: number; name: string }[];
+    supplies: Supply[];
+    /** The guides that were used for it. */
+    guides: { id: number; title: string }[];
     /** Whether a new line is taxed. */
     taxable: Record<RepairItem['kind'], boolean>;
 }
@@ -71,10 +77,11 @@ export default function Show(props: Props) {
 
 type DraftItem = Omit<RepairItem, 'id' | 'tax'> & { key: string };
 
-function TicketForm({ repair, locations, staff, taxable }: Props) {
+function TicketForm({ repair, locations, staff, supplies, guides, taxable }: Props) {
     const { currency } = useMoney();
     const [person, setPerson] = useState<Person | null>(repair?.customer ? personOf(repair.customer) : null);
     const [key] = useState(newKey);
+    const [used, setUsed] = useState(guides);
     const form = useForm({
         key,
         customer_id: repair?.customer_id ?? 0,
@@ -85,34 +92,78 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
         belongings: repair?.belongings ?? '',
         problem: repair?.problem ?? '',
         note: repair?.note ?? '',
+        findings: repair?.findings ?? '',
+        guides: guides.map(({ id }) => id),
         due_on: repair?.due_at?.slice(0, 10) ?? '',
         deposit: repair?.deposit ?? 0,
-        items: (repair?.items ?? []).map(({ id, kind, title, quantity, price, taxable: taxed }): DraftItem => ({
-            key: String(id),
-            kind,
-            title,
-            quantity,
-            price,
-            taxable: taxed,
-        })),
+        items: (repair?.items ?? []).map(
+            ({ id, kind, variant_id, title, quantity, price, taxable: taxed }): DraftItem => ({
+                key: String(id),
+                kind,
+                variant_id,
+                title,
+                quantity,
+                price,
+                taxable: taxed,
+            }),
+        ),
         notify: true,
     });
     const errors = form.errors as Record<string, string | undefined>;
     const { items } = form.data;
     const locked = repair !== null && isOver(repair);
 
-    const add = (kind: RepairItem['kind']) =>
+    const add = (kind: RepairItem['kind'], values: Partial<DraftItem> = {}) =>
         form.setData('items', [
             ...items,
             {
                 key: newKey(),
                 kind,
+                variant_id: null,
                 title: kind === 'labor' ? 'Labor' : '',
                 quantity: 1,
                 price: 0,
                 taxable: taxable[kind],
+                ...values,
             },
         ]);
+
+    /** Fills in what the guide says that the work and the parts usually are. */
+    const applyGuide = (guide: Guide) => {
+        setUsed([...used, { id: guide.id, title: titleOf(guide) }]);
+        form.setData({
+            ...form.data,
+            guides: [...form.data.guides, guide.id],
+            items: [
+                ...items,
+                {
+                    key: newKey(),
+                    kind: 'labor',
+                    variant_id: null,
+                    title: guide.labor_title || 'Labor',
+                    quantity: 1,
+                    price: guide.labor_price,
+                    taxable: taxable.labor,
+                },
+                ...(guide.parts ?? []).map(({ variant_id, quantity, variant }): DraftItem => ({
+                    key: newKey(),
+                    kind: 'part',
+                    variant_id,
+                    title: nameOf(variant).slice(0, 200),
+                    quantity,
+                    price: variant?.price ?? 0,
+                    taxable: taxable.part,
+                })),
+            ],
+        });
+    };
+
+    const addFromStock = (found: FoundVariant) =>
+        add('part', {
+            variant_id: found.id,
+            title: [found.title, found.variant].filter(Boolean).join(', ').slice(0, 200),
+            price: found.price,
+        });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -202,6 +253,18 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
                                     onChange={(note) => form.setData('note', note)}
                                 />
                             </div>
+                            {repair && (
+                                <div className="sm:col-span-2">
+                                    <TextAreaField
+                                        label="What it was, and what helped"
+                                        help="Staff see this when a similar device comes in. Customers never do."
+                                        rows={2}
+                                        value={form.data.findings}
+                                        error={errors.findings}
+                                        onChange={(findings) => form.setData('findings', findings)}
+                                    />
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>
@@ -217,6 +280,7 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
                                         <li key={item.key}>
                                             <ItemFields
                                                 item={item}
+                                                supply={supplies.find((s) => s.variant_id === item.variant_id)}
                                                 errorOf={(field) => errors[`items.${index}.${field}`]}
                                                 onChange={(next) => form.setData('items', items.with(index, next))}
                                                 onRemove={() =>
@@ -230,14 +294,20 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
                                     ))}
                                 </ul>
                             )}
-                            <div className="flex flex-wrap gap-2">
-                                <Button type="button" variant="outline" size="sm" onClick={() => add('labor')}>
-                                    Add labor
-                                </Button>
-                                <Button type="button" variant="outline" size="sm" onClick={() => add('part')}>
-                                    Add a part
-                                </Button>
-                            </div>
+                            {!locked && (
+                                <div className="grid gap-2">
+                                    <p className="text-sm font-medium">Add a part from your stock</p>
+                                    <VariantFinder onChoose={addFromStock} />
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button type="button" variant="outline" size="sm" onClick={() => add('labor')}>
+                                            Add labor
+                                        </Button>
+                                        <Button type="button" variant="outline" size="sm" onClick={() => add('part')}>
+                                            Add a part you don't stock
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                             <div className="max-w-56">
                                 <MoneyField
                                     label="Deposit"
@@ -301,6 +371,13 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
                             ))}
                     </CardContent>
                 </Card>
+                <RepairHelp
+                    device={form.data.device}
+                    problem={form.data.problem}
+                    repairId={repair?.id ?? 0}
+                    used={used}
+                    onUse={locked ? undefined : applyGuide}
+                />
                 {repair && <Payments repair={repair} />}
                 {repair && <History repair={repair} />}
             </div>
@@ -310,12 +387,14 @@ function TicketForm({ repair, locations, staff, taxable }: Props) {
 
 interface ItemFieldsProps {
     item: DraftItem;
+    /** Left out for parts that aren't kept in stock, and before the repair is saved. */
+    supply?: Supply;
     errorOf: (field: string) => string | undefined;
     onChange: (item: DraftItem) => void;
     onRemove: () => void;
 }
 
-function ItemFields({ item, errorOf, onChange, onRemove }: ItemFieldsProps) {
+function ItemFields({ item, supply, errorOf, onChange, onRemove }: ItemFieldsProps) {
     const { currency } = useMoney();
     const set = (values: Partial<DraftItem>) => onChange({ ...item, ...values });
 
@@ -330,6 +409,11 @@ function ItemFields({ item, errorOf, onChange, onRemove }: ItemFieldsProps) {
                     error={errorOf('title')}
                     onChange={(title) => set({ title })}
                 />
+                {item.variant_id !== null && (
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                        {supply ? <Stand supply={supply} /> : 'From your stock.'}
+                    </p>
+                )}
             </div>
             <TextField
                 label="Quantity"
@@ -363,6 +447,33 @@ function ItemFields({ item, errorOf, onChange, onRemove }: ItemFieldsProps) {
             </div>
         </div>
     );
+}
+
+function Stand({ supply }: { supply: Supply }) {
+    const { sku, tracked, on_hand, held, missing, on_order } = supply;
+    const start = sku && `${sku}. `;
+
+    if (!tracked) {
+        return `${start}Slate doesn't count this part.`;
+    }
+
+    if (missing > 0) {
+        return (
+            <>
+                {start}
+                <span className="font-medium text-warning">
+                    {missing} missing, {on_order > 0 ? `${on_order} on order.` : 'none on order.'}
+                </span>{' '}
+                {on_order === 0 && (
+                    <Link href="/admin/parts/orders/create" className="underline underline-offset-4">
+                        Order parts
+                    </Link>
+                )}
+            </>
+        );
+    }
+
+    return held > 0 ? `${start}Held for this repair.` : `${start}${on_hand} on hand.`;
 }
 
 function Sums({ repair, items }: { repair: Repair | null; items: DraftItem[] }) {

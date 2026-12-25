@@ -17,10 +17,13 @@ type Company struct {
 	PriceListID *int64 `json:"price_list_id"`
 	TaxExempt   bool   `json:"tax_exempt"`
 	// TaxCertificate is the number of the certificate that the exemption rests on.
-	TaxCertificate string    `json:"tax_certificate"`
-	Note           string    `json:"note"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	TaxCertificate string `json:"tax_certificate"`
+	// PaymentDays is how long they have to pay after they order. With 0 they pay
+	// at the checkout.
+	PaymentDays int       `json:"payment_days"`
+	Note        string    `json:"note"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 
 	PriceList *PriceList `json:"price_list,omitzero" model:"belongs_to"`
 	Customers []Customer `json:"customers,omitzero" model:"has_many"`

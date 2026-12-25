@@ -14,10 +14,12 @@ import type { Paginated } from '@/types';
 
 interface Props {
     repairs: Paginated<Repair>;
+    /** The ids of repairs that wait for parts which have all arrived. */
+    supplied: number[];
     filters: { search: string; status: string; store_id: number };
 }
 
-export default function Index({ repairs, filters }: Props) {
+export default function Index({ repairs, supplied, filters }: Props) {
     const { money } = useMoney();
     const filtered = Object.values(filters).some(Boolean);
     const late = (repair: Repair) =>
@@ -90,6 +92,11 @@ export default function Index({ repairs, filters }: Props) {
                                         </TableCell>
                                         <TableCell>
                                             <Status value={repair.status} />
+                                            {supplied.includes(repair.id) && (
+                                                <p className="mt-1 text-xs font-medium text-success">
+                                                    The parts are here
+                                                </p>
+                                            )}
                                             {repair.technician && (
                                                 <p className="mt-1 text-xs text-muted-foreground">
                                                     {repair.technician.name}

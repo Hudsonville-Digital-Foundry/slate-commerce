@@ -197,7 +197,7 @@ func enrollCarts(ctx context.Context) error {
 			and exists (select 1 from cart_items i where i.cart_id = c.id)
 			and not `+suppressed(storeID, "c.email")+`
 			and not exists (select 1 from orders o where o.cart_id = c.id and o.status <> 'canceled')
-			and not exists (select 1 from orders o where o.email = c.email and o.store_id = ? and o.paid_at >= c.updated_at)
+			and not exists (select 1 from orders o where o.email = c.email and o.store_id = ? and coalesce(o.paid_at, case when o.due_at is not null then o.placed_at end) >= c.updated_at)
 			and not exists (
 				select 1 from marketing_messages m where m.marketing_flow_step_id = s.id
 				and (m.cart_id = c.id or m.email = c.email and m.created_at > ?)

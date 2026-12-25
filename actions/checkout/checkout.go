@@ -43,6 +43,8 @@ type Details struct {
 	// ExpectedTotal is the total the shopper saw. Nobody is asked to pay
 	// anything else.
 	ExpectedTotal int64
+	// PONumber is what the customer's own books know the order by.
+	PONumber string
 	// ExpectedCredit is the store credit that the shopper saw being used.
 	ExpectedCredit int64
 }
@@ -62,7 +64,7 @@ func Place(ctx context.Context, cart models.Cart, details Details) (string, erro
 			return "", err
 		}
 
-		if settled.Collected() {
+		if settled.Collected() || settled.Owed() {
 			return OrderURL(ctx, settled), nil
 		}
 	}
@@ -72,7 +74,7 @@ func Place(ctx context.Context, cart models.Cart, details Details) (string, erro
 		return "", err
 	}
 
-	if order.Collected() {
+	if order.Collected() || order.Owed() {
 		return OrderURL(ctx, order), nil
 	}
 
@@ -109,6 +111,11 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return err
 		}
 
+		// Store credit is money now, so it doesn't mix with paying later...
+		if details.Provider == PayLater {
+			details.UseStoreCredit = false
+		}
+
 		quote, err := Price(ctx, cart, details.Destination)
 		if err != nil {
 			return err
@@ -130,26 +137,32 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return &Problem{"cart", "Your store credit has changed to " + money.Format(quote.StoreCreditAvailable, quote.Currency) + ". Check it and try again."}
 		}
 
-		if quote.AmountDue > 0 {
+		later := details.Provider == PayLater && quote.PaymentDays() > 0
+		if quote.AmountDue > 0 && !later {
 			if err := checkProvider(ctx, details.Provider); err != nil {
 				return err
 			}
 		}
 
-		if order, err = createOrder(ctx, cart, quote, details); err != nil {
+		customer, err := buyer(ctx, cart, NormalizeEmail(details.Email), details.Address)
+		if err != nil {
 			return err
 		}
 
-		if items, err = createItems(ctx, order, quote); err != nil {
+		if order, err = newOrder(ctx, quote, customer, details); err != nil {
+			return err
+		}
+		order.CartID = &cart.ID
+		if later {
+			owe(&order, quote.PaymentDays())
+		}
+
+		if items, err = save(ctx, &order, quote); err != nil {
 			return err
 		}
 
-		if err := inventory.Reserve(ctx, items); err != nil {
-			return err
-		}
-
-		if err := useDiscount(ctx, order, quote); err != nil {
-			return err
+		if later {
+			return announceOwed(ctx, &order)
 		}
 
 		if err := outbox.Publish(ctx, outbox.OrderPlaced, orders.Event(order)); err != nil {
@@ -252,28 +265,22 @@ func boughtFor(order *models.Order, company *models.Company) {
 	}
 }
 
-func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Details) (models.Order, error) {
+// newOrder describes an order that waits for its payment. It isn't saved yet.
+func newOrder(ctx context.Context, quote Quote, customer models.Customer, details Details) (models.Order, error) {
 	number, err := NextNumber(ctx)
-	if err != nil {
-		return models.Order{}, err
-	}
-
-	email := NormalizeEmail(details.Email)
-
-	customer, err := buyer(ctx, cart, email, details.Address)
 	if err != nil {
 		return models.Order{}, err
 	}
 
 	now := date.Now(ctx)
 	order := models.Order{
-		StoreID:           cart.StoreID,
+		StoreID:           quote.storeID,
 		Number:            number,
 		Token:             rand.Text(),
 		Source:            models.SourceOnline,
-		CartID:            &cart.ID,
 		CustomerID:        &customer.ID,
-		Email:             email,
+		Email:             NormalizeEmail(details.Email),
+		PONumber:          strings.TrimSpace(details.PONumber),
 		Currency:          quote.Currency,
 		Subtotal:          quote.Subtotal,
 		DiscountTotal:     quote.DiscountTotal,
@@ -301,9 +308,26 @@ func createOrder(ctx context.Context, cart models.Cart, quote Quote, details Det
 		order.ShippingMethod, order.ShippingRateID = quote.ShippingRate.Name, quote.ShippingRate.ID
 	}
 
-	err = model.Create(ctx, &order)
+	return order, nil
+}
 
-	return order, err
+// save writes down an order with its items, and takes the stock and the
+// discount that they use.
+func save(ctx context.Context, order *models.Order, quote Quote) ([]models.OrderItem, error) {
+	if err := model.Create(ctx, order); err != nil {
+		return nil, err
+	}
+
+	items, err := createItems(ctx, *order, quote)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := inventory.Reserve(ctx, items); err != nil {
+		return nil, err
+	}
+
+	return items, useDiscount(ctx, *order, quote)
 }
 
 // NextNumber takes the next number that people know orders by.
@@ -511,13 +535,20 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 	provider, _ := module.From(ctx).Payment(due.Provider)
 	orderURL := OrderURL(ctx, order)
 
+	key, expires := "order-"+order.Token, order.ExpiresAt
+	if order.Owed() && order.Status == models.OrderOpen {
+		// It can be tried as often as it takes...
+		key += "-" + strconv.FormatInt(due.ID, 10)
+		expires = new(date.Now(ctx).Add(paymentWindow))
+	}
+
 	req := payment.Request{
-		Key:       "order-" + order.Token,
+		Key:       key,
 		Reference: order.Number,
 		Email:     order.Email,
 		Currency:  order.Currency,
 		Amount:    due.Amount,
-		ExpiresAt: *order.ExpiresAt,
+		ExpiresAt: *expires,
 		ReturnURL: orderURL,
 		CancelURL: orderURL + "?canceled=1",
 	}
@@ -548,6 +579,9 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 		slog.ErrorContext(ctx, "a payment could not be started", "order", order.Number, "provider", due.Provider, "error", err)
 
 		if err := cancel(ctx, order.ID, models.PaymentVoided); err != nil {
+			return "", err
+		}
+		if err := dropPayment(ctx, *due); err != nil {
 			return "", err
 		}
 
@@ -661,6 +695,10 @@ func endPending(ctx context.Context, order models.Order, outcome string) (models
 		return model.Find[models.Order](ctx, order.ID)
 	}
 
+	return cancelPayment(ctx, order, *due, outcome)
+}
+
+func cancelPayment(ctx context.Context, order models.Order, due models.Payment, outcome string) (models.Order, error) {
 	provider, ok := module.From(ctx).Payment(due.Provider)
 	if !ok {
 		return order, fmt.Errorf("the module that took the payment for order %s isn't installed", order.Number)
@@ -675,7 +713,7 @@ func endPending(ctx context.Context, order models.Order, outcome string) (models
 		return order, &Problem{"cart", "The payment for order " + order.Number + " is still being processed, so it can't be canceled yet. Try again later."}
 	}
 
-	return record(ctx, *due, ended, outcome)
+	return record(ctx, due, ended, outcome)
 }
 
 // ExpireOverdue cancels orders whose shoppers never paid.
@@ -711,6 +749,9 @@ func record(ctx context.Context, due models.Payment, result payment.Payment, out
 			err = cancelLocked(ctx, &order, outcome)
 
 			return order, err
+		case result.Status == payment.Canceled:
+			// An order that is owed can still be paid in another way...
+			return order, dropPayment(ctx, due)
 		case result.Status != payment.Paid || order.Collected():
 			return order, nil
 		case result.Amount != due.Amount || result.Currency != order.Currency:
@@ -757,6 +798,12 @@ func markPaid(ctx context.Context, order *models.Order) error {
 
 	if err := orders.Deliver(ctx, order); err != nil {
 		return err
+	}
+
+	if order.DueAt != nil {
+		if err := orders.Refresh(ctx, order); err != nil {
+			return err
+		}
 	}
 
 	return outbox.Publish(ctx, outbox.OrderPaid, orders.Event(*order))

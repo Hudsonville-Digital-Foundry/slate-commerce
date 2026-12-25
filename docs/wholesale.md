@@ -23,7 +23,7 @@ The form asks for the business, who you'll be dealing with, and their address. T
 
 When an application comes in, open it and decide:
 
-- **Approve** opens an account with the price list you choose. Slate emails them the good news, along with your message if you wrote one, and they can sign in and order right away. If they gave you a certificate number, check it first. They pay sales tax until you turn on **Doesn't pay sales tax**.
+- **Approve** opens an account with the price list and the [days to pay](#paying-later) you choose. Slate emails them the good news, along with your message if you wrote one, and they can sign in and order right away. If they gave you a certificate number, check it first. They pay sales tax until you turn on **Doesn't pay sales tax**.
 - **Decline** emails them too. If it's spam, turn that email off first. You can still approve them later if you change your mind.
 
 Each person can only buy for one account. If someone new at a business you already sell to wants to order, add them on that account's page instead.
@@ -58,9 +58,39 @@ Turn on **Doesn't pay sales tax** for a business that gave you a valid certifica
 
 The exemption counts for every state that you deliver to. If a certificate is only valid in some, don't use it for a business with addresses elsewhere. Ask your accountant when you aren't sure.
 
+## Paying later
+
+Accounts pay at the checkout, unless you set **Days to pay** on one, such as 30. Then its people can choose to pay later, and you get the order right away. They can still pay at once if they like.
+
+- Slate holds the items, and you can send them before you have the money.
+- The customer gets an email that says what they owe and by when, with a link to pay online.
+- When a check or a bank transfer comes in, open the order and choose **Mark as paid**. Add a reference, such as the number of the check, so that you can find it later.
+- If you're still waiting, choose **Send reminder** to email them the amount and the link again. Slate won't send reminders by itself.
+
+**Home** tells you how many orders are overdue, which they are a day after the date they were due. To see them, open **Orders** and choose **Overdue** in the payment filter.
+
+An order is paid in full or not at all, so wait until you have the whole amount before you mark it. [Store credit](store-credit.md) can't go toward an order that's paid later. Slate doesn't limit how much an account can owe you, so keep an eye on that yourself. When you change the days, it counts for new orders only.
+
+## Purchase order numbers
+
+Someone who orders for an account can type in their PO number at the checkout. You'll see it on the order, they'll see it in their emails, and you can search **Orders** for it.
+
+## Entering an order yourself
+
+When someone calls or emails you their order, choose **Enter an order** under **Orders**, or on the page of the account or the customer.
+
+1. Choose who it's for. If the business is new, add it under **Wholesale** first.
+2. Find the products and enter the quantities. You'll see the customer's own prices, and you can type another one that you agreed on. Case quantities and the smallest order don't apply to you.
+3. Check the address, and enter what you charge for the delivery.
+4. Choose **Place order**. The customer gets an email.
+
+If the account has days to pay, they have that long. Everyone else gets a link to pay, and you can send the order once they have. If you have [several stores](stores.md), the order is from the one you're working on, with its prices and its name on the emails.
+
+Slate holds the items until then, so cancel the order if the money never comes. This works for any customer with an email address, not only for businesses.
+
 ## Orders
 
-Orders of an account are listed on its page. They work like all other [orders](orders.md), and the business pays at the checkout.
+You'll find everything an account ordered on its page. These work like all your other [orders](orders.md).
 
 An account that has ordered can't be deleted. Remove its people instead. They stay customers, and pay the usual prices from then on.
 
@@ -72,6 +102,6 @@ The [WordPress plugin](wordpress.md) still shows the usual prices to everyone, a
 
 ## Not there yet
 
-- Paying later, such as within 30 days, and purchase order numbers
-- Orders that staff enter for a business
+- Paying an order in parts, a limit to what an account can owe, and invoices as a PDF
+- Reminders that go out by themselves, and orders that repeat
 - Products that only some accounts can see, and carts with a mixed case
