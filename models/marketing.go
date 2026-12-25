@@ -65,6 +65,9 @@ type MarketingSettings struct {
 	// many countries.
 	PostalAddress string `json:"postal_address"`
 	ReplyTo       string `json:"reply_to"`
+	// Sender is the address that marketing comes from when there is a second
+	// mail account for it.
+	Sender        string `json:"sender"`
 	AskAtCheckout bool   `json:"ask_at_checkout"`
 	ConsentText   string `json:"consent_text"`
 	// SignupForm lets storefronts sign people up, who agree to SignupText.

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	netmail "net/mail"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -41,21 +42,24 @@ func HearsBounces(ctx context.Context) (bool, error) {
 	return settings.WebhookSecret != nil, err
 }
 
-// SetWebhookSecret keeps what the mail provider signs its webhooks with. An
-// empty one stops listening to them.
+// SetWebhookSecret keeps what the mail provider signs its webhooks with. Each
+// account has a secret of its own, so there may be several with spaces between
+// them. An empty one stops listening to them.
 func SetWebhookSecret(ctx context.Context, secret string) error {
 	settings, err := webhookSettings(ctx)
 	if err != nil {
 		return err
 	}
 
-	secret = strings.TrimSpace(secret)
+	secret = strings.Join(strings.Fields(secret), " ")
 	if secret == "" {
 		return model.Update(ctx, &settings, map[string]any{"webhook_secret": nil})
 	}
 
-	if _, err := keyOf(secret); err != nil {
-		return &Problem{"webhook_secret", "Copy the signing secret from Resend. It starts with whsec_."}
+	for one := range strings.FieldsSeq(secret) {
+		if _, err := keyOf(one); err != nil {
+			return &Problem{"webhook_secret", "Copy the signing secret from Resend. It starts with whsec_."}
+		}
 	}
 
 	return model.Update(ctx, &settings, map[string]any{"webhook_secret": secret})
@@ -72,7 +76,8 @@ func Heard(ctx context.Context, header http.Header, body []byte) error {
 		return ErrNoWebhooks
 	}
 
-	if !signed(header, body, settings.WebhookSecret.Value, date.Now(ctx)) {
+	now := date.Now(ctx)
+	if !slices.ContainsFunc(strings.Fields(settings.WebhookSecret.Value), func(secret string) bool { return signed(header, body, secret, now) }) {
 		return ErrInvalidWebhook
 	}
 

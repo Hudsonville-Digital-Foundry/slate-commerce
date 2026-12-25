@@ -14,6 +14,7 @@ import { NewCampaign } from '@/pages/Admin/Marketing/Campaigns';
 interface Settings {
     postal_address: string;
     reply_to: string;
+    sender: string;
     ask_at_checkout: boolean;
     consent_text: string;
     signup_form: boolean;
@@ -36,6 +37,8 @@ interface Props {
     segments: number;
     webhook: Webhook;
     only_logged: boolean;
+    /** Whether marketing has a mail account of its own. */
+    own_account: boolean;
 }
 
 export default function Index({
@@ -47,6 +50,7 @@ export default function Index({
     segments,
     webhook,
     only_logged: onlyLogged,
+    own_account: ownAccount,
 }: Props) {
     return (
         <>
@@ -119,8 +123,8 @@ export default function Index({
                     </CardContent>
                 </Card>
             </div>
-            <SettingsForm settings={settings} />
-            <WebhookForm webhook={webhook} />
+            <SettingsForm settings={settings} ownAccount={ownAccount} />
+            <WebhookForm webhook={webhook} ownAccount={ownAccount} />
         </>
     );
 }
@@ -141,7 +145,7 @@ function Row({ href, title, note, status }: { href: string; title: string; note:
     );
 }
 
-function SettingsForm({ settings }: { settings: Settings }) {
+function SettingsForm({ settings, ownAccount }: { settings: Settings; ownAccount: boolean }) {
     const form = useForm(settings);
     const { data, errors } = form;
 
@@ -165,6 +169,17 @@ function SettingsForm({ settings }: { settings: Settings }) {
                         error={errors.postal_address}
                         onChange={(value) => form.setData('postal_address', value)}
                     />
+                    {ownAccount && (
+                        <TextField
+                            label="Marketing comes from"
+                            help="An address at the domain you confirmed in your second Resend account. Until you fill it in, this store's marketing goes through the account that sends your receipts."
+                            type="email"
+                            placeholder="hello@news.example.com"
+                            value={data.sender}
+                            error={errors.sender}
+                            onChange={(value) => form.setData('sender', value)}
+                        />
+                    )}
                     <TextField
                         label="Replies go to"
                         help="Leave it empty to get them at the address that emails are sent from."
@@ -220,7 +235,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
     );
 }
 
-function WebhookForm({ webhook }: { webhook: Webhook }) {
+function WebhookForm({ webhook, ownAccount }: { webhook: Webhook; ownAccount: boolean }) {
     const { stores = [] } = usePage().props;
     const form = useForm({ webhook_secret: '' });
 
@@ -243,9 +258,15 @@ function WebhookForm({ webhook }: { webhook: Webhook }) {
                         email.complained, and email.suppressed to this address:
                     </p>
                     <code className="rounded-md bg-muted px-3 py-2 text-sm break-all">{webhook.url}</code>
-                    {stores.length > 1 && (
+                    {stores.length > 1 && !ownAccount && (
                         <p className="text-sm text-muted-foreground">
                             You only need this once. It covers the emails of all your stores.
+                        </p>
+                    )}
+                    {ownAccount && (
+                        <p className="text-sm text-muted-foreground">
+                            You have two Resend accounts, so add it once in each. Then paste both signing secrets below,
+                            with a space between them.
                         </p>
                     )}
                     <TextField

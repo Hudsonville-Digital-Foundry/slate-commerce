@@ -353,7 +353,12 @@ func SendDraft(ctx context.Context, campaign models.MarketingCampaign, to models
 
 	newsletter.Subject = "Test: " + newsletter.Subject
 
-	return mail.To(mail.Addr(to.Email)).Send(ctx, newsletter)
+	mailer, err := mailTo(ctx, to.Email)
+	if err != nil {
+		return err
+	}
+
+	return mailer.Send(ctx, newsletter)
 }
 
 // layOut fills in a campaign. It leaves out blocks that aren't finished, and
