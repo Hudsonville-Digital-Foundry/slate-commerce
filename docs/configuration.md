@@ -25,6 +25,7 @@ This starts Slate with the new settings next to the running one, and only switch
 | :-- | :-- |
 | `MAIL_MAILER` | `resend` to send email, or `log` to only write it to the log |
 | `RESEND_API_KEY` | Your key from Resend |
+| `MARKETING_RESEND_API_KEY` | A key from a second Resend account, if you want to [keep receipts apart from marketing](marketing.md#keeping-receipts-apart-from-marketing) |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Who the emails are from |
 
 See [Emails to customers](emails.md).

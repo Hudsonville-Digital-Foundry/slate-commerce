@@ -68,7 +68,12 @@ func SignUp(ctx context.Context, email string) error {
 		return err
 	}
 
-	err = mail.To(mail.Addr(email)).Send(ctx, Confirmation{
+	mailer, err := mailTo(ctx, email)
+	if err != nil {
+		return err
+	}
+
+	err = mailer.Send(ctx, Confirmation{
 		Store: shop.Name, Wording: settings.SignupText, URL: shop.URL + "/email-signup/" + tokens[0],
 		PostalAddress: settings.PostalAddress, envelope: envelopeOf(ctx, settings),
 	})

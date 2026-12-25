@@ -69,14 +69,15 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("Admin/Marketing/Index", inertia.Props{
 		"flows": flows, "campaigns": campaigns, "totals": totals, "settings": settings, "subscribers": subscribers, "segments": segments,
-		"only_logged": marketing.OnlyLogged(r),
-		"webhook":     map[string]any{"url": store.First(r).URL + "/api/webhooks/email/resend", "ready": hears},
+		"only_logged": marketing.OnlyLogged(r), "own_account": marketing.HasAccount(r),
+		"webhook": map[string]any{"url": store.First(r).URL + "/api/webhooks/email/resend", "ready": hears},
 	})
 }
 
 type settingsForm struct {
 	PostalAddress string `json:"postal_address"`
 	ReplyTo       string `json:"reply_to"`
+	Sender        string `json:"sender"`
 	AskAtCheckout bool   `json:"ask_at_checkout"`
 	ConsentText   string `json:"consent_text"`
 	SignupForm    bool   `json:"signup_form"`
@@ -88,6 +89,7 @@ func (f *settingsForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.PostalAddress, rule.Required, rule.Max(500)),
 		rule.Field(&f.ReplyTo, rule.Email, rule.Max(255)),
+		rule.Field(&f.Sender, rule.Email, rule.Max(255)),
 		rule.Field(&f.ConsentText, rule.Required, rule.Max(255)),
 		rule.Field(&f.SignupText, rule.Required, rule.Max(255)),
 		rule.Field(&f.ProductPath, rule.Required, rule.Max(255), rule.Regex(`^/.*\{handle\}.*$`)),
@@ -101,7 +103,7 @@ func UpdateSettings(r *web.Request) *web.Response {
 	}
 
 	_, _, err = model.UpdateOrCreate[models.MarketingSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
-		"postal_address": f.PostalAddress, "reply_to": f.ReplyTo, "ask_at_checkout": f.AskAtCheckout, "consent_text": f.ConsentText,
+		"postal_address": f.PostalAddress, "reply_to": f.ReplyTo, "sender": f.Sender, "ask_at_checkout": f.AskAtCheckout, "consent_text": f.ConsentText,
 		"signup_form": f.SignupForm, "signup_text": f.SignupText, "product_path": f.ProductPath,
 	})
 

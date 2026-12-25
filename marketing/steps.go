@@ -376,7 +376,12 @@ func SendSample(ctx context.Context, kind string, step models.MarketingFlowStep,
 
 	email.Subject = "Test: " + email.Subject
 
-	return mail.To(mail.Addr(to.Email)).Send(ctx, email)
+	mailer, err := mailTo(ctx, to.Email)
+	if err != nil {
+		return err
+	}
+
+	return mailer.Send(ctx, email)
 }
 
 // name fills in {product}.

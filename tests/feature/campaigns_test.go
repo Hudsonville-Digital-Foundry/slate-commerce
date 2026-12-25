@@ -357,7 +357,8 @@ func TestTheMailProviderReportsBounces(t *testing.T) {
 
 	manager := signIn(client.NewBrowser(), models.RoleManager)
 	manager.PutJSON("/admin/marketing/webhook", obj{"webhook_secret": "nope"}).AssertInvalid("webhook_secret")
-	manager.PutJSON("/admin/marketing/webhook", obj{"webhook_secret": secret}).AssertRedirectContains("")
+	// Whoever has two accounts enters the secrets of both...
+	manager.PutJSON("/admin/marketing/webhook", obj{"webhook_secret": "whsec_b3RoZXI=  " + secret}).AssertRedirectContains("")
 
 	if status := tell(now.Add(-10*time.Minute), bounce); status != 400 {
 		t.Fatalf("an old webhook: %d", status)

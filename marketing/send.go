@@ -143,7 +143,10 @@ func deliver(ctx context.Context, message models.MarketingMessage) error {
 }
 
 func send(ctx context.Context, to, key string, email mail.Mailable) error {
-	mailer := mail.To(mail.Addr(to))
+	mailer, err := mailTo(ctx, to)
+	if err != nil {
+		return err
+	}
 
 	rendered, err := mailer.Render(ctx, email)
 	if err != nil {

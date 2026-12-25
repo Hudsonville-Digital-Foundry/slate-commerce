@@ -25,6 +25,9 @@ func envelopeOf(ctx context.Context, settings models.MarketingSettings) envelope
 	shop := store.From(ctx)
 	e := envelope{from: shop.Sender, replyTo: shop.ReplyTo}
 
+	if apart(ctx, settings) {
+		e.from = mail.Addr(settings.Sender, shop.Name)
+	}
 	if settings.ReplyTo != "" {
 		e.replyTo = []mail.Address{mail.Addr(settings.ReplyTo)}
 	}

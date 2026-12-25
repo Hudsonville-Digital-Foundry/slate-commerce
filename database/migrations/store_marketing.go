@@ -63,3 +63,11 @@ func giveStoresTheirMarketing(ctx context.Context) error {
 		"create unique index social_accounts_store_unique on social_accounts (store_id, network, account) where account <> ''",
 	)
 }
+
+// addMarketingSender lets a store send marketing from an address of its own,
+// for installations with a second mail account for it.
+func addMarketingSender(ctx context.Context) error {
+	return schema.Alter(ctx, "marketing_settings", func(table *schema.Blueprint) {
+		table.String("sender").Default("")
+	})
+}

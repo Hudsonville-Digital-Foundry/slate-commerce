@@ -72,7 +72,7 @@ Someone who wants news about board games didn't ask for news about sodas. So peo
 
 A new store starts with no subscribers, and with its automatic emails switched off. Choose it in the menu, open **Marketing**, and fill in its postal address before you send anything. Its campaigns, segments, sign-up form, stock alerts, and [social media accounts](social-media.md) are its own too. Emails show the store's name, sender, and prices.
 
-Two things count everywhere. When an email bounces for good, or someone marks one as spam, all your stores stop writing to that address. And you only [connect Resend](marketing.md#bounces-and-complaints) once.
+Two things count everywhere. When an email bounces for good, or someone marks one as spam, all your stores stop writing to that address. And you only [connect Resend](marketing.md#bounces-and-complaints) once, unless you give [marketing its own account](marketing.md#keeping-receipts-apart-from-marketing).
 
 ## Syncing with other systems
 

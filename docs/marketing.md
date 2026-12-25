@@ -137,6 +137,19 @@ An address that bounced for good gets no more marketing emails, and neither does
 
 Slate itself never holds back an email about an order, a repair, or a sign-in code because of any of this, and the same goes for emails to staff. Resend does, though. After a complaint or a bounce for good, it stops *every* email to that address from your account, including receipts and codes. If a customer says they get nothing from you, look for their address under **Suppressions** in Resend and remove it there. If the address didn't work, fix that first, or it lands right back on the list.
 
+### Keeping receipts apart from marketing
+
+If you send a lot of marketing, you can give it a Resend account of its own. Then someone who marks a campaign as spam still gets their receipts, because Resend only stops the emails of the account that got the complaint. It's optional, and everything works with one account too.
+
+1. In Resend, make a second [team](https://resend.com/docs/dashboard/settings/team). Each team has its own list of addresses it won't write to, and its own plan and limits.
+2. Confirm a domain there that your first account doesn't use, such as `news.example.com`. Resend allows a domain in one account only.
+3. Make an API key in the second team, and add it to [Slate's settings](configuration.md#email) as `MARKETING_RESEND_API_KEY`. Leave `RESEND_API_KEY` as it is. Then restart Slate with `./slate restart`.
+4. Under **Marketing**, fill in **Marketing comes from** with an address at the new domain, such as `hello@news.example.com`. With [several stores](stores.md), do this for each one. A store without it keeps sending marketing through your first account.
+5. Add the webhook in the second team too. Then enter both signing secrets under **Bounces and complaints**, with a space between them.
+6. Open a campaign and choose **Send me a test**.
+
+Campaigns, automatic emails, stock alerts, and sign-up confirmations then come from the new address. Receipts, repair updates, sign-in codes, and emails to staff stay where they were.
+
 ## A storefront of your own
 
 To take signups, show the `signup_text` of `GET /store` with your form, and send the address to `POST /signups` in the [storefront API](storefront-api.md). In JavaScript, that is `slate.signUp(email)`. `signup_text` is null while signups are off.

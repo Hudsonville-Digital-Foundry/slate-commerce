@@ -35,6 +35,7 @@ func (Package) Register(app *laravel.Registrar) error {
 		Topics: []string{outbox.OrderPaid},
 		Handle: orderPaid,
 	})
+	registerAccount(app)
 
 	return nil
 }
