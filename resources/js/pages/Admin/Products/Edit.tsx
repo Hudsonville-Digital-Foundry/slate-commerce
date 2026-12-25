@@ -9,6 +9,7 @@ import { useStoreName } from '@/components/stores';
 import { ListingBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { Rule } from '@/lib/collections';
 import { useMoney } from '@/lib/money';
 import type { Listing, SyncConnection } from '@/lib/sync';
 import { formatBytes } from '@/lib/units';
@@ -16,7 +17,7 @@ import type { Download, Medium, ProductInput, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
-    collections: { id: number; title: string; store_id: number }[];
+    collections: { id: number; title: string; store_id: number; rules: Rule[] }[];
     has_tax_codes: boolean;
     marketplaces: SyncConnection[];
     listings: Listing[];
@@ -292,9 +293,16 @@ export default function Edit({ product, collections, has_tax_codes: hasTaxCodes,
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="grid gap-3">
-                                {collections.map(({ id, title, store_id: storeId }) => (
+                                {collections.some(({ rules }) => rules.length > 0) && (
+                                    <p className="text-xs text-muted-foreground">
+                                        Collections with rules find this product by themselves when it fits. Check one
+                                        to have it there anyway.
+                                    </p>
+                                )}
+                                {collections.map(({ id, title, store_id: storeId, rules }) => (
                                     <CheckField
                                         key={id}
+                                        help={rules.length > 0 ? 'Has rules' : undefined}
                                         label={storeName(storeId) ? `${title} (${storeName(storeId)})` : title}
                                         checked={data.collection_ids.includes(id)}
                                         onChange={(checked) =>

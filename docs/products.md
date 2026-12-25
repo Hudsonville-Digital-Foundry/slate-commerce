@@ -57,7 +57,31 @@ Shoppers find their files on the page of their order as soon as they have paid, 
 
 ## Collections
 
-Collections group products, such as Summer or Gifts. Create them under **Collections**, then add products on each product's own page. Deleting a collection keeps its products.
+Collections group products, such as Puzzles or Under $20, so your site can give each group a page. You add them under **Collections**. There are two ways to fill one, and you can use both at once.
+
+**Rules** fill it for you. Say you add the rule "Tag is puzzles". Every product with that tag is in the collection from then on, including the ones you add next year. Take the tag off, and the product is out again. You never have to come back and tidy up.
+
+**Picking by hand** is for the odd ones that no rule finds. Search for the product at the bottom of the collection's page, or tick the collection on the product's own page. What you pick stays until you take it out, whatever the rules say.
+
+### Writing rules
+
+A rule can look at a product's tags, title, type, vendor, price, compare-at price, stock, weight, or variant title. With more than one rule, you choose whether a product has to fit all of them or just one. **Count products** tells you how many fit before you save.
+
+A few things that are good to know:
+
+- Capitals never matter. For tags, spaces and hyphens don't either, so `Video Games`, `video games`, and `video-games` are the same tag.
+- One rule can take several tags or words. "Tag is toys, pins, or posters" finds products with any of the three. "Tag isn't used or damaged" leaves out products with either one.
+- When all rules have to fit, rules about price, stock, weight, and variant title look for one variant that fits them all. A shirt that is $15 in large and $30 in small isn't in "small and under $20".
+- Prices are the ones on the product's page. Price lists for business accounts or another store make no difference.
+- Stock is what you can sell online right now. Products whose stock you don't track never run out.
+
+Do you add products before you know what they'll cost? Add the rule "Price is more than 0", and nobody finds them for free in the meantime.
+
+### Order, picture, and search engines
+
+Choose which order shoppers see first: newest, oldest, title, or price. They can still pick another one if your site lets them. A picture is optional, and so are the title and description for search engines.
+
+Deleting a collection keeps its products.
 
 ## Prices
 

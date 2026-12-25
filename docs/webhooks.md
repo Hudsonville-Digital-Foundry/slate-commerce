@@ -15,6 +15,7 @@ Slate can call an address of yours when something happens, so that you don't hav
 | `order.fulfilled` | Items were sent | `order_id`, `number`, `fulfillment_id` |
 | `order.refunded` | Money went back | `order_id`, `number`, `refund_id`, `amount`, `currency` |
 | `repair.received`, `repair.estimated`, `repair.ready` | A [repair](repairs.md) was taken in, has an estimate to approve, or can be picked up. `notify` says whether Slate emails the customer. | `repair_id`, `number`, `status`, `notify` |
+| `collection.created`, `collection.updated`, `collection.deleted` | Staff saved or deleted a [collection](products.md#collections), or picked its products by hand. A product that its rules find or lose is only in the product's own events. | `collection_id`, `store_id`, `handle` |
 | `article.published` | A [page, post](website.md), or [event](events.md) became public, changed for the public, or moved to another address | `article_id`, `store_id`, `kind`, `handle` |
 | `article.unpublished` | It was taken offline or deleted | The same |
 

@@ -580,24 +580,6 @@ func describeImage(image models.ProductMedium) Medium {
 	}
 }
 
-// Collection finds a collection of the store that ctx is about by its handle,
-// and creates it when there is none. When another store has the handle, it
-// gets one with a number.
-func Collection(ctx context.Context, handle, title string) (models.Collection, error) {
-	for n := 1; ; n++ {
-		attempt := handle
-		if n > 1 {
-			attempt += "-" + strconv.Itoa(n)
-		}
-
-		collection, _, err := model.FirstOrCreate[models.Collection](ctx,
-			db.Values{"handle": attempt}, db.Values{"store_id": store.From(ctx).ID, "title": title, "description": ""})
-		if err != nil || collection.StoreID == store.From(ctx).ID {
-			return collection, err
-		}
-	}
-}
-
 // Describe is the opposite of Save: it turns a product loaded with its
 // media.stored_image, variants and collections back into a description.
 func Describe(p models.Product) Product {

@@ -40,14 +40,20 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | :-- | :-- |
 | `search` | Part of the title |
 | `collection` | The handle of a collection |
-| `tag` | A tag |
-| `sort` | `newest`, `title`, `price`, or `-price` |
+| `tag` | A tag. Capitals, spaces, and hyphens make no difference. |
+| `sort` | `newest`, `oldest`, `title`, `-title`, `price`, or `-price`. Without it, a collection comes in the order that staff chose for it, and everything else starts with the newest. |
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
 A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
+
+### Collections
+
+`GET /collections` gives you what a menu or a page of tiles needs. Each collection has its `title`, `description_html`, `image`, which is `null` without a picture, `products_count`, which only counts what is for sale, and `seo_title` and `seo_description`, which can be empty. Ask for its products with `GET /products?collection=kitchen`. Leave `sort` out and they come in the collection's own order, which `sort` tells you.
+
+Products and collections have `updated_at` for the dates in your sitemap. A product's doesn't change when its stock does.
 
 ### Posts and pages
 

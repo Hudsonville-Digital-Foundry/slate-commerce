@@ -19,21 +19,22 @@ import (
 )
 
 const (
-	Products  = "products"
-	Inventory = "inventory"
-	Customers = "customers"
-	Orders    = "orders"
-	Redirects = "redirects"
-	Credit    = "store_credit"
-	Singles   = "singles"
-	Posts     = "posts"
-	Pages     = "pages"
-	Points    = "points"
+	Products    = "products"
+	Collections = "collections"
+	Inventory   = "inventory"
+	Customers   = "customers"
+	Orders      = "orders"
+	Redirects   = "redirects"
+	Credit      = "store_credit"
+	Singles     = "singles"
+	Posts       = "posts"
+	Pages       = "pages"
+	Points      = "points"
 
 	maxProblems = 200
 )
 
-var Kinds = []string{Products, Inventory, Customers, Orders, Redirects, Credit, Singles, Points, Posts, Pages}
+var Kinds = []string{Products, Collections, Inventory, Customers, Orders, Redirects, Credit, Singles, Points, Posts, Pages}
 
 // ErrFile means that the file as a whole can't be read.
 var ErrFile = errors.New("this file can't be imported")
@@ -97,16 +98,16 @@ func Run(ctx context.Context, kind, filename string, file io.Reader) (models.Imp
 		return models.Import{}, err
 	}
 
-	j := &job{models.Import{StoreID: store.From(ctx).ID, Kind: kind, Filename: filename, Status: models.ImportFinished, Problems: db.NewJSON([]string{}), Parts: db.NewJSON([]string{})}}
-
-	// The record comes first, because its ID makes each import's stock changes unique...
-	if err := model.Create(ctx, &j.Import); err != nil {
+	j, err := begin(ctx, kind, filename)
+	if err != nil {
 		return j.Import, err
 	}
 
 	switch kind {
 	case Products:
 		err = j.products(ctx, rows)
+	case Collections:
+		err = j.collections(ctx, rows)
 	case Inventory:
 		err = j.inventory(ctx, rows)
 	case Customers:
@@ -129,7 +130,19 @@ func Run(ctx context.Context, kind, filename string, file io.Reader) (models.Imp
 		err = fmt.Errorf("%w: choose one of %s", ErrFile, strings.Join(Kinds, ", "))
 	}
 
-	return j.Import, errors.Join(err, models.Save(context.WithoutCancel(ctx), j.Import.ID, &j.Import))
+	return j.finish(ctx, err)
+}
+
+// begin makes the import's record. It comes first, because its ID makes each
+// import's stock changes unique.
+func begin(ctx context.Context, kind, filename string) (*job, error) {
+	j := &job{models.Import{StoreID: store.From(ctx).ID, Kind: kind, Filename: filename, Status: models.ImportFinished, Problems: db.NewJSON([]string{}), Parts: db.NewJSON([]string{})}}
+
+	return j, model.Create(ctx, &j.Import)
+}
+
+func (j *job) finish(ctx context.Context, err error) (models.Import, error) {
+	return j.Import, errors.Join(err, model.Save(context.WithoutCancel(ctx), &j.Import))
 }
 
 func read(file io.Reader) ([]row, error) {

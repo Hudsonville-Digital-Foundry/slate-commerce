@@ -160,18 +160,4 @@ type Variant struct {
 	Downloads []Download       `json:"downloads,omitzero" model:"has_many"`
 }
 
-type Collection struct {
-	model.Model
-
-	ID          int64     `json:"id"`
-	StoreID     int64     `json:"store_id" db:",default"`
-	Title       string    `json:"title"`
-	Handle      string    `json:"handle"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-
-	Products []Product `json:"products,omitzero" model:"belongs_to_many,scope=NotDeleted"`
-}
-
 func (ProductMedium) TableName() string { return "product_media" }

@@ -35,6 +35,10 @@ const (
 	RepairEstimated  = "repair.estimated"
 	RepairReady      = "repair.ready"
 
+	CollectionCreated = "collection.created"
+	CollectionUpdated = "collection.updated"
+	CollectionDeleted = "collection.deleted"
+
 	ArticlePublished   = "article.published"
 	ArticleUnpublished = "article.unpublished"
 )
@@ -67,6 +71,7 @@ var Topics = []string{
 	ProductCreated, ProductUpdated, ProductDeleted, InventoryChanged,
 	OrderPlaced, OrderPaid, OrderCanceled, OrderFulfilled, OrderRefunded,
 	RepairReceived, RepairEstimated, RepairReady,
+	CollectionCreated, CollectionUpdated, CollectionDeleted,
 	ArticlePublished, ArticleUnpublished,
 }
 
