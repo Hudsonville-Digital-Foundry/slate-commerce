@@ -44,9 +44,13 @@ type Ticket struct {
 	Belongings   string
 	Problem      string
 	Note         string
-	DueAt        *time.Time
-	Deposit      int64
-	Items        []Item
+	// Findings is what was wrong and what helped.
+	Findings string
+	// Guides are the ids of the guides that helped.
+	Guides  []int64
+	DueAt   *time.Time
+	Deposit int64
+	Items   []Item
 	// Notify emails the customer a link to follow a new repair.
 	Notify bool
 	// UserID is the member of staff who wrote it down.
@@ -54,11 +58,13 @@ type Ticket struct {
 }
 
 type Item struct {
-	Kind     string `json:"kind"`
-	Title    string `json:"title"`
-	Quantity int64  `json:"quantity"`
-	Price    int64  `json:"price"`
-	Taxable  bool   `json:"taxable"`
+	Kind string `json:"kind"`
+	// VariantID is the part in stock that this uses, or nil for one that isn't kept.
+	VariantID *int64 `json:"variant_id"`
+	Title     string `json:"title"`
+	Quantity  int64  `json:"quantity"`
+	Price     int64  `json:"price"`
+	Taxable   bool   `json:"taxable"`
 }
 
 const (
@@ -120,6 +126,17 @@ func check(ctx context.Context, t Ticket) error {
 			return &Problem{field + ".quantity", "Enter how many there are."}
 		case item.Price < 0 || item.Price > mostMoney:
 			return &Problem{field + ".price", "Check the price."}
+		case item.VariantID != nil && item.Kind != models.RepairPart:
+			return &Problem{field + ".kind", "Only a part can come from stock."}
+		}
+
+		if item.VariantID != nil {
+			// A part that was deleted since stays on the repairs that have it...
+			if known, err := model.Query[models.Variant]().WhereEq("id", *item.VariantID).Exists(ctx); err != nil {
+				return err
+			} else if !known {
+				return &Problem{field + ".title", "Choose this part again."}
+			}
 		}
 	}
 
@@ -195,7 +212,11 @@ func Update(ctx context.Context, id int64, t Ticket) error {
 			return err
 		}
 
-		return fill(ctx, &repair, t, taxes)
+		if err := fill(ctx, &repair, t, taxes); err != nil {
+			return err
+		}
+
+		return moveStock(ctx, id, t.UserID)
 	})
 }
 
@@ -222,7 +243,7 @@ func fill(ctx context.Context, repair *models.Repair, t Ticket, taxes checkout.T
 
 		total += tax.Sum(due)
 		err = model.Create(ctx, &models.RepairItem{
-			RepairID: repair.ID, Kind: item.Kind, Title: strings.TrimSpace(item.Title), Quantity: item.Quantity, Price: item.Price,
+			RepairID: repair.ID, Kind: item.Kind, VariantID: item.VariantID, Title: strings.TrimSpace(item.Title), Quantity: item.Quantity, Price: item.Price,
 			Taxable: item.Taxable, Tax: tax.Sum(due), Taxes: db.NewJSON(json.RawMessage(encoded)), Position: i,
 		})
 		if err != nil {
@@ -230,10 +251,20 @@ func fill(ctx context.Context, repair *models.Repair, t Ticket, taxes checkout.T
 		}
 	}
 
+	if _, err := db.Exec(ctx, "delete from repair_guide_uses where repair_id = ?", repair.ID); err != nil {
+		return err
+	}
+
+	// A guide that was deleted a moment ago is left out...
+	_, err := db.Exec(ctx, "insert into repair_guide_uses (repair_guide_id, repair_id) select id, ? from repair_guides where id = any(?)", repair.ID, t.Guides)
+	if err != nil {
+		return err
+	}
+
 	return model.Update(ctx, repair, db.Values{
 		"customer_id": t.CustomerID, "location_id": t.LocationID, "technician_id": t.TechnicianID, "device": strings.TrimSpace(t.Device),
 		"serial": strings.TrimSpace(t.Serial), "belongings": strings.TrimSpace(t.Belongings), "problem": strings.TrimSpace(t.Problem),
-		"note": strings.TrimSpace(t.Note), "due_at": t.DueAt, "deposit": t.Deposit, "tax_total": total, "tax_pending": taxes.Pending,
+		"note": strings.TrimSpace(t.Note), "findings": strings.TrimSpace(t.Findings), "due_at": t.DueAt, "deposit": t.Deposit, "tax_total": total, "tax_pending": taxes.Pending,
 		"tax_provider": taxes.Provider, "tax_reference": taxes.Reference, "tax_estimated": taxes.Estimated,
 	})
 }
@@ -315,6 +346,10 @@ func SetStatus(ctx context.Context, id int64, status string, notify bool, userID
 			return err
 		}
 
+		if err := moveStock(ctx, id, userID); err != nil {
+			return err
+		}
+
 		if err := log(ctx, id, userID, name); err != nil {
 			return err
 		}
@@ -358,6 +393,10 @@ func Answer(ctx context.Context, id int64, approved bool, total int64) error {
 
 		err = model.Update(ctx, &repair, db.Values{"status": models.RepairWorking, "approved_total": total, "approved_at": date.Now(ctx)})
 		if err != nil {
+			return err
+		}
+
+		if err := moveStock(ctx, id, nil); err != nil {
 			return err
 		}
 

@@ -18,6 +18,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/guides"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/imports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/integrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
@@ -29,6 +30,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/parts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pauses"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pricelists"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
@@ -120,6 +122,26 @@ func Web(route *routing.Router, cfg *config.Config) {
 	bench.Put("/repairs/{repair}/status", adminrepairs.UpdateStatus)
 	bench.Post("/repairs/{repair}/notes", adminrepairs.StoreNote)
 	bench.Post("/repairs/{repair}/payments", adminrepairs.StorePayment)
+	bench.Get("/guides", guides.Index)
+	bench.Get("/guides/create", guides.Create)
+	bench.Get("/guides/matches", guides.IndexMatches)
+	bench.Post("/guides", guides.Store)
+	bench.Get("/guides/{repair_guide}", guides.Show)
+	bench.Get("/guides/{repair_guide}/edit", guides.Edit)
+	bench.Put("/guides/{repair_guide}", guides.Update)
+	bench.Middleware(manager).Delete("/guides/{repair_guide}", guides.Destroy)
+	bench.Get("/parts", parts.Index)
+	bench.Get("/parts/orders", parts.IndexOrders)
+	bench.Get("/parts/orders/create", parts.CreateOrder)
+	bench.Post("/parts/orders", parts.StoreOrder)
+	bench.Get("/parts/orders/{part_order}", parts.ShowOrder)
+	bench.Delete("/parts/orders/{part_order}", parts.DestroyOrder)
+	bench.Post("/parts/orders/{part_order}/receipts", parts.StoreReceipt)
+	bench.Middleware(manager).Post("/parts", parts.Store)
+	bench.Middleware(manager).Put("/parts/{part}", parts.Update)
+	bench.Middleware(manager).Delete("/parts/{part}", parts.Destroy)
+	bench.Middleware(manager).Post("/suppliers", parts.StoreSupplier)
+	bench.Middleware(manager).Put("/suppliers/{supplier}", parts.UpdateSupplier)
 
 	points := staffOnly.Middleware(policies.WhileOn("rewards"))
 	points.Get("/rewards", rewards.Index)
