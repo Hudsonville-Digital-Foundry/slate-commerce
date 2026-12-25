@@ -32,6 +32,7 @@ const (
 
 	saleLink   = "sale"
 	refundLink = "refund"
+	waiverLink = "waiver"
 
 	// Stripe's code for what isn't taxed anywhere.
 	nontaxable = "txcd_00000000"
@@ -63,7 +64,7 @@ func (TaxModule) Info() module.Info {
 
 func (TaxModule) Register(app *module.Registrar) error {
 	app.Tax(TaxProvider{})
-	app.Subscribe(report, outbox.OrderPaid, outbox.OrderRefunded)
+	app.Subscribe(report, outbox.OrderPaid, outbox.OrderRefunded, outbox.OrderOwed, outbox.OrderWaived)
 
 	return nil
 }
@@ -366,13 +367,28 @@ func report(ctx context.Context, event outbox.Event) error {
 		return err
 	}
 
-	// The refund's event may come first...
+	// A calculation is only good for 90 days, so a sale that is paid later is
+	// reported when it's placed. Another event may come first...
 	sale, err := reportOnce(ctx, client(key), saleLink, order.ID, "/tax/transactions/create_from_calculation", url.Values{
 		"calculation": {order.TaxReference},
 		"reference":   {order.Number + " " + order.TaxReference},
 	})
-	if err != nil || event.Topic != outbox.OrderRefunded {
+	if err != nil {
 		return err
+	}
+
+	switch event.Topic {
+	case outbox.OrderWaived:
+		_, err = reportOnce(ctx, client(key), waiverLink, order.ID, "/tax/transactions/create_reversal", url.Values{
+			"mode":                 {"full"},
+			"original_transaction": {sale},
+			"reference":            {order.Number + " canceled " + sale},
+		})
+
+		return err
+	case outbox.OrderRefunded:
+	default:
+		return nil
 	}
 
 	_, err = reportOnce(ctx, client(key), refundLink, data.RefundID, "/tax/transactions/create_reversal", url.Values{

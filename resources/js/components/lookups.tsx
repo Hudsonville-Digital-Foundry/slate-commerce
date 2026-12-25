@@ -96,7 +96,7 @@ export function VariantFinder({ onChoose }: { onChoose: (variant: FoundVariant) 
     return (
         <Finder<FoundVariant>
             path="/admin/lookups/variants"
-            label="Name, SKU or barcode"
+            label="Name, SKU, or barcode"
             nothing="No product matches. Add it as a new one."
             onChoose={onChoose}
             describe={(v) => (

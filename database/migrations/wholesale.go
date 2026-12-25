@@ -124,3 +124,28 @@ func createCompanyApplicationTables(ctx context.Context) error {
 	return run(ctx, `insert into wholesale_settings (introduction, created_at, updated_at)
 		values ('Do you want to sell our products? Tell us about your business. We''ll email you when your account is ready.', now(), now())`)
 }
+
+func addPaymentTerms(ctx context.Context) error {
+	err := schema.Alter(ctx, "companies", func(table *schema.Blueprint) {
+		table.Integer("payment_days").Default(0)
+	})
+	if err != nil {
+		return err
+	}
+
+	err = schema.Alter(ctx, "orders", func(table *schema.Blueprint) {
+		table.TimestampTZ("due_at").Nullable().Index()
+		table.String("po_number").Default("")
+		table.ForeignID("placed_by_id").Nullable().Constrained().References("users").NullOnDelete()
+		table.Index("placed_by_id")
+	})
+	if err != nil {
+		return err
+	}
+
+	return schema.Alter(ctx, "payments", func(table *schema.Blueprint) {
+		table.String("note").Default("")
+		table.ForeignID("user_id").Nullable().Constrained().NullOnDelete()
+		table.Index("user_id")
+	})
+}

@@ -2,6 +2,7 @@ package models
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"go.laravel.com/db"
@@ -195,9 +196,15 @@ type Order struct {
 	PaymentStatus     string `json:"payment_status"`
 	FulfillmentStatus string `json:"fulfillment_status"`
 	// Attention says why a person should look at this order, or is empty.
-	Attention  string     `json:"attention"`
-	Note       string     `json:"note"`
-	PlacedAt   time.Time  `json:"placed_at"`
+	Attention string `json:"attention"`
+	Note      string `json:"note"`
+	// PONumber is what the customer's own books know the order by.
+	PONumber string `json:"po_number" db:"po_number"`
+	// PlacedByID is the member of staff who entered the order, or nil.
+	PlacedByID *int64    `json:"placed_by_id"`
+	PlacedAt   time.Time `json:"placed_at"`
+	// DueAt is when an order has to be paid that wasn't paid at the checkout.
+	DueAt      *time.Time `json:"due_at"`
 	ExpiresAt  *time.Time `json:"-"`
 	PaidAt     *time.Time `json:"paid_at"`
 	CanceledAt *time.Time `json:"canceled_at"`
@@ -213,11 +220,24 @@ type Order struct {
 	Discounts    []OrderDiscount `json:"discounts,omitzero" model:"has_many"`
 	Customer     *Customer       `json:"customer,omitzero" model:"belongs_to"`
 	Company      *Company        `json:"company,omitzero" model:"belongs_to"`
+	PlacedBy     *User           `json:"placed_by,omitzero" model:"belongs_to"`
 }
 
 // Collected reports whether the order's money has been taken.
 func (o Order) Collected() bool {
 	return o.PaymentStatus == PaymentPaid || o.PaymentStatus == PaymentPartiallyRefunded || o.PaymentStatus == PaymentRefunded
+}
+
+// Owed reports whether the customer still has to pay for an order that is
+// certain already.
+func (o Order) Owed() bool {
+	return o.DueAt != nil && o.Status != OrderCanceled && !o.Collected()
+}
+
+// Sendable reports whether the order may leave: it is paid, or the customer has
+// time to pay.
+func (o Order) Sendable() bool {
+	return o.Collected() || o.Owed() && o.DueAt.After(o.PlacedAt)
 }
 
 // StatusElsewhere is the status of an order that another system looks after.
@@ -232,22 +252,34 @@ func (o Order) StatusElsewhere() string {
 	return OrderOpen
 }
 
+// ManualPayments are the ways to pay that Slate has no part in. They take the
+// place of the provider of a payment.
+var ManualPayments = []string{"check", "transfer", "cash", "other"}
+
 // Payment is money that was asked for with one provider.
 type Payment struct {
 	model.Model
 
-	ID        int64      `json:"id"`
-	OrderID   int64      `json:"-"`
-	Provider  string     `json:"provider"`
-	Ref       string     `json:"-"`
-	URL       string     `json:"-"`
-	Status    string     `json:"status"`
-	Amount    int64      `json:"amount"`
-	Currency  string     `json:"currency"`
-	PaidAt    *time.Time `json:"paid_at"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"-"`
+	ID       int64      `json:"id"`
+	OrderID  int64      `json:"-"`
+	Provider string     `json:"provider"`
+	Ref      string     `json:"-"`
+	URL      string     `json:"-"`
+	Status   string     `json:"status"`
+	Amount   int64      `json:"amount"`
+	Currency string     `json:"currency"`
+	PaidAt   *time.Time `json:"paid_at"`
+	// Note and UserID are for a payment that staff recorded.
+	Note      string    `json:"note"`
+	UserID    *int64    `json:"user_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"-"`
+
+	User *User `json:"user,omitzero" model:"belongs_to"`
 }
+
+// Manual reports whether staff recorded the payment.
+func (p Payment) Manual() bool { return slices.Contains(ManualPayments, p.Provider) }
 
 // TaxLine is one tax on an item, or on the delivery when it has no item.
 type TaxLine struct {

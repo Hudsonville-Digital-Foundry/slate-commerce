@@ -62,6 +62,12 @@ export default function Account({ company, orders, price_lists: lists }: Props) 
                                                 </span>{' '}
                                                 <span className="break-all text-muted-foreground">{person.email}</span>
                                             </Link>
+                                            <Link
+                                                href={`/admin/orders/create?customer=${person.id}`}
+                                                className="ml-auto shrink-0 underline underline-offset-4"
+                                            >
+                                                Enter an order
+                                            </Link>
                                             <Confirm
                                                 label="Remove"
                                                 question="Remove this person? They stay a customer, and pay the usual prices."

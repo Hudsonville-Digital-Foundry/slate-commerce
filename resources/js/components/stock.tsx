@@ -52,7 +52,7 @@ function CountForm({ variantId, locationId, onHand, close }: CountFormProps) {
         <form onSubmit={submit} className="grid gap-4">
             <TextField
                 label="Units on the shelf"
-                help="Include units that are held for an order or a lot but not sent yet."
+                help="Include units that are held for an order, a repair, or a lot."
                 type="number"
                 required
                 value={String(form.data.on_hand)}

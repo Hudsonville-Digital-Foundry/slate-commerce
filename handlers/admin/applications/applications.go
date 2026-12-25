@@ -104,6 +104,7 @@ type approvalForm struct {
 	PriceListID    *int64 `json:"price_list_id"`
 	TaxExempt      bool   `json:"tax_exempt"`
 	TaxCertificate string `json:"tax_certificate"`
+	PaymentDays    int    `json:"payment_days"`
 	Reply          string `json:"reply"`
 }
 
@@ -112,6 +113,7 @@ func (f *approvalForm) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.PriceListID, model.Exists[models.PriceList]("id")),
 		rule.Field(&f.TaxCertificate, rule.Max(255)),
+		rule.Field(&f.PaymentDays, rule.Between(0, wholesale.MaxPaymentDays)),
 		rule.Field(&f.Reply, rule.Max(5000)),
 	)
 }
@@ -128,7 +130,7 @@ func StoreApproval(r *web.Request) *web.Response {
 	}
 
 	company, err := wholesale.Approve(r, application.ID, models.CurrentUser(r).ID, models.Company{
-		Name: f.Name, PriceListID: f.PriceListID, TaxExempt: f.TaxExempt, TaxCertificate: f.TaxCertificate,
+		Name: f.Name, PriceListID: f.PriceListID, TaxExempt: f.TaxExempt, TaxCertificate: f.TaxCertificate, PaymentDays: f.PaymentDays,
 	}, strings.TrimSpace(f.Reply))
 
 	return respond.Moved(r, err, "/admin/wholesale/accounts/"+strconv.FormatInt(company.ID, 10), "Approved. We're telling "+application.Email+" that the account is ready.")

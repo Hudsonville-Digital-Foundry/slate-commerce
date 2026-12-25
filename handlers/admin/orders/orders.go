@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -24,6 +25,9 @@ type filters struct {
 	StoreID     int64  `json:"store_id"`
 }
 
+// overdue is a choice next to the payment statuses.
+const overdue = "overdue"
+
 func Index(r *web.Request) *web.Response {
 	f, err := r.Query[filters]()
 	if err != nil {
@@ -35,12 +39,13 @@ func Index(r *web.Request) *web.Response {
 	found, err := model.Query[models.Order]().
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {
-				return q.WhereContains("number", f.Search).OrWhereEq("email", f.Search).
+				return q.WhereContains("number", f.Search).OrWhereEq("email", f.Search).OrWhereEq("po_number", f.Search).
 					OrWhereGroup(func(q query) query { return q.WhereContains("external_number", f.Search) })
 			})
 		}).
 		WhereEqIf(f.Status != "", "status", f.Status).
-		WhereEqIf(f.Payment != "", "payment_status", f.Payment).
+		WhereEqIf(f.Payment != "" && f.Payment != overdue, "payment_status", f.Payment).
+		When(f.Payment == overdue, func(q query) query { return checkout.Overdue(q, date.Now(r)) }).
 		WhereEqIf(f.Fulfillment != "", "fulfillment_status", f.Fulfillment).
 		WhereEqIf(f.Source != "", "source", f.Source).
 		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
@@ -53,7 +58,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments", "tax_lines", "discounts", "customer", "company", "labels.user").FromRoute(r)
+	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments.user", "placed_by", "tax_lines", "discounts", "customer", "company", "labels.user").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -178,6 +183,10 @@ func Cancel(r *web.Request) *web.Response {
 			return respond.Saved(r, nil, "The customer paid just now, so the order wasn't canceled.")
 		}
 	} else {
+		if order, err = checkout.StopPaying(r, order); err != nil {
+			return problems.Fail(err)
+		}
+
 		order, err = orders.Cancel(r, order.ID, &models.CurrentUser(r).ID)
 		if err == nil && order.Status != models.OrderCanceled {
 			return respond.Saved(r, nil, "The payment provider didn't answer. Slate will keep trying to send the refund, and cancels the order then.")

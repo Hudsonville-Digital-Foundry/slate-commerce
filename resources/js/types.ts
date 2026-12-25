@@ -203,7 +203,16 @@ export interface Order {
     discount_total: number;
     discounts: { code: string; title: string; amount: number }[];
     tax_lines: { id: number; name: string; amount: number }[];
-    payments: { id: number; provider: string; status: string; amount: number; created_at: string }[];
+    payments: {
+        id: number;
+        provider: string;
+        status: string;
+        amount: number;
+        created_at: string;
+        /** What staff wrote with a payment that they recorded, such as the number of a check. */
+        note: string;
+        user?: { name: string } | null;
+    }[];
     shipping_total: number;
     shipping_method: string;
     tax_total: number;
@@ -214,6 +223,12 @@ export interface Order {
     attention: string;
     note: string;
     placed_at: string;
+    /** What the customer's own books know the order by. */
+    po_number: string;
+    /** The member of staff who entered it. */
+    placed_by?: { name: string } | null;
+    /** Set for an order that wasn't paid at the checkout. */
+    due_at: string | null;
     customer_id: number | null;
     /** The business account that the order was placed for. */
     company?: { id: number; name: string } | null;

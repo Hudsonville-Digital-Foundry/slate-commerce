@@ -31,6 +31,7 @@ interface Props {
         sales: number;
         orders: number;
         unfulfilled: number;
+        overdue: number;
         attention: number;
         low_stock: number;
         products: number;
@@ -95,6 +96,16 @@ export default function Dashboard({
                     them.
                 </Notice>
             )}
+            {summary.overdue > 0 && auth?.role !== 'fulfillment' && (
+                <Notice>
+                    {summary.overdue} {summary.overdue === 1 ? 'order' : 'orders'} should have been paid by now.{' '}
+                    <Link
+                        href={`/admin/orders?payment=overdue${filters.store_id ? `&store_id=${filters.store_id}` : ''}`}
+                    >
+                        See who owes you
+                    </Link>
+                </Notice>
+            )}
             {summary.problems > 0 && owner && (
                 <Notice>
                     {summary.problems}{' '}
@@ -121,7 +132,7 @@ export default function Dashboard({
                 <Figure
                     icon={PackageCheck}
                     label="Orders to send"
-                    hint="Paid and waiting"
+                    hint="Paid, or paid later"
                     value={summary.unfulfilled}
                     href={`/admin/orders?status=open${filters.store_id ? `&store_id=${filters.store_id}` : ''}`}
                 />

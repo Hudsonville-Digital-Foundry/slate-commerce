@@ -526,7 +526,7 @@ components:
     Order:
       type: object
       required:
-        [id, number, store_id, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
+        [id, number, store_id, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, po_number, placed_by_id, placed_at, due_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
       properties:
         id: { type: integer }
         number: { type: string }
@@ -562,7 +562,10 @@ components:
         fulfillment_status: { $ref: '#/components/schemas/FulfillmentStatus' }
         attention: { type: string, description: 'Why a person has to look at this order, or empty' }
         note: { type: string }
+        po_number: { type: string, description: What the customer's own books know it by }
+        placed_by_id: { type: [integer, 'null'], description: The member of staff who entered it for the customer }
         placed_at: { type: string, format: date-time }
+        due_at: { type: [string, 'null'], format: date-time, description: 'When it has to be paid, or null for an order that was paid at the checkout' }
         paid_at: { type: [string, 'null'], format: date-time }
         canceled_at: { type: [string, 'null'], format: date-time }
         updated_at: { type: string, format: date-time }
@@ -618,14 +621,16 @@ components:
           type: array
           items:
             type: object
-            required: [id, provider, status, amount, currency, paid_at, created_at]
+            required: [id, provider, status, amount, currency, paid_at, note, user_id, created_at]
             properties:
               id: { type: integer }
-              provider: { type: string, examples: [stripe, paypal] }
+              provider: { type: string, examples: [stripe, paypal], description: 'The module that took it, or check, transfer, cash or other for money that staff recorded' }
               status: { type: string, enum: [pending, authorized, paid, failed, canceled] }
               amount: { type: integer }
               currency: { type: string }
               paid_at: { type: [string, 'null'], format: date-time }
+              note: { type: string, description: 'What staff wrote with it, such as the number of a check' }
+              user_id: { type: [integer, 'null'], description: The member of staff who recorded it }
               created_at: { type: string, format: date-time }
         tax_lines:
           description: What each tax came to. Orders from other systems only have the total.
