@@ -133,7 +133,9 @@ Mail providers stop delivering for stores that keep writing to addresses that do
 1. In Resend, add a webhook with the address shown under **Marketing**, for the events `email.bounced`, `email.complained`, and `email.suppressed`.
 2. Copy its signing secret to **Bounces and complaints** in Slate.
 
-An address that bounced for good gets no more marketing emails, and neither does someone who complained. If a customer tells you that their address works again, choose **Subscribe** on [their page](customers.md). Only the customer can take back a complaint, by choosing marketing emails in [their account](customers.md#accounts). Emails about orders still go out.
+An address that bounced for good gets no more marketing emails, and neither does someone who complained. If a customer tells you that their address works again, choose **Subscribe** on [their page](customers.md). Only the customer can take back a complaint, by choosing marketing emails in [their account](customers.md#accounts).
+
+Slate itself never holds back an email about an order, a repair, or a sign-in code because of any of this, and the same goes for emails to staff. Resend does, though. After a complaint or a bounce for good, it stops *every* email to that address from your account, including receipts and codes. If a customer says they get nothing from you, look for their address under **Suppressions** in Resend and remove it there. If the address didn't work, fix that first, or it lands right back on the list.
 
 ## A storefront of your own
 
