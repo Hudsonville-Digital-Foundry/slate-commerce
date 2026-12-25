@@ -33,6 +33,8 @@ interface Props {
     payment_url: string;
     /** The ways to pay for an order that was placed without paying. */
     payments: { id: string; label: string }[];
+    /** Where the tickets are that this order paid for, or empty. */
+    tickets_url: string;
     store: { name: string; url: string };
 }
 
@@ -68,6 +70,7 @@ export default function Order({
     cart_url: cartURL,
     payment_url: paymentURL,
     payments,
+    tickets_url: ticketsURL,
     store,
 }: Props) {
     const money = (amount: number) => formatMoney(amount, order.currency);
@@ -114,6 +117,11 @@ export default function Order({
                             : text}
                     </p>
                 </div>
+                {ticketsURL && (
+                    <Button asChild className="w-fit">
+                        <a href={ticketsURL}>See your tickets</a>
+                    </Button>
+                )}
                 {downloads.length > 0 && (
                     <section className="grid gap-3 rounded-xl border p-5" aria-labelledby="files">
                         <h2 id="files" className="font-semibold">

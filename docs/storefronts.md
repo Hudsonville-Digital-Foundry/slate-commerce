@@ -22,7 +22,7 @@ Prices and stock are always checked by Slate, so nothing that happens in the bro
 
 - A page for each product, at an address that ends in its handle. `/products/{handle}` matches the [usual redirects](redirects.md#moving-to-slate) and the [Google feed](google-shopping.md).
 - A page for each collection, such as `/collections/{handle}`
-- Your [pages and blog](website.md), at `/pages/{handle}` and `/blog/{handle}`
+- Your [pages and blog](website.md), at `/pages/{handle}` and `/blog/{handle}`, and your [events](events.md), at `/events/{handle}`
 - A cart
 - A 404 page
 

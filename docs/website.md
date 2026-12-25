@@ -4,6 +4,7 @@ Write the pages and blog posts of your site in the admin under **Website**. Your
 
 - **Pages** are texts that stay, such as who you are, how you ship, and how returns work.
 - **Blog posts** have a date, an author, and tags.
+- **Events** have a date and a place, and tickets if you want them. [Events and tickets](events.md) is about those.
 
 With [several stores](stores.md), each one has its own pages and posts.
 

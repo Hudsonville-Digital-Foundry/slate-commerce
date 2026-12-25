@@ -1,0 +1,81 @@
+---
+import type { Event } from '@slate-commerce/storefront';
+
+import Article from '../../components/Article.astro';
+import Page from '../../layouts/Page.astro';
+import { events, store } from '../../lib/build';
+import { formatDate, formatPrice, overAt, repeats } from '../../lib/events';
+
+export function getStaticPaths() {
+    return events.map((event) => ({ params: { handle: event.handle }, props: { event } }));
+}
+
+interface Props {
+    event: Event;
+}
+
+const { event } = Astro.props;
+const place = [event.place, ...event.address.split('\n')].filter(Boolean);
+
+// Search engines can list the dates, and where to get tickets.
+const facts = event.dates.map((date) => ({
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    description: event.summary,
+    startDate: date.starts_at,
+    ...(date.ends_at ? { endDate: date.ends_at } : {}),
+    eventStatus: `https://schema.org/${date.canceled ? 'EventCancelled' : 'EventScheduled'}`,
+    location: { '@type': 'Place', name: event.place || store.name, address: event.address },
+    organizer: { '@type': 'Organization', name: store.name },
+    ...(event.image ? { image: event.image.url } : {}),
+    ...(date.tickets_url
+        ? { offers: { '@type': 'Offer', url: date.tickets_url, price: event.price / 100, priceCurrency: event.currency } }
+        : {}),
+}));
+---
+
+<Page title={event.seo_title || event.title} description={event.seo_description || event.summary} image={event.image?.url}>
+    <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(facts).replaceAll('<', '\\u003c')} />
+    <article class="wrap article">
+        <nav class="crumbs" aria-label="You are here">
+            <ol>
+                <li><a href="/events">Events</a></li>
+                <li aria-current="page">{event.title}</li>
+            </ol>
+        </nav>
+        <h1>{event.title}</h1>
+        {place.length > 0 && <p class="quiet">{place.join(', ')}</p>}
+        <p>
+            {event.admission === "open" ? "Open to everyone, and you don't need a ticket." : event.price === 0 ? 'Tickets are free.' : `Tickets cost ${formatPrice(event)}.`}
+            {event.repeats && ` ${repeats[event.repeats]}.`}
+        </p>
+        <ul class="dates">
+            {
+                event.dates.map((date) => (
+                    <li data-over={overAt(date)}>
+                        <time datetime={date.starts_at}>{formatDate(event, date)}</time>
+                        {date.canceled ? (
+                            <span class="quiet">Canceled</span>
+                        ) : (
+                            date.tickets_url && (
+                                <a class="button" href={date.tickets_url}>
+                                    Get tickets
+                                </a>
+                            )
+                        )}
+                    </li>
+                ))
+            }
+        </ul>
+        <p class="quiet" id="over" hidden>This event is over.</p>
+        <Article article={event} />
+    </article>
+</Page>
+
+<script>
+    // The site may have been built days ago...
+    const dates = [...document.querySelectorAll<HTMLElement>('.dates li')];
+    dates.forEach((date) => (date.hidden = new Date(date.dataset.over!) < new Date()));
+    document.getElementById('over')!.hidden = dates.some((date) => !date.hidden);
+</script>

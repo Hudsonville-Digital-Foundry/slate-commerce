@@ -55,6 +55,11 @@ const (
 
 	StaffInvited       = "staff.invited"
 	StaffPasswordAsked = "staff.password_asked"
+
+	// These email someone who has tickets.
+	BookingConfirmed = "booking.confirmed"
+	BookingMoved     = "booking.moved"
+	BookingCanceled  = "booking.canceled"
 )
 
 // Topics lists every event that other systems can follow.

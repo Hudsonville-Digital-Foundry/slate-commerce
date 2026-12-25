@@ -68,6 +68,7 @@ const labels: Record<string, string> = {
     ready: 'Ready to pick up',
     selling: 'For sale',
     ended: 'Past its end date',
+    not_public: 'Not published',
 };
 
 type Tone = 'good' | 'waiting' | 'bad' | 'quiet';

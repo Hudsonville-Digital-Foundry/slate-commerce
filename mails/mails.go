@@ -133,6 +133,11 @@ func (Package) Register(app *laravel.Registrar) error {
 	})
 
 	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "ticket-emails",
+		Topics: []string{outbox.BookingConfirmed, outbox.BookingMoved, outbox.BookingCanceled},
+		Handle: sendTickets,
+	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
 		Name:   "staff-emails",
 		Topics: []string{outbox.StaffInvited, outbox.StaffPasswordAsked},
 		Handle: sendStaffLink,

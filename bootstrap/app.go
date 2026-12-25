@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/commands"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/schema"
@@ -57,6 +58,7 @@ func Options() laravel.Options {
 		Packages: []laravel.Package{
 			store.Package{},
 			mails.Package{},
+			events.Package{},
 			marketing.Package{},
 			webhooks.Package{},
 			syncing.Package{},

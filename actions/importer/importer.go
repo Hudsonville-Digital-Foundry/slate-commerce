@@ -144,6 +144,10 @@ func read(file io.Reader) ([]row, error) {
 
 	for i, name := range header {
 		header[i] = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(name, "\ufeff")))
+		// Matrixify adds the type, as in "Metafield: event.date [date_time]"...
+		if strings.HasPrefix(header[i], "metafield: ") {
+			header[i], _, _ = strings.Cut(header[i], " [")
+		}
 	}
 
 	var rows []row

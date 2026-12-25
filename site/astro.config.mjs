@@ -96,6 +96,8 @@ export default defineConfig({
                     items: [
                         'docs/storefronts',
                         'docs/website',
+                        'docs/events',
+                        'docs/wallet-tickets',
                         'docs/hosting',
                         'docs/astro-starter',
                         'docs/storefront-sdk',

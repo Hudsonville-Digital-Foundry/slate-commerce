@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, Notice, PageHeader, Status } from '@/components/admin';
+import { EventFields, NextDates } from '@/components/events';
 import { TextAreaField, TextField } from '@/components/field';
 import { RichTextField } from '@/components/rich-text';
 import { Button } from '@/components/ui/button';
@@ -16,9 +17,11 @@ interface Props {
     article: Written;
     /** Where the store's site is, if Slate knows. */
     address: string;
+    /** When an event takes place next. */
+    dates?: { id: number; starts_at: string; canceled_at: string | null }[];
 }
 
-export default function Article({ article, address }: Props) {
+export default function Article({ article, address, dates = [] }: Props) {
     const names = kinds[article.kind];
     const path = `${root}/articles/${article.id}`;
     const isNew = article.id === 0;
@@ -76,6 +79,7 @@ export default function Article({ article, address }: Props) {
                 </Notice>
             )}
             <Editor key={article.id} article={article} />
+            {article.kind === 'event' && !isNew && <NextDates articleId={article.id} dates={dates} />}
         </>
     );
 }
@@ -95,6 +99,14 @@ function Editor({ article }: { article: Written }) {
         seo_description: article.seo_description,
         handle: article.handle,
         published_at: article.published_at,
+        event: article.event && {
+            ...article.event,
+            // Imported events are in UTC until someone who knows better saves them...
+            time_zone:
+                article.event.time_zone && article.event.time_zone !== 'UTC'
+                    ? article.event.time_zone
+                    : Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
     });
     const { data, processing } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -150,11 +162,11 @@ function Editor({ article }: { article: Written }) {
                             error={errors.body}
                             onChange={(body) => form.setData('body', body)}
                         />
-                        {article.kind === 'post' && (
+                        {article.kind !== 'page' && (
                             <TextAreaField
                                 label="Summary"
                                 rows={3}
-                                help="Your blog shows it in the list of posts."
+                                help={`Your site shows it in the list of ${names.many.toLowerCase()}.`}
                                 value={data.summary}
                                 error={errors.summary}
                                 onChange={(summary) => form.setData('summary', summary)}
@@ -162,6 +174,13 @@ function Editor({ article }: { article: Written }) {
                         )}
                     </CardContent>
                 </Card>
+                {data.event && (
+                    <EventFields
+                        event={data.event}
+                        errors={errors}
+                        onChange={(event) => form.setData((now) => ({ ...now, event: { ...now.event!, ...event } }))}
+                    />
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle>Search engines</CardTitle>

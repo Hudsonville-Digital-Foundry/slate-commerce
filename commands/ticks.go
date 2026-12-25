@@ -12,6 +12,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
@@ -36,6 +37,7 @@ var Ticks = []laravel.Tick{
 	{Name: "marketing", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: marketing.Work},
 	{Name: "social", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: social.Work},
 	{Name: "articles", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: articles.Work},
+	{Name: "events", Every: time.Hour, Jitter: 10 * time.Minute, When: server, Run: events.Work},
 	{Name: "rewards", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: rewards.Work},
 	{Name: "card-prices", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: singles.Work},
 	{Name: "texts", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: texts.Work},

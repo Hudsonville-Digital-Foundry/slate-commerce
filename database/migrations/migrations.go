@@ -68,6 +68,7 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000900_create_article_tables", Run: createArticleTables},
 	{Name: "2026_12_24_000910_create_repair_guide_tables", Run: createRepairGuideTables},
 	{Name: "2026_12_24_000920_add_store_to_articles", Run: addStoreToArticles},
+	{Name: "2026_12_25_000000_create_store_event_tables", Run: createStoreEventTables},
 	{Name: "2026_12_25_000000_add_staff_emails", Run: addStaffEmails},
 	{Name: "2026_12_25_000100_add_orders_to_lots", Run: addOrdersToLots},
 }
