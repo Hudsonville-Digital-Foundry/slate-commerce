@@ -35,7 +35,15 @@ const title = (text: string) =>
 
 const busy = ({ status }: Result) => status === 'waiting' || status === 'running';
 
-export default function Import({ imports, kinds, parts }: { imports: Result[]; kinds: string[]; parts: string[] }) {
+interface Props {
+    imports: Result[];
+    kinds: string[];
+    parts: string[];
+    /** Connected systems whose collections can be copied. */
+    connections: { id: number; name: string }[];
+}
+
+export default function Import({ imports, kinds, parts, connections }: Props) {
     const running = imports.some(busy);
     const { start, stop } = usePoll(2000, { only: ['imports'] }, { autoStart: false });
 
@@ -52,6 +60,7 @@ export default function Import({ imports, kinds, parts }: { imports: Result[]; k
             <PageHeader ofStore title="Import" />
             <WooCommerce parts={parts} running={running} />
             <Shopify kinds={kinds.filter((kind) => kind !== 'singles')} />
+            {connections.length > 0 && <Collections connections={connections} />}
             <TCGplayer />
             <Card>
                 <CardHeader>
@@ -201,15 +210,15 @@ function Shopify({ kinds }: { kinds: string[] }) {
             </CardHeader>
             <CardContent className="grid gap-4">
                 <p className="text-sm text-muted-foreground">
-                    Export CSV files from Shopify and import them in this order: products, inventory, customers, orders.
-                    Importing a file again updates what is there, except orders, which are only imported once. Past
-                    orders are kept for reference and don't change stock. Redirects can be imported at any time. Store
-                    credit and points are for lists that you made yourself, with the columns name, email, phone, and
-                    balance or points. Each customer gets their balance once.
+                    Export CSV files from Shopify and import them in this order: products, collections, inventory,
+                    customers, and orders. Importing a file again updates what is there, except orders, which are only
+                    imported once. Past orders are kept for reference and don't change stock. Redirects can be imported
+                    at any time. Store credit and points are for lists that you made yourself, with the columns name,
+                    email, phone, and balance or points. Each customer gets their balance once.
                 </p>
                 <p className="text-sm text-muted-foreground">
-                    Shopify has no export for blog posts and pages. The app Matrixify makes one that you can import
-                    here.
+                    Shopify has no export for collections, blog posts, and pages. The app Matrixify makes ones that you
+                    can import here.
                 </p>
                 <form onSubmit={submit} className="grid max-w-md gap-4">
                     <SelectField
@@ -233,6 +242,52 @@ function Shopify({ kinds }: { kinds: string[] }) {
                     )}
                     <Button disabled={form.processing} className="w-fit">
                         {form.processing ? 'Importing' : 'Import'}
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}
+
+function Collections({ connections }: { connections: Props['connections'] }) {
+    const form = useForm({ connection_id: connections[0]?.id ?? 0 });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post('/admin/import/collections', { preserveScroll: true });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Collections from a connected Shopify store</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                <p className="text-sm text-muted-foreground">
+                    Copies each collection with its rules, picture, order, and the products you picked by hand. Slate
+                    only reads from Shopify and changes nothing there. Let the products come over first. You can do this
+                    again later, but it replaces what you changed about these collections in Slate.
+                </p>
+                <form onSubmit={submit} className="grid max-w-md gap-4">
+                    {connections.length > 1 && (
+                        <SelectField
+                            label="Store"
+                            value={String(form.data.connection_id)}
+                            options={connections.map(({ id, name }): [string, string] => [String(id), name])}
+                            onChange={(id) => form.setData('connection_id', Number(id))}
+                        />
+                    )}
+                    {form.errors.connection_id && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {form.errors.connection_id}
+                        </p>
+                    )}
+                    <Button disabled={form.processing} className="w-fit">
+                        {form.processing
+                            ? 'Copying'
+                            : `Copy collections${connections.length === 1 ? ` from ${connections[0]?.name}` : ''}`}
                     </Button>
                 </form>
             </CardContent>

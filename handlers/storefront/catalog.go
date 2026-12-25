@@ -2,9 +2,12 @@
 package storefront
 
 import (
+	"cmp"
 	"context"
 	"net/http"
+	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/pagination"
 	"go.laravel.com/validation"
@@ -70,6 +73,7 @@ type product struct {
 	Metafields     map[string]string `json:"metafields"`
 	SEOTitle       string            `json:"seo_title"`
 	SEODescription string            `json:"seo_description"`
+	UpdatedAt      time.Time         `json:"updated_at"`
 	Images         []image           `json:"images"`
 	Media          []medium          `json:"media"`
 	Variants       []variant         `json:"variants"`
@@ -191,7 +195,7 @@ type productQuery struct {
 func (q *productQuery) Rules() validation.Rules {
 	return validation.For(q,
 		rule.Field(&q.Search, rule.Max(200)),
-		rule.Field(&q.Sort, rule.In("newest", "title", "price", "-price")),
+		rule.Field(&q.Sort, rule.In(models.Sorts...)),
 		rule.Field(&q.PerPage, rule.Between(1, 100)),
 		rule.Field(&q.Singles, rule.In("only", "none")),
 		rule.Field(&q.Condition, rule.In("nm", "lp", "mp", "hp", "dmg", "graded")),
@@ -199,7 +203,7 @@ func (q *productQuery) Rules() validation.Rules {
 }
 
 func IndexProducts(r *web.Request) *web.Response {
-	q := productQuery{Sort: "newest", PerPage: 24}
+	q := productQuery{PerPage: 24}
 	if err := r.QueryInto(&q); err != nil {
 		return web.Fail(err)
 	}
@@ -208,33 +212,28 @@ func IndexProducts(r *web.Request) *web.Response {
 		WhereContainsIf(q.Search != "", "title", q.Search)
 
 	if q.Collection != "" {
-		query = query.WhereRelationEq("collections", "handle", q.Collection)
+		inside, err := model.Query[models.Collection]().WhereEq("store_id", store.From(r).ID).WhereEq("handle", q.Collection).First(r)
+		if err != nil && !db.IsNotFound(err) {
+			return web.Fail(err)
+		}
+
+		// A collection that isn't there has no rules, and no products...
+		if query, err = catalog.In(query, inside); err != nil {
+			return web.Fail(err)
+		}
+		q.Sort = cmp.Or(q.Sort, inside.Sort)
 	}
 
 	if q.Tag != "" {
-		query = query.WhereJSONContains("tags", q.Tag)
+		query = catalog.Tagged(query, q.Tag)
 	}
-
-	query = q.narrow(query)
 
 	terms, err := pricing.For(r, nil, nil)
 	if err != nil {
 		return web.Fail(err)
 	}
-	lowest := "(select min(" + terms.SQL() + ") from variants v where v.product_id = products.id and v.deleted_at is null)"
 
-	switch q.Sort {
-	case "title":
-		query = query.OrderBy("title")
-	case "price":
-		query = query.OrderByRaw(lowest)
-	case "-price":
-		query = query.OrderByRaw(lowest + " desc")
-	default:
-		query = query.OrderByDesc("created_at")
-	}
-
-	found, err := query.OrderByDesc("id").Paginate(r, r.Page(q.PerPage))
+	found, err := catalog.Order(q.narrow(query), q.Sort, terms.SQL()).Paginate(r, r.Page(q.PerPage))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -316,7 +315,8 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 	d := product{
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
-		Images: []image{}, Media: []medium{}, Variants: []variant{}, Currency: store.From(ctx).Currency,
+		UpdatedAt: p.UpdatedAt,
+		Images:    []image{}, Media: []medium{}, Variants: []variant{}, Currency: store.From(ctx).Currency,
 	}
 
 	for _, i := range images.Of(p) {
@@ -364,33 +364,65 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 }
 
 type collection struct {
-	ID          int64  `json:"id"`
-	Handle      string `json:"handle"`
-	Title       string `json:"title"`
-	Description string `json:"description_html"`
+	ID             int64     `json:"id"`
+	Handle         string    `json:"handle"`
+	Title          string    `json:"title"`
+	Description    string    `json:"description_html"`
+	Image          *image    `json:"image"`
+	ProductsCount  int       `json:"products_count"`
+	Sort           string    `json:"sort"`
+	SEOTitle       string    `json:"seo_title"`
+	SEODescription string    `json:"seo_description"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+func describeCollections(ctx context.Context, found []models.Collection) ([]collection, error) {
+	counts, err := catalog.Counts(ctx, found, false)
+	if err != nil {
+		return nil, err
+	}
+
+	described := make([]collection, len(found))
+	for i, c := range found {
+		described[i] = collection{
+			ID: c.ID, Handle: c.Handle, Title: c.Title, Description: c.Description, ProductsCount: counts[c.ID], Sort: c.Sort,
+			SEOTitle: c.SEOTitle, SEODescription: c.SEODescription, UpdatedAt: c.UpdatedAt,
+		}
+		if picture := c.Picture(); picture != nil {
+			described[i].Image = new(describeImage(ctx, *picture))
+		}
+	}
+
+	return described, nil
 }
 
 func IndexCollections(r *web.Request) *web.Response {
-	found, err := model.Query[models.Collection]().WhereEq("store_id", store.From(r).ID).OrderBy("title").OrderBy("id").Paginate(r, r.Page(100))
+	found, err := model.Query[models.Collection]().With("stored_image").WhereEq("store_id", store.From(r).ID).
+		OrderBy("title").OrderBy("id").Paginate(r, r.Page(100))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	collections := []collection{}
-	for _, c := range found.Items() {
-		collections = append(collections, collection{c.ID, c.Handle, c.Title, c.Description})
+	collections, err := describeCollections(r, found.Items())
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	return cached(web.JSON(page[collection]{collections, metaOf(found)}))
 }
 
 func ShowCollection(r *web.Request) *web.Response {
-	c, err := model.Query[models.Collection]().WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "collection", "handle")
+	c, err := model.Query[models.Collection]().With("stored_image").WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "collection", "handle")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return cached(web.JSON(collection{c.ID, c.Handle, c.Title, c.Description}))
+	collections, err := describeCollections(r, []models.Collection{c})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return cached(web.JSON(collections[0]))
 }
 
 // cached lets a CDN absorb busy moments. Checkout always looks at live stock.

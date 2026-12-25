@@ -15,7 +15,7 @@ type CopyImages struct{}
 
 func (*CopyImages) Name() string { return "images:copy" }
 func (*CopyImages) Description() string {
-	return "Copy the images of products, pages and posts from other websites into this store"
+	return "Copy the images of products, collections, pages, and posts from other websites into this store"
 }
 
 func (*CopyImages) Run(ctx context.Context, c *console.Console) error {

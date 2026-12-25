@@ -11,9 +11,10 @@ import { collections, slate } from '../lib/build';
 const products = await slate.products.all({ singles: 'none' });
 const shelves = await Promise.all(
     collections.map(async (collection) => {
-        const inside = await slate.products.all({ collection: collection.handle });
+        // Without a picture of its own, a collection shows its first product...
+        const first = collection.image ? [] : (await slate.products.list({ collection: collection.handle, per_page: 1 })).data;
 
-        return { collection, count: inside.length, image: inside.find((product) => product.images[0])?.images[0] };
+        return { collection, count: collection.products_count, image: collection.image ?? first[0]?.images[0] };
     }),
 );
 const pictures = products.flatMap((product) => product.images.slice(0, 1)).slice(0, 3);

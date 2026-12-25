@@ -57,6 +57,10 @@ type fakeShopify struct {
 	tokens   int
 	// orders are sorted by when they last changed.
 	orders []obj
+	// collections are as the API describes them, and moreCollections is what it
+	// says about the rest of one's products.
+	collections     []obj
+	moreCollections obj
 	// writes lists the mutations that were sent.
 	writes []string
 	// before runs ahead of a request. What it returns replaces the answer.
@@ -205,6 +209,10 @@ func (f *fakeShopify) run(query string, vars obj) obj {
 		return obj{"shop": obj{"id": "gid://shopify/Shop/1", "name": "My Shop", "currencyCode": "USD"}}
 	case strings.Contains(query, "locations(first"):
 		return obj{"locations": obj{"nodes": []obj{{"id": "loc-main", "name": "Main Street"}, {"id": "loc-depot", "name": "Depot"}}}}
+	case strings.Contains(query, "collections(first"):
+		return obj{"collections": obj{"pageInfo": obj{"hasNextPage": false, "endCursor": ""}, "nodes": f.collections}}
+	case strings.Contains(query, "collection(id"):
+		return obj{"collection": f.moreCollections}
 	case strings.Contains(query, "products(first"):
 		// Two to a page, to have more than one...
 		from, _ := strconv.Atoi(fmt.Sprint(cmp.Or(vars["after"], any("0"))))

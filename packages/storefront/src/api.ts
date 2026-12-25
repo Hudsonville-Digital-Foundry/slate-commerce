@@ -1070,6 +1070,11 @@ export interface components {
             };
             seo_title: string;
             seo_description: string;
+            /**
+             * Format: date-time
+             * @description When its description last changed, for a sitemap. Stock doesn't count.
+             */
+            updated_at: string;
             /** @description The product's images without its videos. When it only has videos, their covers. */
             images: components["schemas"]["Image"][];
             /** @description Images and videos, in the order that staff chose */
@@ -1144,7 +1149,24 @@ export interface components {
             id: number;
             handle: string;
             title: string;
+            /** @description Written by the store's staff */
             description_html: string;
+            /** @description Null when staff didn't choose one */
+            image: components["schemas"]["Image"] | null;
+            /** @description How many products it has that are for sale */
+            products_count: number;
+            /**
+             * @description The order that its products come in
+             * @enum {string}
+             */
+            sort: "newest" | "oldest" | "title" | "-title" | "price" | "-price";
+            seo_title: string;
+            seo_description: string;
+            /**
+             * Format: date-time
+             * @description When the collection itself last changed
+             */
+            updated_at: string;
         };
         Redirect: {
             /**
@@ -1455,8 +1477,10 @@ export interface operations {
                 search?: string;
                 /** @description The handle of a collection */
                 collection?: string;
+                /** @description Capitals, spaces and hyphens make no difference */
                 tag?: string;
-                sort?: "newest" | "title" | "price" | "-price";
+                /** @description Without it, a collection has the order that staff chose for it, and everything else starts with the newest. */
+                sort?: "newest" | "oldest" | "title" | "-title" | "price" | "-price";
                 /** @description Trading cards alone, or everything but those */
                 singles?: "only" | "none";
                 /** @description Trading cards of a game by its ID */
