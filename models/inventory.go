@@ -52,6 +52,21 @@ type InventoryLevel struct {
 	Location *Location `json:"location,omitzero" model:"belongs_to"`
 }
 
+// LowStock is how many units are left, at all locations together, when a variant
+// is called low.
+const LowStock = 3
+
+// LowStockNotice is a variant that became low and that staff haven't been told
+// about yet.
+type LowStockNotice struct {
+	model.Model
+
+	ID        int64
+	VariantID int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 func (l InventoryLevel) Available() int64 {
 	return l.OnHand - l.Committed
 }

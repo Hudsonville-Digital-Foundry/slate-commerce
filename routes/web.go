@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/account"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/applications"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
@@ -55,6 +56,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/events"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/passwords"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/signups"
@@ -95,6 +97,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 	guest := route.Middleware(auth.RedirectIfAuthenticated{})
 	guest.Get("/login", sessions.Create).Name("login")
 	guest.Post("/login", sessions.Store)
+
+	guest.Get("/admin/forgot-password", passwords.Create)
+	guest.Post("/admin/forgot-password", passwords.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("passwords"))
+	// Someone may open their invitation where a colleague is signed in...
+	route.Get("/admin/choose-password/{token}", passwords.Edit)
+	route.Post("/admin/choose-password/{token}", passwords.Update).Middleware(middleware.ThrottlePerMinute(10).WithBucket("passwords"))
 
 	staffOnly := route.Prefix("/admin").Middleware(auth.Authenticate{})
 	manager := policies.Require(policies.ManageStore())
@@ -182,6 +190,10 @@ var tradeInLimits = web.Limits{Fields: 20_000}
 func everyone(route *routing.Router) {
 	route.Get("/", dashboard.Show).Name("admin.dashboard")
 	route.Post("/logout", sessions.Destroy)
+
+	route.Get("/account", account.Show)
+	route.Put("/account/alerts", account.UpdateAlerts)
+	route.Put("/account/password", account.UpdatePassword)
 
 	route.Get("/orders", orders.Index)
 	route.Get("/orders/{order}", orders.Show)
@@ -447,6 +459,7 @@ func owners(route *routing.Router) {
 	route.Post("/staff", staff.Store)
 	route.Put("/staff/{user}", staff.Update)
 	route.Delete("/staff/{user}", staff.Destroy)
+	route.Post("/staff/{user}/invitations", staff.StoreInvitation)
 
 	route.Get("/integrations", integrations.Index)
 	route.Post("/integrations/keys", integrations.StoreKey)

@@ -27,7 +27,7 @@ This starts Slate with the new settings next to the running one, and only switch
 | `RESEND_API_KEY` | Your key from Resend |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Who the emails are from |
 
-See [Emails to customers](emails.md).
+See [Emails](emails.md).
 
 ## The server
 

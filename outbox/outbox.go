@@ -49,6 +49,13 @@ const (
 	ApplicationReceived = "company_application.received"
 	ApplicationDecided  = "company_application.decided"
 
+	// RepairAnswered is a customer's answer to an estimate.
+	RepairAnswered = "repair.answered"
+	StockLow       = "inventory.low"
+
+	StaffInvited       = "staff.invited"
+	StaffPasswordAsked = "staff.password_asked"
+
 	// These email someone who has tickets.
 	BookingConfirmed = "booking.confirmed"
 	BookingMoved     = "booking.moved"

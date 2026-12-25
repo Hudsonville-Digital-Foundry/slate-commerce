@@ -1,4 +1,8 @@
-# Emails to customers
+# Emails
+
+Slate writes to your customers about their orders, and to your staff about their work.
+
+## To customers
 
 Slate emails a customer about an online order:
 
@@ -21,9 +25,13 @@ To remind shoppers of a cart that they left behind, or to write to many customer
 
 With [several stores](stores.md#emails), each email carries the name of its own store.
 
+## To your staff
+
+Slate emails people an [invitation](staff.md#inviting-someone) when you add them, and a link when they forget their password. Everyone can also choose [alerts](staff.md#alerts) about new orders, low stock, repairs, and wholesale applications.
+
 ## Sending them
 
-A new store only writes its emails to the log. Until you change that, customers get no receipts and can't sign in. Slate can send through [Resend](https://resend.com). Create an account there, confirm the domain you send from, and make an API key. Then set these in [Slate's settings](configuration.md):
+A new store only writes its emails to the log. Until you change that, customers get no receipts and can't sign in, and your staff get no invitations or alerts. Slate can send through [Resend](https://resend.com). Create an account there, confirm the domain you send from, and make an API key. Then set these in [Slate's settings](configuration.md):
 
 ```ini
 MAIL_MAILER=resend
@@ -36,7 +44,7 @@ Restart Slate with `./slate restart`, then place a test order with your own emai
 
 ## If an email can't be sent
 
-Slate tries again, seven more times over about 35 hours. Only a code to sign in isn't sent again: the shopper sees that it didn't work and can ask for another. Emails that still wait or have failed are listed under **API and webhooks**, in **Events that haven't arrived**, with the reason. After you fix the cause, choose **Try now**.
+Slate tries again, seven more times over about 35 hours. Each alert goes to each person separately, so one wrong address doesn't hold up everyone else's. Only a code to sign in isn't sent again: the shopper sees that it didn't work and can ask for another. Emails that still wait or have failed are listed under **API and webhooks**, in **Events that haven't arrived**, with the reason. After you fix the cause, choose **Try now**.
 
 Someone who unsubscribes from your [marketing emails](marketing.md#unsubscribing) still gets all of these. Resend is stricter: after a spam complaint, or when an address doesn't exist, it stops every email to that address. See [Bounces and complaints](marketing.md#bounces-and-complaints) for how to lift that.
 

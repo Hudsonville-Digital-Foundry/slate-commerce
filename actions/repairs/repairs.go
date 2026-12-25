@@ -365,6 +365,13 @@ func SetStatus(ctx context.Context, id int64, status string, notify bool, userID
 	})
 }
 
+// AnswerEvent is what the email about an answer needs to know.
+type AnswerEvent struct {
+	RepairID int64 `json:"repair_id"`
+	Approved bool  `json:"approved"`
+	Total    int64 `json:"total"`
+}
+
 // Answer records what the customer says to an estimate. The total is the one
 // they saw, so that nobody agrees to another one.
 func Answer(ctx context.Context, id int64, approved bool, total int64) error {
@@ -388,7 +395,11 @@ func Answer(ctx context.Context, id int64, approved bool, total int64) error {
 				return err
 			}
 
-			return log(ctx, id, nil, "The customer declined the estimate of "+money.Format(total, repair.Currency))
+			if err := log(ctx, id, nil, "The customer declined the estimate of "+money.Format(total, repair.Currency)); err != nil {
+				return err
+			}
+
+			return outbox.Publish(ctx, outbox.RepairAnswered, AnswerEvent{id, false, total})
 		}
 
 		err = model.Update(ctx, &repair, db.Values{"status": models.RepairWorking, "approved_total": total, "approved_at": date.Now(ctx)})
@@ -400,7 +411,11 @@ func Answer(ctx context.Context, id int64, approved bool, total int64) error {
 			return err
 		}
 
-		return log(ctx, id, nil, "The customer approved "+money.Format(total, repair.Currency))
+		if err := log(ctx, id, nil, "The customer approved "+money.Format(total, repair.Currency)); err != nil {
+			return err
+		}
+
+		return outbox.Publish(ctx, outbox.RepairAnswered, AnswerEvent{id, true, total})
 	})
 }
 

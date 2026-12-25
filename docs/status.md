@@ -30,7 +30,8 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Selling on a WordPress site](wordpress.md) with your own theme
 - [Events](events.md) that repeat, free and paid tickets, and check-in with a phone that keeps going when the internet drops
 - [Several stores](stores.md) of one company in one installation
-- Staff roles, and modules that you switch on in the admin
+- Staff roles, [invitations by email](staff.md#inviting-someone), and [alerts](staff.md#alerts) that each person chooses
+- Modules that you switch on in the admin
 - A [system monitor](monitor.md) for the server and the background work
 - Updating without closing the store, by hand or [every night by itself](updating.md#automatic-updates), and going back, backing up, and restoring with one command each. Installing takes one command too, once the first release is out.
 

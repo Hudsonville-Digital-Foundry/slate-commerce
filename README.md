@@ -85,7 +85,7 @@ Running your store:
 - [Trade-ins](docs/trade-ins.md)
 - [Consignment](docs/consignment.md)
 - [Repairs](docs/repairs.md)
-- [Emails to customers](docs/emails.md)
+- [Emails](docs/emails.md)
 - [Marketing emails](docs/marketing.md)
 - [Text messages](docs/texts.md)
 - [Social media](docs/social-media.md)

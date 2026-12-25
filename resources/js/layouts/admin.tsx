@@ -196,19 +196,24 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         <ExternalLink className="size-4" aria-hidden />
                         View your store
                     </a>
-                    <div className="mt-2 flex items-center gap-2.5 border-t px-2 pt-3">
-                        <span
-                            aria-hidden
-                            className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold"
+                    <div className="mt-2 flex items-center gap-1 border-t pt-2">
+                        <Link
+                            href="/admin/account"
+                            aria-current={path === '/admin/account' ? 'page' : undefined}
+                            title={`Your account, ${props.auth?.email}`}
+                            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-1.5 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-accent"
                         >
-                            {initials(props.auth?.name ?? '')}
-                        </span>
-                        <div className="min-w-0 flex-1 text-sm leading-tight">
-                            <p className="truncate font-medium" title={props.auth?.email}>
-                                {props.auth?.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">{roles[role]}</p>
-                        </div>
+                            <span
+                                aria-hidden
+                                className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold"
+                            >
+                                {initials(props.auth?.name ?? '')}
+                            </span>
+                            <div className="min-w-0 flex-1 text-sm leading-tight">
+                                <p className="truncate font-medium">{props.auth?.name}</p>
+                                <p className="text-xs text-muted-foreground">{roles[role]}</p>
+                            </div>
+                        </Link>
                         <Button
                             variant="ghost"
                             size="icon-sm"

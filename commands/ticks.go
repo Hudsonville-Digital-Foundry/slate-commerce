@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/date"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/alerts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
@@ -16,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
@@ -39,6 +41,7 @@ var Ticks = []laravel.Tick{
 	{Name: "rewards", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: rewards.Work},
 	{Name: "card-prices", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: singles.Work},
 	{Name: "texts", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: texts.Work},
+	{Name: "low-stock", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: alerts.Work},
 	{Name: "import", Every: 3 * time.Second, Jitter: time.Second, When: server, Run: importer.Work},
 	{Name: "convert", Every: 2 * time.Second, Jitter: time.Second, When: server, Run: videos.Work},
 	{Name: "prune", Every: 6 * time.Hour, Jitter: time.Hour, When: server, Run: prune},
@@ -78,6 +81,10 @@ func prune(ctx context.Context) error {
 	}
 
 	if err := accounts.Prune(ctx); err != nil {
+		return err
+	}
+
+	if err := staff.Prune(ctx); err != nil {
 		return err
 	}
 

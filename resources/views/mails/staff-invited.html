@@ -1,0 +1,7 @@
+<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 20px;">Hi {{.Name}}, come on in</h1>
+    <p>{{if .InvitedBy}}{{.InvitedBy}} added you to {{.Store}}.{{else}}You've been added to {{.Store}}.{{end}} Choose a password, and you can start working.</p>
+    <p><a href="{{.URL}}">Choose your password</a></p>
+    <p>After that, sign in with {{.Email}}. The link works for 7 days. If it runs out, ask for a new one.</p>
+    <p style="color: #71717a;">Don't know {{.Store}}? Then this was sent to you by mistake, and you can ignore it.</p>
+</div>
