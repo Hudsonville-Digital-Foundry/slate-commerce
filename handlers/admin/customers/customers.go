@@ -13,6 +13,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
 type filters struct {
@@ -76,8 +77,19 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	phones, err := texts.PhonesOf(r, customer)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	service, err := texts.Service(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Customers/Show", inertia.Props{
 		"customer": customer, "orders": orders, "reviews": reviews, "suppression": suppression, "credit": entries, "points": points,
+		"phones": phones, "texting": service != nil,
 	})
 }
 

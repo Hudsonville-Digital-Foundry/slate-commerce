@@ -176,6 +176,47 @@ func TestStopIsHeardWhileTheModuleIsOff(t *testing.T) {
 	gets(t, client, samsPhone, false)
 }
 
+func TestStopEndsWhatIsStillWaiting(t *testing.T) {
+	client := tests.New(t)
+	twilio := newTwilio(t, client)
+	shopper := customer(t, client.NewBrowser(), "sam@example.com")
+
+	shopper.PostJSON(api+"/account/texts", obj{"phone": samsPhone}).AssertOK()
+	twilio.texted(t, samsPhone, "STOP")
+	twilio.wantSent(t)
+
+	twilio.texted(t, "+12605550103", "JOIN")
+	twilio.texted(t, "+12605550103", "STOP")
+	twilio.wantSent(t)
+}
+
+func TestStaffSeeWhoGetsTexts(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	second, there := secondStore(t, client)
+	twilio := newTwilio(t, client)
+	sam := person(t, ctx, "sam@example.com")
+	must(t, model.Update(ctx, &sam, db.Values{"phone": "(260) 555-0102"}))
+	page := "/admin/customers/" + text(sam.ID)
+	staff := signIn(client, models.RoleManager)
+	staff.Get(page).AssertProp("phones", []any{}).AssertProp("texting", true)
+
+	// A number that stopped before Slate knew whose it is counts too...
+	must(t, texts.Stop(there, samsPhone, texts.SourceStaff))
+	twilio.texted(t, samsPhone, "JOIN")
+	staff.Get(page).AssertProp("phones.0.store_id", models.FirstStore).AssertProp("phones.0.status", texts.Joined).AssertProp("phones.0.phone", samsPhone).
+		AssertProp("phones.1.store_id", second.ID).AssertProp("phones.1.status", texts.Stopped)
+
+	twilio.texted(t, samsPhone, "STOP")
+	staff.Get(page).AssertProp("phones.0.status", texts.Stopped)
+
+	other := customer(t, client.NewBrowser(), "alex@example.com")
+	other.PostJSON(api+"/account/texts", obj{"phone": "+12605550103"}).AssertOK()
+	alex, err := model.Query[models.Customer]().WhereEq("email", "alex@example.com").First(ctx)
+	must(t, err)
+	staff.Get("/admin/customers/"+text(alex.ID)).AssertProp("phones.0.status", texts.Invited)
+}
+
 func TestCustomersConfirmTheirNumberByText(t *testing.T) {
 	client := tests.New(t)
 	sam := person(t, client.Context(), "sam@example.com")

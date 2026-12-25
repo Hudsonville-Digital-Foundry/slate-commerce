@@ -242,6 +242,34 @@ func StatusOf(ctx context.Context, customerID int64) (status, phone string, err 
 	return Joined, s.Phone, nil
 }
 
+// PhoneStatus says whether a phone gets the texts of a store.
+type PhoneStatus struct {
+	StoreID int64  `json:"store_id"`
+	Phone   string `json:"phone"`
+	Status  string `json:"status"`
+	// Since is when they joined, stopped, or were asked.
+	Since *time.Time `json:"since"`
+}
+
+// PhonesOf returns the numbers of a customer that a store has heard from or
+// asked, in every store. A number can belong to them without a link, such as
+// when they share it with someone or stopped before Slate knew whose it was.
+func PhonesOf(ctx context.Context, customer models.Customer) ([]PhoneStatus, error) {
+	phones, err := db.Select[PhoneStatus](ctx, `
+		select store_id, phone, status, case status when ? then stopped_at when ? then invited_at else joined_at end as since
+		from (
+			select s.*, case
+				when not granted and stopped_at is not null then ?
+				when invited_customer_id = ? then ?
+				when granted then ?
+			end as status
+			from text_subscriptions s where customer_id = ? or invited_customer_id = ? or phone = ?
+		) s where status is not null order by store_id, updated_at desc`,
+		Stopped, Invited, Stopped, customer.ID, Invited, Joined, customer.ID, customer.ID, ParsePhone(customer.Phone))
+
+	return append([]PhoneStatus{}, phones...), err
+}
+
 // Invite asks the phone that a customer entered whether it wants texts.
 func Invite(ctx context.Context, customerID int64, phone string) error {
 	if phone = ParsePhone(phone); phone == "" {

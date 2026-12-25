@@ -33,6 +33,8 @@ const (
 	batch = 500
 
 	unsure = "We don't know whether this arrived, so Slate didn't send it again."
+
+	unsubscribed = "This number doesn't get texts anymore."
 )
 
 // answers are the kinds of texts that someone waits for, at any time of the day.
@@ -367,15 +369,22 @@ func failed(ctx context.Context, id int64, failure texting.Failure) error {
 
 // write makes the text for a message, or says why it isn't wanted anymore.
 func write(ctx context.Context, message models.TextMessage) (body, unwanted string, err error) {
-	for _, kind := range answers {
-		if message.Kind == kind {
-			return message.Body, "", nil
+	switch message.Kind {
+	case models.TextStopped, models.TextHelp:
+		return message.Body, "", nil
+	case models.TextInvite, models.TextJoined:
+		// They may have texted STOP while this waited...
+		stopped, err := subscriptions(ctx).WhereEq("phone", message.Phone).WhereEq("granted", false).WhereNotNull("stopped_at").Exists(ctx)
+		if stopped {
+			return "", unsubscribed, err
 		}
+
+		return message.Body, "", err
 	}
 
 	subscription, err := subscriptions(ctx).WhereEq("phone", message.Phone).WhereEq("granted", true).With("customer").First(ctx)
 	if db.IsNotFound(err) {
-		return "", "This number doesn't get texts anymore.", nil
+		return "", unsubscribed, nil
 	}
 	if err != nil {
 		return "", "", err

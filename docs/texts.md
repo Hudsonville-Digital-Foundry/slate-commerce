@@ -30,7 +30,9 @@ When a number joins, Slate looks for the customer it belongs to. If exactly one 
 
 ## Stopping
 
-When someone texts STOP, their texts end right away, even while the module is off. So do words such as END, QUIT, CANCEL, and UNSUBSCRIBE at the start of a text, and **Stop texts** in the customer's account.
+When someone texts STOP, their texts end right away, even while the module is off. So do words such as END, QUIT, CANCEL, and UNSUBSCRIBE at the start of a text, and **Stop texts** in the customer's account. Slate checks for that right before each text goes out, so one that was already waiting doesn't go either. The only things they still get are a text that confirms they've stopped, and an answer if they text HELP. If Twilio says that a number has blocked you, Slate counts that as a stop too.
+
+To see whether someone gets your texts, open them under **Customers**. It says whether they joined, stopped, or haven't replied yet, and since when. If you have several stores, you'll see that for each one.
 
 Not everyone uses the magic word, so read what else people text you under **What people texted you**. When someone asks you to stop in their own words, by email, or in the store, enter their number under **Stop someone's texts**.
 
