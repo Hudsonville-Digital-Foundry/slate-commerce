@@ -369,11 +369,7 @@ func Sell(ctx context.Context, lotID int64, sale Sale, userID *int64) error {
 			return err
 		}
 
-		// What the cards are worth changes every day, but not for this sale...
-		if _, err := db.Exec(ctx, `
-			update lot_cards c set value = `+worth+`, updated_at = now()
-			from variants v left join card_variants cv on cv.variant_id = v.id
-			where v.id = c.variant_id and c.lot_id = ?`, lotID); err != nil {
+		if err := keepWorth(ctx, lotID); err != nil {
 			return err
 		}
 
@@ -383,31 +379,54 @@ func Sell(ctx context.Context, lotID int64, sale Sale, userID *int64) error {
 	})
 }
 
-// Unsell undoes a sale: the cards are on the shelf and in the lot again.
-func Unsell(ctx context.Context, lotID int64, userID *int64) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
+// keepWorth remembers what the cards are worth. That changes every day, but not
+// for a lot that was sold.
+func keepWorth(ctx context.Context, lotID int64) error {
+	_, err := db.Exec(ctx, `
+		update lot_cards c set value = `+worth+`, updated_at = now()
+		from variants v left join card_variants cv on cv.variant_id = v.id
+		where v.id = c.variant_id and c.lot_id = ?`, lotID)
+
+	return err
+}
+
+// Unsell undoes a sale: the cards are on the shelf and in the lot again. It
+// returns how many of a canceled order were sold since.
+func Unsell(ctx context.Context, lotID int64, userID *int64) (int64, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		lot, err := model.Query[models.Lot]().WhereEq("id", lotID).LockForUpdate().First(ctx)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if lot.Status != models.LotSold {
-			return &Problem{"lot", "This lot isn't sold."}
+			return 0, &Problem{"lot", "This lot isn't sold."}
 		}
 
-		cards, err := cardsOf(ctx, lotID)
-		if err != nil {
-			return err
+		missing := int64(0)
+		if lot.OrderID != nil {
+			missing, err = undoOrder(ctx, lot, userID)
+		} else {
+			err = putBack(ctx, lot, userID)
 		}
-		if err := inventory.Apply(ctx, moves(cards, lot, models.MovementReturned, 1, 1, userID)...); err != nil {
-			return err
+		if err != nil {
+			return 0, err
 		}
 
 		if _, err := model.Query[models.LotCard]().WhereEq("lot_id", lotID).Update(ctx, db.Values{"value": nil}); err != nil {
-			return err
+			return 0, err
 		}
 
-		return model.Update(ctx, &lot, db.Values{"status": models.LotOpen, "sold_at": nil})
+		return missing, model.Update(ctx, &lot, db.Values{"status": models.LotOpen, "sold_at": nil, "order_id": nil})
 	})
+}
+
+func putBack(ctx context.Context, lot models.Lot, userID *int64) error {
+	cards, err := cardsOf(ctx, lot.ID)
+	if err != nil {
+		return err
+	}
+
+	return inventory.Apply(ctx, moves(cards, lot, models.MovementReturned, 1, 1, userID)...)
 }
 
 // Copy starts a lot with the same cards, from what the store has now, and
@@ -432,22 +451,27 @@ func Copy(ctx context.Context, lotID int64, name string, userID *int64) (models.
 			return err
 		}
 
-		wanted := []Wanted{}
-		for _, c := range cards {
-			at := slices.IndexFunc(wanted, func(w Wanted) bool { return w.VariantID == c.VariantID })
-			switch {
-			case c.Quantity == 0:
-			case at >= 0:
-				wanted[at].Quantity += c.Quantity
-			default:
-				wanted = append(wanted, Wanted{c.VariantID, c.Quantity})
-			}
-		}
-
-		short, err = Put(ctx, made.ID, wanted, userID)
+		short, err = Put(ctx, made.ID, wantedOf(cards), userID)
 
 		return err
 	})
 
 	return made, short, err
+}
+
+// wantedOf adds up the cards of a lot from all locations.
+func wantedOf(cards []models.LotCard) []Wanted {
+	wanted := []Wanted{}
+	for _, c := range cards {
+		at := slices.IndexFunc(wanted, func(w Wanted) bool { return w.VariantID == c.VariantID })
+		switch {
+		case c.Quantity == 0:
+		case at >= 0:
+			wanted[at].Quantity += c.Quantity
+		default:
+			wanted = append(wanted, Wanted{c.VariantID, c.Quantity})
+		}
+	}
+
+	return wanted
 }

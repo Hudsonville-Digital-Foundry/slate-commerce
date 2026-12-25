@@ -39,7 +39,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	lot, err := model.FromRoute[models.Lot](r)
+	lot, err := model.Query[models.Lot]().With("order").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -323,7 +323,14 @@ func DestroySale(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, lots.Unsell(r, lot.ID, &models.CurrentUser(r).ID), "The sale is undone, and the cards are back in the lot.")
+	missing, err := lots.Unsell(r, lot.ID, &models.CurrentUser(r).ID)
+
+	message := "The sale is undone, and the cards are back in the lot."
+	if missing > 0 {
+		message = fmt.Sprintf("The sale is undone, but %d of the cards aren't in stock anymore.", missing)
+	}
+
+	return respond.Saved(r, err, message)
 }
 
 type copyForm struct {

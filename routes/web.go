@@ -236,6 +236,8 @@ func managers(route *routing.Router) {
 	route.Put("/singles/lots/{lot}/cards/{card}", lots.UpdateCard)
 	route.Post("/singles/lots/{lot}/sale", lots.StoreSale)
 	route.Delete("/singles/lots/{lot}/sale", lots.DestroySale)
+	route.Post("/singles/lots/{lot}/order-quotes", lots.StoreQuote)
+	route.Post("/singles/lots/{lot}/order", lots.StoreOrder)
 	route.Post("/singles/lots/{lot}/copies", lots.StoreCopy)
 	route.Put("/singles/{single}", singles.Update)
 
