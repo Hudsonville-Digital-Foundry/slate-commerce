@@ -1,10 +1,12 @@
 name: Release
 
 # Publishes an image and the files that install it when a tag such as v0.1.0 is pushed.
+# A tag such as v0.1.0-beta.1 publishes a test version, which nobody gets
+# unless they ask for it by name.
 
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+']
 
 permissions:
   contents: read
@@ -12,6 +14,7 @@ permissions:
 env:
   IMAGE: ghcr.io/hudsonville-digital-foundry/slate-commerce
   VERSION: ${{ github.ref_name }}
+  TEST_VERSION: ${{ contains(github.ref_name, '-') }} # true or false
 
 jobs:
   checks:
@@ -36,7 +39,7 @@ jobs:
           --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           --label "org.opencontainers.image.version=$VERSION"
           --label "org.opencontainers.image.licenses=Apache-2.0"
-          --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" .
+          --tag "$IMAGE:$VERSION" $("$TEST_VERSION" || echo "--tag $IMAGE:latest") .
       - name: Anyone can download the image
         run: |
           docker logout ghcr.io
@@ -58,4 +61,4 @@ jobs:
           cp deploy/compose.yaml deploy/slate packages/wordpress/slate-commerce.zip release/
           sed "s/:-unreleased}/:-$VERSION}/" deploy/install.sh > release/install.sh
           grep -q ":-$VERSION}" release/install.sh
-          gh release create "$VERSION" release/* --verify-tag --generate-notes
+          gh release create "$VERSION" release/* --verify-tag --generate-notes "--prerelease=$TEST_VERSION"
