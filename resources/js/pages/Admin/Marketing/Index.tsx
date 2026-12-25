@@ -258,15 +258,15 @@ function WebhookForm({ webhook, ownAccount }: { webhook: Webhook; ownAccount: bo
                         email.complained, and email.suppressed to this address:
                     </p>
                     <code className="rounded-md bg-muted px-3 py-2 text-sm break-all">{webhook.url}</code>
-                    {stores.length > 1 && (
+                    {stores.length > 1 && !ownAccount && (
                         <p className="text-sm text-muted-foreground">
                             You only need this once. It covers the emails of all your stores.
                         </p>
                     )}
                     {ownAccount && (
                         <p className="text-sm text-muted-foreground">
-                            You have two Resend accounts, so add it in both. Then paste both signing secrets below, with
-                            a space between them.
+                            You have two Resend accounts, so add it once in each. Then paste both signing secrets below,
+                            with a space between them.
                         </p>
                     )}
                     <TextField
