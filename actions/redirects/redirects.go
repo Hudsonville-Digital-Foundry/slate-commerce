@@ -43,6 +43,8 @@ var Usual = map[string][]Rule{
 		{"/collections/*/products/*", "/products/*"},
 		{"/collections", "/"},
 		{"/collections/all", "/"},
+		{"/blogs/*", "/blog"},
+		{"/blogs/*/*", "/blog/*"},
 	},
 	"woocommerce": {
 		{"/product/*", "/products/*"},
@@ -114,6 +116,25 @@ func Put(ctx context.Context, rule Rule) (created bool, err error) {
 	created = redirect.ID == 0
 
 	return created, Save(ctx, &redirect, rule)
+}
+
+// Move sends visitors of a page to its new address. A redirect from the new
+// address is taken out, because there is a page now.
+func Move(ctx context.Context, from, to string) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		there, err := cleanFrom(to)
+		if err != nil {
+			return err
+		}
+
+		if _, err := model.Query[models.Redirect]().WhereEq("path", keyOf(store.From(ctx).ID, there)).Delete(ctx); err != nil {
+			return err
+		}
+
+		_, err = Put(ctx, Rule{From: from, To: to})
+
+		return err
+	})
 }
 
 // Save checks a rule and keeps it in the redirect. A new one is for the store

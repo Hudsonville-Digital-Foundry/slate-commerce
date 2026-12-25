@@ -30,7 +30,8 @@ const partLabels: Record<string, string> = {
     reviews: 'Product reviews',
 };
 
-const title = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).replaceAll('_', ' ');
+const title = (text: string) =>
+    text === 'posts' ? 'Blog posts' : text.charAt(0).toUpperCase() + text.slice(1).replaceAll('_', ' ');
 
 const busy = ({ status }: Result) => status === 'waiting' || status === 'running';
 
@@ -205,6 +206,10 @@ function Shopify({ kinds }: { kinds: string[] }) {
                     orders are kept for reference and don't change stock. Redirects can be imported at any time. Store
                     credit and points are for lists that you made yourself, with the columns name, email, phone, and
                     balance or points. Each customer gets their balance once.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                    Shopify has no export for blog posts and pages. The app Matrixify makes one that you can import
+                    here.
                 </p>
                 <form onSubmit={submit} className="grid max-w-md gap-4">
                     <SelectField

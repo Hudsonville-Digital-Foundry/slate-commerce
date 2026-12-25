@@ -77,9 +77,6 @@ type Customer struct {
 	// StoreCredit is the sum of their credit entries. It is below zero when they
 	// spent credit in two places before either knew of the other.
 	StoreCredit int64 `json:"store_credit"`
-	// Points is the sum of their points entries. It is below zero when an order
-	// was refunded after its points were spent.
-	Points int64 `json:"points"`
 	// CompanyID is set for someone who buys for a business account.
 	CompanyID *int64 `json:"company_id"`
 	// Birthday is a month and a day, such as 02-29, or empty.

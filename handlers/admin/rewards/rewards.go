@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
@@ -25,17 +26,19 @@ type channel struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	program, err := rewards.Program(r)
+	ctx := store.Managing(r)
+
+	program, err := rewards.Program(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	all, err := model.Query[models.Reward]().OrderBy("points").OrderBy("id").Get(r)
+	all, err := rewards.Rewards(ctx).OrderBy("points").OrderBy("id").Get(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	connections, err := model.Query[models.SyncConnection]().WhereEq("copies_orders", true).WhereRaw("connector <> ?", syncing.SlateConnector).OrderBy("id").Get(r)
+	connections, err := model.Query[models.SyncConnection]().WhereEq("store_id", store.Managed(r).ID).WhereEq("copies_orders", true).WhereRaw("connector <> ?", syncing.SlateConnector).OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -45,7 +48,7 @@ func Index(r *web.Request) *web.Response {
 		channels = append(channels, channel{c.ID, c.Name})
 	}
 
-	levels, err := rewards.Levels(r)
+	levels, err := rewards.Levels(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -85,7 +88,7 @@ func UpdateProgram(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, rewards.SaveProgram(r, models.RewardProgram{
+	return respond.Saved(r, rewards.SaveProgram(store.Managing(r), models.RewardProgram{
 		RateMilli: f.RateMilli, StartsAt: f.StartsAt, SkippedConnections: db.NewJSON(f.SkippedConnections),
 		JoinPoints: f.JoinPoints, BirthdayPoints: f.BirthdayPoints, ReferrerPoints: f.ReferrerPoints, FriendPoints: f.FriendPoints,
 		LevelMonths: f.LevelMonths, TimeZone: f.TimeZone,
@@ -110,10 +113,10 @@ func (f *rewardForm) Rules() validation.Rules {
 // mostPoints catches typing mistakes.
 const mostPoints = 1_000_000_000
 
-func Store(r *web.Request) *web.Response { return save(r, models.Reward{}) }
+func Store(r *web.Request) *web.Response { return save(r, models.Reward{StoreID: store.Managed(r).ID}) }
 
 func Update(r *web.Request) *web.Response {
-	reward, err := model.FromRoute[models.Reward](r)
+	reward, err := rewards.Rewards(store.Managing(r)).FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -133,7 +136,7 @@ func save(r *web.Request, reward models.Reward) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	reward, err := model.FromRoute[models.Reward](r)
+	reward, err := rewards.Rewards(store.Managing(r)).FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -168,27 +171,34 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	entries, err := rewards.Entries(r, customer.ID)
+	ctx := store.Managing(r)
+
+	points, err := rewards.Balance(ctx, customer.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	available, err := rewards.Available(r)
+	entries, err := rewards.Entries(ctx, customer.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	program, err := rewards.Program(r)
+	available, err := rewards.Available(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	standing, err := rewards.StandingOf(r, program, customer.ID)
+	program, err := rewards.Program(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	referral, err := rewards.ReferralOf(r, customer.ID)
+	standing, err := rewards.StandingOf(ctx, program, customer.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	referral, err := rewards.ReferralOf(ctx, customer.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -202,7 +212,7 @@ func Show(r *web.Request) *web.Response {
 		"standing": standing, "referrer": referrer, "refers": program != nil && program.Refers(),
 		"customer": map[string]any{
 			"id": customer.ID, "name": strings.TrimSpace(customer.FirstName + " " + customer.LastName), "email": emailOf(customer), "phone": customer.Phone,
-			"points": customer.Points, "store_credit": customer.StoreCredit, "birthday": customer.Birthday,
+			"points": points, "store_credit": customer.StoreCredit, "birthday": customer.Birthday,
 		},
 		"entries": append([]models.PointsEntry{}, entries...), "rewards": append([]models.Reward{}, available...),
 	})
@@ -235,7 +245,7 @@ func StoreRedemption(r *web.Request) *web.Response {
 		message = "Added to their store credit."
 	}
 
-	return respond.Saved(r, rewards.Redeem(r, rewards.Redemption{
+	return respond.Saved(r, rewards.Redeem(store.Managing(r), rewards.Redemption{
 		CustomerID: customer.ID, RewardID: f.RewardID, AsCredit: f.AsCredit, Key: "staff:" + f.Key, UserID: &models.CurrentUser(r).ID,
 	}), message)
 }
@@ -268,5 +278,5 @@ func StoreAdjustment(r *web.Request) *web.Response {
 		return web.Invalid("points", "Enter a number of points up to "+strconv.Itoa(mostPoints)+".")
 	}
 
-	return respond.Saved(r, rewards.Adjust(r, customer.ID, f.Points, f.Note, "staff:"+f.Key, &models.CurrentUser(r).ID), "Points changed.")
+	return respond.Saved(r, rewards.Adjust(store.Managing(r), customer.ID, f.Points, f.Note, "staff:"+f.Key, &models.CurrentUser(r).ID), "Points changed.")
 }

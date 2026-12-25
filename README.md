@@ -18,10 +18,11 @@ Slate is open-source commerce for a business that sells online, at the counter, 
 - **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series, or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
 - **eBay**: [list products](docs/ebay.md) there, with price and stock kept in step and orders copied in.
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
-- **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers, and orders.
+- **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers, orders, blog posts, and pages.
 - **Moving from WooCommerce**: imports [products, stock, customers, orders, coupons, and reviews](docs/woocommerce.md) from a running store.
 - **Your own storefront**: a [JavaScript SDK](packages/storefront), an [Astro starter](templates/astro), and a built-in web server for static sites.
 - **WordPress**: a [plugin](docs/wordpress.md) that sells your products on a WordPress site, with your own theme.
+- **Website**: [pages and a blog](docs/website.md) that you write in the admin and show on any site through the API.
 - **Modules**: payment services, sales channels, shipping, and tax plug in through [one small interface](docs/modules.md).
 
 One installation runs one store, or [several](docs/stores.md) of the same company.
@@ -107,6 +108,7 @@ Selling in more places:
 Your shop:
 
 - [Building a storefront](docs/storefronts.md)
+- [Pages and your blog](docs/website.md)
 - [Hosting your storefront](docs/hosting.md)
 - [Astro starter for Slate](templates/astro)
 - [Slate storefront SDK](packages/storefront)

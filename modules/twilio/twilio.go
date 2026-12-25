@@ -71,9 +71,7 @@ func (Module) Check(ctx context.Context, settings module.Settings) error {
 		return &module.Problem{Key: "number", Message: "Start the number with + and the code of its country, such as +1."}
 	}
 
-	found, err := read[struct {
-		Numbers []struct{} `json:"incoming_phone_numbers"`
-	}](client(settings).Get(ctx, apiURL+settings["account"]+"/IncomingPhoneNumbers.json?"+url.Values{"PhoneNumber": {number}}.Encode()))
+	found, err := owns(ctx, settings, number)
 
 	if _, refused := errors.AsType[*texting.Refused](err); refused {
 		return &module.Problem{Key: "token", Message: "Twilio didn't accept this account SID and auth token."}
@@ -81,11 +79,19 @@ func (Module) Check(ctx context.Context, settings module.Settings) error {
 	if err != nil {
 		return &module.Problem{Key: "token", Message: "Twilio couldn't be reached to check this. Try again in a minute."}
 	}
-	if len(found.Numbers) == 0 {
+	if !found {
 		return &module.Problem{Key: "number", Message: "This number isn't in your Twilio account."}
 	}
 
 	return nil
+}
+
+func owns(ctx context.Context, settings module.Settings, number string) (bool, error) {
+	found, err := read[struct {
+		Numbers []struct{} `json:"incoming_phone_numbers"`
+	}](client(settings).Get(ctx, apiURL+settings["account"]+"/IncomingPhoneNumbers.json?"+url.Values{"PhoneNumber": {number}}.Encode()))
+
+	return len(found.Numbers) > 0, err
 }
 
 func numberOf(settings module.Settings) string {
@@ -104,13 +110,22 @@ func (Provider) Number(ctx context.Context) (string, error) {
 	return numberOf(settings), err
 }
 
+func (Provider) Owns(ctx context.Context, number string) (bool, error) {
+	settings, err := module.Load(ctx, id)
+	if err != nil {
+		return false, err
+	}
+
+	return owns(ctx, settings, number)
+}
+
 func (Provider) Send(ctx context.Context, text texting.Text) error {
 	settings, err := module.Load(ctx, id)
 	if err != nil {
 		return err
 	}
 
-	form := url.Values{"To": {text.To}, "From": {numberOf(settings)}, "Body": {text.Body}}
+	form := url.Values{"To": {text.To}, "From": {text.From}, "Body": {text.Body}}
 	if text.Webhook != "" {
 		form.Set("StatusCallback", text.Webhook)
 	}
@@ -194,7 +209,7 @@ func (Provider) Receive(ctx context.Context, address string, header http.Header,
 	word := strings.ToUpper(strings.TrimSpace(form.Get("Body")))
 
 	return texting.Event{Reply: &texting.Reply{
-		Ref: form.Get("MessageSid"), From: form.Get("From"), Body: form.Get("Body"),
+		Ref: form.Get("MessageSid"), From: form.Get("From"), To: form.Get("To"), Body: form.Get("Body"),
 		Answered: form.Get("OptOutType") != "" || slices.Contains(answered, word),
 	}}, nil
 }

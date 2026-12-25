@@ -92,10 +92,6 @@ func credit(ctx context.Context, order models.Order) error {
 	return err
 }
 
-// Reaches reports whether text messages and rewards cover the store that ctx is
-// about. For now, that is only the first store.
-func Reaches(ctx context.Context) bool { return store.From(ctx).ID == models.FirstStore }
-
 // LoadSettings reads the settings of the store that ctx is about.
 func LoadSettings(ctx context.Context) (models.MarketingSettings, error) {
 	storeID := store.From(ctx).ID

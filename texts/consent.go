@@ -63,6 +63,10 @@ func Heard(ctx context.Context, service, query string, header http.Header, body 
 	}
 
 	if event.Reply != nil {
+		if ctx, err = storeAt(ctx, event.Reply.To); err != nil {
+			return err
+		}
+
 		return replied(ctx, service, *event.Reply)
 	}
 
@@ -88,8 +92,8 @@ func replied(ctx context.Context, service string, reply texting.Reply) error {
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		result, err := db.Exec(ctx, `
-			insert into text_replies (provider, ref, phone, body, created_at, updated_at) values (?, ?, ?, ?, ?, ?)
-			on conflict (provider, ref) do nothing`, service, reply.Ref, phone, reply.Body, date.Now(ctx), date.Now(ctx))
+			insert into text_replies (store_id, provider, ref, phone, body, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)
+			on conflict (provider, ref) do nothing`, store.From(ctx).ID, service, reply.Ref, phone, reply.Body, date.Now(ctx), date.Now(ctx))
 		if err != nil {
 			return err
 		}
@@ -147,7 +151,7 @@ func join(ctx context.Context, phone, wording string, again bool) (bool, error) 
 
 	if invited := subscription.InvitedCustomerID; invited != nil {
 		// Someone with a new phone gets texts about their points only there...
-		_, err := model.Query[models.TextSubscription]().WhereEq("customer_id", *invited).WhereRaw("id <> ?", subscription.ID).
+		_, err := subscriptions(ctx).WhereEq("customer_id", *invited).WhereRaw("id <> ?", subscription.ID).
 			Update(ctx, db.Values{"customer_id": nil})
 		if err != nil {
 			return false, err
@@ -160,19 +164,24 @@ func join(ctx context.Context, phone, wording string, again bool) (bool, error) 
 		return false, err
 	}
 
-	return true, model.Create(ctx, &models.TextConsent{Phone: phone, Granted: true, Source: SourceText, Wording: wording})
+	return true, model.Create(ctx, &models.TextConsent{StoreID: subscription.StoreID, Phone: phone, Granted: true, Source: SourceText, Wording: wording})
+}
+
+// subscriptions are those of the store that ctx is about.
+func subscriptions(ctx context.Context) *model.Builder[models.TextSubscription] {
+	return model.Query[models.TextSubscription]().WhereEq("store_id", store.From(ctx).ID)
 }
 
 func lock(ctx context.Context, phone string, add bool) (*models.TextSubscription, error) {
 	if add {
-		_, err := db.Exec(ctx, "insert into text_subscriptions (phone, created_at, updated_at) values (?, ?, ?) on conflict (phone) do nothing",
-			phone, date.Now(ctx), date.Now(ctx))
+		_, err := db.Exec(ctx, "insert into text_subscriptions (store_id, phone, created_at, updated_at) values (?, ?, ?, ?) on conflict (store_id, phone) do nothing",
+			store.From(ctx).ID, phone, date.Now(ctx), date.Now(ctx))
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	subscription, err := model.Query[models.TextSubscription]().WhereEq("phone", phone).LockForUpdate().First(ctx)
+	subscription, err := subscriptions(ctx).WhereEq("phone", phone).LockForUpdate().First(ctx)
 	if db.IsNotFound(err) {
 		return nil, nil
 	}
@@ -180,7 +189,8 @@ func lock(ctx context.Context, phone string, add bool) (*models.TextSubscription
 	return &subscription, err
 }
 
-// Stop ends texts to a number, also when it never got any.
+// Stop ends the texts of the store that ctx is about to a number, also when it
+// never got any.
 func Stop(ctx context.Context, phone, source string) error {
 	if phone = ParsePhone(phone); phone == "" {
 		return &Problem{"phone", "Enter a phone number, with its country if it isn't in North America."}
@@ -197,7 +207,7 @@ func Stop(ctx context.Context, phone, source string) error {
 			return err
 		}
 
-		return model.Create(ctx, &models.TextConsent{Phone: phone, Source: source})
+		return model.Create(ctx, &models.TextConsent{StoreID: subscription.StoreID, Phone: phone, Source: source})
 	})
 }
 
@@ -214,7 +224,7 @@ const (
 
 // StatusOf returns whether a customer gets texts, and at which number.
 func StatusOf(ctx context.Context, customerID int64) (status, phone string, err error) {
-	found, err := model.Query[models.TextSubscription]().WhereRaw("(customer_id = ? or invited_customer_id = ?)", customerID, customerID).
+	found, err := subscriptions(ctx).WhereRaw("(customer_id = ? or invited_customer_id = ?)", customerID, customerID).
 		OrderByRaw("(invited_customer_id = ?) is true desc, updated_at desc", customerID).Limit(1).Get(ctx)
 	if err != nil || len(found) == 0 {
 		return NotAsked, "", err
@@ -230,6 +240,34 @@ func StatusOf(ctx context.Context, customerID int64) (status, phone string, err 
 	}
 
 	return Joined, s.Phone, nil
+}
+
+// PhoneStatus says whether a phone gets the texts of a store.
+type PhoneStatus struct {
+	StoreID int64  `json:"store_id"`
+	Phone   string `json:"phone"`
+	Status  string `json:"status"`
+	// Since is when they joined, stopped, or were asked.
+	Since *time.Time `json:"since"`
+}
+
+// PhonesOf returns the numbers of a customer that a store has heard from or
+// asked, in every store. A number can belong to them without a link, such as
+// when they share it with someone or stopped before Slate knew whose it was.
+func PhonesOf(ctx context.Context, customer models.Customer) ([]PhoneStatus, error) {
+	phones, err := db.Select[PhoneStatus](ctx, `
+		select store_id, phone, status, case status when ? then stopped_at when ? then invited_at else joined_at end as since
+		from (
+			select s.*, case
+				when not granted and stopped_at is not null then ?
+				when invited_customer_id = ? then ?
+				when granted then ?
+			end as status
+			from text_subscriptions s where customer_id = ? or invited_customer_id = ? or phone = ?
+		) s where status is not null order by store_id, updated_at desc`,
+		Stopped, Invited, Stopped, customer.ID, Invited, Joined, customer.ID, customer.ID, ParsePhone(customer.Phone))
+
+	return append([]PhoneStatus{}, phones...), err
 }
 
 // Invite asks the phone that a customer entered whether it wants texts.
@@ -258,7 +296,7 @@ func Invite(ctx context.Context, customerID int64, phone string) error {
 			return nil
 		}
 
-		pending, err := model.Query[models.TextSubscription]().WhereEq("invited_customer_id", customerID).WhereRaw("id <> ?", subscription.ID).Count(ctx)
+		pending, err := subscriptions(ctx).WhereEq("invited_customer_id", customerID).WhereRaw("id <> ?", subscription.ID).Count(ctx)
 		if err != nil {
 			return err
 		}
@@ -289,14 +327,14 @@ func Invite(ctx context.Context, customerID int64, phone string) error {
 
 // StopFor ends the texts that a customer gets or was asked about.
 func StopFor(ctx context.Context, customerID int64) error {
-	phones, err := model.Query[models.TextSubscription]().WhereRaw("(customer_id = ? or invited_customer_id = ?)", customerID, customerID).
+	phones, err := subscriptions(ctx).WhereRaw("(customer_id = ? or invited_customer_id = ?)", customerID, customerID).
 		Pluck[string](ctx, "phone")
 	if err != nil {
 		return err
 	}
 
 	for _, phone := range phones {
-		subscription, err := model.Query[models.TextSubscription]().WhereEq("phone", phone).First(ctx)
+		subscription, err := subscriptions(ctx).WhereEq("phone", phone).First(ctx)
 		if err != nil {
 			return err
 		}

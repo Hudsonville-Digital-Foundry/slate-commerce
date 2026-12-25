@@ -72,7 +72,11 @@ Collections keep their address if the handle is the same. Check it under **Colle
 
 Product addresses, `/products/...`, stay the same if your new site uses them too, as the [Astro starter](../templates/astro) does. For the rest, open **Redirects** and choose **Coming from another platform?**. See [Keeping old links working](redirects.md).
 
-Pages and blog posts aren't part of Slate. Rebuild them on your new site, and add a redirect for each address that changes.
+## Blog posts and pages
+
+Shopify itself can't export these. The app [Matrixify](https://matrixify.app) can: export **Blog Posts** and **Pages** as CSV, and import each file under **Import**. Then run `./slate images:copy`, so that their pictures don't depend on your Shopify store. Slate has one blog. If you had several in Shopify, each post gets the name of its old blog as a tag.
+
+The usual redirects lead `/blogs/news/my-post` to `/blog/my-post`. Pages keep their address, `/pages/...`. See [Pages and your blog](website.md).
 
 ## Selling on both for a while
 

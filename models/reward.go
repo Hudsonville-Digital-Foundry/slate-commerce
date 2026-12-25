@@ -1,6 +1,7 @@
 package models
 
 import (
+	"strconv"
 	"time"
 
 	"go.laravel.com/db"
@@ -25,15 +26,18 @@ const (
 const OnBirthday = `(c.birthday = to_char(b.day, 'MM-DD')
 	or c.birthday = '02-29' and to_char(b.day, 'MM-DD') = '02-28' and to_char(b.day + interval '1 day', 'MM-DD') = '03-01')`
 
-// StoreTimeZone is a query for the time zone that birthdays start in.
-const StoreTimeZone = "(select coalesce((select nullif(time_zone, '') from reward_programs order by id limit 1), 'UTC') as name)"
+// StoreTimeZone is a query for the time zone that birthdays start in at a store.
+func StoreTimeZone(storeID int64) string {
+	return "(select coalesce((select nullif(time_zone, '') from reward_programs where store_id = " + strconv.FormatInt(storeID, 10) + "), 'UTC') as name)"
+}
 
-// RewardProgram says how customers earn points. There is none until staff save
-// it for the first time.
+// RewardProgram says how customers of a store earn points. There is none until
+// staff save it for the first time.
 type RewardProgram struct {
 	model.Model
 
-	ID int64 `json:"-"`
+	ID      int64 `json:"-"`
+	StoreID int64 `json:"-" db:",default"`
 	// RateMilli is how many thousandths of a point one dollar earns, or one
 	// whole unit of the store's currency.
 	RateMilli int64 `json:"rate_milli"`
@@ -61,9 +65,10 @@ type RewardProgram struct {
 type Reward struct {
 	model.Model
 
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Points int64  `json:"points"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"-" db:",default"`
+	Name    string `json:"name"`
+	Points  int64  `json:"points"`
 	// Amount is what the reward is worth in money, or 0 for something that
 	// staff hand over.
 	Amount    int64     `json:"amount"`
@@ -72,12 +77,28 @@ type Reward struct {
 	UpdatedAt time.Time `json:"-"`
 }
 
-// PointsEntry is one change to a customer's points. Their balance is always the
-// sum of their entries.
+// RewardAccount is a customer's part in the rewards of one store.
+type RewardAccount struct {
+	model.Model
+
+	ID         int64
+	CustomerID int64
+	StoreID    int64
+	// Points is the sum of their entries in the store. It is below zero when an
+	// order was refunded after its points were spent.
+	Points int64
+	// SignedInAt is when the customer last signed in at the store.
+	SignedInAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+// PointsEntry is one change to a customer's points in a store.
 type PointsEntry struct {
 	model.Model
 
 	ID         int64  `json:"id"`
+	StoreID    int64  `json:"-" db:",default"`
 	CustomerID int64  `json:"-"`
 	Points     int64  `json:"points"`
 	Kind       string `json:"kind"`
@@ -116,9 +137,10 @@ func (p RewardProgram) Refers() bool { return p.ReferrerPoints > 0 || p.FriendPo
 type RewardLevel struct {
 	model.Model
 
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Spend int64  `json:"spend"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"-" db:",default"`
+	Name    string `json:"name"`
+	Spend   int64  `json:"spend"`
 	// MultiplierMilli is 1500 for one and a half times the points.
 	MultiplierMilli int64     `json:"multiplier_milli"`
 	CreatedAt       time.Time `json:"-"`
@@ -130,8 +152,9 @@ type RewardLevel struct {
 type Referral struct {
 	model.Model
 
-	ID int64
-	// CustomerID is the friend, who can only be brought once.
+	ID      int64
+	StoreID int64 `db:",default"`
+	// CustomerID is the friend, who can only be brought to a store once.
 	CustomerID     int64
 	ReferrerID     int64
 	ReferrerPoints int64

@@ -34,15 +34,57 @@ func Service(ctx context.Context) (texting.Provider, error) {
 	return provider, err
 }
 
-// LoadSettings fills in the time zone of the rewards program until staff
-// choose one for texts.
+// Number is what the store that ctx is about texts from. It is empty for a store
+// that has none yet, which can't text anyone.
+func Number(ctx context.Context, provider texting.Provider) (string, error) {
+	if store.From(ctx).ID == models.FirstStore {
+		return provider.Number(ctx)
+	}
+
+	settings, err := LoadSettings(ctx)
+
+	return settings.Number, err
+}
+
+// storeAt returns ctx for the store that has a number. Texts to a number that
+// Slate doesn't know, such as an earlier one, are for the first store.
+func storeAt(ctx context.Context, number string) (context.Context, error) {
+	settings, err := model.Query[models.TextSettings]().WhereEq("number", ParsePhone(number)).WhereRaw("number <> ''").First(ctx)
+	if db.IsNotFound(err) {
+		return store.On(ctx, models.FirstStore)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return store.On(ctx, settings.StoreID)
+}
+
+// suggested are the settings of a store until staff save them. The migration
+// gave the first store the same.
+func suggested(storeID int64) models.TextSettings {
+	return models.TextSettings{
+		StoreID: storeID, Keyword: "JOIN", FromHour: 10, UntilHour: 20,
+		ConsentText:  "By texting {keyword}, you agree to get recurring automated marketing texts from {store} at this number. You don't have to agree to buy anything. How often we text varies. Message and data rates may apply. Reply STOP to stop and HELP for help.",
+		BirthdayText: "Happy birthday, {first_name|friend}! All of us wish you a great day. We hope to see you soon.",
+		RewardText:   "Hi {first_name|there}, you have {points} points now. That is enough for: {reward}.",
+	}
+}
+
+// LoadSettings returns those of the store that ctx is about. It fills in the
+// time zone of the rewards program until staff choose one for texts.
 func LoadSettings(ctx context.Context) (models.TextSettings, error) {
-	settings, err := model.Query[models.TextSettings]().OrderBy("id").First(ctx)
+	storeID := store.From(ctx).ID
+
+	settings, err := model.Query[models.TextSettings]().WhereEq("store_id", storeID).First(ctx)
+	if db.IsNotFound(err) {
+		settings, err = suggested(storeID), nil
+	}
 	if err != nil || settings.TimeZone != "" {
 		return settings, err
 	}
 
-	zones, err := db.Select[string](ctx, "select time_zone from reward_programs where time_zone <> '' order by id limit 1")
+	zones, err := db.Select[string](ctx, "select time_zone from reward_programs where store_id = ? and time_zone <> ''", storeID)
 	settings.TimeZone = strings.Join(zones, "")
 
 	return settings, err
@@ -78,12 +120,61 @@ func SaveSettings(ctx context.Context, changed models.TextSettings) error {
 		}
 	}
 
-	return model.Update(ctx, &settings, db.Values{
-		"keyword": changed.Keyword, "consent_text": changed.ConsentText, "time_zone": changed.TimeZone,
-		"from_hour": changed.FromHour, "until_hour": changed.UntilHour,
-		"birthday_since": since(settings.BirthdaySince, changed.BirthdaySince), "birthday_text": changed.BirthdayText,
-		"reward_since": since(settings.RewardSince, changed.RewardSince), "reward_text": changed.RewardText,
-	})
+	if changed.Number, err = ownNumber(ctx, settings.Number, changed.Number); err != nil {
+		return err
+	}
+
+	changed.ID, changed.StoreID, changed.CreatedAt = settings.ID, settings.StoreID, settings.CreatedAt
+	changed.BirthdaySince, changed.RewardSince = since(settings.BirthdaySince, changed.BirthdaySince), since(settings.RewardSince, changed.RewardSince)
+
+	return models.Save(ctx, settings.ID, &changed)
+}
+
+// ownNumber checks the number that staff chose for a store. Two stores can't
+// share one, because nobody could tell whose texts a STOP is about.
+func ownNumber(ctx context.Context, before, typed string) (string, error) {
+	if store.From(ctx).ID == models.FirstStore || strings.TrimSpace(typed) == "" {
+		return "", nil
+	}
+
+	number := ParsePhone(typed)
+	if number == "" {
+		return "", &Problem{"number", "Enter the number with its country, such as +12605550100."}
+	}
+	if number == before {
+		return number, nil
+	}
+
+	provider, err := Service(ctx)
+	if err != nil {
+		return "", err
+	}
+	if provider == nil {
+		return "", &Problem{"number", "Switch on a text service under Modules first."}
+	}
+
+	firsts, err := provider.Number(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	taken, err := model.Query[models.TextSettings]().WhereEq("number", number).Exists(ctx)
+	if err != nil {
+		return "", err
+	}
+	if taken || number == ParsePhone(firsts) {
+		return "", &Problem{"number", "Another store has this number. Each store needs its own."}
+	}
+
+	owned, err := provider.Owns(ctx, number)
+	if err != nil {
+		return "", &Problem{"number", "We couldn't check this number with your text service. Try again in a minute."}
+	}
+	if !owned {
+		return "", &Problem{"number", "This number isn't in your account at the text service."}
+	}
+
+	return number, nil
 }
 
 // since keeps the moment that something was switched on.

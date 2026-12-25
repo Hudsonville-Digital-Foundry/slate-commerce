@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -43,14 +44,14 @@ func giveExtras(ctx context.Context, program *models.RewardProgram) error {
 		}
 	}
 
-	return rewardReferrals(ctx)
+	return rewardReferrals(ctx, program.StoreID)
 }
 
 func welcome(ctx context.Context, program *models.RewardProgram) error {
 	joined, err := db.Select[int64](ctx, `
-		select c.id from customers c where c.signed_in_at >= ?
-			and not exists (select 1 from points_entries p where p.key = 'joined:' || c.id)
-		order by c.id limit ?`, program.StartsAt, batch)
+		select a.customer_id from reward_accounts a where a.store_id = ? and a.signed_in_at >= ?
+			and not exists (select 1 from points_entries p where p.store_id = a.store_id and p.key = 'joined:' || a.customer_id)
+		order by a.customer_id limit ?`, program.StoreID, program.StartsAt, batch)
 	if err != nil {
 		return err
 	}
@@ -75,13 +76,14 @@ func celebrate(ctx context.Context, program *models.RewardProgram) error {
 		Year int64
 	}](ctx, `
 		select c.id, extract(year from b.day)::bigint as year
-		from `+models.StoreTimeZone+` z
+		from `+models.StoreTimeZone(program.StoreID)+` z
 		cross join lateral generate_series(
 			date_trunc('day', greatest(?::timestamptz, ?::timestamptz) at time zone z.name), ?::timestamptz at time zone z.name, interval '1 day'
 		) b(day)
 		join customers c on `+models.OnBirthday+`
-		where not exists (select 1 from points_entries p where p.key = 'birthday:' || c.id || ':' || extract(year from b.day)::bigint)
-		order by c.id limit ?`, now.AddDate(0, 0, -late), program.StartsAt, now, batch)
+		join reward_accounts a on a.customer_id = c.id and a.store_id = ?
+		where not exists (select 1 from points_entries p where p.store_id = a.store_id and p.key = 'birthday:' || c.id || ':' || extract(year from b.day)::bigint)
+		order by c.id limit ?`, now.AddDate(0, 0, -late), program.StartsAt, now, program.StoreID, batch)
 	if err != nil {
 		return err
 	}
@@ -100,11 +102,11 @@ func celebrate(ctx context.Context, program *models.RewardProgram) error {
 }
 
 // rewardReferrals thanks both once the friend's first order earned something.
-func rewardReferrals(ctx context.Context) error {
+func rewardReferrals(ctx context.Context, storeID int64) error {
 	ids, err := db.Select[int64](ctx, `
-		select r.id from referrals r where r.rewarded_at is null
-			and (select sum(points) from points_entries p where p.customer_id = r.customer_id and p.kind = ?) > 0
-		order by r.id limit ?`, models.PointsOrder, batch)
+		select r.id from referrals r where r.store_id = ? and r.rewarded_at is null
+			and (select sum(points) from points_entries p where p.store_id = r.store_id and p.customer_id = r.customer_id and p.kind = ?) > 0
+		order by r.id limit ?`, storeID, models.PointsOrder, batch)
 	if err != nil {
 		return err
 	}
@@ -202,7 +204,7 @@ func refer(ctx context.Context, customerID, referrerID int64, field string) erro
 			return &Problem{field, "This customer doesn't exist."}
 		}
 
-		mutual, err := model.Query[models.Referral]().WhereEq("customer_id", referrerID).WhereEq("referrer_id", customerID).Exists(ctx)
+		mutual, err := model.Query[models.Referral]().WhereEq("store_id", program.StoreID).WhereEq("customer_id", referrerID).WhereEq("referrer_id", customerID).Exists(ctx)
 		if err != nil {
 			return err
 		}
@@ -221,7 +223,7 @@ func refer(ctx context.Context, customerID, referrerID int64, field string) erro
 		}
 
 		return model.Create(ctx, &models.Referral{
-			CustomerID: customerID, ReferrerID: referrerID, ReferrerPoints: program.ReferrerPoints, FriendPoints: program.FriendPoints,
+			StoreID: program.StoreID, CustomerID: customerID, ReferrerID: referrerID, ReferrerPoints: program.ReferrerPoints, FriendPoints: program.FriendPoints,
 		})
 	})
 }
@@ -232,10 +234,12 @@ type history struct {
 }
 
 func background(ctx context.Context, customerID int64) (history, error) {
+	storeID := store.From(ctx).ID
+
 	return db.SelectOne[history](ctx, `
-		select exists (select 1 from referrals where customer_id = ?) as referred,
-			exists (select 1 from orders where store_id = 1 and customer_id = ? and paid_at is not null and placed_at < ?) as regular`,
-		customerID, customerID, date.Now(ctx).Add(-newFor))
+		select exists (select 1 from referrals where store_id = ? and customer_id = ?) as referred,
+			exists (select 1 from orders where store_id = ? and customer_id = ? and paid_at is not null and placed_at < ?) as regular`,
+		storeID, customerID, storeID, customerID, date.Now(ctx).Add(-newFor))
 }
 
 // MayBeReferred reports whether a customer can still say who brought them.
@@ -247,7 +251,7 @@ func MayBeReferred(ctx context.Context, customerID int64) (bool, error) {
 
 // ReferralOf returns who brought a customer, or nil.
 func ReferralOf(ctx context.Context, customerID int64) (*models.Referral, error) {
-	referral, err := model.Query[models.Referral]().With("referrer").WhereEq("customer_id", customerID).First(ctx)
+	referral, err := model.Query[models.Referral]().With("referrer").WhereEq("store_id", store.From(ctx).ID).WhereEq("customer_id", customerID).First(ctx)
 	if db.IsNotFound(err) {
 		return nil, nil
 	}
@@ -256,13 +260,24 @@ func ReferralOf(ctx context.Context, customerID int64) (*models.Referral, error)
 }
 
 // SetBirthday takes a month and a day, such as 02-29, or nothing to forget it.
+// The customer gets points for it in the store that ctx is about.
 func SetBirthday(ctx context.Context, customer *models.Customer, birthday string) error {
 	// 2000 was a leap year...
 	if _, err := time.Parse(time.DateOnly, "2000-"+cmp.Or(birthday, "01-01")); err != nil {
 		return &Problem{"birthday", "Choose a month and a day."}
 	}
 
-	return model.Update(ctx, customer, db.Values{"birthday": birthday})
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Update(ctx, customer, db.Values{"birthday": birthday}); err != nil {
+			return err
+		}
+
+		now := date.Now(ctx)
+		_, err := db.Exec(ctx, "insert into reward_accounts (customer_id, store_id, created_at, updated_at) values (?, ?, ?, ?) on conflict (store_id, customer_id) do nothing",
+			customer.ID, store.From(ctx).ID, now, now)
+
+		return err
+	})
 }
 
 // SetOwnBirthday is for customers. They can't change it later, because each

@@ -13,6 +13,13 @@ import { formatPoints } from '@/lib/rewards';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
 import type { CreditEntry, Customer, Order, Paginated, Review } from '@/types';
 
+interface Phone {
+    store_id: number;
+    phone: string;
+    status: 'joined' | 'invited' | 'stopped';
+    since: string | null;
+}
+
 interface Props {
     customer: Customer;
     orders: Paginated<Order>;
@@ -21,6 +28,12 @@ interface Props {
     subscriptions: Subscription[];
     /** The latest changes to their store credit. */
     credit: CreditEntry[];
+    /** What they have in the store that staff are working on. */
+    points: number;
+    /** Their numbers that joined, stopped, or were asked about texts, in every store. */
+    phones: Phone[];
+    /** Whether Slate can send texts. */
+    texting: boolean;
 }
 
 interface Subscription {
@@ -37,7 +50,8 @@ const suppressions: Record<string, string> = {
     complained: 'Marked an email as spam, so Slate sends no more marketing emails',
 };
 
-export default function Show({ customer, orders, reviews, subscriptions, credit }: Props) {
+export default function Show({ customer, orders, reviews, subscriptions, credit, points, phones, texting }: Props) {
+    const { stores = [] } = usePage().props;
     const rewards = usePage().props.desks?.includes('rewards');
     const form = useForm({ note: customer.note });
 
@@ -74,7 +88,7 @@ export default function Show({ customer, orders, reviews, subscriptions, credit 
                     {rewards && (
                         <Card>
                             <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                                <p className="font-medium tabular-nums">{formatPoints(customer.points)}</p>
+                                <p className="font-medium tabular-nums">{formatPoints(points)}</p>
                                 <Button asChild variant="outline" size="sm">
                                     <Link href={`/admin/rewards/customers/${customer.id}`}>Rewards</Link>
                                 </Button>
@@ -106,14 +120,25 @@ export default function Show({ customer, orders, reviews, subscriptions, credit 
                                         <AddressLines address={address} />
                                     </div>
                                 ))}
-                            {subscriptions.map((subscription) => (
-                                <MarketingEmails
-                                    key={subscription.store_id}
-                                    customer={customer}
-                                    subscription={subscription}
-                                    named={subscriptions.length > 1}
-                                />
-                            ))}
+                            {stores.map((store) => {
+                                const subscription = subscriptions.find((s) => s.store_id === store.id);
+
+                                return (
+                                    <div key={store.id} className="grid justify-items-start gap-2">
+                                        {stores.length > 1 && <p className="text-muted-foreground">{store.name}</p>}
+                                        {subscription && (
+                                            <MarketingEmails
+                                                customer={customer}
+                                                subscription={subscription}
+                                                named={stores.length > 1}
+                                            />
+                                        )}
+                                        {(texting || phones.length > 0) && (
+                                            <Texts phones={phones.filter((phone) => phone.store_id === store.id)} />
+                                        )}
+                                    </div>
+                                );
+                            })}
                             <p>
                                 {customer.signed_in_at
                                     ? `Last signed in on ${formatDate(customer.signed_in_at)}`
@@ -153,10 +178,30 @@ export default function Show({ customer, orders, reviews, subscriptions, credit 
     );
 }
 
+const texts: Record<Phone['status'], string> = {
+    joined: 'Gets texts',
+    invited: "Was asked about texts, but hasn't replied",
+    stopped: 'Stopped texts',
+};
+
+/** Their numbers in one store. */
+function Texts({ phones }: { phones: Phone[] }) {
+    if (phones.length === 0) {
+        return <p>Hasn&apos;t asked for texts</p>;
+    }
+
+    return phones.map(({ phone, status, since }) => (
+        <p key={phone}>
+            {texts[status]}: {phone}
+            {since && <span className="block text-muted-foreground">{formatDate(since)}</span>}
+        </p>
+    ));
+}
+
 interface MarketingEmailsProps {
     customer: Customer;
     subscription: Subscription;
-    /** Says which store it is about. */
+    /** Whether the question has to say which store it is about. */
     named: boolean;
 }
 
@@ -165,9 +210,8 @@ function MarketingEmails({ customer, subscription, named }: MarketingEmailsProps
     const path = `/admin/customers/${customer.id}/subscription`;
 
     return (
-        <div className="grid justify-items-start gap-2">
+        <>
             <p>
-                {named && <span className="block text-muted-foreground">{subscription.store}</span>}
                 {subscribed
                     ? 'Wants marketing emails'
                     : suppression
@@ -216,6 +260,6 @@ function MarketingEmails({ customer, subscription, named }: MarketingEmailsProps
                     )}
                 </EditDialog>
             )}
-        </div>
+        </>
     );
 }

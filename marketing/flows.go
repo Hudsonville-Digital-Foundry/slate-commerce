@@ -261,7 +261,7 @@ func occasions(storeID int64) map[string]string {
 		// the same thing. Emails go out from nine in the morning on...
 		models.FlowBirthday: `
 		select c.id * 10000 + extract(year from b.day)::bigint as about_id, lower(c.email) as email, (b.day + interval '9 hours') at time zone z.name as at
-		from ` + models.StoreTimeZone + ` z
+		from ` + models.StoreTimeZone(storeID) + ` z
 		cross join (select ?::timestamptz as moment) oldest
 		cross join lateral generate_series(
 			date_trunc('day', oldest.moment at time zone z.name), oldest.moment at time zone z.name + interval '` + strconv.Itoa(birthdayDays+2) + ` days', interval '1 day'

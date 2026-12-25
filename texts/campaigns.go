@@ -10,13 +10,15 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // audience is who gets a campaign, as subscriptions named s. Numbers whose
 // customer isn't known only get campaigns for everyone.
 func audience(ctx context.Context, segmentID *int64) (sql string, args []any, err error) {
+	storeID := store.From(ctx).ID
 	if segmentID == nil {
-		return " from text_subscriptions s where s.granted", nil, nil
+		return " from text_subscriptions s where s.store_id = ? and s.granted", []any{storeID}, nil
 	}
 
 	segment, err := model.Find[models.MarketingSegment](ctx, *segmentID)
@@ -26,7 +28,7 @@ func audience(ctx context.Context, segmentID *int64) (sql string, args []any, er
 
 	conditions, args, err := marketing.Matching(ctx, segment.Conditions.V)
 
-	return " from text_subscriptions s join customers c on c.id = s.customer_id where s.granted" + conditions, args, err
+	return " from text_subscriptions s join customers c on c.id = s.customer_id where s.store_id = ? and s.granted" + conditions, append([]any{storeID}, args...), err
 }
 
 // Count is how many people would get a campaign now.
@@ -39,6 +41,11 @@ func Count(ctx context.Context, segmentID *int64) (int64, error) {
 	return db.SelectOne[int64](ctx, "select count(*)"+who, args...)
 }
 
+// Campaigns are those of the store that ctx is about.
+func Campaigns(ctx context.Context) *model.Builder[models.TextCampaign] {
+	return model.Query[models.TextCampaign]().WhereEq("store_id", store.From(ctx).ID)
+}
+
 // SaveCampaign adds a draft or changes one.
 func SaveCampaign(ctx context.Context, campaign models.TextCampaign) error {
 	if err := checkBody("body", campaign.Body); err != nil {
@@ -47,7 +54,7 @@ func SaveCampaign(ctx context.Context, campaign models.TextCampaign) error {
 
 	if campaign.ID == 0 {
 		return model.Create(ctx, &models.TextCampaign{
-			Name: campaign.Name, Body: campaign.Body, MarketingSegmentID: campaign.MarketingSegmentID, Status: models.CampaignDraft,
+			StoreID: store.From(ctx).ID, Name: campaign.Name, Body: campaign.Body, MarketingSegmentID: campaign.MarketingSegmentID, Status: models.CampaignDraft,
 		})
 	}
 
@@ -139,7 +146,7 @@ func Cancel(ctx context.Context, id int64) error {
 
 func change(ctx context.Context, id int64, with func(context.Context, models.TextCampaign) error) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		campaign, err := model.Query[models.TextCampaign]().LockForUpdate().Find(ctx, id)
+		campaign, err := Campaigns(ctx).LockForUpdate().Find(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -160,7 +167,7 @@ func startCampaigns(ctx context.Context) error {
 func startCampaign(ctx context.Context) (bool, error) {
 	now := date.Now(ctx)
 
-	campaign, err := model.Query[models.TextCampaign]().WhereEq("status", models.CampaignScheduled).WhereLe("scheduled_at", now).
+	campaign, err := Campaigns(ctx).WhereEq("status", models.CampaignScheduled).WhereLe("scheduled_at", now).
 		OrderBy("scheduled_at").LockForUpdate().SkipLocked().First(ctx)
 	if db.IsNotFound(err) {
 		return false, nil
@@ -183,9 +190,9 @@ func startCampaign(ctx context.Context) (bool, error) {
 	}
 
 	result, err := db.Exec(ctx, `
-		insert into text_messages (key, phone, kind, body, text_campaign_id, next_attempt_at, expires_at, created_at, updated_at)
-		select 'campaign:' || ?::bigint || ':' || s.id, s.phone, ?, ?, ?::bigint, ?::timestamptz, ?::timestamptz, ?::timestamptz, ?::timestamptz`+who+`
-		on conflict (key) do nothing`,
+		insert into text_messages (store_id, key, phone, kind, body, text_campaign_id, next_attempt_at, expires_at, created_at, updated_at)
+		select s.store_id, 'campaign:' || ?::bigint || ':' || s.id, s.phone, ?, ?, ?::bigint, ?::timestamptz, ?::timestamptz, ?::timestamptz, ?::timestamptz`+who+`
+		on conflict (store_id, key) do nothing`,
 		append([]any{campaign.ID, models.TextNews, campaign.Body, campaign.ID, now, now.Add(latest), now, now}, args...)...)
 	if err != nil {
 		return false, err
