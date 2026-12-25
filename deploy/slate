@@ -42,6 +42,8 @@ pause_file=app/private/paused
 paused() { docker compose run --rm -T --no-deps --entrypoint test migrate -e "/app/storage/$pause_file" 2> /dev/null; }
 host() { setting APP_URL | sed 's#^[a-z]*://##; s#/.*##'; }
 major() { version=${1#v}; echo "${version%%.*}"; }
+# sort -V alone puts v0.1.0 before its test version v0.1.0-beta.1.
+newest() { sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/'; }
 
 # inside SLOT COMMAND...
 inside() {
@@ -274,7 +276,8 @@ backup() {
 
 latest() {
     address=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$releases/latest") || fail "Couldn't look up the latest version."
-    printf '%s\n' "${address##*/}"
+    # Without a release that isn't a test version, GitHub shows the whole list...
+    case $address in */tag/*) printf '%s\n' "${address##*/}" ;; esac
 }
 
 update() {
@@ -283,6 +286,10 @@ update() {
 
     current=$(setting SLATE_VERSION)
     target=${1:-$(latest)}
+    if [ -z "$target" ]; then
+        [ -z "$auto" ] || return 0
+        fail "Only test versions are out so far. Name the one you want, such as ./slate update v0.1.0-beta.2."
+    fi
     case $target in v[0-9]*) ;; *) fail "$target isn't a version. Use one such as v0.1.0." ;; esac
 
     if [ "$target" = "$current" ]; then
@@ -290,14 +297,16 @@ update() {
         return
     fi
 
-    if [ "$(printf '%s\n%s\n' "$target" "$current" | sort -V | tail -n 1)" != "$target" ]; then
+    if [ "$(printf '%s\n%s\n' "$target" "$current" | newest)" != "$target" ]; then
         [ -z "$auto" ] || return 0
         fail "$target is older than $current. To undo the last update, run ./slate rollback. To go back further, restore a backup."
     fi
 
     # Until the next major version, migrations leave alone what earlier versions
     # use. That is why both can run at once, and why going back works.
+    # What only a test version had may still change in any way.
     [ "$(major "$target")" = "$(major "$current")" ] && compatible=yes || compatible=
+    case $current in *-*) compatible= ;; esac
 
     if [ -n "$auto" ]; then
         [ "$target" != "$(setting SKIP .updates)" ] || return 0
@@ -314,7 +323,7 @@ update() {
     chmod 755 "$work/slate"
     SLATE_VERSION=$target docker compose pull migrate >&2 || fail "Couldn't download $target."
 
-    # Nothing may change after the backup when a major version might need it back...
+    # Nothing may change after the backup when this update might need it back...
     if [ -z "$compatible" ]; then
         say "Closing the store. Visitors see that it's back in a moment."
         closed=briefly

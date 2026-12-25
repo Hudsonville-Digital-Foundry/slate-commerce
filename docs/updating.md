@@ -41,6 +41,20 @@ The installer asks whether you want these. When they are on, the server's cron l
 
 Major versions wait until you install them yourself. So does a version that didn't work, or that you went back from: automatic updates skip it and wait for the next one.
 
+### Test versions
+
+Before some releases there's a test version to try, such as v0.1.0-beta.1. You only get one if you ask for it by name, so automatic updates never install one. This installs one on an empty server:
+
+```shell
+curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/download/v0.1.0-beta.1/install.sh | sh
+```
+
+Its database can still change before the release, so please don't run your real store on one. That's also why every update *from* a test version works like a [new major version](#new-major-versions): it closes the store for a few minutes, waits until you run `./slate update` yourself, and can't be undone with `./slate rollback`. Your products and orders come along. To go from one test version to the next, name it:
+
+```shell
+./slate update v0.1.0-beta.2
+```
+
 ### Going back
 
 ```shell

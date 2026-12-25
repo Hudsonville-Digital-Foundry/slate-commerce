@@ -70,19 +70,22 @@ PATH=$work/bin:$PATH
 cat > "$work/releases/Caddyfile" <<END
 :8124 {
     root * /releases
-    redir /latest /tag/{file./releases/latest}
+    redir /latest /{file./releases/latest}
     respond /tag/* released
+    respond /releases "every release"
     file_server
 }
 END
-echo v0.0.2 > "$work/releases/latest"
+publish() { echo "tag/$1" > "$work/releases/latest"; }
+# GitHub sends visitors to the whole list when there are only test versions.
+echo releases > "$work/releases/latest"
 chmod -R a+rX "$work"
 docker run -d --name slate-test-releases -p 127.0.0.1:8124:8124 -v "$work/releases:/releases:ro" \
     caddy:2.11.9-alpine caddy run --config /releases/Caddyfile > /dev/null
 docker run -d --name slate-test-registry -p 127.0.0.1:5555:5000 registry:2 > /dev/null
 
 # v0.0.1 doesn't know several stores, v0.0.3 and v2.0.0 can't update the database, and v0.0.4 never answers.
-for version in v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
+for version in v0.0.1-beta.1 v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
     # shellcheck disable=SC2016
     case $version in
         v0.0.1) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != stores:list ] && exec ./slate \"$@\"", "sh"]' ;;
@@ -98,12 +101,24 @@ for version in v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
 done
 
 step Install
-SLATE_VERSION=v0.0.1 sh "$here/install.sh" < /dev/null
+SLATE_VERSION=v0.0.1-beta.1 sh "$here/install.sh" < /dev/null
 cd "$work/store"
-running v0.0.1
+running v0.0.1-beta.1
 expect "Permissions of .env" "$(stat -c %a .env)" 600
 expect "Automatic updates" "$(grep -c "'$work/store/slate' update --auto" "$work/crontab")" 1
 SLATE_VERSION=v0.0.1 sh "$here/install.sh" < /dev/null && { echo "It installed twice."; exit 1; }
+
+step Go from a test version to the release
+expect "What an automatic update does without a release" "$(./slate update --auto 2>&1)" ""
+./slate update && { echo "It updated without a release."; exit 1; }
+publish v0.0.1
+./slate update --auto
+running v0.0.1-beta.1
+./slate update
+running v0.0.1
+./slate rollback && { echo "It went back to a test version."; exit 1; }
+./slate update v0.0.1-beta.1 && { echo "It updated to a test version of what it has."; exit 1; }
+publish v0.0.2
 
 step Convert videos
 files 'nice -n 19 ffmpeg -v error -f lavfi -i testsrc2=d=1 -c:v libx264 -pix_fmt yuv420p -c:a aac /tmp/video.mp4'
@@ -163,7 +178,7 @@ for version in v0.0.3 v0.0.4; do
     running v0.0.2
     expect "compose.yaml" "$(tail -n 1 compose.yaml)" "# v0.0.2"
 done
-echo v0.0.4 > "$work/releases/latest"
+publish v0.0.4
 expect "What an automatic update does with a version that failed" "$(./slate update --auto 2>&1)" ""
 visited
 
@@ -183,14 +198,14 @@ expect "Configurations of the proxy since the first update" "$(configurations)" 
 expect "What came since the update" "$(sql "select count(*) from collections where handle = 'since'")" 1
 ./slate start
 ./slate rollback && { echo "It went back twice."; exit 1; }
-echo v0.0.2 > "$work/releases/latest"
+publish v0.0.2
 ./slate update --auto
 running v0.0.1
 ./slate update
 running v0.0.2
 
 step Leave a new major version to the owner
-echo v1.0.0 > "$work/releases/latest"
+publish v1.0.0
 ./slate update --auto
 running v0.0.2
 visit
@@ -223,7 +238,7 @@ visited 503
 running v1.0.0
 expect "What came just before the update" "$(sql "select count(*) from collections where handle = 'last'")" 1
 expect "Paused" "$(paused)" no
-echo v2.0.0 > "$work/releases/latest"
+publish v2.0.0
 expect "What an automatic update does with it" "$(./slate update --auto 2>&1)" ""
 
 step Show the page when Slate is down

@@ -6,6 +6,9 @@
 #   check.sh            for the next version
 #   check.sh v0.2.0     for the version that is being released
 #
+# A test version such as v0.1.0-beta.1 doesn't count as a release. As long as
+# there are only those, it checks that a store with the newest one can update.
+#
 # When the next version is a new major one, put its number in next-major here,
 # such as v1. It may break the rule. Remove the file after that release.
 #
@@ -28,8 +31,15 @@ finish() {
 }
 trap finish EXIT
 
-last=$( (git -C "$root" tag --list 'v[0-9]*.[0-9]*.[0-9]*'; echo "$releasing") | grep . | sort -Vu |
-    if [ -n "$releasing" ]; then sed "/^$releasing\$/,\$d"; else cat; fi | tail -n 1)
+# sort -V alone puts v0.1.0 before v0.1.0-beta.1.
+earlier=$( (git -C "$root" tag --list 'v[0-9]*.[0-9]*.[0-9]*'; echo "$releasing") | grep . | sed 's/-/~/' | sort -Vu | sed 's/~/-/' |
+    if [ -n "$releasing" ]; then sed "/^$releasing\$/,\$d"; else cat; fi)
+last=$(echo "$earlier" | grep -v -e - | tail -n 1)
+test_version=
+if [ -z "$last" ]; then
+    last=$(echo "$earlier" | tail -n 1)
+    test_version=yes
+fi
 
 if [ -z "$last" ]; then
     notice "There is no release yet that the migrations could break."
@@ -73,7 +83,7 @@ if ! slate "$work/next" slate_upgraded migrate --force; then
     exit 1
 fi
 slate "$work/next" slate_fresh migrate --force
-sql slate_upgraded -f "$here/after.sql" > "$work/found"
+if [ -n "$test_version" ]; then : > "$work/found"; else sql slate_upgraded -f "$here/after.sql" > "$work/found"; fi
 while read -r problem; do
     grep -qxF -- "$problem" "$here/accepted.txt" 2> /dev/null || echo "$problem"
 done < "$work/found" > "$work/problems"
@@ -86,6 +96,13 @@ done
 diff "$work/slate_upgraded" "$work/slate_fresh" > "$work/difference" ||
     { echo "A store that is updated differs from a new one. Was a migration of $last edited?"; sed 's/^/    /' "$work/difference"; } >> "$work/problems"
 
+if [ -s "$work/problems" ] && [ -n "$test_version" ]; then
+    echo "${GITHUB_ACTIONS:+::error::}A store that has the test version $last can't update properly:"
+    sed 's/^/  - /' "$work/problems"
+    echo "See \"Migrations and updates\" in AGENTS.md."
+    exit 1
+fi
+
 if [ -s "$work/problems" ]; then
     echo "${GITHUB_ACTIONS:+::error::}These migrations break $last, which runs next to this version during an update and after ./slate rollback:"
     sed 's/^/  - /' "$work/problems"
@@ -93,4 +110,8 @@ if [ -s "$work/problems" ]; then
     exit 1
 fi
 
-echo "The migrations leave everything that $last uses working."
+if [ -n "$test_version" ]; then
+    echo "A store that has the test version $last can update."
+else
+    echo "The migrations leave everything that $last uses working."
+fi
