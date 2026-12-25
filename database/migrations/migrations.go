@@ -49,6 +49,7 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000030_create_social_tables", Run: createSocialTables},
 	{Name: "2026_12_24_000040_create_wholesale_tables", Run: createWholesaleTables},
 	{Name: "2026_12_24_000050_create_company_application_tables", Run: createCompanyApplicationTables},
+	{Name: "2026_12_24_000060_add_payment_terms", Run: addPaymentTerms},
 	{Name: "2026_12_24_000100_create_store_credit", Run: createStoreCredit},
 	{Name: "2026_12_24_000101_create_trade_in_tables", Run: createTradeInTables},
 	{Name: "2026_12_24_000102_create_consignment_tables", Run: createConsignmentTables},

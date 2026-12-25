@@ -13,6 +13,7 @@ export function CompanyForm({ company, lists }: { company?: Company; lists: Pric
         price_list_id: company ? company.price_list_id : (lists.find((l) => l.based_on_id === null)?.id ?? null),
         tax_exempt: company?.tax_exempt ?? false,
         tax_certificate: company?.tax_certificate ?? '',
+        payment_days: company?.payment_days ?? 0,
         note: company?.note ?? '',
     });
     const { data, errors } = form;
@@ -58,6 +59,11 @@ export function CompanyForm({ company, lists }: { company?: Company; lists: Pric
                     onChange={(certificate) => form.setData('tax_certificate', certificate)}
                 />
             )}
+            <PaymentDaysField
+                value={data.payment_days}
+                error={errors.payment_days}
+                onChange={(days) => form.setData('payment_days', days)}
+            />
             <TextAreaField
                 label="Note for staff"
                 value={data.note}
@@ -66,6 +72,29 @@ export function CompanyForm({ company, lists }: { company?: Company; lists: Pric
             />
             <Button disabled={form.processing || (company && !form.isDirty)}>Save</Button>
         </form>
+    );
+}
+
+export function PaymentDaysField({
+    value,
+    error,
+    onChange,
+}: {
+    value: number;
+    error?: string;
+    onChange: (days: number) => void;
+}) {
+    return (
+        <TextField
+            label="Days to pay"
+            help="Such as 30, to let them order now and pay within 30 days. With 0 they pay at the checkout."
+            type="number"
+            min={0}
+            max={365}
+            value={String(value)}
+            error={error}
+            onChange={(days) => onChange(Math.round(Number(days)))}
+        />
     );
 }
 

@@ -57,7 +57,7 @@ Your first store always has the products' own prices, and so does everything tha
 
 Once you have a second store, the menu of the admin starts with the one you're working on. Collections, discounts, delivery rates, redirects, imports, the site, and new sync connections are about that store. Orders, products, trade-ins, consignment, repairs, and the home page show all stores, and you can filter them.
 
-What you add belongs to the store you're working on. That goes for a new product, and for a repair or trade-in that you take in at the counter. You can change where a product is sold, but a repair stays with its store.
+What you add belongs to the store you're working on. That goes for a new product, for an [order you enter](wholesale.md#entering-an-order-yourself), and for a repair or trade-in that you take in at the counter. You can change where a product is sold, but a repair stays with its store.
 
 ## Emails
 

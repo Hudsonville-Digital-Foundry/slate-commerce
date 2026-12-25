@@ -881,6 +881,13 @@ export interface components {
             currency: string;
             total: number;
             refunded_total: number;
+            /** @description The number that a business gave it, or empty */
+            po_number: string;
+            /**
+             * Format: date-time
+             * @description When it has to be paid, or null when nothing is left to pay
+             */
+            due_at: string | null;
             items: {
                 product_id: number | null;
                 title: string;
