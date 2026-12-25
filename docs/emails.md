@@ -46,6 +46,8 @@ Restart Slate with `./slate restart`, then place a test order with your own emai
 
 Slate tries again, seven more times over about 35 hours. Each alert goes to each person separately, so one wrong address doesn't hold up everyone else's. Only a code to sign in isn't sent again: the shopper sees that it didn't work and can ask for another. Emails that still wait or have failed are listed under **API and webhooks**, in **Events that haven't arrived**, with the reason. After you fix the cause, choose **Try now**.
 
+Someone who unsubscribes from your [marketing emails](marketing.md#unsubscribing) still gets all of these. Resend is stricter: after a spam complaint, or when an address doesn't exist, it stops every email to that address. See [Bounces and complaints](marketing.md#bounces-and-complaints) for how to lift that.
+
 ## Changing the text
 
 There is no setting for it. The emails are HTML files in [`resources/views/mails`](../resources/views/mails). If you change them, you have to [build Slate yourself](install.md#from-source).

@@ -42,6 +42,10 @@ func Configure(ctx context.Context, account models.SocialAccount, values map[str
 		return account, &Problem{"network", "Choose a network."}
 	}
 
+	if account.ID == 0 {
+		account.StoreID = store.From(ctx).ID
+	}
+
 	settings, err := info.Fill(account.Settings.Value, values)
 	if problem, ok := errors.AsType[*module.Problem](err); ok {
 		return account, &Problem{"settings." + problem.Key, problem.Message}
@@ -92,10 +96,10 @@ func Configure(ctx context.Context, account models.SocialAccount, values map[str
 	})
 }
 
-// free makes sure that no other entry is for the same account.
+// free makes sure that no other entry of the store is for the same account.
 func free(ctx context.Context, account models.SocialAccount, profile network.Profile) error {
 	taken, err := model.Query[models.SocialAccount]().
-		WhereEq("network", account.Network).WhereEq("account", profile.ID).WhereNe("id", account.ID).Exists(ctx)
+		WhereEq("store_id", account.StoreID).WhereEq("network", account.Network).WhereEq("account", profile.ID).WhereNe("id", account.ID).Exists(ctx)
 	if err == nil && taken {
 		return &Problem{"settings", profile.Name + " is connected already."}
 	}
@@ -146,9 +150,10 @@ func open(ctx context.Context, account models.SocialAccount) (network.Client, er
 	}), nil
 }
 
-// ReturnAddress is where networks send the owner back to after signing in.
+// ReturnAddress is where networks send the owner back to after signing in. It is
+// the same for every store, like the admin.
 func ReturnAddress(ctx context.Context) string {
-	return store.From(ctx).URL + "/admin/marketing/social/authorized"
+	return store.First(ctx).URL + "/admin/marketing/social/authorized"
 }
 
 // StartSignIn returns the address where the owner lets Slate into an account.
@@ -217,7 +222,7 @@ func FinishSignIn(ctx context.Context, query url.Values) (models.SocialAccount, 
 }
 
 func accept(ctx context.Context, account *models.SocialAccount, grants []network.Grant) error {
-	known, err := model.Query[models.SocialAccount]().WhereEq("network", account.Network).WhereNe("account", "").LockForUpdate().Get(ctx)
+	known, err := model.Query[models.SocialAccount]().WhereEq("store_id", account.StoreID).WhereEq("network", account.Network).WhereNe("account", "").LockForUpdate().Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -241,7 +246,7 @@ func accept(ctx context.Context, account *models.SocialAccount, grants []network
 			err = model.Update(ctx, account, values)
 		default:
 			err = model.Create(ctx, &models.SocialAccount{
-				Network: account.Network, Name: grant.Profile.Name, Account: grant.Profile.ID,
+				StoreID: account.StoreID, Network: account.Network, Name: grant.Profile.Name, Account: grant.Profile.ID,
 				Settings: account.Settings, Secrets: crypt.NewEncrypted(grant.Secrets), CheckAt: new(date.Now(ctx).Add(checkEvery)),
 			})
 		}

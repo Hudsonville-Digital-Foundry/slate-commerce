@@ -24,8 +24,8 @@ interface Props {
     customer: Customer;
     orders: Paginated<Order>;
     reviews: Review[];
-    /** Why this address gets no marketing emails, or empty. */
-    suppression: string;
+    /** Whether they get the marketing emails of each store. */
+    subscriptions: Subscription[];
     /** The latest changes to their store credit. */
     credit: CreditEntry[];
     /** What they have in the store that staff are working on. */
@@ -36,14 +36,22 @@ interface Props {
     texting: boolean;
 }
 
+interface Subscription {
+    store_id: number;
+    store: string;
+    subscribed: boolean;
+    /** Why this address gets no marketing emails, or empty. */
+    suppression: string;
+}
+
 const suppressions: Record<string, string> = {
     unsubscribed: 'Unsubscribed from marketing emails',
     bounced: "Emails to this address don't arrive",
     complained: 'Marked an email as spam, so Slate sends no more marketing emails',
 };
 
-export default function Show({ customer, orders, reviews, suppression, credit, points, phones, texting }: Props) {
-    const subscribed = customer.accepts_marketing && !suppression;
+export default function Show({ customer, orders, reviews, subscriptions, credit, points, phones, texting }: Props) {
+    const { stores = [] } = usePage().props;
     const rewards = usePage().props.desks?.includes('rewards');
     const form = useForm({ note: customer.note });
 
@@ -112,34 +120,25 @@ export default function Show({ customer, orders, reviews, suppression, credit, p
                                         <AddressLines address={address} />
                                     </div>
                                 ))}
-                            <div className="grid justify-items-start gap-2">
-                                <p>
-                                    {subscribed
-                                        ? 'Wants marketing emails'
-                                        : suppression
-                                          ? suppressions[suppression]
-                                          : 'Has not agreed to marketing emails'}
-                                </p>
-                                {customer.email && subscribed && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                            router.put(
-                                                `/admin/customers/${customer.id}/subscription`,
-                                                { subscribed: false },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        Unsubscribe
-                                    </Button>
-                                )}
-                                {customer.email && !subscribed && suppression !== 'complained' && (
-                                    <Subscribe customer={customer} />
-                                )}
-                            </div>
-                            {(texting || phones.length > 0) && <Texts phones={phones} />}
+                            {stores.map((store) => {
+                                const subscription = subscriptions.find((s) => s.store_id === store.id);
+
+                                return (
+                                    <div key={store.id} className="grid justify-items-start gap-2">
+                                        {stores.length > 1 && <p className="text-muted-foreground">{store.name}</p>}
+                                        {subscription && (
+                                            <MarketingEmails
+                                                customer={customer}
+                                                subscription={subscription}
+                                                named={stores.length > 1}
+                                            />
+                                        )}
+                                        {(texting || phones.length > 0) && (
+                                            <Texts phones={phones.filter((phone) => phone.store_id === store.id)} />
+                                        )}
+                                    </div>
+                                );
+                            })}
                             <p>
                                 {customer.signed_in_at
                                     ? `Last signed in on ${formatDate(customer.signed_in_at)}`
@@ -185,58 +184,82 @@ const texts: Record<Phone['status'], string> = {
     stopped: 'Stopped texts',
 };
 
+/** Their numbers in one store. */
 function Texts({ phones }: { phones: Phone[] }) {
-    const { stores = [] } = usePage().props;
-    const several = stores.length > 1;
+    if (phones.length === 0) {
+        return <p>Hasn&apos;t asked for texts</p>;
+    }
 
-    return (
-        <div className="grid gap-3">
-            {stores.map((store) => {
-                const known = phones.filter((phone) => phone.store_id === store.id);
-
-                return (
-                    <div key={store.id}>
-                        {several && <p className="text-muted-foreground">{store.name}</p>}
-                        {known.length === 0 && <p>Hasn&apos;t asked for texts</p>}
-                        {known.map(({ phone, status, since }) => (
-                            <p key={phone}>
-                                {texts[status]}: {phone}
-                                {since && <span className="block text-muted-foreground">{formatDate(since)}</span>}
-                            </p>
-                        ))}
-                    </div>
-                );
-            })}
-        </div>
-    );
+    return phones.map(({ phone, status, since }) => (
+        <p key={phone}>
+            {texts[status]}: {phone}
+            {since && <span className="block text-muted-foreground">{formatDate(since)}</span>}
+        </p>
+    ));
 }
 
-function Subscribe({ customer }: { customer: Customer }) {
+interface MarketingEmailsProps {
+    customer: Customer;
+    subscription: Subscription;
+    /** Whether the question has to say which store it is about. */
+    named: boolean;
+}
+
+function MarketingEmails({ customer, subscription, named }: MarketingEmailsProps) {
+    const { subscribed, suppression } = subscription;
+    const path = `/admin/customers/${customer.id}/subscription`;
+
     return (
-        <EditDialog
-            title="Subscribe this customer?"
-            trigger={
-                <Button variant="outline" size="sm">
-                    Subscribe
+        <>
+            <p>
+                {subscribed
+                    ? 'Wants marketing emails'
+                    : suppression
+                      ? suppressions[suppression]
+                      : 'Has not agreed to marketing emails'}
+            </p>
+            {subscribed && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                        router.put(
+                            path,
+                            { store_id: subscription.store_id, subscribed: false },
+                            { preserveScroll: true },
+                        )
+                    }
+                >
+                    Unsubscribe
                 </Button>
-            }
-        >
-            {(close) => (
-                <div className="grid gap-4 text-sm">
-                    <p>Only do this if they asked you to. Slate keeps a record that staff subscribed them.</p>
-                    <Button
-                        onClick={() =>
-                            router.put(
-                                `/admin/customers/${customer.id}/subscription`,
-                                { subscribed: true },
-                                { preserveScroll: true, onSuccess: close },
-                            )
-                        }
-                    >
-                        They asked for it
-                    </Button>
-                </div>
             )}
-        </EditDialog>
+            {!subscribed && suppression !== 'complained' && (
+                <EditDialog
+                    title={named ? `Subscribe this customer to ${subscription.store}?` : 'Subscribe this customer?'}
+                    trigger={
+                        <Button variant="outline" size="sm">
+                            Subscribe
+                        </Button>
+                    }
+                >
+                    {(close) => (
+                        <div className="grid gap-4 text-sm">
+                            <p>Only do this if they asked you to. Slate keeps a record that staff subscribed them.</p>
+                            <Button
+                                onClick={() =>
+                                    router.put(
+                                        path,
+                                        { store_id: subscription.store_id, subscribed: true },
+                                        { preserveScroll: true, onSuccess: close },
+                                    )
+                                }
+                            >
+                                They asked for it
+                            </Button>
+                        </div>
+                    )}
+                </EditDialog>
+            )}
+        </>
     );
 }

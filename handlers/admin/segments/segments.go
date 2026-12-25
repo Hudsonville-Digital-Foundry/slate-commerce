@@ -2,6 +2,7 @@
 package segments
 
 import (
+	"context"
 	"strconv"
 
 	"go.laravel.com/db"
@@ -15,10 +16,13 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.MarketingSegment]().OrderBy("name").Paginate(r, r.Page(25))
+	ctx := store.Managing(r)
+
+	found, err := model.Query[models.MarketingSegment]().WhereEq("store_id", store.Managed(r).ID).OrderBy("name").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -26,7 +30,7 @@ func Index(r *web.Request) *web.Response {
 	counts := map[int64]int64{}
 	products := map[string]string{}
 	for _, s := range found.Items() {
-		if counts[s.ID], err = marketing.Count(r, s.Conditions.V); err != nil {
+		if counts[s.ID], err = marketing.Count(ctx, s.Conditions.V); err != nil {
 			return web.Fail(err)
 		}
 
@@ -41,7 +45,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	subscribers, err := marketing.Subscribers(r)
+	subscribers, err := marketing.Subscribers(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -79,18 +83,20 @@ func (f *form) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(200)))
 }
 
-func Store(r *web.Request) *web.Response { return save(r, models.MarketingSegment{}) }
+func Store(r *web.Request) *web.Response {
+	return save(r, store.Managing(r), models.MarketingSegment{})
+}
 
 func Update(r *web.Request) *web.Response {
-	found, err := find(r)
+	ctx, found, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return save(r, found)
+	return save(r, ctx, found)
 }
 
-func save(r *web.Request, s models.MarketingSegment) *web.Response {
+func save(r *web.Request, ctx context.Context, s models.MarketingSegment) *web.Response {
 	f, err := r.Validate[form]()
 	if err != nil {
 		return web.Fail(err)
@@ -98,16 +104,16 @@ func save(r *web.Request, s models.MarketingSegment) *web.Response {
 
 	s.Name, s.Conditions = f.Name, db.JSON[[]models.Condition]{V: f.Conditions}
 
-	return respond.Saved(r, marketing.SaveSegment(r, s), "Segment saved.")
+	return respond.Saved(r, marketing.SaveSegment(ctx, s), "Segment saved.")
 }
 
 func Destroy(r *web.Request) *web.Response {
-	found, err := find(r)
+	ctx, found, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, marketing.DeleteSegment(r, found), "Segment deleted.")
+	return respond.Saved(r, marketing.DeleteSegment(ctx, found), "Segment deleted.")
 }
 
 // StoreCount says how many people a form would reach.
@@ -117,7 +123,7 @@ func StoreCount(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	people, err := marketing.Count(r, f.Conditions)
+	people, err := marketing.Count(store.Managing(r), f.Conditions)
 	if err != nil {
 		return problems.Fail(err)
 	}
@@ -125,6 +131,14 @@ func StoreCount(r *web.Request) *web.Response {
 	return web.JSON(map[string]int64{"people": people})
 }
 
-func find(r *web.Request) (models.MarketingSegment, error) {
-	return model.Query[models.MarketingSegment]().FromRouteBy(r, "segment", "id")
+// find returns a segment, and a context that is about its store.
+func find(r *web.Request) (context.Context, models.MarketingSegment, error) {
+	found, err := model.Query[models.MarketingSegment]().FromRouteBy(r, "segment", "id")
+	if err != nil {
+		return nil, found, err
+	}
+
+	ctx, err := store.On(r, found.StoreID)
+
+	return ctx, found, err
 }

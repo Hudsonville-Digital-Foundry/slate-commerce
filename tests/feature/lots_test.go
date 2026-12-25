@@ -239,3 +239,74 @@ func TestCardsOfATradeInGoInALot(t *testing.T) {
 	client.PostJSON(path+"/lot", obj{"lot_id": 0}).AssertValid()
 	client.AssertDatabaseHas("lots", db.Values{"name": "Trade-in " + tradeIn.Number, "cost": 400})
 }
+
+func TestALotIsSoldWithAnOrder(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	company(t, ctx, models.Company{Name: "Bulk Co", PaymentDays: 30}, "bulk@example.com")
+	buyer := customerByEmail(t, ctx, "bulk@example.com")
+	played := singles.Copies{Condition: "lp", Finish: "Normal", Quantity: 3, Price: new(int64(100))}
+	added := addSingles(t, ctx, "a", bolt(), nearMint(10, 200), played).VariantIDs
+	client = signIn(client, models.RoleManager).WithoutRedirects()
+	lot := createLot(t, client, nil)
+	order := obj{"customer_id": buyer.ID, "price": 1000, "shipping_total": 700, "po_number": "PO-9", "address": home()}
+	client.PostJSON(lotPath(lot)+"/order", order).AssertInvalid("lines")
+	client.PostJSON(lotPath(lot)+"/cards", obj{"search": "bolt", "most": 7}).AssertValid()
+
+	client.Get("/admin/orders/create?customer="+text(buyer.ID)+"&lot="+text(lot.ID)).AssertProp("lot.id", lot.ID).AssertProp("lot_totals.price", 1700)
+	client.PostJSON(lotPath(lot)+"/order-quotes", order).AssertOK().
+		AssertJSONPath("subtotal", 1000).AssertJSONPath("total", 1700).AssertJSONCount("problems", 0)
+	assertLevel(t, client, added[0], 10, 7)
+
+	client.PostJSON(lotPath(lot)+"/order", order).AssertFound()
+	client.PostJSON(lotPath(lot)+"/order", order).AssertInvalid("lot")
+
+	// 10.00 doesn't divide evenly over 17.00 of cards, but the lines add up to it...
+	placed := onlyOrder(t, ctx)
+	cards := map[int64]int64{}
+	for _, item := range placed.Items {
+		cards[*item.VariantID] += item.Quantity
+	}
+	if placed.Subtotal != 1000 || placed.Total != 1700 || !placed.Sendable() || cards[added[0]] != 7 || cards[added[1]] != 3 {
+		t.Fatalf("the order is %+v", placed)
+	}
+	assertLevel(t, client, added[0], 10, 7)
+	client.AssertDatabaseHas("lots", db.Values{"id": lot.ID, "status": models.LotSold, "price": 1000, "buyer": "Bulk Co", "order_id": placed.ID})
+
+	client.DeleteJSON(lotPath(lot) + "/sale").AssertInvalid("lot")
+	client.PostJSON(orderPath(placed)+"/cancel", obj{}).AssertFound()
+	assertLevel(t, client, added[0], 10, 0)
+
+	// Someone bought most of them before the cards went back in the lot...
+	_, err := db.Exec(ctx, "update inventory_levels set on_hand = 4 where variant_id = ?", added[0])
+	must(t, err)
+	client.DeleteJSON(lotPath(lot) + "/sale").AssertValid()
+	assertLevel(t, client, added[0], 4, 4)
+	assertLevel(t, client, added[1], 3, 3)
+	client.AssertDatabaseHas("lots", db.Values{"id": lot.ID, "status": models.LotOpen, "order_id": nil})
+}
+
+func TestARefusedOrderLeavesTheLotAsItWas(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	company(t, ctx, models.Company{Name: "Bulk Co"}, "bulk@example.com")
+	buyer := customerByEmail(t, ctx, "bulk@example.com")
+	variant := addSingles(t, ctx, "a", bolt(), nearMint(5, 200)).VariantIDs[0]
+	client = signIn(client, models.RoleManager).WithoutRedirects()
+	lot := createLot(t, client, nil)
+	client.PostJSON(lotPath(lot)+"/cards", obj{"variant_id": variant, "quantity": 5}).AssertValid()
+	order := obj{"customer_id": buyer.ID, "price": 1000, "address": home()}
+
+	_, err := db.Exec(ctx, "update locations set sells_online = false")
+	must(t, err)
+	client.PostJSON(lotPath(lot)+"/order", order).AssertInvalid("lines")
+	_, err = db.Exec(ctx, "update locations set sells_online = true")
+	must(t, err)
+	_, err = db.Exec(ctx, "update inventory_levels set on_hand = 3 where variant_id = ?", variant)
+	must(t, err)
+	client.PostJSON(lotPath(lot)+"/order", order).AssertInvalid("lines")
+
+	client.AssertDatabaseCount("orders", 0)
+	assertLevel(t, client, variant, 3, 5)
+	client.AssertDatabaseHas("lots", db.Values{"id": lot.ID, "status": models.LotOpen})
+}

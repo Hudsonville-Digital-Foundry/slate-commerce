@@ -71,6 +71,7 @@ export default function Index({ month, posts, unplanned, campaigns, accounts, ne
     return (
         <>
             <PageHeader
+                ofStore
                 title="Social media"
                 description="Plan posts for your accounts, next to your email campaigns."
                 back={{ href: '/admin/marketing', label: 'Marketing' }}

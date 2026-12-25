@@ -95,7 +95,7 @@ func TestTheOwnerSwitchesARestoredStoreOn(t *testing.T) {
 	client := tests.New(t, laraveltest.FakeDisk("local")).WithoutRedirects()
 	ctx, now := client.Context(), date.Now(client.Context())
 	must(t, client.Disk("local").Put(ctx, "paused", []byte("2027-01-01T02:00:00Z\n")))
-	must(t, model.Create(ctx, &models.MarketingCampaign{Name: "Sale", Status: models.CampaignScheduled, ScheduledAt: new(now.Add(-time.Hour))}))
+	must(t, model.Create(ctx, &models.MarketingCampaign{StoreID: models.FirstStore, Name: "Sale", Status: models.CampaignScheduled, ScheduledAt: new(now.Add(-time.Hour))}))
 
 	manager, owner := signIn(client.NewBrowser(), models.RoleManager), signIn(client, models.RoleOwner)
 

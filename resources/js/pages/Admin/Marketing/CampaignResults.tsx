@@ -40,6 +40,7 @@ export default function CampaignResults({ campaign, results, states, messages, o
     return (
         <>
             <PageHeader
+                ofStore={campaign.store_id}
                 title={campaign.name}
                 description={`To ${campaign.segment?.name ?? 'all subscribers'}, ${campaign.recipients.toLocaleString()} in all`}
                 back={{ href: '/admin/marketing/campaigns', label: 'Campaigns' }}

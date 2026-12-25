@@ -75,7 +75,7 @@ export default function Index({
                 <Search
                     key={JSON.stringify(filters)}
                     path="/admin/singles"
-                    placeholder="Name, set, number or cert"
+                    placeholder="Name, set, number, or cert"
                     filters={{ ...filters }}
                 >
                     <Select

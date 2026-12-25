@@ -52,8 +52,12 @@ func orderPaid(ctx context.Context, event outbox.Event) error {
 		return err
 	}
 
-	if order.Source != models.SourceOnline || order.CartID == nil || order.StoreID != models.FirstStore {
+	if order.Source != models.SourceOnline || order.CartID == nil {
 		return nil
+	}
+
+	if ctx, err = store.On(ctx, order.StoreID); err != nil {
+		return err
 	}
 
 	cart, err := model.Find[models.Cart](ctx, *order.CartID)
@@ -80,20 +84,27 @@ func credit(ctx context.Context, order models.Order) error {
 		update marketing_messages set order_id = ?, updated_at = now()
 		where id = (
 			select id from marketing_messages
-			where clicked_at <= ? and (cart_id = ? or (marketing_campaign_id is not null or about_id is not null) and email = ? and clicked_at > ?)
+			where store_id = ? and clicked_at <= ? and (cart_id = ? or (marketing_campaign_id is not null or about_id is not null) and email = ? and clicked_at > ?)
 			order by clicked_at desc, id desc limit 1
 		) and not exists (select 1 from marketing_messages where order_id = ?)`,
-		order.ID, *order.PaidAt, *order.CartID, normalize(order.Email), order.PaidAt.Add(-influence), order.ID)
+		order.ID, order.StoreID, *order.PaidAt, *order.CartID, normalize(order.Email), order.PaidAt.Add(-influence), order.ID)
 
 	return err
 }
 
-// Reaches reports whether marketing covers the store that ctx is about. For
-// now, that is only the first store.
-func Reaches(ctx context.Context) bool { return store.From(ctx).ID == models.FirstStore }
-
+// LoadSettings reads the settings of the store that ctx is about.
 func LoadSettings(ctx context.Context) (models.MarketingSettings, error) {
-	return model.Query[models.MarketingSettings]().OrderBy("id").First(ctx)
+	storeID := store.From(ctx).ID
+
+	settings, err := model.Query[models.MarketingSettings]().WhereEq("store_id", storeID).First(ctx)
+	if db.IsNotFound(err) {
+		return models.MarketingSettings{
+			StoreID: storeID, ConsentText: "Email me with news and offers",
+			SignupText: "Get news and offers by email. You can unsubscribe at any time.", ProductPath: "/products/{handle}",
+		}, nil
+	}
+
+	return settings, err
 }
 
 // OnlyLogged reports whether emails are written to the log and go nowhere,

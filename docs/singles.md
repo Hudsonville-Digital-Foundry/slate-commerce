@@ -71,7 +71,8 @@ Cards in a lot are still in your stock, but they're held, so nobody can buy them
 You can price a lot at a percentage of what its cards are worth, or set a fixed price. A card is worth its market price, or your own price when the market doesn't have one. The margin also counts what the cards you added from your stock, or kept for the store, are worth. Slate doesn't know what you once paid for the cards in your stock, so a lot that you sell below their value shows a negative margin.
 
 - **List for the buyer** downloads a file with every card in the lot and your prices. Market prices aren't in it, because JustTCG doesn't allow passing them on.
-- **Mark as sold** takes the cards out of your stock. It doesn't make an order or take a payment, so you settle up with the buyer yourself. If the sale falls through, **Undo the sale** puts the cards back in the lot.
+- **Sell with an order** is for a buyer you want to invoice, such as a [business account](wholesale.md) that pays within 30 days. Choose who it's for, check the price and the address, and place the order. Every card is on it, with the price of the lot spread over them by what they're worth. You send it, and get paid for it, like [any order you enter yourself](wholesale.md#entering-an-order-yourself). If you cancel the order, the lot's page lets you put the cards back in the lot.
+- **Mark as sold** is for a sale you settle yourself, say in cash at the counter. It takes the cards out of your stock and doesn't make an order. If the sale falls through, **Undo the sale** puts the cards back in the lot.
 - **Copy** starts a new lot with the same cards, as far as you have them now, and tells you how many are missing. It's handy for that buyer who calls every month.
 
 ## Selling cards on eBay

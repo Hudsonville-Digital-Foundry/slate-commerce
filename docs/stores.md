@@ -20,6 +20,7 @@ They do have to belong to the same company. Payments go to one account, and ever
 | [Rewards](rewards.md) and the points customers have | |
 | [Text messages](texts.md#several-stores), their phone number, and who agreed to them | |
 | Trade-ins and the rates you set for certain items, consignment, repairs, and lots of singles | |
+| [Marketing](#marketing): subscribers, campaigns, automatic emails, and social media accounts | |
 
 Product handles, collection handles, and discount codes can't be used twice, even in different stores. If the game shop has a `SUMMER` code, the soda shop needs another one. Orders share one series of numbers.
 
@@ -57,7 +58,7 @@ Your first store always has the products' own prices, and so does everything tha
 
 ## Working on one of them
 
-Once you have a second store, the menu of the admin starts with the one you're working on. Collections, discounts, delivery rates, redirects, imports, rewards, text messages, the site, and new sync connections are about that store. Orders, products, trade-ins, consignment, repairs, and the home page show all stores, and you can filter them.
+Once you have a second store, the menu of the admin starts with the one you're working on. Collections, discounts, delivery rates, redirects, imports, rewards, marketing, text messages, the site, and new sync connections are about that store. Orders, products, trade-ins, consignment, repairs, and the home page show all stores, and you can filter them.
 
 What you add belongs to the store you're working on. That goes for a new product, for an [order you enter](wholesale.md#entering-an-order-yourself), and for a repair or trade-in that you take in at the counter. You can change where a product is sold, but a repair stays with its store.
 
@@ -65,9 +66,13 @@ What you add belongs to the store you're working on. That goes for a new product
 
 Order emails, repair updates, and sign-in codes carry the name and address of the store they're about. You can give each store its own sender under **Stores**, once your email provider has confirmed that domain. Until then they come from `MAIL_FROM_ADDRESS`, with the store's name.
 
-## What only your first store has
+## Marketing
 
-[Marketing emails](marketing.md), sign-up forms, and stock alerts only work in your first store for now.
+Someone who wants news about board games didn't ask for news about sodas. So people say yes to each store's [marketing emails](marketing.md) separately, and unsubscribing from one doesn't touch the other. A customer's page shows where they stand with each store.
+
+A new store starts with no subscribers, and with its automatic emails switched off. Choose it in the menu, open **Marketing**, and fill in its postal address before you send anything. Its campaigns, segments, sign-up form, stock alerts, and [social media accounts](social-media.md) are its own too. Emails show the store's name, sender, and prices.
+
+Two things count everywhere. When an email bounces for good, or someone marks one as spam, all your stores stop writing to that address. And you only [connect Resend](marketing.md#bounces-and-complaints) once.
 
 ## Syncing with other systems
 

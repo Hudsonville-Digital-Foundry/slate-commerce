@@ -13,6 +13,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func pageOf(account models.SocialAccount) string {
@@ -36,7 +37,7 @@ func StoreAccount(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	account, err := social.Configure(r, models.SocialAccount{Network: f.Network}, f.Settings)
+	account, err := social.Configure(store.Managing(r), models.SocialAccount{Network: f.Network}, f.Settings)
 	if err != nil {
 		return problems.Fail(err)
 	}

@@ -1,6 +1,6 @@
 # Social media
 
-Slate posts on your Facebook pages, Instagram, Threads, and Bluesky at the times you choose. **Social media** under **Marketing** shows your posts on a calendar, next to your [email campaigns](marketing.md#campaigns). Owners and managers can post. Only owners can connect accounts.
+Slate posts on your Facebook pages, Instagram, Threads, and Bluesky at the times you choose. **Social media** under **Marketing** shows your posts on a calendar, next to your [email campaigns](marketing.md#campaigns). Owners and managers can post. Only owners can connect accounts. With [several stores](stores.md#marketing), each has its own calendar and accounts.
 
 > [!WARNING]
 > This was tested with simulated versions of these networks, not with real accounts. Start with a single post on each and look at it there.

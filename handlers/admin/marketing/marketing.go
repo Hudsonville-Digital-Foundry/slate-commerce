@@ -3,6 +3,7 @@ package marketing
 
 import (
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -21,7 +22,9 @@ type flow struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.MarketingFlow]().OrderBy("id").Get(r)
+	ctx, storeID := store.Managing(r), store.Managed(r).ID
+
+	found, err := marketing.Flows(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -29,32 +32,37 @@ func Index(r *web.Request) *web.Response {
 	flows := make([]flow, len(found))
 	for i, f := range found {
 		flows[i].MarketingFlow = f
-		if flows[i].Results, err = marketing.ResultsOf(r, f.ID, date.Now(r).AddDate(0, 0, -30)); err != nil {
+		if flows[i].Results, err = marketing.ResultsOf(ctx, f.ID, date.Now(r).AddDate(0, 0, -30)); err != nil {
 			return web.Fail(err)
 		}
 	}
 
-	settings, err := marketing.LoadSettings(r)
+	settings, err := marketing.LoadSettings(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	subscribers, err := marketing.Subscribers(r)
+	hears, err := marketing.HearsBounces(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	totals, err := marketing.Totals(r, date.Now(r).AddDate(0, 0, -30))
+	subscribers, err := marketing.Subscribers(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	campaigns, err := model.Query[models.MarketingCampaign]().OrderByDesc("id").Limit(5).Get(r)
+	totals, err := marketing.Totals(ctx, date.Now(r).AddDate(0, 0, -30))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	segments, err := model.Query[models.MarketingSegment]().Count(r)
+	campaigns, err := model.Query[models.MarketingCampaign]().WhereEq("store_id", storeID).OrderByDesc("id").Limit(5).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	segments, err := model.Query[models.MarketingSegment]().WhereEq("store_id", storeID).Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -62,7 +70,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Admin/Marketing/Index", inertia.Props{
 		"flows": flows, "campaigns": campaigns, "totals": totals, "settings": settings, "subscribers": subscribers, "segments": segments,
 		"only_logged": marketing.OnlyLogged(r),
-		"webhook":     map[string]any{"url": store.First(r).URL + "/api/webhooks/email/resend", "ready": settings.WebhookSecret != nil},
+		"webhook":     map[string]any{"url": store.First(r).URL + "/api/webhooks/email/resend", "ready": hears},
 	})
 }
 
@@ -92,12 +100,7 @@ func UpdateSettings(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	settings, err := marketing.LoadSettings(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	err = model.Update(r, &settings, map[string]any{
+	_, _, err = model.UpdateOrCreate[models.MarketingSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
 		"postal_address": f.PostalAddress, "reply_to": f.ReplyTo, "ask_at_checkout": f.AskAtCheckout, "consent_text": f.ConsentText,
 		"signup_form": f.SignupForm, "signup_text": f.SignupText, "product_path": f.ProductPath,
 	})

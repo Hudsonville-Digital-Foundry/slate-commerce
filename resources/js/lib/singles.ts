@@ -104,6 +104,8 @@ export interface Lot {
     percent: number;
     price: number | null;
     sold_at: string | null;
+    /** The order that it was sold with. */
+    order?: { id: number; number: string; status: string } | null;
 }
 
 export interface LotCard {

@@ -47,6 +47,7 @@ export default function Campaign({ campaign, segments, products, only_logged: on
     return (
         <>
             <PageHeader
+                ofStore={campaign.store_id}
                 title={campaign.name}
                 back={{ href: '/admin/marketing/campaigns', label: 'Campaigns' }}
                 description={

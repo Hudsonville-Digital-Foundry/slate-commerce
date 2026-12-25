@@ -53,7 +53,7 @@ Open the product. It says whether the video is waiting, being converted, or fail
 
 ## Customers get no email
 
-A new store only writes them to the log. See [Emails](emails.md).
+A new store only writes them to the log. See [Emails](emails.md). If only one customer gets nothing, Resend may have stopped writing to them. See [Bounces and complaints](marketing.md#bounces-and-complaints).
 
 ## An import skipped something
 

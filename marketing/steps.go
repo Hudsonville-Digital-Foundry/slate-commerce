@@ -92,7 +92,7 @@ func compose(ctx context.Context, kind string, step models.MarketingFlowStep, fi
 
 	return Email{
 		Subject: Greet(step.Subject, firstName), Step: step, Store: shop.Name, Currency: shop.Currency, Why: reasons[kind] + shop.Name,
-		PostalAddress: settings.PostalAddress, envelope: envelope{replyTo: settings.ReplyTo},
+		PostalAddress: settings.PostalAddress, envelope: envelopeOf(ctx, settings),
 	}, err
 }
 
@@ -115,9 +115,9 @@ func flowEmail(ctx context.Context, message models.MarketingMessage) (mail.Maila
 	flow := *message.MarketingFlow
 
 	if flow.Audience == models.AudienceSubscribers && flow.Kind != models.FlowBackInStock {
-		agreed, err := model.Query[models.Customer]().WhereEq("email", message.Email).WhereEq("accepts_marketing", true).Exists(ctx)
-		if err != nil || !agreed {
-			return nil, "They don't want marketing emails anymore.", err
+		subscribed, err := Subscribed(ctx, message.Email)
+		if err != nil || !subscribed {
+			return nil, notAnymore, err
 		}
 	}
 
@@ -182,7 +182,7 @@ func orderOf(ctx context.Context, message models.MarketingMessage) (order models
 
 	if kind == models.FlowWinBack {
 		again, err := db.SelectOne[bool](ctx, `
-			select exists (select 1 from orders where store_id = 1 and customer_id = ? and status <> 'canceled' and paid_at > ?)`, order.CustomerID, order.PaidAt)
+			select exists (select 1 from orders where store_id = ? and customer_id = ? and status <> 'canceled' and paid_at > ?)`, order.StoreID, order.CustomerID, order.PaidAt)
 		if err != nil || again {
 			return order, "They have ordered.", err
 		}
@@ -197,16 +197,18 @@ func unreviewed(ctx context.Context, order models.Order) ([]int64, error) {
 		select p.id from products p where p.status = 'active' and p.deleted_at is null and `+models.SoldInSQL("p.id")+`
 			and exists (select 1 from order_items i where i.order_id = ? and i.product_id = p.id and i.fulfilled_quantity > 0)
 			and not exists (select 1 from reviews r where r.product_id = p.id and r.customer_id = ?)
-		order by p.title, p.id`, models.FirstStore, models.FirstStore, order.ID, order.CustomerID)
+		order by p.title, p.id`, order.StoreID, order.StoreID, order.ID, order.CustomerID)
 }
 
 // suggest returns what sold best in the last three months, apart from what
 // someone has bought. New products follow when that isn't enough.
 func suggest(ctx context.Context, email string, address func(models.Product) string) ([]Tile, error) {
+	storeID := store.From(ctx).ID
+
 	ids, err := db.Select[int64](ctx, `
 		select p.id from products p left join (
 			select i.product_id, sum(i.quantity) as units from order_items i join orders o on o.id = i.order_id
-			where o.paid_at > ? and o.status <> 'canceled' group by i.product_id
+			where o.store_id = ? and o.paid_at > ? and o.status <> 'canceled' group by i.product_id
 		) s on s.product_id = p.id
 		where p.status = 'active' and p.deleted_at is null and `+models.SoldInSQL("p.id")+`
 		and exists (select 1 from variants v where v.product_id = p.id and v.deleted_at is null and `+inStock+`)
@@ -214,7 +216,7 @@ func suggest(ctx context.Context, email string, address func(models.Product) str
 			select 1 from order_items i join orders o on o.id = i.order_id
 			where i.product_id = p.id and o.email = ? and o.paid_at is not null
 		)
-		order by coalesce(s.units, 0) desc, p.id desc limit ?`, date.Now(ctx).AddDate(0, -3, 0), models.FirstStore, models.FirstStore, email, suggested)
+		order by coalesce(s.units, 0) desc, p.id desc limit ?`, storeID, date.Now(ctx).AddDate(0, -3, 0), storeID, storeID, email, suggested)
 	if err != nil {
 		return nil, err
 	}
@@ -225,12 +227,17 @@ func suggest(ctx context.Context, email string, address func(models.Product) str
 // tiles describes products in the order of their IDs.
 func tiles(ctx context.Context, ids []int64, address func(models.Product) string) ([]Tile, error) {
 	products, err := productsByID(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	terms, err := termsFor(ctx, products)
 	shown := []Tile{}
 
 	for _, id := range ids {
 		if product, ok := products[id]; ok {
 			shown = append(shown, Tile{
-				Title: product.Title, ImageURL: pictureOf(ctx, product), Price: priceOf(product, store.From(ctx).Currency), URL: address(product),
+				Title: product.Title, ImageURL: pictureOf(ctx, product), Price: priceOf(product, terms, store.From(ctx).Currency), URL: address(product),
 			})
 		}
 	}
@@ -257,7 +264,7 @@ func working(ctx context.Context, code string) (string, error) {
 	if db.IsNotFound(err) {
 		return "", nil
 	}
-	if err != nil || found.Discount.StoreID != models.FirstStore || !found.Discount.Runs(date.Now(ctx)) || found.Discount.UsedUp() {
+	if err != nil || found.Discount.StoreID != store.From(ctx).ID || !found.Discount.Runs(date.Now(ctx)) || found.Discount.UsedUp() {
 		return "", err
 	}
 
@@ -323,7 +330,7 @@ func Sample(ctx context.Context, kind string, step models.MarketingFlowStep, fir
 		}
 	}
 
-	ids, err := models.OnSale(models.FirstStore).OrderBy("id").Limit(2).Pluck[int64](ctx, "id")
+	ids, err := models.OnSale(shop.ID).OrderBy("id").Limit(2).Pluck[int64](ctx, "id")
 	if err != nil {
 		return email, err
 	}
@@ -335,10 +342,15 @@ func Sample(ctx context.Context, kind string, step models.MarketingFlowStep, fir
 			return email, err
 		}
 
+		terms, err := termsFor(ctx, products)
+		if err != nil {
+			return email, err
+		}
+
 		for _, id := range ids {
 			if product, ok := products[id]; ok {
 				email.Lines = append(email.Lines, Line{
-					Title: product.Title, Price: product.Variants[0].Price, Quantity: 1, ImageURL: pictureOf(ctx, product),
+					Title: product.Title, Price: terms.Price(product.Variants[0], 1), Quantity: 1, ImageURL: pictureOf(ctx, product),
 				})
 			}
 		}

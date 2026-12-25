@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // tolerance keeps someone from sending an old webhook again.
@@ -27,10 +28,23 @@ var (
 	ErrInvalidWebhook = errors.New("the webhook isn't from the mail provider")
 )
 
+// webhookSettings has the secret. Every store sends with the same provider, so
+// the first one has it for all.
+func webhookSettings(ctx context.Context) (models.MarketingSettings, error) {
+	return LoadSettings(store.With(ctx, store.First(ctx)))
+}
+
+// HearsBounces reports whether the mail provider can tell about bounces.
+func HearsBounces(ctx context.Context) (bool, error) {
+	settings, err := webhookSettings(ctx)
+
+	return settings.WebhookSecret != nil, err
+}
+
 // SetWebhookSecret keeps what the mail provider signs its webhooks with. An
 // empty one stops listening to them.
 func SetWebhookSecret(ctx context.Context, secret string) error {
-	settings, err := LoadSettings(ctx)
+	settings, err := webhookSettings(ctx)
 	if err != nil {
 		return err
 	}
@@ -50,7 +64,7 @@ func SetWebhookSecret(ctx context.Context, secret string) error {
 // Heard takes in what Resend tells about an email that didn't arrive or that
 // someone marked as spam.
 func Heard(ctx context.Context, header http.Header, body []byte) error {
-	settings, err := LoadSettings(ctx)
+	settings, err := webhookSettings(ctx)
 	if err != nil {
 		return err
 	}
