@@ -22,7 +22,7 @@ Rows with the same handle are one product, with a variant on each row. The first
 | :-- | :-- |
 | `Title` | Required, in the first row of a product |
 | `Handle` | The last part of its address. Made from the title if you leave it out. |
-| `Status` | `active`, `draft` or `archived`. Without it, new products are active. |
+| `Status` | `active`, `draft`, or `archived`. Without it, new products are active. |
 | `Option1 name`, `Option1 value` | Up to `Option3`. Name the options in the first row. |
 | `Price`, `Compare-at price` | Such as `18.00`. The second is the price before a sale. |
 | `Inventory tracker` | Anything here makes Slate count the variant's stock. Leave it empty for things that never run out. |
@@ -66,11 +66,31 @@ Name,Email,Created at,Paid at,Financial status,Fulfillment status,Currency,Subto
 
 Rows with the same name are one order, with an item on each row. `Name` and `Lineitem name` are required.
 
-- `Financial status` is `paid`, `partially_refunded`, `refunded`, `authorized`, `partially_paid`, `voided` or `expired`. Anything else is a payment that is still pending.
-- `Fulfillment status` is `fulfilled`, `partial` or empty.
+- `Financial status` is `paid`, `partially_refunded`, `refunded`, `authorized`, `partially_paid`, `voided`, or `expired`. Anything else is a payment that is still pending.
+- `Fulfillment status` is `fulfilled`, `partial`, or empty.
 - Dates look like `2026-11-02` or `2026-11-02 14:30:00 -0500`.
 
 Imported orders are for reference. They don't change stock and can't be refunded from Slate, and each is imported once.
+
+## Trading cards
+
+```csv
+Game,Set,Name,Number,Condition,Finish,Language,Quantity,Price,Grader,Grade,Cert Number,Image URL
+Magic: The Gathering,Magic 2010,Lightning Bolt,146,Near Mint,Foil,English,2,5.50,,,,
+Pokemon,Base Set,Charizard,4/102,,,English,1,900.00,PSA,8,12345678,
+```
+
+These make [singles](singles.md). Import them in the part for TCGplayer, or with `./slate import:shopify singles singles.csv`. TCGplayer's own export works too.
+
+| Column | |
+| :-- | :-- |
+| `Game`, `Name`, `Quantity` | Required. The quantity replaces the stock at your first location. |
+| `Condition` | `Near Mint`, `Lightly Played`, `Moderately Played`, `Heavily Played`, or `Damaged`, or `nm`, `lp`, `mp`, `hp`, or `dmg`. Leave it empty for a graded card. |
+| `Finish` | Such as `Foil`. Normal if you leave it out. |
+| `Language` | English if you leave it out |
+| `Price` | Needed for cards that are new |
+| `Grader`, `Grade`, `Cert Number` | For a graded card, which is always one copy |
+| `Set`, `Number`, `SKU`, `Image URL` | Optional. The set and number tell printings apart. |
 
 ## Redirects
 
@@ -80,6 +100,42 @@ Redirect from,Redirect to
 ```
 
 See [Keeping old links working](redirects.md) for what you can write here.
+
+## Store credit
+
+```csv
+Name,Email,Phone,Balance
+Sam Rivera,sam@example.com,260-555-0102,45.50
+```
+
+Only `Balance` is required, and a way to know the customer. See [Moving balances](store-credit.md#moving-balances-from-another-system).
+
+## Points
+
+```csv
+Name,Email,Phone,Points,Birthday
+Sam Rivera,sam@example.com,260-555-0102,450,1990-12-31
+```
+
+Only `Points` is required, and a way to know the customer. See [Moving points](rewards.md#moving-points-from-another-system).
+
+## Blog posts and pages
+
+```csv
+Handle,Title,Author,Body HTML,Summary HTML,Tags,Published,Published At,Image Src,Image Alt Text
+summer-sale,Summer sale,Sam,<p>Everything must go.</p>,Up to half off.,"news, sales",TRUE,2026-06-01 09:00:00 +0000,https://old.example.com/sale.jpg,A full shelf
+```
+
+| Column | |
+| :-- | :-- |
+| `Title`, `Body HTML` | Required. Slate removes scripts and styles from the text. |
+| `Handle` | The end of the address. Made from the title if you leave it out. Importing the same handle again updates it. |
+| `Published` | `TRUE` publishes it. Otherwise it is a draft. |
+| `Published At` | When it was published, or when it will be. Now if you leave it out. |
+| `Author`, `Summary HTML`, `Tags`, `Image Src`, `Image Alt Text` | Optional |
+| `Metafield: title_tag`, `Metafield: description_tag` | The title and description for search engines |
+
+Pages have the same columns. Choose **Blog posts** or **Pages** for the kind, or use `./slate import:shopify posts posts.csv` and `pages`. See [Pages and your blog](website.md).
 
 ## When there are thousands, or they change every day
 

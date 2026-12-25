@@ -1,4 +1,5 @@
-// Package stripe takes payments with Stripe Checkout, on Stripe's own page.
+// Package stripe takes payments with Stripe Checkout, on Stripe's own page, and
+// works out sales tax with Stripe Tax.
 package stripe
 
 import (
@@ -80,7 +81,7 @@ func checkKey(ctx context.Context, key string) error {
 	}
 
 	// A copy of a live store on someone's computer must not charge its customers...
-	if s := store.From(ctx); live(key) && (!s.Production || !strings.HasPrefix(s.URL, "https://")) {
+	if s := store.First(ctx); live(key) && (!s.Production || !strings.HasPrefix(s.URL, "https://")) {
 		return &module.Problem{Key: "secret_key", Message: "A live key only works in production, at an address that starts with https://."}
 	}
 
@@ -323,6 +324,12 @@ func (s session) payment() payment.Payment {
 	return payment.Payment{Status: status, Amount: s.AmountTotal, Currency: strings.ToUpper(s.Currency)}
 }
 
+// refusal is an answer from Stripe that asking again won't change.
+type refusal struct{ Code, Message string }
+
+func (r *refusal) Error() string { return payment.ErrRefused.Error() + ": stripe: " + r.Message }
+func (r *refusal) Unwrap() error { return payment.ErrRefused }
+
 func read[T any](res *httpclient.Response, err error) (T, error) {
 	var answer T
 
@@ -333,6 +340,7 @@ func read[T any](res *httpclient.Response, err error) (T, error) {
 	if res.Failed() {
 		var failure struct {
 			Error struct {
+				Code    string `json:"code"`
 				Message string `json:"message"`
 			} `json:"error"`
 		}
@@ -343,7 +351,7 @@ func read[T any](res *httpclient.Response, err error) (T, error) {
 			return answer, fmt.Errorf("stripe: status %d: %s", res.Status, failure.Error.Message)
 		}
 
-		return answer, fmt.Errorf("%w: stripe: %s", payment.ErrRefused, failure.Error.Message)
+		return answer, &refusal{failure.Error.Code, failure.Error.Message}
 	}
 
 	if err := json.Unmarshal(res.Body, &answer); err != nil {

@@ -8,7 +8,7 @@ Start with **Home** in the admin. It says when an order or a connection needs so
 | :-- | :-- |
 | Nothing at all | `./slate status`. Then check that your domain points at the server and that ports 80 and 443 are open. |
 | An error about the certificate | It can take a minute the first time. The domain has to point at the server before Slate can get one. |
-| An error from Slate, though it runs | Slate only answers to the address in `APP_URL`. Behind another web server, pass on the `Host` header. |
+| An error from Slate, though it runs | Slate only answers to the address in `APP_URL`, and to those of your [other stores](stores.md). Behind another web server, pass on the `Host` header. |
 | A placeholder instead of your shop | No [site](hosting.md) is live yet |
 | "Back in a moment" | A [new major version](updating.md#new-major-versions) is being installed, or Slate isn't running. See `./slate status` and `./slate logs`. |
 
@@ -18,7 +18,7 @@ The store keeps running on the version it had. `./slate status` names the versio
 
 ## The store is slow or stops
 
-Open **System monitor** in the admin. It says when the CPU, memory, disk or database is running out, also for the past seven days. See [Watching your server](monitor.md).
+Open **System monitor** in the admin. It says when the CPU, memory, disk, or database is running out, also for the past seven days. See [Watching your server](monitor.md).
 
 ## Nobody can sign in
 
@@ -49,11 +49,11 @@ If you use a [bucket](images.md#using-a-bucket-and-a-cdn), run `./slate images:p
 
 ## A video isn't in the shop
 
-Open the product. It says whether the video is waiting, being converted or failed, and why. A long video can take many minutes on a small server. After that, a static site has to be [built again](hosting.md#showing-new-products). If it says that ffmpeg is missing, Slate runs [without Docker](install.md#from-source), so install ffmpeg there.
+Open the product. It says whether the video is waiting, being converted, or failed, and why. A long video can take many minutes on a small server. After that, a static site has to be [built again](hosting.md#showing-new-products). If it says that ffmpeg is missing, Slate runs [without Docker](install.md#from-source), so install ffmpeg there.
 
 ## Customers get no email
 
-A new store only writes them to the log. See [Emails to customers](emails.md).
+A new store only writes them to the log. See [Emails to customers](emails.md). If only one customer gets nothing, Resend may have stopped writing to them. See [Bounces and complaints](marketing.md#bounces-and-complaints).
 
 ## An import skipped something
 
@@ -71,4 +71,4 @@ For Square, the differences are on its card under **Modules**. For other systems
 
 ## Asking for help
 
-[Open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues). Say what you did, what you expected and what happened, and add the version from `./slate status`. Remove names, addresses and keys from anything you copy from the log.
+[Open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues). Say what you did, what you expected, and what happened, and add the version from `./slate status`. Remove names, addresses, and keys from anything you copy from the log.

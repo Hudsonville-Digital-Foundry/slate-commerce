@@ -1,24 +1,43 @@
 # Customers
 
-**Customers** lists everyone who ordered online, everyone you [imported](moving.md), and buyers from [systems you sync with](sync.md) whose email address is known. Search by name or email.
+**Customers** lists everyone who ordered online or [signed in](#accounts) to your shop, everyone you [imported](moving.md), and buyers from [systems you sync with](sync.md) whose email address or phone number is known. Search by name or email.
 
-Open a customer to see their orders, their addresses, whether they want marketing emails, and a note that only staff can read.
+Open a customer to see their orders, their addresses, their [store credit](store-credit.md), their [reviews](reviews.md), when they last signed in, whether they agreed to marketing emails, and a note that only staff can read.
 
 ## How customers are made
 
-Slate knows a customer by their email address. The first order with an address Slate doesn't know adds a customer, and later orders with the same address are listed with it. Capital letters make no difference.
+Slate knows a customer by their email address. The first order with an address Slate doesn't know adds a customer, and later orders with the same address are listed with it. Someone who signs in before they order is added too, and so are people that you add at the counter for a [trade-in](trade-ins.md), [consignment](consignment.md), or a [repair](repairs.md). Capital letters make no difference.
 
-Sales in person that have no email address, such as those from Square, don't add a customer.
+A sale that sync copies without an email address, such as one from a counter, adds a customer when it has a phone number. Slate then knows them by that number. Sales from Square don't add a customer.
 
-## What customers can do
+## Accounts
 
-Shoppers order as guests. They don't have an account or a password. Each order has a page of its own, which the emails link to, where the customer sees what they bought and follows the delivery.
+Customers sign in with a code that Slate emails them, so there are no passwords to forget or to leak. There is nothing to register for: someone who ordered as a guest signs in with the same email address and finds their earlier orders.
+
+In their account they can:
+
+- See their [store credit](store-credit.md)
+- See their orders and follow them
+- Save addresses, which the checkout then fills in
+- Change their name and phone number, and choose whether they want marketing emails
+- See their points and level, use their points, and enter their birthday or the code of a friend, if you give [rewards](rewards.md)
+- Ask for [text messages](texts.md), or stop them, if you send any
+- Read and delete their [reviews](reviews.md)
+
+Nobody has to sign in to order. Each order has a page of its own, which the emails link to, where the customer sees what they bought and follows the delivery.
+
+> [!IMPORTANT]
+> Codes go out by email, so nobody can sign in until your store [sends emails](emails.md#sending-them).
+
+A code works for 15 minutes and can be tried five times. Someone stays signed in on their device until they sign out, or for 90 days after their last visit.
+
+The [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md) have an account page.
 
 ## Marketing emails
 
-Slate doesn't send marketing emails. It keeps whether someone agreed to them when you import customers from Shopify or a CSV file, so that you don't lose it. The checkout doesn't ask.
+A customer's page says whether they agreed to [marketing emails](marketing.md). They can agree at checkout, if you turn that on, and change their mind in [their account](#accounts). Slate also keeps it when you import customers from Shopify or a CSV file. With [several stores](stores.md#marketing), they agree to each one separately, and an import counts for the store you're working on. Use the button there only for customers who ask you to add or remove them.
 
 ## Good to know
 
 - Only owners and managers see this page. [Fulfillment staff](staff.md) see the address on an order.
-- You can change the note. Names, addresses and email addresses can't be edited in the admin, and customers can't be deleted there.
+- You can change the note. Customers change their own name and addresses in their account. The admin can't change them, nobody can change an email address, and customers can't be deleted.

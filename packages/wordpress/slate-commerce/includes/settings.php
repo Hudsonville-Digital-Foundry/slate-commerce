@@ -23,7 +23,7 @@ function settings(): array {
 		$saved
 	);
 
-	$settings['pages'] = array_merge( array_fill_keys( array( 'shop', 'cart', 'product', 'collection' ), 0 ), $settings['pages'] );
+	$settings['pages'] = array_merge( array_fill_keys( array( 'shop', 'cart', 'account', 'product', 'collection' ), 0 ), $settings['pages'] );
 
 	return $settings;
 }

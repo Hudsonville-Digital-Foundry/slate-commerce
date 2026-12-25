@@ -1,0 +1,45 @@
+{{template "mail::layout" .}}
+
+{{define "head"}}<style>.content .lines img { display: block; border-radius: 6px; }</style>{{end}}
+
+{{define "header"}}<tr><td style="padding-bottom: 24px; color: #18181b; font-size: 18px; font-weight: 600;">
+    {{if and .Step.PreviewText (not isText)}}<div style="display: none; max-height: 0; overflow: hidden;">{{.Step.PreviewText}}</div>{{end}}{{.Store}}
+</td></tr>{{end}}
+
+{{define "content"}}
+<h1>{{.Step.Heading}}</h1>
+{{with .Step.Body}}<p style="white-space: pre-line;">{{.}}</p>{{end}}
+{{with .Lines}}
+<table class="lines" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 24px;">
+    {{range .}}
+    <tr>
+        {{if not isText}}<td width="72" style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;">{{with .ImageURL}}<img src="{{.}}" width="56" height="56" alt="" style="object-fit: cover;">{{end}}</td>{{end}}
+        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}</td>
+        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7; text-align: right; white-space: nowrap;">{{$.Money .Total}}</td>
+    </tr>
+    {{end}}
+</table>
+{{end}}
+{{template "tiles" .Products}}
+{{with .Code}}<p>{{if $.Lines}}We'll take your discount off when you continue, with code <strong>{{.}}</strong>.{{else}}Your discount code is <strong>{{.}}</strong>. Fill it in at checkout.{{end}}</p>{{end}}
+{{template "mail::button" (dict "Label" .Step.Button "URL" .URL)}}
+{{with .Suggestions}}<h2 style="margin-top: 32px;">Popular right now</h2>
+{{template "tiles" .}}{{end}}
+{{end}}
+
+{{define "tiles"}}{{if .}}
+<table class="lines" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 24px;">
+    {{range .}}
+    <tr>
+        {{if not isText}}<td width="72" style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;">{{if .ImageURL}}<a href="{{.URL}}"><img src="{{.ImageURL}}" width="56" height="56" alt="" style="object-fit: cover;"></a>{{end}}</td>{{end}}
+        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;"><a href="{{.URL}}">{{.Title}}</a></td>
+        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7; text-align: right; white-space: nowrap;">{{.Price}}</td>
+    </tr>
+    {{end}}
+</table>
+{{end}}{{end}}
+
+{{define "footer"}}
+<p style="margin: 0 0 8px;">You get this email because {{.Why}}. <a href="{{.UnsubscribeURL}}">Unsubscribe</a></p>
+<p style="margin: 0; white-space: pre-line;">{{.PostalAddress}}</p>
+{{end}}

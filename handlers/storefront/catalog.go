@@ -14,7 +14,11 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -22,7 +26,36 @@ import (
 func ShowStore(r *web.Request) *web.Response {
 	s := store.From(r)
 
-	return web.JSON(map[string]string{"name": s.Name, "currency": s.Currency})
+	settings, err := marketing.LoadSettings(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// What people agree to in a signup form, or null when there shouldn't be one...
+	var signup *string
+	if settings.SignupForm {
+		signup = &settings.SignupText
+	}
+
+	alerts, err := marketing.Active(r, models.FlowBackInStock)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	terms, err := wholesale.LoadSettings(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// What stands above the application form, or null when there shouldn't be one...
+	var introduction *string
+	if terms.TakesApplications {
+		introduction = &terms.Introduction
+	}
+
+	return web.JSON(map[string]any{
+		"name": s.Name, "currency": s.Currency, "signup_text": signup, "stock_alerts": alerts, "wholesale_text": introduction,
+	})
 }
 
 type product struct {
@@ -44,6 +77,9 @@ type product struct {
 	PriceMin       int64             `json:"price_min"`
 	PriceMax       int64             `json:"price_max"`
 	Available      bool              `json:"available"`
+	Rating         reviews.Summary   `json:"rating"`
+	// Card is null for anything but a single trading card.
+	Card *cardFacts `json:"card"`
 }
 
 type image struct {
@@ -121,6 +157,8 @@ type variant struct {
 	WeightGrams    int64    `json:"weight_grams"`
 	// Image is the one of the product's images that shows this variant.
 	Image *image `json:"image"`
+	// Card is null for anything but copies of a trading card.
+	Card *cardCopies `json:"card"`
 }
 
 type page[T any] struct {
@@ -145,6 +183,7 @@ type productQuery struct {
 	Tag        string `json:"tag"`
 	Sort       string `json:"sort"`
 	PerPage    int    `json:"per_page"`
+	CardQuery
 }
 
 func (q *productQuery) Rules() validation.Rules {
@@ -152,6 +191,8 @@ func (q *productQuery) Rules() validation.Rules {
 		rule.Field(&q.Search, rule.Max(200)),
 		rule.Field(&q.Sort, rule.In("newest", "title", "price", "-price")),
 		rule.Field(&q.PerPage, rule.Between(1, 100)),
+		rule.Field(&q.Singles, rule.In("only", "none")),
+		rule.Field(&q.Condition, rule.In("nm", "lp", "mp", "hp", "dmg", "graded")),
 	)
 }
 
@@ -161,7 +202,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := models.Kept[models.Product]().WhereEq("status", models.ProductActive).
+	query := models.OnSale(store.From(r).ID).
 		WhereContainsIf(q.Search != "", "title", q.Search)
 
 	if q.Collection != "" {
@@ -172,7 +213,13 @@ func IndexProducts(r *web.Request) *web.Response {
 		query = query.WhereJSONContains("tags", q.Tag)
 	}
 
-	const lowest = "(select min(v.price) from variants v where v.product_id = products.id and v.deleted_at is null)"
+	query = q.narrow(query)
+
+	terms, err := pricing.For(r, nil, nil)
+	if err != nil {
+		return web.Fail(err)
+	}
+	lowest := "(select min(" + terms.SQL() + ") from variants v where v.product_id = products.id and v.deleted_at is null)"
 
 	switch q.Sort {
 	case "title":
@@ -199,7 +246,7 @@ func IndexProducts(r *web.Request) *web.Response {
 }
 
 func ShowProduct(r *web.Request) *web.Response {
-	found, err := models.Kept[models.Product]().WhereEq("status", models.ProductActive).FromRouteBy(r, "product", "handle")
+	found, err := findProduct(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -217,8 +264,9 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
-	var ids []int64
+	var ids, productIDs []int64
 	for _, p := range products {
+		productIDs = append(productIDs, p.ID)
 		for _, v := range p.Variants {
 			ids = append(ids, v.ID)
 		}
@@ -229,15 +277,35 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	terms, err := pricing.For(ctx, nil, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	ratings, err := reviews.Summaries(ctx, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	cards, copies, err := loadCards(ctx, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	described := make([]product, len(products))
 	for i, p := range products {
-		described[i] = describeProduct(ctx, p, stock)
+		described[i] = describeProduct(ctx, p, stock, terms)
+		described[i].Rating = ratings[p.ID]
+		described[i].Card = cards[p.ID]
+		for j, v := range described[i].Variants {
+			described[i].Variants[j].Card = copies[v.ID]
+		}
 	}
 
 	return described, nil
 }
 
-func describeProduct(ctx context.Context, p models.Product, stock map[int64]int64) product {
+func describeProduct(ctx context.Context, p models.Product, stock map[int64]int64, terms pricing.Terms) product {
 	d := product{
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
@@ -258,8 +326,14 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 		left, tracked := stock[v.ID]
 		available := !tracked || left > 0
 
+		// The store's own price may be above what the product was marked down from...
+		price := terms.Tiers(v)[0].Price
+		if v.CompareAtPrice != nil && *v.CompareAtPrice <= price {
+			v.CompareAtPrice = nil
+		}
+
 		described := variant{
-			ID: v.ID, Title: v.Title, SKU: v.SKU, Price: v.Price, CompareAtPrice: v.CompareAtPrice,
+			ID: v.ID, Title: v.Title, SKU: v.SKU, Price: price, CompareAtPrice: v.CompareAtPrice,
 			OptionValues: v.OptionValues.V, Available: available, WeightGrams: v.WeightGrams,
 		}
 		if own := p.ImageOf(v); own != nil {
@@ -269,10 +343,10 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 
 		d.Variants = append(d.Variants, described)
 
-		if i == 0 || v.Price < d.PriceMin {
-			d.PriceMin = v.Price
+		if i == 0 || price < d.PriceMin {
+			d.PriceMin = price
 		}
-		d.PriceMax = max(d.PriceMax, v.Price)
+		d.PriceMax = max(d.PriceMax, price)
 		d.Available = d.Available || available
 	}
 
@@ -287,7 +361,7 @@ type collection struct {
 }
 
 func IndexCollections(r *web.Request) *web.Response {
-	found, err := model.Query[models.Collection]().OrderBy("title").OrderBy("id").Paginate(r, r.Page(100))
+	found, err := model.Query[models.Collection]().WhereEq("store_id", store.From(r).ID).OrderBy("title").OrderBy("id").Paginate(r, r.Page(100))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -301,7 +375,7 @@ func IndexCollections(r *web.Request) *web.Response {
 }
 
 func ShowCollection(r *web.Request) *web.Response {
-	c, err := model.Query[models.Collection]().FromRouteBy(r, "collection", "handle")
+	c, err := model.Query[models.Collection]().WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "collection", "handle")
 	if err != nil {
 		return web.Fail(err)
 	}

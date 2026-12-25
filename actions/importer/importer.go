@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -23,11 +24,16 @@ const (
 	Customers = "customers"
 	Orders    = "orders"
 	Redirects = "redirects"
+	Credit    = "store_credit"
+	Singles   = "singles"
+	Posts     = "posts"
+	Pages     = "pages"
+	Points    = "points"
 
 	maxProblems = 200
 )
 
-var Kinds = []string{Products, Inventory, Customers, Orders, Redirects}
+var Kinds = []string{Products, Inventory, Customers, Orders, Redirects, Credit, Singles, Points, Posts, Pages}
 
 // ErrFile means that the file as a whole can't be read.
 var ErrFile = errors.New("this file can't be imported")
@@ -72,15 +78,26 @@ func (j *job) count(created bool) {
 	}
 }
 
-// Run imports a file. Rows that can't be imported are skipped and explained
-// in the result, and never stop the rest.
+// externalID is what an order is called in the store that it came from. Two
+// stores can both have an order 1001, so all but the first store's say whose
+// it is.
+func externalID(ctx context.Context, id string) string {
+	if s := store.From(ctx); s.ID != models.FirstStore {
+		return fmt.Sprintf("store:%d:%s", s.ID, id)
+	}
+
+	return id
+}
+
+// Run imports a file into the store that ctx is about. Rows that can't be
+// imported are skipped and explained in the result, and never stop the rest.
 func Run(ctx context.Context, kind, filename string, file io.Reader) (models.Import, error) {
 	rows, err := read(file)
 	if err != nil {
 		return models.Import{}, err
 	}
 
-	j := &job{models.Import{Kind: kind, Filename: filename, Status: models.ImportFinished, Problems: db.NewJSON([]string{}), Parts: db.NewJSON([]string{})}}
+	j := &job{models.Import{StoreID: store.From(ctx).ID, Kind: kind, Filename: filename, Status: models.ImportFinished, Problems: db.NewJSON([]string{}), Parts: db.NewJSON([]string{})}}
 
 	// The record comes first, because its ID makes each import's stock changes unique...
 	if err := model.Create(ctx, &j.Import); err != nil {
@@ -98,6 +115,16 @@ func Run(ctx context.Context, kind, filename string, file io.Reader) (models.Imp
 		err = j.orders(ctx, rows)
 	case Redirects:
 		err = j.redirects(ctx, rows)
+	case Credit:
+		err = j.storeCredit(ctx, rows)
+	case Singles:
+		err = j.singles(ctx, rows)
+	case Posts:
+		err = j.articles(ctx, rows, models.ArticlePost)
+	case Pages:
+		err = j.articles(ctx, rows, models.ArticlePage)
+	case Points:
+		err = j.points(ctx, rows)
 	default:
 		err = fmt.Errorf("%w: choose one of %s", ErrFile, strings.Join(Kinds, ", "))
 	}

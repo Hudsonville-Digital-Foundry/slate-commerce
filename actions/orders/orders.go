@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -52,7 +53,7 @@ type Shipment struct {
 // Event is what the events about an order say.
 func Event(order models.Order) map[string]any {
 	return map[string]any{
-		"order_id": order.ID, "number": order.Number, "source": order.Source, "status": order.Status,
+		"order_id": order.ID, "store_id": order.StoreID, "number": order.Number, "source": order.Source, "status": order.Status,
 		"total": order.Total, "currency": order.Currency,
 	}
 }
@@ -65,36 +66,9 @@ func Fulfill(ctx context.Context, orderID int64, shipment Shipment, userID *int6
 			return models.Fulfillment{}, err
 		}
 
-		if order.Origin != "" {
-			return models.Fulfillment{}, &Problem{"order", "This order is from " + order.Origin + ". Send it there, and it changes here too."}
-		}
-
-		if order.Status == models.OrderCanceled {
-			return models.Fulfillment{}, &Problem{"order", "This order is canceled."}
-		}
-
-		if !order.Collected() {
-			return models.Fulfillment{}, &Problem{"order", "This order hasn't been paid."}
-		}
-
-		sent := map[int64]int64{}
-		for _, item := range items {
-			quantity := shipment.Quantities.of(item)
-			if len(shipment.Quantities) == 0 {
-				quantity = item.Unfulfilled()
-			}
-
-			if quantity < 0 || quantity > item.Unfulfilled() {
-				return models.Fulfillment{}, &Problem{"quantities", fmt.Sprintf("Only %d of %s are left to send.", item.Unfulfilled(), item.Title)}
-			}
-
-			if quantity > 0 {
-				sent[item.ID] = quantity
-			}
-		}
-
-		if len(sent) == 0 {
-			return models.Fulfillment{}, &Problem{"quantities", "There is nothing to send."}
+		sent, err := sendable(order, items, shipment.Quantities)
+		if err != nil {
+			return models.Fulfillment{}, err
 		}
 
 		locationID, err := onlyLocation(ctx, slices.Collect(maps.Keys(sent)))
@@ -148,6 +122,41 @@ func Fulfill(ctx context.Context, orderID int64, shipment Shipment, userID *int6
 	})
 }
 
+// sendable is what to send of each item, by its ID. No quantities means
+// everything that is left.
+func sendable(order models.Order, items []models.OrderItem, quantities Quantities) (map[int64]int64, error) {
+	switch {
+	case order.Origin != "":
+		return nil, &Problem{"order", "This order is from " + order.Origin + ". Send it there, and it changes here too."}
+	case order.Status == models.OrderCanceled:
+		return nil, &Problem{"order", "This order is canceled."}
+	case !order.Sendable():
+		return nil, &Problem{"order", "This order hasn't been paid."}
+	}
+
+	sent := map[int64]int64{}
+	for _, item := range items {
+		quantity := quantities.of(item)
+		if len(quantities) == 0 {
+			quantity = item.Unfulfilled()
+		}
+
+		if quantity < 0 || quantity > item.Unfulfilled() {
+			return nil, &Problem{"quantities", fmt.Sprintf("Only %d of %s are left to send.", item.Unfulfilled(), item.Title)}
+		}
+
+		if quantity > 0 {
+			sent[item.ID] = quantity
+		}
+	}
+
+	if len(sent) == 0 {
+		return nil, &Problem{"quantities", "There is nothing to send."}
+	}
+
+	return sent, nil
+}
+
 // onlyLocation is where all of these items leave from, or nil when there is no
 // such place.
 func onlyLocation(ctx context.Context, itemIDs []int64) (*int64, error) {
@@ -157,6 +166,48 @@ func onlyLocation(ctx context.Context, itemIDs []int64) (*int64, error) {
 	}
 
 	return &ids[0], nil
+}
+
+// unship takes a parcel back that never left. The order has to be locked.
+func unship(ctx context.Context, order *models.Order, items []models.OrderItem, fulfillment models.Fulfillment, userID *int64) error {
+	inParcel := map[int64]int64{}
+	for _, i := range fulfillment.Items {
+		inParcel[i.OrderItemID] = i.Quantity
+	}
+
+	for i := range items {
+		item := &items[i]
+		quantity := inParcel[item.ID]
+		if quantity == 0 {
+			continue
+		}
+
+		if item.FulfilledQuantity-quantity < item.ReturnedQuantity {
+			return &Problem{"order", "Some of what was in this parcel came back already."}
+		}
+
+		cause := inventory.Cause{FulfillmentID: &fulfillment.ID, UserID: userID}
+		err := inventory.Unship(ctx, *item, fmt.Sprintf("fulfill:%d", fulfillment.ID), fmt.Sprintf("unfulfill:%d", fulfillment.ID), cause)
+		if err != nil {
+			return err
+		}
+
+		if err := model.Update(ctx, item, db.Values{"fulfilled_quantity": item.FulfilledQuantity - quantity}); err != nil {
+			return err
+		}
+	}
+
+	if err := model.Update(ctx, &fulfillment, db.Values{"status": models.FulfillmentCanceled}); err != nil {
+		return err
+	}
+
+	if order.Status == models.OrderCompleted {
+		if err := model.Update(ctx, order, db.Values{"status": models.OrderOpen}); err != nil {
+			return err
+		}
+	}
+
+	return refresh(ctx, order, items, userID)
 }
 
 func lock(ctx context.Context, orderID int64) (models.Order, []models.OrderItem, error) {
@@ -169,6 +220,17 @@ func lock(ctx context.Context, orderID int64) (models.Order, []models.OrderItem,
 	items, err := model.Query[models.OrderItem]().WhereEq("order_id", orderID).OrderBy("variant_id").OrderBy("id").Get(ctx)
 
 	return order, items, err
+}
+
+// Refresh works out how far an order is after it was paid. The order has to be
+// locked.
+func Refresh(ctx context.Context, order *models.Order) error {
+	items, err := model.Query[models.OrderItem]().WhereEq("order_id", order.ID).Get(ctx)
+	if err != nil {
+		return err
+	}
+
+	return refresh(ctx, order, items, nil)
 }
 
 // refresh works out how far an order is from its items and its payments.
@@ -234,11 +296,19 @@ func End(ctx context.Context, order *models.Order, paymentStatus string, userID 
 		}
 	}
 
+	owed := order.Owed()
+
 	err = model.Update(ctx, order, db.Values{
 		"status": models.OrderCanceled, "payment_status": paymentStatus, "canceled_at": date.Now(ctx), "expires_at": nil,
 	})
 	if err != nil {
 		return err
+	}
+
+	if owed {
+		if err := outbox.Publish(ctx, outbox.OrderWaived, Event(*order)); err != nil {
+			return err
+		}
 	}
 
 	return outbox.Publish(ctx, outbox.OrderCanceled, Event(*order))
@@ -284,7 +354,12 @@ func Cancel(ctx context.Context, orderID int64, userID *int64) (models.Order, er
 			return order, err
 		}
 
-		return order, End(ctx, &order, order.PaymentStatus, userID)
+		outcome := order.PaymentStatus
+		if order.Owed() {
+			outcome = models.PaymentVoided
+		}
+
+		return order, End(ctx, &order, outcome, userID)
 	})
 	if err != nil || order.Status == models.OrderCanceled {
 		return order, err
@@ -304,6 +379,8 @@ type RefundRequest struct {
 	Restock Quantities
 	// Key makes repeating a request safe. A random one is used when it is empty.
 	Key string
+	// AsCredit gives the money as store credit, also when it was paid otherwise.
+	AsCredit bool
 	// UserID is the member of staff who asked for it, or nil.
 	UserID *int64
 }
@@ -314,89 +391,152 @@ func refundable(ctx context.Context, order models.Order) (int64, error) {
 		return 0, nil
 	}
 
-	pending, err := model.Query[models.Refund]().WhereEq("order_id", order.ID).WhereEq("status", models.RefundPending).Sum[int64](ctx, "amount")
-
-	return order.Total - order.RefundedTotal - pending, err
+	return db.SelectOne[int64](ctx, `
+		select ((select coalesce(sum(amount), 0) from payments where order_id = ? and status = 'paid')
+			- (select coalesce(sum(amount), 0) from refunds where order_id = ? and status <> 'failed'))::bigint`, order.ID, order.ID)
 }
 
-// refundablePayment finds a payment that has enough left for a refund, or nil.
-func refundablePayment(ctx context.Context, orderID, amount int64) (*models.Payment, error) {
-	found, err := db.Select[models.Payment](ctx, `
-		select p.* from payments p where p.order_id = ? and p.status = 'paid' and ? <= p.amount - (
+// part is what goes back to one payment.
+type part struct {
+	models.Payment
+	amount int64
+}
+
+// spread divides a refund over an order's payments. Store credit comes last.
+func spread(ctx context.Context, orderID, amount int64) ([]part, error) {
+	type row struct {
+		ID   int64
+		Left int64
+	}
+
+	rows, err := db.Select[row](ctx, `
+		select p.id, (p.amount - (
 			select coalesce(sum(r.amount), 0) from refunds r where r.payment_id = p.id and r.status <> 'failed'
-		) order by p.id limit 1`, orderID, amount)
-	if err != nil || len(found) == 0 {
+		))::bigint as left from payments p where p.order_id = ? and p.status = 'paid'
+		order by p.provider = ?, p.id`, orderID, models.PaidWithCredit)
+	if err != nil {
 		return nil, err
 	}
 
-	return &found[0], nil
+	var parts []part
+	for _, r := range rows {
+		take := min(amount, r.Left)
+		if take <= 0 {
+			continue
+		}
+
+		paid, err := model.Find[models.Payment](ctx, r.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		parts, amount = append(parts, part{paid, take}), amount-take
+	}
+
+	return parts, nil
 }
 
-// Refund returns money to the shopper. A refund whose outcome isn't known
-// stays pending, and RetryRefunds finishes it.
+// Refund returns money to the shopper, to the payments it came from. A refund
+// whose outcome isn't known stays pending, and RetryRefunds finishes it. When
+// several payments are involved, it returns the refund that puts items back.
 func Refund(ctx context.Context, orderID int64, req RefundRequest) (models.Refund, error) {
 	req.Key = cmp.Or(req.Key, rand.Text())
 
-	refund, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Refund, error) {
+	refunds, err := db.TransactionValue(ctx, func(ctx context.Context) ([]models.Refund, error) {
 		order, items, err := lock(ctx, orderID)
 		if err != nil {
-			return models.Refund{}, err
+			return nil, err
 		}
 
 		if again, err := model.Query[models.Refund]().WhereEq("key", req.Key).First(ctx); !db.IsNotFound(err) {
-			return again, err
+			return []models.Refund{again}, err
 		}
 
 		if order.Source != models.SourceOnline || !order.Collected() {
-			return models.Refund{}, &Problem{"order", "This order wasn't paid through Slate, so refund it where it was paid."}
+			return nil, &Problem{"order", "This order wasn't paid through Slate, so refund it where it was paid."}
+		}
+
+		if req.AsCredit && order.CustomerID == nil {
+			return nil, &Problem{"order", "This order has no customer who could get store credit."}
 		}
 
 		left, err := refundable(ctx, order)
 		if err != nil {
-			return models.Refund{}, err
+			return nil, err
 		}
 
 		if req.Amount <= 0 || req.Amount > left {
-			return models.Refund{}, &Problem{"amount", "You can refund up to " + money.Format(left, order.Currency) + "."}
+			return nil, &Problem{"amount", "You can refund up to " + money.Format(left, order.Currency) + "."}
 		}
 
-		from, err := refundablePayment(ctx, order.ID, req.Amount)
+		parts, err := spread(ctx, order.ID, req.Amount)
 		if err != nil {
-			return models.Refund{}, err
+			return nil, err
 		}
 
-		if from == nil {
-			return models.Refund{}, &Problem{"amount", "No payment of this order has that much left. Refund less at a time."}
-		}
-
-		refund := models.Refund{
-			OrderID: order.ID, PaymentID: &from.ID, UserID: req.UserID, Key: req.Key, Amount: req.Amount,
-			Reason: strings.TrimSpace(req.Reason), Status: models.RefundPending,
-		}
-		if err := model.Create(ctx, &refund); err != nil {
-			return refund, err
-		}
-
-		for _, item := range items {
-			quantity := req.Restock.of(item)
-			if quantity < 0 || quantity > item.Unfulfilled()+item.FulfilledQuantity-item.ReturnedQuantity {
-				return refund, &Problem{"restock", "You can't put back more of " + item.Title + " than was ordered."}
-			}
-
-			if quantity > 0 {
-				if err := model.Create(ctx, &models.RefundItem{RefundID: refund.ID, OrderItemID: item.ID, Quantity: quantity}); err != nil {
-					return refund, err
-				}
-			}
-		}
-
-		return refund, nil
+		return createRefunds(ctx, order, items, parts, req)
 	})
-	if err != nil || refund.Status != models.RefundPending {
-		return refund, err
+	if err != nil {
+		return models.Refund{}, err
 	}
 
-	return finishRefund(ctx, refund)
+	for i := range refunds {
+		if refunds[i].Status != models.RefundPending {
+			continue
+		}
+
+		if refunds[i], err = finishRefund(ctx, refunds[i]); err != nil {
+			return refunds[i], err
+		}
+	}
+
+	return refunds[0], nil
+}
+
+// createRefunds saves a refund for each payment. The items go back on sale with
+// the first one.
+func createRefunds(ctx context.Context, order models.Order, items []models.OrderItem, parts []part, req RefundRequest) ([]models.Refund, error) {
+	refunds := make([]models.Refund, len(parts))
+
+	for i, p := range parts {
+		refunds[i] = models.Refund{
+			OrderID: order.ID, PaymentID: &p.ID, UserID: req.UserID, Key: req.Key, Amount: p.amount,
+			Reason: strings.TrimSpace(req.Reason), Status: models.RefundPending,
+			AsCredit: req.AsCredit || p.Provider == models.PaidWithCredit,
+		}
+		if i > 0 {
+			refunds[i].Key = fmt.Sprintf("%s:%d", req.Key, i+1)
+		}
+
+		if err := model.Create(ctx, &refunds[i]); err != nil {
+			return nil, err
+		}
+	}
+
+	for _, item := range items {
+		quantity := req.Restock.of(item)
+		if quantity < 0 || quantity > item.Unfulfilled()+item.FulfilledQuantity-item.ReturnedQuantity {
+			return nil, &Problem{"restock", "You can't put back more of " + item.Title + " than was ordered."}
+		}
+
+		if quantity > 0 {
+			if err := model.Create(ctx, &models.RefundItem{RefundID: refunds[0].ID, OrderItemID: item.ID, Quantity: quantity}); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	// Store credit needs no answer from anyone, so it can't be left pending...
+	for i := range refunds {
+		if refunds[i].AsCredit {
+			var err error
+			if refunds[i], err = completeRefund(ctx, refunds[i], ""); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	return refunds, nil
 }
 
 func finishRefund(ctx context.Context, refund models.Refund) (models.Refund, error) {
@@ -405,14 +545,22 @@ func finishRefund(ctx context.Context, refund models.Refund) (models.Refund, err
 		return refund, err
 	}
 
-	provider, ok := module.From(ctx).Payment(from.Provider)
-	if !ok {
-		return refund, &Problem{"order", "The module that took this payment isn't installed anymore."}
-	}
+	var (
+		ref       string
+		refundErr error
+	)
 
-	ref, refundErr := provider.Refund(ctx, payment.Refund{
-		Key: "refund-" + refund.Key, PaymentRef: from.Ref, Amount: refund.Amount, Currency: from.Currency,
-	})
+	// Staff return money themselves that didn't come through a provider...
+	if !from.Manual() {
+		provider, ok := module.From(ctx).Payment(from.Provider)
+		if !ok {
+			return refund, &Problem{"order", "The module that took this payment isn't installed anymore."}
+		}
+
+		ref, refundErr = provider.Refund(ctx, payment.Refund{
+			Key: "refund-" + refund.Key, PaymentRef: from.Ref, Amount: refund.Amount, Currency: from.Currency,
+		})
+	}
 
 	switch {
 	case errors.Is(refundErr, payment.ErrRefused):
@@ -425,7 +573,12 @@ func finishRefund(ctx context.Context, refund models.Refund) (models.Refund, err
 		return refund, err
 	}
 
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+	return completeRefund(ctx, refund, ref)
+}
+
+// completeRefund records that the money went back.
+func completeRefund(ctx context.Context, refund models.Refund, ref string) (models.Refund, error) {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
 		order, items, err := lock(ctx, refund.OrderID)
 		if err != nil {
 			return err
@@ -439,8 +592,23 @@ func finishRefund(ctx context.Context, refund models.Refund) (models.Refund, err
 			return err
 		}
 
+		if refund.AsCredit {
+			err := credit.Add(ctx, credit.Entry{
+				CustomerID: *order.CustomerID, Amount: refund.Amount, Kind: models.CreditRefund, Note: "Refund for order " + order.Number,
+				Key: fmt.Sprintf("refund:%d", refund.ID), OrderID: &order.ID, UserID: refund.UserID,
+			})
+			if err != nil {
+				return err
+			}
+		}
+
+		collected, err := model.Query[models.Payment]().WhereEq("order_id", order.ID).WhereEq("status", payment.Paid).Sum[int64](ctx, "amount")
+		if err != nil {
+			return err
+		}
+
 		status := models.PaymentPartiallyRefunded
-		if order.RefundedTotal+refund.Amount == order.Total {
+		if order.RefundedTotal+refund.Amount == collected {
 			status = models.PaymentRefunded
 		}
 
@@ -459,6 +627,7 @@ func finishRefund(ctx context.Context, refund models.Refund) (models.Refund, err
 
 		return outbox.Publish(ctx, outbox.OrderRefunded, map[string]any{
 			"order_id": order.ID, "number": order.Number, "refund_id": refund.ID, "amount": refund.Amount, "currency": order.Currency,
+			"as_credit": refund.AsCredit,
 		})
 	})
 

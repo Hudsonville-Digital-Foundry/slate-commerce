@@ -18,7 +18,7 @@ import Page from '../layouts/Page.astro';
                 <div class="controls">
                     <div class="stepper">
                         <button type="button" data-step="-1">&minus;</button>
-                        <input type="number" min="0" max="1000" />
+                        <input type="number" min="0" max="10000" />
                         <button type="button" data-step="1">+</button>
                     </div>
                     <button type="button" class="plain remove">Remove</button>
@@ -41,19 +41,12 @@ import Page from '../layouts/Page.astro';
 <script>
     import { formatMoney } from '@slate-commerce/storefront';
 
-    import { cart } from '../lib/browser';
+    import { cart, make } from '../lib/browser';
 
     const root = document.querySelector<HTMLElement>('#cart')!;
     const template = document.querySelector<HTMLTemplateElement>('#line')!;
     const empty = document.querySelector<HTMLTemplateElement>('#empty')!;
 
-    const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = '') => {
-        const element = document.createElement(tag);
-        element.className = className;
-        element.textContent = text;
-
-        return element;
-    };
     const alert = (text: string) => {
         const p = make('p', '', text);
         p.setAttribute('role', 'alert');
@@ -86,7 +79,7 @@ import Page from '../layouts/Page.astro';
             return;
         }
 
-        const left = make('div', '');
+        const left = make('div');
         const list = make('ul', 'lines');
 
         if (error) {
@@ -115,13 +108,19 @@ import Page from '../layouts/Page.astro';
                 ...line.properties.map(({ name, value }) => make('div', '', `${name}: ${value}`)),
             );
             row.querySelector('.amount')!.textContent = formatMoney(line.price * line.quantity, current.currency);
+            quantity.step = String(line.case_quantity);
             quantity.value = String(line.quantity);
             quantity.setAttribute('aria-label', `Quantity of ${line.title}`);
             quantity.addEventListener('change', () => change(Number(quantity.value)));
             row.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((step) => {
                 const by = Number(step.dataset.step);
                 step.setAttribute('aria-label', `One ${by > 0 ? 'more' : 'fewer'} of ${line.title}`);
-                step.addEventListener('click', () => change(line.quantity + by));
+                step.addEventListener('click', () => {
+                    const to = line.quantity + by * line.case_quantity;
+
+                    // Fewer than the minimum can't be ordered, so that takes the line away...
+                    change(to >= line.minimum_quantity ? to : by > 0 ? line.minimum_quantity : 0);
+                });
             });
             row.querySelector<HTMLButtonElement>('.remove')!.setAttribute('aria-label', `Remove ${line.title}`);
             row.querySelector('.remove')!.addEventListener('click', () => cart.remove(line.variant_id, line.properties).catch(ignore));

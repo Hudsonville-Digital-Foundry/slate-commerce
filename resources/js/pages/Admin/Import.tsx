@@ -27,9 +27,11 @@ const partLabels: Record<string, string> = {
     customers: 'Customers',
     orders: 'Orders',
     coupons: 'Coupons',
+    reviews: 'Product reviews',
 };
 
-const title = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const title = (text: string) =>
+    text === 'posts' ? 'Blog posts' : text.charAt(0).toUpperCase() + text.slice(1).replaceAll('_', ' ');
 
 const busy = ({ status }: Result) => status === 'waiting' || status === 'running';
 
@@ -47,9 +49,10 @@ export default function Import({ imports, kinds, parts }: { imports: Result[]; k
 
     return (
         <>
-            <PageHeader title="Import" />
+            <PageHeader ofStore title="Import" />
             <WooCommerce parts={parts} running={running} />
-            <Shopify kinds={kinds} />
+            <Shopify kinds={kinds.filter((kind) => kind !== 'singles')} />
+            <TCGplayer />
             <Card>
                 <CardHeader>
                     <CardTitle>
@@ -193,14 +196,20 @@ function Shopify({ kinds }: { kinds: string[] }) {
         <Card>
             <CardHeader>
                 <CardTitle>
-                    <h2>From Shopify</h2>
+                    <h2>From Shopify or a spreadsheet</h2>
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
                 <p className="text-sm text-muted-foreground">
                     Export CSV files from Shopify and import them in this order: products, inventory, customers, orders.
                     Importing a file again updates what is there, except orders, which are only imported once. Past
-                    orders are kept for reference and don't change stock. Redirects can be imported at any time.
+                    orders are kept for reference and don't change stock. Redirects can be imported at any time. Store
+                    credit and points are for lists that you made yourself, with the columns name, email, phone, and
+                    balance or points. Each customer gets their balance once.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                    Shopify has no export for blog posts and pages. The app Matrixify makes one that you can import
+                    here.
                 </p>
                 <form onSubmit={submit} className="grid max-w-md gap-4">
                     <SelectField
@@ -215,6 +224,49 @@ function Shopify({ kinds }: { kinds: string[] }) {
                         accept=".csv,text/csv"
                         required
                         aria-label="CSV file"
+                        onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
+                    />
+                    {form.errors.file && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {form.errors.file}
+                        </p>
+                    )}
+                    <Button disabled={form.processing} className="w-fit">
+                        {form.processing ? 'Importing' : 'Import'}
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}
+
+function TCGplayer() {
+    const form = useForm<{ kind: string; file: File | null }>({ kind: 'singles', file: null });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post('/admin/import');
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Trading cards from TCGplayer</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                <p className="text-sm text-muted-foreground">
+                    In TCGplayer's seller portal, export your inventory from the Pricing tab. A file of your own works
+                    too, with the columns Game, Set, Name, Number, Condition, Finish, Quantity and Price. The quantities
+                    replace what Slate has at your first location.
+                </p>
+                <form onSubmit={submit} className="grid max-w-md gap-4">
+                    <Input
+                        type="file"
+                        accept=".csv,text/csv"
+                        required
+                        aria-label="CSV file of trading cards"
                         onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
                     />
                     {form.errors.file && (

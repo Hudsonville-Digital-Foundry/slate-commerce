@@ -4,11 +4,13 @@ package policies
 
 import (
 	"context"
+	"net/http"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 )
 
 // ManageStore covers products, prices, discounts, customers, refunds and
@@ -32,6 +34,22 @@ func Require(ability auth.Ability[models.User]) web.Middleware {
 	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 		if err := auth.Authorize(r, ability); err != nil {
 			return web.Fail(err)
+		}
+
+		return next(r)
+	})
+}
+
+// WhileOn hides a group of routes while a module is switched off.
+func WhileOn(id string) web.Middleware {
+	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+		on, err := module.Enabled(r, id)
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		if !on {
+			return web.Abort(http.StatusNotFound)
 		}
 
 		return next(r)

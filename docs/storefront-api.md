@@ -1,20 +1,30 @@
 # The storefront API
 
-Everything a shop needs to show products and fill a cart. It needs no key, and browsers may call it from any site. Read [APIs](api.md) for what it shares with the admin API.
+Everything a shop needs to show products and fill a cart. It needs no key, and browsers may call it from any site. Shoppers can also [sign in](#accounts) with it. Read [APIs](api.md) for what it shares with the admin API.
 
 | Request | |
 | :-- | :-- |
-| `GET /store` | The store's name and currency |
+| `GET /store` | The store's name and currency, what a signup form should say, and whether to offer stock alerts |
+| `POST /signups` | Sign someone up for [marketing emails](marketing.md#a-storefront-of-your-own) |
+| `POST /stock-alerts` | Email someone once when a variant is [back in stock](marketing.md#back-in-stock) |
 | `GET /products` | Active products |
 | `GET /products/{handle}` | One product |
+| `GET /products/{handle}/reviews` | Its published reviews |
+| `POST /products/{handle}/reviews` | Review it, when signed in |
 | `GET /collections` | Collections, 100 at a time |
 | `GET /collections/{handle}` | One collection |
+| `GET /posts`, `GET /posts/{handle}` | [Blog posts](#posts-and-pages) |
+| `GET /pages`, `GET /pages/{handle}` | [Pages](#posts-and-pages) |
 | `POST /carts` | Start a cart |
 | `GET /carts/{token}` | A cart with current prices |
 | `POST /carts/{token}/items` | Add units of a variant |
 | `PUT /carts/{token}/items` | Set how many units there are. 0 removes the line. |
 | `PUT /carts/{token}/discount` | Apply a discount code, or remove it with an empty one |
+| `PUT /carts/{token}/contact` | Remember who is shopping, for [abandoned cart emails](marketing.md) |
 | `POST /carts/{token}/quote` | Price the cart for an address, without saving it |
+| `PUT /carts/{token}/customer` | Tell the checkout who is signed in. `DELETE` makes it a guest's cart again. |
+| `POST /account/sign-ins`, `POST /account/sessions` | [Sign in](#accounts) |
+| `GET /account` and below | The account of whoever is signed in |
 | `GET /redirects?path=/old/address` | Where an old address leads now, or 404 |
 
 All of them start with `/api/storefront`.
@@ -30,13 +40,30 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `search` | Part of the title |
 | `collection` | The handle of a collection |
 | `tag` | A tag |
-| `sort` | `newest`, `title`, `price` or `-price` |
+| `sort` | `newest`, `title`, `price`, or `-price` |
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, videos, options, metafields, variants with their price, weight and own image, and `available`, which says whether it can be bought now. The number of units left isn't shown.
+A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
 
 `description_html` is HTML that your staff wrote.
+
+### Posts and pages
+
+`GET /posts` and `GET /pages` list what is [published](website.md), the latest first. They take `page` and `per_page`, and posts also take `tag`. Drafts, scheduled posts, and changes that aren't published are never in an answer.
+
+`body_html` is clean HTML without scripts. Its headings start at the second level, because your page shows `title` as the first. Its pictures have a `srcset`. A video is an `iframe` of YouTube or Vimeo, so give `iframe` a width and an aspect ratio in your styles.
+
+### Trading cards
+
+A [single card](singles.md) is a product with `card`, which has its game, set, number, rarity, and language. Each variant has `card` too, with the condition and finish, or the grader, grade, and certification number. Both are `null` for other products.
+
+| Parameter | |
+| :-- | :-- |
+| `singles` | `only` for cards, or `none` to leave them out |
+| `game`, `set` | As `GET /api/storefront/card-games` lists them, by `id` and by name |
+| `condition` | `nm`, `lp`, `mp`, `hp`, `dmg`, or `graded`, for cards that have a copy like that in stock |
+| `in_stock` | `true` for what can be bought now. Works for all products. |
 
 ### Images
 
@@ -59,7 +86,7 @@ A product has everything its page needs: images, videos, options, metafields, va
 
 | | |
 | :-- | :-- |
-| `video` | A file. `sources` are from small to large, each with its `url`, `type`, `width` and `height`. When `loops` is true, play it by itself, muted and over and over. |
+| `video` | A file. `sources` are from small to large, each with its `url`, `type`, `width`, and `height`. When `loops` is true, play it by itself, muted, and over and over. |
 | `embed` | A video on YouTube or Vimeo. `url` is the address for an `<iframe>`. Load it when the shopper clicks the cover, so that the page is fast and those sites don't follow shoppers who don't watch. |
 
 A video that is still being converted isn't in the list yet. The [SDK](../packages/storefront#galleries) and the Astro starter do all of this for you.
@@ -93,7 +120,7 @@ Send `properties` with an item to pass on what the shopper asks for, such as a n
 { "variant_id": 9, "quantity": 1, "properties": [{ "name": "Engraving", "value": "Ada" }] }
 ```
 
-The checkout, the order and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
+The checkout, the order, and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
 
 ### Problems
 
@@ -115,3 +142,91 @@ curl -X POST -H 'Content-Type: application/json' -d '{"address": {"country": "US
 ```
 
 The answer has the `shipping_rates` for that address. The cheapest is used, unless you send a `shipping_rate_id`.
+
+## Accounts
+
+Customers sign in with a code from their email. A new email address makes a new customer, so there is no separate way to sign up.
+
+1. Ask for a code. Keep the `token` from the answer.
+
+   ```shell
+   curl -X POST -H 'Content-Type: application/json' -d '{"email": "ada@example.com"}' \
+     https://shop.example.com/api/storefront/account/sign-ins
+   ```
+
+2. Send the token back with the code that the shopper typed.
+
+   ```shell
+   curl -X POST -H 'Content-Type: application/json' -d '{"token": "'$SIGN_IN'", "code": "123456"}' \
+     https://shop.example.com/api/storefront/account/sessions
+   ```
+
+3. Send the `token` of that answer with every request about the account, as `Authorization: Bearer $SESSION`.
+
+| Request | |
+| :-- | :-- |
+| `GET /account` | Their details, addresses, and [store credit](store-credit.md) |
+| `PUT /account` | Change their name, phone number, and `accepts_marketing`. Send all of them, since what you leave out becomes empty. |
+| `POST /account/addresses` | Add an address |
+| `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |
+| `GET /account/prices?products=12,15` | [What they pay](#prices-of-a-business-account) for up to 100 products |
+| `GET /account/orders` | Their orders, newest first. `url` is the page of an order. `due_at` is set while a business still has to pay for one. |
+| `GET /account/reviews` | Their reviews, also those that aren't published |
+| `DELETE /account/reviews/{id}` | Delete one |
+| `DELETE /account/sessions` | Sign out |
+
+The answer is 401 when the session has ended. That happens after 90 days without a visit.
+
+The session is a secret, like a password. Anyone who has it can read that customer's orders and addresses.
+
+To have the checkout fill in the customer's details, send the same header when you start a cart, or call `PUT /carts/{token}/customer` once they sign in. After they sign out, call `DELETE` on the same address.
+
+## Prices of a business account
+
+Products have the prices that everyone pays, so that their answers can be cached. Someone who buys for a [business account](wholesale.md) can have others. Their `GET /account` has a `company`, or `null` for everyone else. When its `own_prices` is true, ask for the prices of the products on the page and show those instead:
+
+```shell
+curl -H "Authorization: Bearer $SESSION" \
+  'https://shop.example.com/api/storefront/account/prices?products=12,15'
+```
+
+| Field | |
+| :-- | :-- |
+| `variant_id`, `product_id` | What the price is for |
+| `minimum_quantity` | The least that the account can order |
+| `case_quantity` | The quantity has to be a multiple of this. 1 means any quantity. |
+| `price` | One unit, when ordering the minimum |
+| `tiers` | One unit from each `quantity` up, the smallest first |
+
+A cart of that customer has the right prices without this. When a quantity isn't allowed or the order is too small, its `problems` say so, and it can't be ordered.
+
+## Applications for a business account
+
+A business can apply for an [account](wholesale.md#applications) when `GET /store` has a `wholesale_text`. Show that text above your form, and send what they fill in:
+
+```shell
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"name": "Corner Shop", "email": "ines@example.com", "tax_certificate": "MI-3372", "message": "Two cases a week",
+       "address": {"first_name": "Ines", "last_name": "Moss", "address1": "4 Pier Rd", "city": "Holland", "region": "MI", "postal_code": "49423", "country": "US"}}' \
+  https://shop.example.com/api/storefront/wholesale-applications
+```
+
+You get an empty answer with status 204, and Slate emails the person once your staff decide. The same email address can apply three times an hour.
+
+## Reviews
+
+```shell
+curl 'https://shop.example.com/api/storefront/products/stoneware-mug/reviews?sort=highest'
+```
+
+`sort` is `newest`, `highest`, or `lowest`. There are 10 on a page, or up to 100 with `per_page`.
+
+Customers write reviews as plain text, so escape it before you put it in a page. To send one, use a customer's session:
+
+```shell
+curl -X POST -H "Authorization: Bearer $SESSION" -H 'Content-Type: application/json' \
+  -d '{"rating": 5, "title": "My favorite mug", "body": "It feels good in the hand.", "name": "Ada L."}' \
+  https://shop.example.com/api/storefront/products/stoneware-mug/reviews
+```
+
+Only `rating` is required. The review appears once the staff [publish it](reviews.md). Another one from the same customer replaces it.

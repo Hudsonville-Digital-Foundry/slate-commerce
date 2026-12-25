@@ -37,6 +37,9 @@ profiles() { setting COMPOSE_PROFILES; }
 live() { case ",$(profiles)," in *,green,*) echo green ;; *) echo blue ;; esac; }
 idle() { [ "$(live)" = blue ] && echo green || echo blue; }
 proxy() { case ",$(profiles)," in *,https,*) echo https ;; *) echo http ;; esac; }
+# Slate pauses while this file is there. See pause/pause.go.
+pause_file=app/private/paused
+paused() { docker compose run --rm -T --no-deps --entrypoint test migrate -e "/app/storage/$pause_file" 2> /dev/null; }
 host() { setting APP_URL | sed 's#^[a-z]*://##; s#/.*##'; }
 major() { version=${1#v}; echo "${version%%.*}"; }
 
@@ -46,22 +49,21 @@ inside() {
 }
 
 # send_visitors_to SLOT, or to the page that says the store is closed for a
-# moment. Visitors also get that page when Slate doesn't run.
+# moment. Caddy looks for these files with every visit, because it drops visits
+# now and then when it reloads its configuration.
 send_visitors_to() {
-    if [ "$1" = closed ]; then
-        upstream='import closed'
-    else
-        # The web server in front knows who the visitor is, and shoppers see its address...
-        [ "$(proxy)" = https ] || scheme="
+    mkdir -p proxy/live
+    case $1 in
+        closed) touch proxy/live/closed ;;
+        green) touch proxy/live/green && rm -f proxy/live/closed ;;
+        blue) rm -f proxy/live/green proxy/live/closed ;;
+    esac
+}
+
+configure_proxy() {
+    # The web server in front knows who the visitor is, and shoppers see its address...
+    [ "$(proxy)" = https ] && scheme= || scheme="
 		header_up X-Forwarded-Proto $(setting APP_URL | sed 's#:.*##')"
-        # A slot that is just restarting gets a few seconds...
-        upstream="reverse_proxy $1:8000 {
-		lb_try_duration 10s${scheme:-}
-	}
-	handle_errors 502 503 504 {
-		import closed
-	}"
-    fi
 
     mkdir -p proxy
     closed_page > proxy/closed.html
@@ -109,8 +111,35 @@ $options
 	}
 }
 
+# A slot that is just restarting gets a few seconds.
+(slot) {
+	reverse_proxy {args[0]}:8000 {
+		lb_try_duration 10s$scheme
+	}
+}
+
 $address {
-	$upstream
+	@closed file {
+		root /etc/caddy/live
+		try_files closed
+	}
+	@green file {
+		root /etc/caddy/live
+		try_files green
+	}
+	handle @closed {
+		import closed
+	}
+	handle @green {
+		import slot green
+	}
+	handle {
+		import slot blue
+	}
+	# When Slate doesn't run...
+	handle_errors 502 503 504 {
+		import closed
+	}
 }
 END
     mv proxy/Caddyfile.new proxy/Caddyfile
@@ -181,6 +210,7 @@ switch_to() {
 
 start() {
     send_visitors_to "$(live)"
+    configure_proxy
     docker compose up -d --wait --remove-orphans >&2
     [ "$(proxy)" = https ] && unused=http || unused=https
     docker compose rm -sf "$(idle)" "$unused" >&2
@@ -195,7 +225,10 @@ Usage: ./slate <command>
   updates on|off         Install new versions by itself every night, or don't
   rollback               Go back to the version before the last update
   backup [--keep N]      Save everything to backups/, and keep only the newest N
-  restore <file>         Replace this store with a backup
+  restore <file>         Replace this store with a backup. It starts paused, so
+                         that a copy leaves the real store's customers alone.
+                         With --live it doesn't.
+  resume                 Switch everything on in a restored store
   logs                   Follow the log
   start, stop
   restart                Take over changed settings without interrupting the store
@@ -302,7 +335,7 @@ update() {
             say "The update to $target failed. Putting $current back."
             # The restore takes the lock itself...
             exec 9>&-
-            ./slate restore "$saved" --yes || fail "$current couldn't be put back either, so the store is still closed. Try again: ./slate restore $saved"
+            ./slate restore "$saved" --yes --live || fail "$current couldn't be put back either, so the store is still closed. Try again: ./slate restore $saved --live"
         fi
         set_setting SKIP "$target" .updates
         fail "The update to $target failed, and $current is still running. The backup is $saved."
@@ -335,6 +368,13 @@ rollback() {
     current=$(setting SLATE_VERSION)
     previous=$(setting PREVIOUS .updates)
     [ -n "$previous" ] || fail "There is no update to undo. To go back further, restore a backup."
+
+    # A version from before there were several would show every store's products
+    # and orders in one...
+    if [ "$(docker compose exec -T db psql -qAtU slate -c 'select count(*) from stores' 2>/dev/null || echo 1)" != 1 ] &&
+        ! SLATE_VERSION=$previous docker compose run --rm -T --no-deps migrate stores:list > /dev/null 2>&1; then
+        fail "$previous can only run one store, and you have more. $current is still running."
+    fi
 
     switch_to "$previous" || fail "$previous doesn't start, and $current is still running."
     set_setting PREVIOUS '' .updates
@@ -369,17 +409,33 @@ updates() {
 }
 
 restore() {
-    [ -f "${1:-}" ] || fail "Name a backup, such as ./slate restore backups/slate-20270101-020000.tar.gz."
+    file=
+    sure=
+    asleep=yes
+    for argument in "$@"; do
+        case $argument in
+            --yes) sure=yes ;;
+            --live) asleep= ;;
+            -*) fail "restore doesn't know $argument. It knows --yes and --live." ;;
+            *) file=$argument ;;
+        esac
+    done
+    [ -f "$file" ] || fail "Name a backup, such as ./slate restore backups/slate-20270101-020000.tar.gz."
 
     work=$(mktemp -d ./.restore.XXXXXX)
-    tar -C "$work" -xzf "$1" database.dump files.tar env compose.yaml slate || fail "$1 isn't a complete backup."
+    tar -C "$work" -xzf "$file" database.dump files.tar env compose.yaml slate || fail "$file isn't a complete backup."
 
     replaced=$(setting SLATE_VERSION)
     restored=$(setting SLATE_VERSION "$work/env")
 
-    say "This replaces the store in $(pwd) with $1, made with $restored."
+    # An older version would start with everything on...
+    if [ -n "$asleep" ] && ! grep -qF "$pause_file" "$work/slate"; then
+        fail "$restored can't start paused, so it would sync, send emails, and take payments right away. If it's replacing your real store, add --live. Nothing was changed."
+    fi
+
+    say "This replaces the store in $(pwd) with $file, made with $restored."
     say "Everything that changed since that backup is lost."
-    if [ "${2:-}" != --yes ]; then
+    if [ -z "$sure" ]; then
         printf 'Type restore to go on: ' >&2
         read -r answer
         [ "$answer" = restore ] || fail "Nothing was changed."
@@ -394,12 +450,18 @@ restore() {
     # Read the whole backup before touching what is there...
     sql -c 'drop database if exists slate_restore' -c 'create database slate_restore'
     docker compose exec -T db pg_restore -U slate -d slate_restore --no-owner --exit-on-error < "$work/database.dump" ||
-        fail "The database in $1 can't be read. Nothing was changed."
+        fail "The database in $file can't be read. Nothing was changed."
     SLATE_VERSION=$restored docker compose -f "$work/compose.yaml" --project-directory . pull migrate >&2 ||
-        fail "Couldn't download the version of Slate in $1. Nothing was changed."
+        fail "Couldn't download the version of Slate in $file. Nothing was changed."
     docker compose run --rm -T --no-deps --entrypoint sh migrate -c \
         'cd /app/storage && rm -rf restore && mkdir restore && tar -C restore -xf -' < "$work/files.tar" ||
-        fail "The files in $1 can't be read. Nothing was changed."
+        fail "The files in $file can't be read. Nothing was changed."
+    if [ -n "$asleep" ]; then
+        # The admin shows how old the backup is...
+        date -u -r "$work/database.dump" +%Y-%m-%dT%H:%M:%SZ | docker compose run --rm -T --no-deps --entrypoint sh migrate -c \
+            "cd /app/storage/restore && mkdir -p '${pause_file%/*}' && cat > '$pause_file'" ||
+            fail "The copy couldn't be paused. Nothing was changed."
+    fi
 
     close_store
     docker compose rm -sf blue green >&2
@@ -417,7 +479,13 @@ restore() {
 
     ./slate start || fail "The store was restored but doesn't start. Read ./slate logs."
     sql -c 'drop database slate_replaced'
-    say "The store is back as it was in $1."
+    say "The store is back as it was in $file."
+    if [ -n "$asleep" ]; then
+        say
+        say "It's paused, so it doesn't sync, send emails or texts, publish posts, or take payments."
+        say "If it's replacing your real store, switch everything on with: ./slate resume"
+        say "If it's only a copy, leave it paused."
+    fi
 }
 
 restart() {
@@ -442,6 +510,7 @@ case $command in
         say "Slate $(setting SLATE_VERSION) at $(setting APP_URL)"
         updates
         [ -z "$(setting SKIP .updates)" ] || say "Automatic updates skip $(setting SKIP .updates), because it didn't work or you went back from it."
+        ! paused || say "This store is paused, so nothing leaves it. To switch everything on, run ./slate resume."
         docker compose ps
         ;;
     backup | start | updates) "$command" "$@" ;;

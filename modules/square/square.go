@@ -72,7 +72,7 @@ func (Module) Check(ctx context.Context, settings module.Settings) error {
 	}
 
 	for _, location := range locations {
-		if currency := store.From(ctx).Currency; location.Currency != currency {
+		if currency := store.First(ctx).Currency; location.Currency != currency {
 			return &module.Problem{Key: "access_token", Message: "Square sells in " + location.Currency + ", but this store sells in " + currency + "."}
 		}
 	}
@@ -129,7 +129,7 @@ func webhook(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	address := store.From(r).URL + "/api" + webhookPath
+	address := store.First(r).URL + "/api" + webhookPath
 	if !enabled || !signed(settings["webhook_key"], address, body, r.Header.Get("X-Square-Hmacsha256-Signature")) {
 		return web.Abort(http.StatusForbidden)
 	}

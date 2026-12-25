@@ -55,7 +55,7 @@ func (Module) Open(*connector.Account) connector.Client { return client{} }
 type client struct{}
 
 func (client) Check(ctx context.Context) (connector.Profile, error) {
-	s := store.From(ctx)
+	s := store.First(ctx)
 
 	return connector.Profile{ID: syncing.SlateConnector, Name: s.Name, Currency: s.Currency}, nil
 }
@@ -123,7 +123,7 @@ func describe(ctx context.Context, p models.Product) connector.Product {
 
 	images := []string{}
 	for _, image := range d.Pictures() {
-		images = append(images, store.From(ctx).Absolute(image.URL))
+		images = append(images, store.First(ctx).Absolute(image.URL))
 	}
 
 	described := connector.Product{ID: text(p.ID), Options: d.Options, Fields: connector.Fields{
@@ -153,7 +153,7 @@ func origins(ctx context.Context, images []models.ProductMedium) []string {
 	found := []string{}
 	for _, image := range images {
 		if image.Video != nil {
-			found = append(found, store.From(ctx).Absolute(videos.Origin(*image.Video)))
+			found = append(found, store.First(ctx).Absolute(videos.Origin(*image.Video)))
 		}
 	}
 
@@ -162,7 +162,7 @@ func origins(ctx context.Context, images []models.ProductMedium) []string {
 
 func (client) Save(ctx context.Context, change connector.ProductChange) (connector.Product, error) {
 	saved, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Product, error) {
-		product, existing := catalog.Product{Options: change.Options}, []models.ProductMedium{}
+		product, existing := catalog.Product{Options: change.Options, StoreIDs: change.StoreIDs}, []models.ProductMedium{}
 
 		if change.ID != "" {
 			found, err := models.Kept[models.Product]().LockForUpdate().Find(ctx, change.ID)
@@ -241,9 +241,9 @@ func apply(ctx context.Context, product *catalog.Product, existing []models.Prod
 	// What stays keeps its description...
 	known := map[string]catalog.Medium{}
 	for i, image := range product.Media {
-		known[store.From(ctx).Absolute(image.URL)] = image
+		known[store.First(ctx).Absolute(image.URL)] = image
 		if video := existing[i].Video; video != nil {
-			known[store.From(ctx).Absolute(videos.Origin(*video))] = image
+			known[store.First(ctx).Absolute(videos.Origin(*video))] = image
 		}
 	}
 

@@ -81,6 +81,15 @@ forget_answers();
 $answers = array( $answer( 200, array( 'title' => 'New mug' ) ) );
 $expect( 'a refresh asks again', array( 'title' => 'New mug' ), product( 'mug' ) );
 
+$old     = array( 'handle' => 'mug', 'title' => 'Mug', 'currency' => 'USD', 'images' => array(), 'options' => array(), 'description_html' => '', 'variants' => array( array( 'id' => 1, 'price' => 1, 'available' => true, 'option_values' => array() ) ) );
+$options = array( 'handle' => 'mug', 'title' => 'auto', 'reviews' => 'show' );
+forget_answers();
+$answers = array( $answer( 200, $old ) );
+$expect( 'a Slate from before there were reviews', false, strpos( render_product( $options ), 'slate-reviews' ) );
+forget_answers();
+$answers = array( $answer( 200, $old + array( 'rating' => array( 'average' => 4, 'count' => 1 ) ) ), new \WP_Error( 'down', 'Timed out' ) );
+$expect( 'a product without its reviews while Slate is down', 1, preg_match( '/slate-buy.*Nobody has reviewed/s', render_product( $options ) ) );
+
 $expect( 'dollars', '$12.50', money( 1250, 'USD' ) );
 $expect( 'yen have no decimals', '1250', decimal( 1250, 'JPY' ) );
 $expect( 'dinars have three', '1.250', decimal( 1250, 'KWD' ) );

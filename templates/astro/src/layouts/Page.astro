@@ -2,7 +2,7 @@
 import '../styles/global.css';
 
 import Icon from '../components/Icon.astro';
-import { collections, store } from '../lib/build';
+import { cardGames, collections, pages, posts, store } from '../lib/build';
 
 interface Props {
     title?: string;
@@ -49,7 +49,28 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                             );
                         })
                     }
+                    {
+                        cardGames.length > 0 && (
+                            <li>
+                                <a href="/singles" aria-current={here === '/singles' ? 'page' : undefined}>
+                                    Singles
+                                </a>
+                            </li>
+                        )
+                    }
+                    {
+                        posts.length > 0 && (
+                            <li>
+                                <a href="/blog" aria-current={here === '/blog' ? 'page' : undefined}>
+                                    Blog
+                                </a>
+                            </li>
+                        )
+                    }
                 </ul>
+                <a class="account-link" href="/account" aria-label="Your account" title="Your account">
+                    <Icon name="person" />
+                </a>
                 <a class="cart-link" href="/cart">
                     <Icon name="bag" />
                     Cart <span id="cart-count" aria-live="polite"></span>
@@ -60,6 +81,18 @@ const here = Astro.url.pathname.replace(/\/$/, '');
             <slot />
         </main>
         <footer class="bottom">
+            {
+                store.signup_text && (
+                    <form class="wrap signup" id="signup">
+                        <label for="signup-email">{store.signup_text}</label>
+                        <div>
+                            <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="Email address" required />
+                            <button>Sign up</button>
+                        </div>
+                        <p role="status" />
+                    </form>
+                )
+            }
             <div class="wrap">
                 <div>
                     <strong>{store.name}</strong>
@@ -72,7 +105,24 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                                 </li>
                             ))
                         }
+                        {cardGames.length > 0 && <li><a href="/singles">Singles</a></li>}
+                        {posts.length > 0 && <li><a href="/blog">Blog</a></li>}
+                        {
+                            pages.map((page) => (
+                                <li>
+                                    <a href={`/pages/${page.handle}`}>{page.title}</a>
+                                </li>
+                            ))
+                        }
                         <li><a href="/cart">Cart</a></li>
+                        <li><a href="/account">Your account</a></li>
+                        {
+                            store.wholesale_text !== null && (
+                                <li>
+                                    <a href="/wholesale">Wholesale</a>
+                                </li>
+                            )
+                        }
                     </ul>
                 </div>
                 <p>
@@ -81,7 +131,9 @@ const here = Astro.url.pathname.replace(/\/$/, '');
             </div>
         </footer>
         <script>
-            import { cart } from '../lib/browser';
+            import { SlateError } from '@slate-commerce/storefront';
+
+            import { cart, slate } from '../lib/browser';
 
             const count = document.querySelector('#cart-count')!;
 
@@ -93,6 +145,25 @@ const here = Astro.url.pathname.replace(/\/$/, '');
             });
             // The state holds the error, and the cart page shows it...
             cart.load().catch(() => undefined);
+
+            const signup = document.querySelector<HTMLFormElement>('#signup');
+
+            signup?.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const status = signup.querySelector('[role=status]')!;
+                const button = signup.querySelector('button')!;
+                button.disabled = true;
+
+                try {
+                    await slate.signUp(String(new FormData(signup).get('email')));
+                    signup.reset();
+                    status.textContent = 'Check your inbox for an email to confirm it.';
+                } catch (error) {
+                    status.textContent = error instanceof SlateError && error.status === 422 ? error.message : 'That didn\'t work. Please try again later.';
+                } finally {
+                    button.disabled = false;
+                }
+            });
         </script>
     </body>
 </html>

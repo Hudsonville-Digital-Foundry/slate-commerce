@@ -1,6 +1,6 @@
 # Keeping old links working
 
-When you move to Slate, links, bookmarks and search results still lead to the addresses of your old store. A redirect sends those visitors to the right page and tells search engines that the page has moved for good. Manage them in the admin under **Redirects**.
+When you move to Slate, links, bookmarks, and search results still lead to the addresses of your old store. A redirect sends those visitors to the right page and tells search engines that the page has moved for good. Manage them in the admin under **Redirects**.
 
 A redirect only works for an address where your site has no page. A page that exists always wins.
 
@@ -12,11 +12,13 @@ A redirect only works for an address where your site has no page. A page that ex
 | :-- | :-- | :-- |
 | Shopify | `/collections/*/products/*` | `/products/*` |
 | Shopify | `/collections`, `/collections/all` | `/` |
+| Shopify | `/blogs/*` | `/blog` |
+| Shopify | `/blogs/*/*` | `/blog/*` |
 | WooCommerce | `/product/*` | `/products/*` |
 | WooCommerce | `/product-category/*`, also with categories in between | `/collections/*` |
 | WooCommerce | `/shop` | `/` |
 
-They rely on products and collections having the same handles as before, which Slate's importers for [Shopify](shopify.md) and [WooCommerce](woocommerce.md) take care of. Your other pages, such as `/pages/about`, need redirects of their own if their addresses changed.
+They rely on products and collections having the same handles as before, which Slate's importers for [Shopify](shopify.md) and [WooCommerce](woocommerce.md) take care of. Your other pages, such as `/pages/about`, need redirects of their own if their addresses changed. When you change the handle of a [page or post](website.md) in Slate, it adds the redirect itself.
 
 With the [WordPress plugin](wordpress.md), skip the WooCommerce ones: the plugin keeps WooCommerce's addresses.
 

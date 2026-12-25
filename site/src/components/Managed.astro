@@ -1,0 +1,21 @@
+---
+import { managedUrl } from '../site';
+---
+
+{
+    managedUrl && (
+        <section class="managed" aria-labelledby="managed-title">
+            <div class="wrap managed-inner">
+                <div>
+                    <h2 id="managed-title">Looking for a managed store?</h2>
+                    <p>
+                        Slate is yours to host, but you don't have to. If looking after a server isn't how you want to spend your evenings, Hudsonville Digital Foundry, the studio that makes Slate, can set up and run your store for you.
+                    </p>
+                </div>
+                <a class="button" href={managedUrl}>
+                    See what's included
+                </a>
+            </div>
+        </section>
+    )
+}

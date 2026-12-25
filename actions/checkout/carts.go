@@ -13,11 +13,14 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
-	maxLines    = 100
-	maxQuantity = 1000
+	maxLines = 100
+	// MaxQuantity is how many of one variant a cart can hold. Shops buy by the
+	// case, so this is more than people need for themselves.
+	MaxQuantity = 10_000
 
 	maxProperties    = 20
 	maxPropertyName  = 100
@@ -29,17 +32,18 @@ const (
 // ErrOrdered is returned for a cart that has already become an order.
 var ErrOrdered = &Problem{"cart", "This cart has already been ordered. Start a new one."}
 
-func NewCart(ctx context.Context) (models.Cart, error) {
-	cart := models.Cart{Token: rand.Text()}
+// NewCart starts a cart. The customer is nil unless the shopper is signed in.
+func NewCart(ctx context.Context, customerID *int64) (models.Cart, error) {
+	cart := models.Cart{StoreID: store.From(ctx).ID, Token: rand.Text(), CustomerID: customerID}
 	err := model.Create(ctx, &cart)
 
 	return cart, err
 }
 
-// CompletedOrder returns the paid order that a cart became, or nil.
+// CompletedOrder returns the order that a cart became, or nil.
 func CompletedOrder(ctx context.Context, cart models.Cart) (*models.Order, error) {
 	order, err := openOrder(ctx, cart.ID)
-	if err != nil || order == nil || !order.Collected() {
+	if err != nil || order == nil || !order.Collected() && !order.Owed() {
 		return nil, err
 	}
 
@@ -76,7 +80,7 @@ func SetQuantity(ctx context.Context, cart models.Cart, choice Choice, quantity 
 			quantity += item.Quantity
 		}
 
-		if quantity > maxQuantity {
+		if quantity > MaxQuantity {
 			return &Problem{"quantity", "That's more than one order can hold."}
 		}
 
@@ -127,8 +131,8 @@ func checkProperties(given models.Properties) (models.Properties, error) {
 }
 
 func checkAddable(ctx context.Context, cart models.Cart, variantID int64) error {
-	forSale, err := models.Kept[models.Variant]().WhereEq("id", variantID).
-		WhereRelationEq("product", "status", models.ProductActive).Exists(ctx)
+	forSale, err := models.OnSale(cart.StoreID).
+		WhereRaw("id = (select product_id from variants where id = ? and deleted_at is null)", variantID).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -149,6 +153,25 @@ func SetDiscount(ctx context.Context, cart models.Cart, code string) error {
 	return edit(ctx, cart, func(ctx context.Context) error {
 		return model.Update(ctx, &cart, db.Values{"discount_code": NormalizeCode(code)})
 	})
+}
+
+// SetCustomer says which signed-in customer a cart belongs to, or nobody.
+func SetCustomer(ctx context.Context, cart models.Cart, customerID *int64) error {
+	return edit(ctx, cart, func(ctx context.Context) error {
+		return model.Update(ctx, &cart, db.Values{"customer_id": customerID})
+	})
+}
+
+// SetContact remembers who is checking out, so that they can be reminded of
+// what they left behind.
+func SetContact(ctx context.Context, cart models.Cart, email string, acceptsMarketing bool) error {
+	return edit(ctx, cart, func(ctx context.Context) error {
+		return model.Update(ctx, &cart, db.Values{"email": NormalizeEmail(email), "accepts_marketing": acceptsMarketing})
+	})
+}
+
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }
 
 func edit(ctx context.Context, cart models.Cart, change func(ctx context.Context) error) error {

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
 
@@ -14,7 +15,10 @@ const cartLine = (page: Page, title: string) => page.locator('.slate-line').filt
 
 async function openSettings(page: Page) {
     await page.goto('/wp-login.php');
-    await page.getByLabel('Username or Email Address').fill('admin');
+    // WordPress focuses this field a moment after the page loads, and would catch the password...
+    const username = page.getByLabel('Username or Email Address');
+    await expect(username).toBeFocused();
+    await username.fill('admin');
     await page.getByLabel('Password', { exact: true }).fill('password');
     await page.getByRole('button', { name: 'Log In' }).click();
     await page.waitForURL('**/wp-admin/**');
@@ -207,6 +211,100 @@ test('a shopper fills a cart and goes to the checkout', async ({ page }) => {
     await page.goto('/cart/');
     await cartLine(page, 'Everyday tee').getByRole('button', { name: 'Remove' }).click();
     await expect(page.getByText('Your cart is empty.')).toBeVisible();
+});
+
+test('a product page shows its reviews', async ({ page, request }) => {
+    // Also without a script, for search engines...
+    const html = await (await request.get('/product/stoneware-mug/')).text();
+    expect(html).toContain('My favorite mug');
+    expect(html).toContain('"aggregateRating"');
+    expect(html).not.toContain('Bought a second one');
+
+    await page.goto('/product/stoneware-mug/');
+    await page.getByRole('link', { name: '2 reviews' }).click();
+    const reviews = page.locator('.slate-reviews');
+    await expect(reviews.getByRole('listitem')).toHaveCount(2);
+    await expect(reviews).toContainText('Thanks, Jonah!');
+
+    await page.goto('/product/market-tote/');
+    await expect(reviews).toContainText('Nobody has reviewed this yet.');
+});
+
+test('a customer signs in, reviews a product and saves an address', async ({ page }) => {
+    const log = process.env.SLATE_LOG;
+    test.skip(!log, 'Set SLATE_LOG to the file with the output of Slate, which has the code to sign in with.');
+    const email = `shopper-${Date.now()}@example.com`;
+
+    await page.goto('/product/market-tote/');
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await page.getByRole('link', { name: 'View your cart' }).waitFor();
+    await page.getByRole('button', { name: 'Write a review' }).click();
+    await expect(page).toHaveURL(/\/account\/\?slate_next=/);
+
+    await page.getByLabel('Email', { exact: true }).fill(email);
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    const code = page.getByLabel('Code', { exact: true });
+    await code.fill('nonsense');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    const sent = () => readFileSync(log!, 'utf8').match(new RegExp(`to=${email}.*subject="(\\d{6}) `))?.[1];
+    await expect.poll(sent).toBeDefined();
+    await code.fill(sent()!);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    // Back at the product, with the review open...
+    await expect(page).toHaveURL(/\/product\/market-tote\//);
+    await page.locator('.slate-rate label', { hasText: '4 stars' }).click();
+    await page.getByLabel('Title (optional)').fill('Holds <b>everything</b>');
+    await page.getByRole('button', { name: 'Send review' }).click();
+    await expect(page.getByText('Thank you. We read reviews before we show them here.')).toBeVisible();
+    await expect(page.locator('.slate-reviews')).toContainText('Nobody has reviewed this yet.');
+
+    await page.goto('/account/');
+    const account = page.locator('.slate-account');
+    await expect(account).toContainText(email);
+    await expect(account).toContainText('You haven’t ordered anything yet.');
+    await expect(account).toContainText('4 of 5 stars · Waiting for the store');
+
+    await page.getByRole('button', { name: 'Add an address' }).click();
+    const address = page.locator('[data-slate-part=address]');
+    for (const [label, text] of [
+        ['First name', 'Ada'],
+        ['Last name', 'Lovelace'],
+        ['Address', '1 Main St'],
+        ['City', 'Hudsonville'],
+        ['State or province code (optional)', 'MI'],
+        ['Postal code (optional)', '49426'],
+        ['Country code, such as US', 'US'],
+    ] as const) {
+        await address.getByLabel(label, { exact: true }).fill(text);
+    }
+    await page.getByRole('button', { name: 'Save address' }).click();
+    await expect(account.locator('address')).toContainText('Hudsonville, MI, 49426');
+
+    // The checkout knows them, with the cart from before they signed in...
+    await page.goto('/cart/');
+    await page.getByRole('link', { name: 'Check out' }).click();
+    await expect(page.getByLabel('Email')).toHaveValue(email);
+    await expect(page.getByLabel('City')).toHaveValue('Hudsonville');
+
+    await page.goto('/account/');
+    await page.getByRole('button', { name: 'Delete: Market tote' }).click();
+    await expect(page.getByRole('heading', { name: 'Your reviews' })).toBeHidden();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('button', { name: 'Send me a code' })).toBeVisible();
+});
+
+test('the update adds the account page to a site from before', async ({ page }) => {
+    const before = wp('option', 'pluck', 'slate_commerce', 'pages', 'account');
+    wp('post', 'delete', before, '--force');
+    wp('option', 'patch', 'delete', 'slate_commerce', 'pages', 'account');
+
+    await openSettings(page);
+    expect(wp('option', 'pluck', 'slate_commerce', 'pages', 'account')).not.toBe(before);
+    await page.goto('/account/');
+    await expect(page.getByRole('button', { name: 'Send me a code' })).toBeVisible();
 });
 
 test('a sold out product cannot be bought', async ({ page }) => {

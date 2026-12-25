@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
@@ -42,9 +43,9 @@ func StoreConnection(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	c, err := syncing.Connect(r, f.Connector, f.Name, f.Settings)
+	c, err := syncing.Connect(store.Managing(r), f.Connector, f.Name, f.Settings)
 
-	return respond.Moved(r, err, page(c), "Connection added. Slate only reads from it until you say otherwise.")
+	return respond.Moved(r, err, page(c), "Connection added. Nothing changes there until you say so.")
 }
 
 func EditConnection(r *web.Request) *web.Response {
@@ -73,17 +74,7 @@ func EditConnection(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	// The form never gets to see secrets, only which ones there are...
-	values, stored := map[string]string{}, []string{}
-	for _, field := range info.Settings {
-		value := c.Settings.Value[field.Key]
-
-		if field.Kind != module.Secret {
-			values[field.Key] = value
-		} else if value != "" {
-			stored = append(stored, field.Key)
-		}
-	}
+	values, stored := info.Visible(c.Settings.Value)
 
 	return inertia.Render("Admin/Sync/Connection", inertia.Props{
 		"connection": rows[0], "info": info, "values": values, "stored": stored, "locations": locations, "places": places,

@@ -1,0 +1,10 @@
+---
+interface Props {
+    /** From 0 to 5, and halves and other parts of a star are fine. */
+    rating: number;
+}
+
+const { rating } = Astro.props;
+---
+
+<span class="stars" role="img" aria-label={`${rating} of 5 stars`} style={`--rating: ${rating}`}></span>

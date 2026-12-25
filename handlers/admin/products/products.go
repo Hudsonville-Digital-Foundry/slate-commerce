@@ -18,11 +18,16 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
 )
 
 type filters struct {
-	Search string `json:"search"`
-	Status string `json:"status"`
+	Search  string `json:"search"`
+	Status  string `json:"status"`
+	StoreID int64  `json:"store_id"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -34,13 +39,17 @@ func Index(r *web.Request) *web.Response {
 	found, err := models.Kept[models.Product]().
 		WhereContainsIf(f.Search != "", "title", f.Search).
 		WhereEqIf(f.Status != "", "status", f.Status).
+		When(f.StoreID != 0, models.SoldIn(f.StoreID)).
 		OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if err := catalog.Load(r, found.Items()); err != nil {
+	if err := catalog.Load(r, found.Items(), "stores"); err != nil {
 		return web.Fail(err)
+	}
+	for i, p := range found.Items() {
+		found.Items()[i].StoreIDs = p.SoldBy()
 	}
 
 	var ids []int64
@@ -61,6 +70,7 @@ func Index(r *web.Request) *web.Response {
 func Create(r *web.Request) *web.Response {
 	return edit(r, catalog.Product{
 		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Media: []catalog.Medium{}, CollectionIDs: []int64{},
+		StoreIDs: []int64{store.Managed(r).ID},
 		Variants: []catalog.Variant{{OptionValues: []string{}, TrackInventory: true, RequiresShipping: true, Taxable: true}},
 	})
 }
@@ -72,11 +82,14 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	found := []models.Product{product}
-	if err := catalog.Load(r, found, "variants.downloads", "collections"); err != nil {
+	if err := catalog.Load(r, found, "variants.downloads", "collections", "stores"); err != nil {
 		return web.Fail(err)
 	}
 
-	return edit(r, catalog.Describe(found[0]))
+	described := catalog.Describe(found[0])
+	described.StoreIDs = found[0].SoldBy()
+
+	return edit(r, described)
 }
 
 func edit(r *web.Request, product catalog.Product) *web.Response {
@@ -85,13 +98,36 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Products/Edit", inertia.Props{"product": product, "collections": collections})
+	provider, _, err := module.From(r).Tax(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	_, classifies := provider.(tax.Classifier)
+
+	marketplaces, err := syncing.Marketplaces(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	listings, err := model.Query[models.SyncListing]().WhereEq("product_id", product.ID).WhereNe("status", models.ListingEnded).OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Products/Edit", inertia.Props{
+		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings,
+	})
 }
 
 func Store(r *web.Request) *web.Response {
 	input, err := r.JSON[catalog.Product]()
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if err := catalog.CheckTaxCode(r, input.TaxCode); err != nil {
+		return respond.Saved(r, err, "")
 	}
 
 	input.ID = 0
@@ -109,6 +145,10 @@ func Update(r *web.Request) *web.Response {
 	input, err := r.JSON[catalog.Product]()
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if err := catalog.CheckTaxCode(r, input.TaxCode); err != nil {
+		return respond.Saved(r, err, "")
 	}
 
 	input.ID = product.ID

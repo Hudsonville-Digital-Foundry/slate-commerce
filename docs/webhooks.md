@@ -8,16 +8,19 @@ Slate can call an address of yours when something happens, so that you don't hav
 | :-- | :-- | :-- |
 | `product.created`, `product.updated` | A product was saved | `product_id`, `handle`, `status` |
 | `product.deleted` | A product was deleted | `product_id`, `handle`, `variant_ids` |
-| `inventory.changed` | Stock was sold, held, counted or moved | `movement_id`, `variant_id`, `location_id`, `on_hand_delta`, `committed_delta`, `on_hand`, `available`, `kind`, `reason`, `source`, `order_id` |
-| `order.placed` | A shopper went on to the payment | `order_id`, `number`, `source`, `status`, `total`, `currency` |
+| `inventory.changed` | Stock was sold, held, counted, or moved | `movement_id`, `variant_id`, `location_id`, `on_hand_delta`, `committed_delta`, `on_hand`, `available`, `kind`, `reason`, `source`, `order_id` |
+| `order.placed` | A shopper went on to the payment | `order_id`, `store_id`, `number`, `source`, `status`, `total`, `currency` |
 | `order.paid` | The payment was confirmed | The same |
 | `order.canceled` | The order wasn't paid, staff canceled it, or all of it was refunded before it was sent | The same |
 | `order.fulfilled` | Items were sent | `order_id`, `number`, `fulfillment_id` |
 | `order.refunded` | Money went back | `order_id`, `number`, `refund_id`, `amount`, `currency` |
+| `repair.received`, `repair.estimated`, `repair.ready` | A [repair](repairs.md) was taken in, has an estimate to approve, or can be picked up. `notify` says whether Slate emails the customer. | `repair_id`, `number`, `status`, `notify` |
+| `article.published` | A [page or post](website.md) became public, changed for the public, or moved to another address | `article_id`, `store_id`, `kind`, `handle` |
+| `article.unpublished` | It was taken offline or deleted | The same |
 
 Orders that were imported, or copied from other systems, cause no order events.
 
-`kind` says what changed the stock: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received` or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
+For an article, `kind` is `post` or `page`. For stock, it says what changed it: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received`, or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
 
 A request looks like this:
 
@@ -26,7 +29,7 @@ A request looks like this:
   "id": 1042,
   "topic": "order.paid",
   "occurred_at": "2026-12-22T18:04:11Z",
-  "data": { "order_id": 17, "number": "1017", "source": "online", "status": "open", "total": 6112, "currency": "USD" }
+  "data": { "order_id": 17, "store_id": 1, "number": "1017", "source": "online", "status": "open", "total": 6112, "currency": "USD" }
 }
 ```
 
@@ -42,7 +45,7 @@ An event can arrive twice or out of order. Use its `id` to skip repeats, and rea
 
 ## Checking the signature
 
-Anyone can send a request to your address, so check that it came from Slate. Requests are signed the [Standard Webhooks](https://www.standardwebhooks.com) way, with the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. Its libraries do the work:
+Anyone can send a request to your address, so check that it came from Slate. Requests are signed the [Standard Webhooks](https://www.standardwebhooks.com) way, with the headers `webhook-id`, `webhook-timestamp`, and `webhook-signature`. Its libraries do the work:
 
 ```ts
 import { Webhook } from 'standardwebhooks';

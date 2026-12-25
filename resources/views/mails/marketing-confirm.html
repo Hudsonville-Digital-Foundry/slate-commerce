@@ -1,0 +1,13 @@
+{{template "mail::layout" .}}
+
+{{define "header"}}<tr><td style="padding-bottom: 24px; color: #18181b; font-size: 18px; font-weight: 600;">{{.Store}}</td></tr>{{end}}
+
+{{define "content"}}
+<h1>Confirm your email address</h1>
+<p>Someone filled in this address to get emails from {{.Store}}. This is what they agreed to:</p>
+<p>{{.Wording}}</p>
+{{template "mail::button" (dict "Label" "Confirm" "URL" .URL)}}
+<p>If it wasn't you, you don't have to do anything. You won't get marketing emails unless you confirm.</p>
+{{end}}
+
+{{define "footer"}}<p style="margin: 0; white-space: pre-line;">{{.PostalAddress}}</p>{{end}}

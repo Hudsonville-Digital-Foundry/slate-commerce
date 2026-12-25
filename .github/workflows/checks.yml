@@ -115,6 +115,7 @@ jobs:
       DATABASE_URL: postgres://postgres@127.0.0.1:5432/slate
       APP_URL: http://localhost:8000
       STOREFRONT_URL: http://localhost:8080
+      SLATE_LOG: ${{ github.workspace }}/slate.log
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

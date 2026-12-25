@@ -90,7 +90,7 @@ add_filter(
 		// The same products are on WooCommerce's pages during a preview...
 		$preview = is_preview_store() && in_array( $page, $pages, true );
 
-		if ( $page && ( $preview || $page === $pages['cart'] ) ) {
+		if ( $page && ( $preview || in_array( $page, personal_pages(), true ) ) ) {
 			$robots['noindex'] = true;
 			unset( $robots['max-image-preview'] );
 		}
@@ -177,16 +177,23 @@ function structured_data( array $product ): array {
 		);
 	}
 
+	$rating = $product['rating'] ?? null;
+
 	return array_filter(
 		array(
-			'@context'    => 'https://schema.org',
-			'@type'       => 'Product',
-			'name'        => $product['title'],
-			'description' => meta_description(),
-			'image'       => array_column( $product['images'], 'url' ),
-			'brand'       => empty( $product['vendor'] ) ? null : array( '@type' => 'Brand', 'name' => $product['vendor'] ),
-			'url'         => $url,
-			'offers'      => $offers,
+			'@context'        => 'https://schema.org',
+			'@type'           => 'Product',
+			'name'            => $product['title'],
+			'description'     => meta_description(),
+			'image'           => array_column( $product['images'], 'url' ),
+			'brand'           => empty( $product['vendor'] ) ? null : array( '@type' => 'Brand', 'name' => $product['vendor'] ),
+			'url'             => $url,
+			'offers'          => $offers,
+			'aggregateRating' => empty( $rating['count'] ) ? null : array(
+				'@type'       => 'AggregateRating',
+				'ratingValue' => $rating['average'],
+				'reviewCount' => $rating['count'],
+			),
 		)
 	);
 }
@@ -195,7 +202,7 @@ add_filter(
 	'wp_sitemaps_posts_query_args',
 	static function ( array $args, string $type ): array {
 		if ( 'page' === $type ) {
-			$args['post__not_in'] = array_merge( $args['post__not_in'] ?? array(), hidden_pages(), array( settings()['pages']['cart'] ) );
+			$args['post__not_in'] = array_merge( $args['post__not_in'] ?? array(), hidden_pages(), personal_pages() );
 		}
 
 		return $args;

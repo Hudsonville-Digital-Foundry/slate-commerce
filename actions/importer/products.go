@@ -84,7 +84,7 @@ func (j *job) product(ctx context.Context, rows []row, location models.Location)
 	variantImages(&input, rows)
 
 	if title := first.get("collection"); title != "" {
-		collection, err := catalog.Collection(ctx, title)
+		collection, err := catalog.Collection(ctx, catalog.Handle(title), title)
 		if err != nil {
 			return err
 		}
@@ -142,7 +142,12 @@ func existing(ctx context.Context, handle string) (catalog.Product, error) {
 		return catalog.Product{}, err
 	}
 
-	return catalog.Describe(product), nil
+	sold, err := models.Kept[models.Product]().WhereEq("id", product.ID).Scope(models.SoldIn(store.From(ctx).ID)).Exists(ctx)
+	if err == nil && !sold {
+		err = &catalog.Problem{Field: "handle", Message: "Another store has a product with the handle " + handle + ". Give one of them another handle."}
+	}
+
+	return catalog.Describe(product), err
 }
 
 func describe(input *catalog.Product, r row) {

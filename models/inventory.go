@@ -3,10 +3,11 @@ package models
 import (
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
 
-// The kinds of movements in the stock ledger. Slate doesn't make received and
+// The kinds of movements in the stock ledger. Slate doesn't make
 // transferred ones by itself yet.
 const (
 	MovementReserved    = "reserved"
@@ -23,17 +24,19 @@ const (
 type Location struct {
 	model.Model
 
-	ID          int64      `json:"id"`
-	Name        string     `json:"name"`
-	SellsOnline bool       `json:"sells_online"`
-	Position    int        `json:"position"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
-	DeletedAt   *time.Time `json:"-"`
+	ID          int64  `json:"id"`
+	Name        string `json:"name"`
+	SellsOnline bool   `json:"sells_online"`
+	Position    int    `json:"position"`
+	// Address is where parcels leave from, or nil when nobody entered it.
+	Address   *db.JSON[Address] `json:"address"`
+	CreatedAt time.Time         `json:"created_at"`
+	UpdatedAt time.Time         `json:"updated_at"`
+	DeletedAt *time.Time        `json:"-"`
 }
 
 // InventoryLevel is the stock of one variant at one location. Committed units
-// are on the shelf but promised to an order.
+// are on the shelf but promised to an order or in a lot.
 type InventoryLevel struct {
 	model.Model
 

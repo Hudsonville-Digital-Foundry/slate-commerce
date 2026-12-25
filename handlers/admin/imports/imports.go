@@ -10,6 +10,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -42,7 +43,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	defer file.Close()
 
-	_, err = importer.Run(r, f.Kind, f.File.Name, file)
+	_, err = importer.Run(store.Managing(r), f.Kind, f.File.Name, file)
 
 	return respond.Saved(r, err, "Import finished. See below for what it did.")
 }
@@ -69,7 +70,7 @@ func StoreWooCommerce(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = importer.Queue(r, importer.Source{Site: f.Site, Key: f.Key, Secret: f.Secret, Parts: f.Parts})
+	_, err = importer.Queue(store.Managing(r), importer.Source{Site: f.Site, Key: f.Key, Secret: f.Secret, Parts: f.Parts})
 
 	return respond.Saved(r, err, "The import has started. You can leave this page.")
 }

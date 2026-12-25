@@ -31,12 +31,31 @@ const (
 	OrderCanceled    = "order.canceled"
 	OrderFulfilled   = "order.fulfilled"
 	OrderRefunded    = "order.refunded"
+	RepairReceived   = "repair.received"
+	RepairEstimated  = "repair.estimated"
+	RepairReady      = "repair.ready"
+
+	ArticlePublished   = "article.published"
+	ArticleUnpublished = "article.unpublished"
 )
 
-// Topics lists every event that Slate publishes.
+// Only Slate itself follows these.
+const (
+	// OrderOwed is for an order that the customer pays later.
+	OrderOwed = "order.owed"
+	// OrderWaived is for one that was canceled before they paid.
+	OrderWaived = "order.waived"
+
+	ApplicationReceived = "company_application.received"
+	ApplicationDecided  = "company_application.decided"
+)
+
+// Topics lists every event that other systems can follow.
 var Topics = []string{
 	ProductCreated, ProductUpdated, ProductDeleted, InventoryChanged,
 	OrderPlaced, OrderPaid, OrderCanceled, OrderFulfilled, OrderRefunded,
+	RepairReceived, RepairEstimated, RepairReady,
+	ArticlePublished, ArticleUnpublished,
 }
 
 // Backoff is how long to wait after each failed attempt. A delivery that

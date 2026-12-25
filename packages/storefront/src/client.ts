@@ -5,6 +5,12 @@ export type Product = components['schemas']['Product'];
 export type Variant = components['schemas']['Variant'];
 export type Image = components['schemas']['Image'];
 export type Medium = components['schemas']['Medium'];
+/** Which printing of a trading card a product is. */
+export type CardFacts = components['schemas']['CardFacts'];
+export type CardGame = components['schemas']['CardGame'];
+/** A blog post or a page of the store's site. */
+export type Article = components['schemas']['Article'];
+export type PostQuery = NonNullable<operations['listPosts']['parameters']['query']>;
 export type Collection = components['schemas']['Collection'];
 export type Cart = components['schemas']['Cart'];
 export type CartLine = components['schemas']['Line'];
@@ -13,6 +19,30 @@ export type Property = components['schemas']['Property'];
 export type Quote = components['schemas']['Quote'];
 type Redirect = components['schemas']['Redirect'];
 export type Address = components['schemas']['Address'];
+/** What the published reviews of a product come to. */
+export type Rating = components['schemas']['Rating'];
+export type Review = components['schemas']['Review'];
+export type ReviewPage = components['schemas']['ReviewPage'];
+/** A review with its status, for whoever wrote it. */
+export type OwnReview = components['schemas']['OwnReview'];
+export type ReviewQuery = NonNullable<operations['listReviews']['parameters']['query']>;
+export type ReviewInput = operations['submitReview']['requestBody']['content']['application/json'];
+/** A customer's points, and what they can get for them. */
+export type Rewards = components['schemas']['Rewards'];
+export type Texts = components['schemas']['Texts'];
+export type Account = components['schemas']['Account'];
+export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
+/** The business account that a customer buys for. */
+export type Company = components['schemas']['Company'];
+/** What a business fills in to get an account. */
+export type WholesaleApplication = operations['applyForWholesale']['requestBody']['content']['application/json'];
+/** What the signed-in customer pays for a variant. */
+export type OwnPrice = components['schemas']['OwnPrice'];
+export type SavedAddress = components['schemas']['SavedAddress'];
+export type AddressInput = components['requestBodies']['Address']['content']['application/json'];
+export type Order = components['schemas']['Order'];
+type SignIn = components['schemas']['SignIn'];
+type Session = components['schemas']['Session'];
 export type ProductQuery = NonNullable<operations['listProducts']['parameters']['query']>;
 
 export interface Page<T> {
@@ -46,12 +76,18 @@ export type Client = ReturnType<typeof createClient>;
 export function createClient({ url = '', fetch: send = globalThis.fetch }: ClientOptions = {}) {
     const base = `${url.replace(/\/+$/, '')}/api/storefront`;
 
-    async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let session: string | null = null;
+
+    /** Says who is signed in only when it matters, so that answers for everyone can be cached. */
+    const signed = (): Record<string, string> => (session ? { Authorization: `Bearer ${session}` } : {});
+
+    async function call<T>(method: string, path: string, body?: unknown, headers = {}): Promise<T> {
         const response = await send(base + path, {
             method,
             headers: {
                 Accept: 'application/json',
                 ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+                ...headers,
             },
             body: body === undefined ? undefined : JSON.stringify(body),
         });
@@ -70,6 +106,8 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
         return answer as T;
     }
 
+    /** A call about the customer who is signed in. */
+    const own = <T>(method: string, path: string, body?: unknown) => call<T>(method, path, body, signed());
     const part = encodeURIComponent;
     const query = (params: object) => {
         const given = Object.entries(params).filter(([, value]) => value !== undefined && value !== '');
@@ -79,9 +117,28 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
     const listProducts = (params: ProductQuery = {}) => call<Page<Product>>('GET', `/products${query(params)}`);
     const listCollections = (params: { page?: number } = {}) =>
         call<Page<Collection>>('GET', `/collections${query(params)}`);
+    const listPosts = (params: PostQuery = {}) => call<Page<Article>>('GET', `/posts${query(params)}`);
+    const listPages = (params: { page?: number; per_page?: number } = {}) =>
+        call<Page<Article>>('GET', `/pages${query(params)}`);
 
     return {
+        /** Makes the next calls as the customer with this session, or as a guest. createAccount does it for you. */
+        setSession: (token: string | null) => {
+            session = token;
+        },
         store: () => call<Store>('GET', '/store'),
+        /** Emails someone who wants news from the store, for them to confirm it. Show the store's signup_text with it. */
+        signUp: async (email: string) => {
+            await call<null>('POST', '/signups', { email });
+        },
+        /** Emails someone once when a variant is back in stock. Offer it when the store's stock_alerts is true. */
+        askForStock: async (email: string, variantID: number) => {
+            await call<null>('POST', '/stock-alerts', { email, variant_id: variantID });
+        },
+        /** Asks for a business account. Offer it when the store's wholesale_text isn't null. */
+        applyForWholesale: async (application: WholesaleApplication) => {
+            await call<null>('POST', '/wholesale-applications', application);
+        },
         products: {
             list: listProducts,
             get: (handle: string) => call<Product>('GET', `/products/${part(handle)}`),
@@ -89,10 +146,90 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             all: (params: Omit<ProductQuery, 'page' | 'per_page'> = {}) =>
                 every((page) => listProducts({ ...params, page, per_page: 100 })),
         },
+        /** The games and sets that the store has single trading cards of. List those with products.list({ game }). */
+        cardGames: () => call<CardGame[]>('GET', '/card-games'),
+        reviews: {
+            /** The published reviews of a product, and what all of them come to. */
+            list: (handle: string, params: ReviewQuery = {}) =>
+                call<ReviewPage>('GET', `/products/${part(handle)}/reviews${query(params)}`),
+            /** Reviews a product, or replaces the customer's earlier review. Staff publish it. */
+            submit: (handle: string, review: ReviewInput) =>
+                own<OwnReview>('POST', `/products/${part(handle)}/reviews`, review),
+        },
+        account: {
+            /** Emails a code. Pass the token of the answer to signIn, with the code. */
+            requestCode: (email: string) => call<SignIn>('POST', '/account/sign-ins', { email }),
+            signIn: (token: string, code: string) => call<Session>('POST', '/account/sessions', { token, code }),
+            signOut: () => own<null>('DELETE', '/account/sessions'),
+            get: () => own<Account>('GET', '/account'),
+            update: (profile: Profile) => own<Account>('PUT', '/account', profile),
+            addAddress: (address: AddressInput) => own<Account>('POST', '/account/addresses', address),
+            updateAddress: (id: number, address: AddressInput) =>
+                own<Account>('PUT', `/account/addresses/${id}`, address),
+            deleteAddress: (id: number) => own<Account>('DELETE', `/account/addresses/${id}`),
+            orders: (params: { page?: number } = {}) => own<Page<Order>>('GET', `/account/orders${query(params)}`),
+            /** The customer's points, or null when the store has no rewards. */
+            rewards: async (): Promise<Rewards | null> => {
+                try {
+                    return await own<Rewards>('GET', '/account/rewards');
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
+            /**
+             * Turns points into store credit, for a reward with an amount. Use a new random key each time that the
+             * customer asks for one, and the same key when you try again.
+             */
+            redeem: (rewardID: number, key: string) =>
+                own<Rewards>('POST', '/account/redemptions', { reward_id: rewardID, key }),
+            /** What the customer pays for up to 100 products, when their company has own_prices. */
+            prices: async (productIds: number[]) =>
+                (await own<{ data: OwnPrice[] }>('GET', `/account/prices${query({ products: productIds.join(',') })}`))
+                    .data,
+            /** Tells the customer's birthday as a month and a day, such as 12-31. Only staff can change it later. */
+            setBirthday: (birthday: string) => own<Rewards>('PUT', '/account/birthday', { birthday }),
+            /** Enters the code of the friend who brought this customer. */
+            enterReferral: (code: string) => own<Rewards>('POST', '/account/referral', { code }),
+            /** Whether the customer gets text messages, or null when the store sends none. */
+            texts: async (): Promise<Texts | null> => {
+                try {
+                    return await own<Texts>('GET', '/account/texts');
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
+            /** Texts the phone, whose owner agrees by replying. Show the wording next to your form. */
+            requestTexts: (phone: string) => own<Texts>('POST', '/account/texts', { phone }),
+            stopTexts: () => own<Texts>('DELETE', '/account/texts'),
+            reviews: (params: { page?: number } = {}) =>
+                own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
+            deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),
+        },
         collections: {
             list: listCollections,
             get: (handle: string) => call<Collection>('GET', `/collections/${part(handle)}`),
             all: () => every((page) => listCollections({ page })),
+        },
+        /** The blog, the latest post first. */
+        posts: {
+            list: listPosts,
+            get: (handle: string) => call<Article>('GET', `/posts/${part(handle)}`),
+            all: (params: Pick<PostQuery, 'tag'> = {}) =>
+                every((page) => listPosts({ ...params, page, per_page: 100 })),
+        },
+        /** Texts that stay, such as how you ship and who you are. */
+        pages: {
+            list: listPages,
+            get: (handle: string) => call<Article>('GET', `/pages/${part(handle)}`),
+            all: () => every((page) => listPages({ page, per_page: 100 })),
         },
         redirects: {
             /** Where an old address leads now, or null. Ask for pages that your site doesn't have. */
@@ -109,13 +246,20 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             },
         },
         carts: {
-            create: () => call<Cart>('POST', '/carts', {}),
+            /** The cart belongs to whoever is signed in. */
+            create: () => own<Cart>('POST', '/carts', {}),
+            /** Gives a cart to whoever is signed in, so that the checkout knows them. */
+            setCustomer: (token: string) => own<Cart>('PUT', `/carts/${part(token)}/customer`, {}),
+            removeCustomer: (token: string) => call<Cart>('DELETE', `/carts/${part(token)}/customer`),
             get: (token: string) => call<Cart>('GET', `/carts/${part(token)}`),
             add: (token: string, variantId: number, quantity = 1, properties: Property[] = []) =>
                 call<Cart>('POST', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),
             setQuantity: (token: string, variantId: number, quantity: number, properties: Property[] = []) =>
                 call<Cart>('PUT', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),
             setDiscount: (token: string, code: string) => call<Cart>('PUT', `/carts/${part(token)}/discount`, { code }),
+            /** Remembers who is shopping. Only pass true for a box that the shopper ticked. */
+            setContact: (token: string, email: string, acceptsMarketing = false) =>
+                call<Cart>('PUT', `/carts/${part(token)}/contact`, { email, accepts_marketing: acceptsMarketing }),
             quote: (token: string, to: { address?: Address; shipping_rate_id?: string } = {}) =>
                 call<Quote>('POST', `/carts/${part(token)}/quote`, to),
         },

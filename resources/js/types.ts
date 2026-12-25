@@ -15,6 +15,7 @@ export interface ProductInput {
     status: string;
     vendor: string;
     product_type: string;
+    tax_code: string | null;
     tags: string[];
     options: string[];
     metafields: Record<string, string>;
@@ -23,6 +24,7 @@ export interface ProductInput {
     media: Medium[];
     variants: VariantInput[];
     collection_ids: number[];
+    store_ids: number[];
 }
 
 /** An image or a video of a product. */
@@ -84,6 +86,8 @@ export interface Product {
     handle: string;
     status: string;
     vendor: string;
+    /** The stores that sell it. Only the list of products has them. */
+    store_ids?: number[];
     media: { url: string; alt: string; thumbnail_url: string }[];
     variants: Variant[];
 }
@@ -93,6 +97,34 @@ export interface Location {
     name: string;
     sells_online: boolean;
     position: number;
+    /** Where parcels leave from, or null when nobody entered it. */
+    address: Address | null;
+}
+
+export interface Box {
+    id: number;
+    name: string;
+    length: number;
+    width: number;
+    height: number;
+    unit: string;
+    /** What it weighs when it is empty. */
+    weight_grams: number;
+}
+
+export interface ShippingLabel {
+    id: number;
+    status: 'buying' | 'bought' | 'failed' | 'voided';
+    refund: '' | 'requested' | 'pending' | 'refunded' | 'rejected';
+    carrier: string;
+    service: string;
+    amount: number;
+    currency: string;
+    test: boolean;
+    tracking_number: string;
+    error: string;
+    created_at: string;
+    user?: { name: string } | null;
 }
 
 export interface Level {
@@ -142,6 +174,7 @@ export interface OrderItem {
 
 export interface Fulfillment {
     id: number;
+    status: string;
     tracking_company: string;
     service: string;
     tracking_number: string;
@@ -155,11 +188,14 @@ export interface Order {
     id: number;
     number: string;
     source: string;
+    store_id: number;
     status: string;
     /** The connection that the order was copied from, or empty. */
     origin: string;
     origin_place: string;
     external_number: string;
+    /** What the other system calls the buyer, or empty. */
+    external_buyer: string;
     external_url: string;
     email: string;
     currency: string;
@@ -167,7 +203,16 @@ export interface Order {
     discount_total: number;
     discounts: { code: string; title: string; amount: number }[];
     tax_lines: { id: number; name: string; amount: number }[];
-    payments: { id: number; provider: string; status: string; amount: number; created_at: string }[];
+    payments: {
+        id: number;
+        provider: string;
+        status: string;
+        amount: number;
+        created_at: string;
+        /** What staff wrote with a payment that they recorded, such as the number of a check. */
+        note: string;
+        user?: { name: string } | null;
+    }[];
     shipping_total: number;
     shipping_method: string;
     tax_total: number;
@@ -178,18 +223,31 @@ export interface Order {
     attention: string;
     note: string;
     placed_at: string;
+    /** What the customer's own books know the order by. */
+    po_number: string;
+    /** The member of staff who entered it. */
+    placed_by?: { name: string } | null;
+    /** Set for an order that wasn't paid at the checkout. */
+    due_at: string | null;
     customer_id: number | null;
+    /** The business account that the order was placed for. */
+    company?: { id: number; name: string } | null;
+    tax_exempt: boolean;
+    tax_certificate: string;
     shipping_address: Address | null;
     /** Null when it is the same as the shipping address. */
     billing_address: Address | null;
     items: OrderItem[];
     fulfillments: Fulfillment[];
+    labels: ShippingLabel[];
     refunds: {
         id: number;
         amount: number;
         reason: string;
         status: string;
         error: string;
+        /** Whether the customer got store credit for it. */
+        as_credit: boolean;
         created_at: string;
         user?: { name: string } | null;
     }[];
@@ -205,5 +263,36 @@ export interface Customer {
     accepts_marketing: boolean;
     note: string;
     tags: string[];
+    /** Null when they never signed in to their account. */
+    signed_in_at: string | null;
+    store_credit: number;
     created_at: string;
+    /** The business account that this person buys for. */
+    company?: { id: number; name: string } | null;
+}
+
+export interface CreditEntry {
+    id: number;
+    amount: number;
+    kind: 'trade_in' | 'consignment' | 'order' | 'released' | 'refund' | 'used' | 'adjusted' | 'reward';
+    note: string;
+    order_id: number | null;
+    happened_at: string;
+    user?: { name: string } | null;
+}
+
+export interface Review {
+    id: number;
+    product_id: number;
+    name: string;
+    rating: number;
+    title: string;
+    body: string;
+    /** Whether this person bought the product. */
+    verified: boolean;
+    status: 'pending' | 'published' | 'rejected';
+    reply: string;
+    reviewed_at: string;
+    product?: { title: string };
+    customer?: { id: number } | null;
 }

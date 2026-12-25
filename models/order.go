@@ -2,6 +2,7 @@ package models
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"go.laravel.com/db"
@@ -31,7 +32,8 @@ const (
 	PartiallyFulfilled = "partial"
 	Fulfilled          = "fulfilled"
 
-	FulfillmentSent = "sent"
+	FulfillmentSent     = "sent"
+	FulfillmentCanceled = "canceled"
 
 	RefundPending   = "pending"
 	RefundSucceeded = "succeeded"
@@ -70,11 +72,24 @@ type Customer struct {
 	AcceptsMarketing bool              `json:"accepts_marketing"`
 	Note             string            `json:"note"`
 	Tags             db.JSON[[]string] `json:"tags"`
-	CreatedAt        time.Time         `json:"created_at"`
-	UpdatedAt        time.Time         `json:"updated_at"`
+	// SignedInAt is when the customer last signed in to their account.
+	SignedInAt *time.Time `json:"signed_in_at"`
+	// StoreCredit is the sum of their credit entries. It is below zero when they
+	// spent credit in two places before either knew of the other.
+	StoreCredit int64 `json:"store_credit"`
+	// CompanyID is set for someone who buys for a business account.
+	CompanyID *int64 `json:"company_id"`
+	// Birthday is a month and a day, such as 02-29, or empty.
+	Birthday string `json:"-"`
+	// ReferralCode is what the customer gives to friends. It is made when they
+	// first need it.
+	ReferralCode *string   `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`
+	Company   *Company          `json:"company,omitzero" model:"belongs_to"`
 }
 
 // CustomerAddress is an entry in a customer's address book. Orders keep their
@@ -127,9 +142,10 @@ func (p Properties) MarshalJSON() ([]byte, error) {
 type Order struct {
 	model.Model
 
-	ID     int64  `json:"id"`
-	Number string `json:"number"`
-	Token  string `json:"-"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id" db:",default"`
+	Number  string `json:"number"`
+	Token   string `json:"-"`
 	// Source is online for this store's own checkout, or says which system the
 	// order came from.
 	Source     string  `json:"source"`
@@ -141,11 +157,15 @@ type Order struct {
 	OriginPlace      string `json:"origin_place"`
 	ExternalNumber   string `json:"external_number"`
 	ExternalURL      string `json:"external_url"`
+	// ExternalBuyer is what the other system calls the buyer.
+	ExternalBuyer string `json:"external_buyer"`
 	// ExternalDigest tells whether anything about the original changed.
 	ExternalDigest string `json:"-"`
 
-	CartID         *int64 `json:"-"`
-	CustomerID     *int64 `json:"customer_id"`
+	CartID     *int64 `json:"-"`
+	CustomerID *int64 `json:"customer_id"`
+	// CompanyID is the business account that the order was placed for.
+	CompanyID      *int64 `json:"company_id"`
 	Email          string `json:"email"`
 	Currency       string `json:"currency"`
 	Subtotal       int64  `json:"subtotal"`
@@ -161,14 +181,30 @@ type Order struct {
 	// BillingAddress is nil when it is the same as the shipping address.
 	BillingAddress *db.JSON[Address] `json:"billing_address"`
 	// TaxesIncluded says that the prices already have the tax in them.
-	TaxesIncluded     bool   `json:"taxes_included"`
+	TaxesIncluded bool `json:"taxes_included"`
+	// TaxProvider is the module that worked out the tax, or empty for the store's
+	// own rates, and TaxReference is what it knows the calculation by.
+	TaxProvider  string `json:"-"`
+	TaxReference string `json:"-"`
+	// TaxEstimated says that the provider didn't answer, so that the store's own
+	// rates were used after all.
+	TaxEstimated bool `json:"-"`
+	// TaxExempt says that the company paid no tax, because of TaxCertificate.
+	TaxExempt         bool   `json:"tax_exempt"`
+	TaxCertificate    string `json:"tax_certificate"`
 	Status            string `json:"status"`
 	PaymentStatus     string `json:"payment_status"`
 	FulfillmentStatus string `json:"fulfillment_status"`
 	// Attention says why a person should look at this order, or is empty.
-	Attention  string     `json:"attention"`
-	Note       string     `json:"note"`
-	PlacedAt   time.Time  `json:"placed_at"`
+	Attention string `json:"attention"`
+	Note      string `json:"note"`
+	// PONumber is what the customer's own books know the order by.
+	PONumber string `json:"po_number" db:"po_number"`
+	// PlacedByID is the member of staff who entered the order, or nil.
+	PlacedByID *int64    `json:"placed_by_id"`
+	PlacedAt   time.Time `json:"placed_at"`
+	// DueAt is when an order has to be paid that wasn't paid at the checkout.
+	DueAt      *time.Time `json:"due_at"`
 	ExpiresAt  *time.Time `json:"-"`
 	PaidAt     *time.Time `json:"paid_at"`
 	CanceledAt *time.Time `json:"canceled_at"`
@@ -179,14 +215,29 @@ type Order struct {
 	Fulfillments []Fulfillment   `json:"fulfillments,omitzero" model:"has_many"`
 	Refunds      []Refund        `json:"refunds,omitzero" model:"has_many"`
 	Payments     []Payment       `json:"payments,omitzero" model:"has_many"`
+	Labels       []ShippingLabel `json:"labels,omitzero" model:"has_many"`
 	TaxLines     []TaxLine       `json:"tax_lines,omitzero" model:"has_many"`
 	Discounts    []OrderDiscount `json:"discounts,omitzero" model:"has_many"`
 	Customer     *Customer       `json:"customer,omitzero" model:"belongs_to"`
+	Company      *Company        `json:"company,omitzero" model:"belongs_to"`
+	PlacedBy     *User           `json:"placed_by,omitzero" model:"belongs_to"`
 }
 
 // Collected reports whether the order's money has been taken.
 func (o Order) Collected() bool {
 	return o.PaymentStatus == PaymentPaid || o.PaymentStatus == PaymentPartiallyRefunded || o.PaymentStatus == PaymentRefunded
+}
+
+// Owed reports whether the customer still has to pay for an order that is
+// certain already.
+func (o Order) Owed() bool {
+	return o.DueAt != nil && o.Status != OrderCanceled && !o.Collected()
+}
+
+// Sendable reports whether the order may leave: it is paid, or the customer has
+// time to pay.
+func (o Order) Sendable() bool {
+	return o.Collected() || o.Owed() && o.DueAt.After(o.PlacedAt)
 }
 
 // StatusElsewhere is the status of an order that another system looks after.
@@ -201,22 +252,34 @@ func (o Order) StatusElsewhere() string {
 	return OrderOpen
 }
 
+// ManualPayments are the ways to pay that Slate has no part in. They take the
+// place of the provider of a payment.
+var ManualPayments = []string{"check", "transfer", "cash", "other"}
+
 // Payment is money that was asked for with one provider.
 type Payment struct {
 	model.Model
 
-	ID        int64      `json:"id"`
-	OrderID   int64      `json:"-"`
-	Provider  string     `json:"provider"`
-	Ref       string     `json:"-"`
-	URL       string     `json:"-"`
-	Status    string     `json:"status"`
-	Amount    int64      `json:"amount"`
-	Currency  string     `json:"currency"`
-	PaidAt    *time.Time `json:"paid_at"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"-"`
+	ID       int64      `json:"id"`
+	OrderID  int64      `json:"-"`
+	Provider string     `json:"provider"`
+	Ref      string     `json:"-"`
+	URL      string     `json:"-"`
+	Status   string     `json:"status"`
+	Amount   int64      `json:"amount"`
+	Currency string     `json:"currency"`
+	PaidAt   *time.Time `json:"paid_at"`
+	// Note and UserID are for a payment that staff recorded.
+	Note      string    `json:"note"`
+	UserID    *int64    `json:"user_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"-"`
+
+	User *User `json:"user,omitzero" model:"belongs_to"`
 }
+
+// Manual reports whether staff recorded the payment.
+func (p Payment) Manual() bool { return slices.Contains(ManualPayments, p.Provider) }
 
 // TaxLine is one tax on an item, or on the delivery when it has no item.
 type TaxLine struct {
@@ -335,16 +398,18 @@ type Refund struct {
 	ID      int64 `json:"id"`
 	OrderID int64 `json:"-"`
 	// PaymentID is the payment that the money goes back to.
-	PaymentID   *int64    `json:"payment_id"`
-	UserID      *int64    `json:"user_id"`
-	Key         string    `json:"-"`
-	Amount      int64     `json:"amount"`
-	Reason      string    `json:"reason"`
-	Status      string    `json:"status"`
-	ProviderRef string    `json:"-"`
-	Error       string    `json:"error"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"-"`
+	PaymentID   *int64 `json:"payment_id"`
+	UserID      *int64 `json:"user_id"`
+	Key         string `json:"-"`
+	Amount      int64  `json:"amount"`
+	Reason      string `json:"reason"`
+	Status      string `json:"status"`
+	ProviderRef string `json:"-"`
+	Error       string `json:"error"`
+	// AsCredit says that the customer got store credit for it.
+	AsCredit  bool      `json:"as_credit"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"-"`
 
 	Items []RefundItem `json:"items,omitzero" model:"has_many"`
 	User  *User        `json:"user,omitzero" model:"belongs_to"`

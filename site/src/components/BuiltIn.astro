@@ -1,0 +1,41 @@
+---
+import { url } from '../site';
+
+const builtIn = [
+    ['Wholesale prices', 'docs/wholesale/'],
+    ['Rewards and points', 'docs/rewards/'],
+    ['Product reviews', 'docs/reviews/'],
+    ['Back-in-stock emails', 'docs/marketing/#back-in-stock'],
+    ['Email campaigns', 'docs/marketing/'],
+    ['Abandoned cart emails', 'docs/marketing/'],
+    ['Social media scheduling', 'docs/social-media/'],
+    ['Customer accounts', 'docs/customers/#accounts'],
+    ['Store credit', 'docs/store-credit/'],
+    ['Trade-ins', 'docs/trade-ins/'],
+    ['Consignment', 'docs/consignment/'],
+    ['Repairs', 'docs/repairs/'],
+    ['Selling on eBay', 'docs/ebay/'],
+    ['Shipping labels', 'docs/shipping-labels/'],
+];
+---
+
+<section class="built" aria-labelledby="built-title">
+    <div class="wrap">
+        <h2 id="built-title">The everyday stuff is built in</h2>
+        <p>
+            Wholesale prices, a rewards program, reviews, and back-in-stock emails are things a shop needs sooner or later. In Slate they're already there, and you switch on the ones you want. There's no add-on to buy for each one, and no monthly bill that gets longer every time your shop learns a new trick.
+        </p>
+        <ul class="chips">
+            {
+                builtIn.map(([name, doc]) => (
+                    <li>
+                        <a href={url(doc)}>{name}</a>
+                    </li>
+                ))
+            }
+        </ul>
+        <p class="fine">
+            Some costs don't go away. You still pay for your server, your card fees, and any outside service you choose to use, such as postage, automatic tax, or the service that sends your email. Some of these parts are new, and <a href={url('docs/help-test/')}>you can help us test them</a>.
+        </p>
+    </div>
+</section>

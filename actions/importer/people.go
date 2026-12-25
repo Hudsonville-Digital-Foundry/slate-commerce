@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -48,14 +49,17 @@ func (j *job) customers(ctx context.Context, rows []row) error {
 		}
 
 		customer, created, err := model.UpdateOrCreate[models.Customer](ctx, db.Values{"email": email}, db.Values{
-			"first_name":        address.FirstName,
-			"last_name":         address.LastName,
-			"phone":             strings.TrimPrefix(cmp.Or(r.get("phone"), address.Phone), "'"),
-			"accepts_marketing": yes(r.get("accepts email marketing", "accepts marketing")),
-			"note":              r.get("note"),
-			"tags":              db.NewJSON(list(r.get("tags"))),
+			"first_name": address.FirstName,
+			"last_name":  address.LastName,
+			"phone":      strings.TrimPrefix(cmp.Or(r.get("phone"), address.Phone), "'"),
+			"note":       r.get("note"),
+			"tags":       db.NewJSON(list(r.get("tags"))),
 		})
 		if err != nil {
+			return err
+		}
+
+		if _, err := marketing.SetAgreed(ctx, email, yes(r.get("accepts email marketing", "accepts marketing"))); err != nil {
 			return err
 		}
 
@@ -107,7 +111,7 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	first := rows[0]
 	name := first.get("name")
 
-	exists, err := model.Query[models.Order]().WhereEq("source", models.SourceImport).WhereEq("external_id", name).Exists(ctx)
+	exists, err := model.Query[models.Order]().WhereEq("source", models.SourceImport).WhereEq("external_id", externalID(ctx, name)).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -117,7 +121,7 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	}
 
 	// Sync may have copied it from Shopify...
-	copied, err := model.Query[models.Order]().WhereEq("source", "shopify").WhereEq("external_number", name).Exists(ctx)
+	copied, err := model.Query[models.Order]().WhereEq("source", "shopify").WhereEq("store_id", store.From(ctx).ID).WhereEq("external_number", name).Exists(ctx)
 	if err != nil {
 		return err
 	}
@@ -154,8 +158,9 @@ func (j *job) order(ctx context.Context, rows []row) error {
 	order := models.Order{
 		Number:            number,
 		Token:             rand.Text(),
+		StoreID:           store.From(ctx).ID,
 		Source:            models.SourceImport,
-		ExternalID:        &name,
+		ExternalID:        new(externalID(ctx, name)),
 		Email:             email,
 		Currency:          currency,
 		Subtotal:          amount(first, "subtotal"),

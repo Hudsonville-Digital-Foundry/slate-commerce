@@ -34,7 +34,13 @@ export interface Quote {
     shipping_rate: ShippingRate | null;
     shipping_total: number;
     tax_total: number;
+    /** The address isn't complete enough to know the tax. */
+    tax_pending: boolean;
     total: number;
+    /** What the shopper can use, uses now, and still has to pay. */
+    store_credit_available: number;
+    store_credit: number;
+    amount_due: number;
     problems: { field: string; message: string }[];
 }
 
@@ -96,7 +102,14 @@ export function Lines({ currency, lines }: LinesProps) {
     );
 }
 
-export function Totals({ rows, total }: { rows: [label: string, value: string][]; total: string }) {
+interface TotalsProps {
+    rows: [label: string, value: string][];
+    total: string;
+    /** Store credit that pays for a part, and what is left. */
+    credit?: { used: string; due: string };
+}
+
+export function Totals({ rows, total, credit }: TotalsProps) {
     return (
         <dl className="grid grid-cols-[1fr_auto] gap-2 border-t pt-4 tabular-nums">
             {rows.map(([label, value]) => (
@@ -107,6 +120,14 @@ export function Totals({ rows, total }: { rows: [label: string, value: string][]
             ))}
             <dt className="mt-2 text-base font-semibold">Total</dt>
             <dd className="mt-2 text-right text-base font-semibold">{total}</dd>
+            {credit && (
+                <>
+                    <dt className="text-muted-foreground">Store credit</dt>
+                    <dd className="text-right">{credit.used}</dd>
+                    <dt className="font-semibold">Left to pay</dt>
+                    <dd className="text-right font-semibold">{credit.due}</dd>
+                </>
+            )}
         </dl>
     );
 }

@@ -14,11 +14,16 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/card"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
+	"github.com/hudsonville-digital-foundry/slate-commerce/label"
+	"github.com/hudsonville-digital-foundry/slate-commerce/network"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texting"
 )
 
 // Module adds a feature to Slate. Modules are compiled in and listed in
@@ -84,9 +89,30 @@ func (r *Registrar) Shipping(provider shipping.Provider) {
 	r.registry.shipping = append(r.registry.shipping, offered[shipping.Provider]{r.info, provider})
 }
 
+// Labels buys shipping labels for orders in the admin.
+func (r *Registrar) Labels(provider label.Provider) {
+	r.registry.labels = append(r.registry.labels, offered[label.Provider]{r.info, provider})
+}
+
 // Tax takes over from the store's fixed tax rates.
 func (r *Registrar) Tax(provider tax.Provider) {
 	r.registry.taxes = append(r.registry.taxes, offered[tax.Provider]{r.info, provider})
+}
+
+// Desk adds the module's pages to the admin while it is on. The pages are part
+// of Slate, under /admin.
+func (r *Registrar) Desk() {
+	r.registry.desks = append(r.registry.desks, r.info.ID)
+}
+
+// Cards adds a catalog of trading cards for staff to find singles in.
+func (r *Registrar) Cards(catalog card.Catalog) {
+	r.registry.cards = append(r.registry.cards, offered[card.Catalog]{r.info, catalog})
+}
+
+// CardPrices says what trading cards sell for.
+func (r *Registrar) CardPrices(pricer card.Pricer) {
+	r.registry.pricers = append(r.registry.pricers, offered[card.Pricer]{r.info, pricer})
 }
 
 // Connector adds a system to sync with. The module's settings are asked for
@@ -94,6 +120,18 @@ func (r *Registrar) Tax(provider tax.Provider) {
 // has no switch of its own.
 func (r *Registrar) Connector(c connector.Connector) {
 	r.registry.connectors = append(r.registry.connectors, offered[connector.Connector]{r.info, c})
+}
+
+// Network adds a social network to post on. The module's settings are asked for
+// each account, so one module can connect several accounts, and the module has
+// no switch of its own.
+func (r *Registrar) Network(n network.Network) {
+	r.registry.networks = append(r.registry.networks, offered[network.Network]{r.info, n})
+}
+
+// Texts sends text messages, and hears what people text back.
+func (r *Registrar) Texts(provider texting.Provider) {
+	r.registry.texts = append(r.registry.texts, offered[texting.Provider]{r.info, provider})
 }
 
 // Subscribe handles events published while the module is on. A module may
@@ -114,7 +152,7 @@ func (r *Registrar) Subscribe(handle func(ctx context.Context, event outbox.Even
 func (r *Registrar) Every(interval time.Duration, name string, work func(ctx context.Context) error) {
 	id := r.info.ID
 
-	r.app.Ticks(laravel.Tick{
+	r.app.Ticks(pause.Quiet(laravel.Tick{
 		Name:   "module:" + id + ":" + name,
 		Every:  interval,
 		Jitter: interval / 10,
@@ -129,7 +167,7 @@ func (r *Registrar) Every(interval time.Duration, name string, work func(ctx con
 
 			return err
 		},
-	})
+	})...)
 }
 
 // Exclusively runs work unless another process is already running it, and
@@ -163,9 +201,15 @@ type Registry struct {
 	modules  []Module
 	payments []offered[payment.Provider]
 	shipping []offered[shipping.Provider]
+	labels   []offered[label.Provider]
 	taxes    []offered[tax.Provider]
+	cards    []offered[card.Catalog]
+	pricers  []offered[card.Pricer]
 
 	connectors []offered[connector.Connector]
+	desks      []string
+	networks   []offered[network.Network]
+	texts      []offered[texting.Provider]
 }
 
 func From(ctx context.Context) *Registry {
@@ -188,6 +232,20 @@ type PaymentOption struct {
 	ID       string           `json:"id"`
 	Label    string           `json:"label"`
 	Provider payment.Provider `json:"-"`
+}
+
+// Desks lists the modules with pages in the admin that are switched on.
+func (r *Registry) Desks(ctx context.Context) ([]string, error) {
+	on, err := enabledModules(ctx)
+
+	desks := []string{}
+	for _, id := range r.desks {
+		if on[id] {
+			desks = append(desks, id)
+		}
+	}
+
+	return desks, err
 }
 
 // Payments lists the payment providers whose modules are switched on.
@@ -259,14 +317,120 @@ func (r *Registry) Shipping(ctx context.Context) (map[string]shipping.Provider, 
 	return providers, err
 }
 
-// Tax returns the tax provider that has taken over, or nil.
-func (r *Registry) Tax(ctx context.Context) (tax.Provider, error) {
+// LabelOption is a module that sells shipping labels.
+type LabelOption struct {
+	ID       string
+	Name     string
+	Provider label.Provider
+}
+
+// Labels lists the label providers whose modules are switched on.
+func (r *Registry) Labels(ctx context.Context) ([]LabelOption, error) {
+	on, err := enabledModules(ctx)
+
+	options := []LabelOption{}
+	for _, offer := range r.labels {
+		if on[offer.info.ID] {
+			options = append(options, LabelOption{offer.info.ID, offer.info.Name, offer.provider})
+		}
+	}
+
+	return options, err
+}
+
+// Label finds a provider even when its module is off, because labels that
+// were bought with it can still be printed and voided.
+func (r *Registry) Label(id string) (LabelOption, bool) {
+	for _, offer := range r.labels {
+		if offer.info.ID == id {
+			return LabelOption{offer.info.ID, offer.info.Name, offer.provider}, true
+		}
+	}
+
+	return LabelOption{}, false
+}
+
+// Tax returns the tax provider that has taken over and its module, or nil.
+func (r *Registry) Tax(ctx context.Context) (tax.Provider, Info, error) {
+	on, err := enabledModules(ctx)
+	if err != nil {
+		return nil, Info{}, err
+	}
+
+	for _, offer := range r.taxes {
+		if on[offer.info.ID] {
+			return offer.provider, offer.info, nil
+		}
+	}
+
+	return nil, Info{}, nil
+}
+
+// TaxCodes lists the codes for kinds of goods, or none when the store's tax
+// provider has no such codes.
+func (r *Registry) TaxCodes(ctx context.Context) ([]tax.Code, error) {
+	provider, _, err := r.Tax(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if classifier, ok := provider.(tax.Classifier); ok {
+		return classifier.Codes(ctx)
+	}
+
+	return []tax.Code{}, nil
+}
+
+// TestTax names the tax provider when its answers aren't meant for real orders,
+// and is empty otherwise.
+func (r *Registry) TestTax(ctx context.Context) (string, error) {
+	provider, info, err := r.Tax(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	tester, ok := provider.(tax.Tester)
+	if !ok {
+		return "", nil
+	}
+
+	if testing, err := tester.Testing(ctx); err != nil || !testing {
+		return "", err
+	}
+
+	return info.Name, nil
+}
+
+// CardCatalogs lists the card catalogs whose modules are switched on, by module
+// ID.
+func (r *Registry) CardCatalogs(ctx context.Context) ([]CardCatalog, error) {
+	on, err := enabledModules(ctx)
+
+	catalogs := []CardCatalog{}
+	for _, offer := range r.cards {
+		if on[offer.info.ID] {
+			catalogs = append(catalogs, CardCatalog{offer.info.ID, offer.info.Name, offer.provider})
+		}
+	}
+
+	return catalogs, err
+}
+
+// CardCatalog is a module that knows trading cards.
+type CardCatalog struct {
+	ID       string
+	Name     string
+	Provider card.Catalog
+}
+
+// CardPricer returns the first price source that is switched on, or nil.
+func (r *Registry) CardPricer(ctx context.Context) (card.Pricer, error) {
 	on, err := enabledModules(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	for _, offer := range r.taxes {
+	for _, offer := range r.pricers {
 		if on[offer.info.ID] {
 			return offer.provider, nil
 		}
@@ -294,6 +458,61 @@ func (r *Registry) Connectors() []Info {
 	}
 
 	return infos
+}
+
+// Texts returns the service that sends texts, or nil when none is on.
+func (r *Registry) Texts(ctx context.Context) (Info, texting.Provider, error) {
+	on, err := enabledModules(ctx)
+
+	for _, offer := range r.texts {
+		if on[offer.info.ID] {
+			return offer.info, offer.provider, err
+		}
+	}
+
+	return Info{}, nil, err
+}
+
+// Texter finds a service even when its module is off, because people who text
+// STOP must be heard.
+func (r *Registry) Texter(id string) (texting.Provider, bool) {
+	for _, offer := range r.texts {
+		if offer.info.ID == id {
+			return offer.provider, true
+		}
+	}
+
+	return nil, false
+}
+
+// Network finds what a module added with Registrar.Network.
+func (r *Registry) Network(id string) (Info, network.Network, bool) {
+	for _, offer := range r.networks {
+		if offer.info.ID == id {
+			return offer.info, offer.provider, true
+		}
+	}
+
+	return Info{}, nil, false
+}
+
+// Networks lists the modules that can post on a social network.
+func (r *Registry) Networks() []Info {
+	infos := make([]Info, len(r.networks))
+	for i, offer := range r.networks {
+		infos[i] = offer.info
+	}
+
+	return infos
+}
+
+// Connects tells whether a module is set up once for each account, instead of
+// having a switch of its own.
+func (r *Registry) Connects(id string) bool {
+	_, _, syncs := r.Connector(id)
+	_, _, posts := r.Network(id)
+
+	return syncs || posts
 }
 
 // Install registers modules with the application. Laravel runs each package

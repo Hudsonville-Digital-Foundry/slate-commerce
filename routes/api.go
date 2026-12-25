@@ -15,8 +15,10 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/adminapi"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/payments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/storefront"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/openapi"
 )
 
@@ -25,19 +27,66 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/openapi/admin.yaml", openapi.Admin)
 
 	route.Post("/webhooks/payments/{provider}", payments.Webhook)
+	route.Post("/webhooks/email/resend", emails.StoreWebhook)
+	route.Post("/webhooks/texts/{service}", texts.StoreWebhook)
+
+	// Mail apps unsubscribe people with this, without opening a page...
+	route.Get("/email/{message}/unsubscribe", emails.RedirectToUnsubscribe)
+	route.Post("/email/{message}/unsubscribe", emails.StoreOneClick)
 
 	shop := route.Prefix("/storefront").Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront"))
 	shop.Get("/store", storefront.ShowStore)
 	shop.Get("/products", storefront.IndexProducts)
 	shop.Get("/products/{product}", storefront.ShowProduct)
+	shop.Get("/card-games", storefront.IndexCardGames)
 	shop.Get("/collections", storefront.IndexCollections)
 	shop.Get("/collections/{collection}", storefront.ShowCollection)
+	shop.Get("/posts", storefront.IndexPosts)
+	shop.Get("/posts/{article}", storefront.ShowPost)
+	shop.Get("/pages", storefront.IndexPages)
+	shop.Get("/pages/{article}", storefront.ShowPage)
 	shop.Post("/carts", storefront.StoreCart)
 	shop.Get("/carts/{cart}", storefront.ShowCart)
 	shop.Post("/carts/{cart}/items", storefront.AddItem)
 	shop.Put("/carts/{cart}/items", storefront.UpdateItem)
 	shop.Put("/carts/{cart}/discount", storefront.UpdateDiscount)
-	shop.Post("/carts/{cart}/quote", storefront.Quote)
+	shop.Put("/carts/{cart}/customer", storefront.UpdateCustomer)
+	shop.Delete("/carts/{cart}/customer", storefront.DestroyCustomer)
+	shop.Put("/carts/{cart}/contact", storefront.UpdateContact)
+	// A tax service may charge for every new address...
+	shop.Post("/carts/{cart}/quote", storefront.Quote).Middleware(middleware.ThrottlePerMinute(60).WithBucket("quotes"))
+
+	// Each of these can send an email...
+	route.Post("/storefront/signups", storefront.StoreSignup).Middleware(middleware.ThrottlePerMinute(5).WithBucket("signups"))
+
+	route.Post("/storefront/wholesale-applications", storefront.StoreApplication).Middleware(middleware.ThrottlePerMinute(5).WithBucket("wholesale-applications"))
+
+	shop.Post("/stock-alerts", storefront.StoreStockAlert).Middleware(middleware.ThrottlePerMinute(20).WithBucket("stock-alerts"))
+
+	shop.Get("/products/{product}/reviews", storefront.IndexReviews)
+	shop.Post("/products/{product}/reviews", storefront.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
+
+	signIns := shop.Middleware(middleware.ThrottlePerMinute(20).WithBucket("sign-ins"))
+	signIns.Post("/account/sign-ins", storefront.StoreSignIn)
+	signIns.Post("/account/sessions", storefront.StoreSession)
+	shop.Delete("/account/sessions", storefront.DestroySession)
+	shop.Get("/account", storefront.ShowAccount)
+	shop.Put("/account", storefront.UpdateAccount)
+	shop.Post("/account/addresses", storefront.StoreAddress)
+	shop.Put("/account/addresses/{address}", storefront.UpdateAddress)
+	shop.Delete("/account/addresses/{address}", storefront.DestroyAddress)
+	shop.Get("/account/orders", storefront.IndexOrders)
+	shop.Get("/account/rewards", storefront.ShowRewards)
+	shop.Post("/account/redemptions", storefront.StoreRedemption)
+	shop.Get("/account/prices", storefront.IndexPrices)
+	shop.Put("/account/birthday", storefront.UpdateBirthday)
+	signIns.Post("/account/referral", storefront.StoreReferral)
+	shop.Get("/account/texts", storefront.ShowTexts)
+	shop.Delete("/account/texts", storefront.DestroyTexts)
+	// This texts a phone...
+	route.Post("/storefront/account/texts", storefront.StoreTexts).Middleware(middleware.ThrottlePerMinute(5).WithBucket("text-invites"))
+	shop.Get("/account/reviews", storefront.IndexOwnReviews)
+	shop.Delete("/account/reviews/{review}", storefront.DestroyOwnReview)
 
 	// Sites ask this for every missing page, which mustn't use up what they need to show products...
 	route.Get("/storefront/redirects", storefront.ShowRedirect).Middleware(middleware.ThrottlePerMinute(300).WithBucket("storefront-redirects"))

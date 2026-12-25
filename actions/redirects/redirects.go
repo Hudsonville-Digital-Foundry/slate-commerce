@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -14,6 +15,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const (
@@ -41,6 +43,8 @@ var Usual = map[string][]Rule{
 		{"/collections/*/products/*", "/products/*"},
 		{"/collections", "/"},
 		{"/collections/all", "/"},
+		{"/blogs/*", "/blog"},
+		{"/blogs/*/*", "/blog/*"},
 	},
 	"woocommerce": {
 		{"/product/*", "/products/*"},
@@ -51,6 +55,24 @@ var Usual = map[string][]Rule{
 	},
 }
 
+// keyOf is how a store's old address is kept. No two redirects may have the
+// same path, so that of any store but the first starts with the store. Slate
+// 0.1 takes that for an address that nobody visits.
+func keyOf(storeID int64, path string) string { return prefix(storeID) + path }
+
+func prefix(storeID int64) string {
+	if storeID == models.FirstStore {
+		return ""
+	}
+
+	return "store:" + strconv.FormatInt(storeID, 10)
+}
+
+// From is the old address of a redirect, as staff wrote it.
+func From(redirect models.Redirect) string {
+	return strings.TrimPrefix(redirect.Path, prefix(redirect.StoreID))
+}
+
 // AddUsual adds a platform's usual rules, and leaves the ones that are there
 // alone. It returns how many it added.
 func AddUsual(ctx context.Context, platform string) (int, error) {
@@ -58,7 +80,7 @@ func AddUsual(ctx context.Context, platform string) (int, error) {
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		for _, rule := range Usual[platform] {
-			exists, err := model.Query[models.Redirect]().WhereEq("path", rule.From).Exists(ctx)
+			exists, err := model.Query[models.Redirect]().WhereEq("path", keyOf(store.From(ctx).ID, rule.From)).Exists(ctx)
 			if err != nil {
 				return err
 			}
@@ -86,7 +108,7 @@ func Put(ctx context.Context, rule Rule) (created bool, err error) {
 		return false, err
 	}
 
-	redirect, err := model.Query[models.Redirect]().WhereEq("path", from).First(ctx)
+	redirect, err := model.Query[models.Redirect]().WhereEq("path", keyOf(store.From(ctx).ID, from)).First(ctx)
 	if err != nil && !db.IsNotFound(err) {
 		return false, err
 	}
@@ -96,7 +118,27 @@ func Put(ctx context.Context, rule Rule) (created bool, err error) {
 	return created, Save(ctx, &redirect, rule)
 }
 
-// Save checks a rule and keeps it in the redirect.
+// Move sends visitors of a page to its new address. A redirect from the new
+// address is taken out, because there is a page now.
+func Move(ctx context.Context, from, to string) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		there, err := cleanFrom(to)
+		if err != nil {
+			return err
+		}
+
+		if _, err := model.Query[models.Redirect]().WhereEq("path", keyOf(store.From(ctx).ID, there)).Delete(ctx); err != nil {
+			return err
+		}
+
+		_, err = Put(ctx, Rule{From: from, To: to})
+
+		return err
+	})
+}
+
+// Save checks a rule and keeps it in the redirect. A new one is for the store
+// that ctx is about.
 func Save(ctx context.Context, redirect *models.Redirect, rule Rule) error {
 	from, err := cleanFrom(rule.From)
 	if err != nil {
@@ -108,7 +150,11 @@ func Save(ctx context.Context, redirect *models.Redirect, rule Rule) error {
 		return err
 	}
 
-	redirect.Path = from
+	if redirect.ID == 0 {
+		redirect.StoreID = store.From(ctx).ID
+	}
+
+	redirect.Path = keyOf(redirect.StoreID, from)
 	redirect.Target = to
 	redirect.Parts = len(split(from))
 	redirect.Wildcards = countWildcards(from)
@@ -126,7 +172,7 @@ func Save(ctx context.Context, redirect *models.Redirect, rule Rule) error {
 			return err
 		}
 
-		return checkCircle(ctx, from)
+		return checkCircle(ctx, redirect.StoreID, from)
 	})
 	if db.IsUniqueViolation(err) {
 		return &Problem{"from", "This address already has a redirect."}
@@ -137,12 +183,12 @@ func Save(ctx context.Context, redirect *models.Redirect, rule Rule) error {
 
 // checkCircle follows the redirects from an old address, and refuses ones
 // that a browser would follow forever.
-func checkCircle(ctx context.Context, from string) error {
+func checkCircle(ctx context.Context, storeID int64, from string) error {
 	at := strings.ReplaceAll(from, wildcard, "x")
 	seen := []string{at}
 
 	for range maxHops {
-		to, found, err := Find(ctx, at)
+		to, found, err := find(ctx, storeID, at)
 		if err != nil || !found || !strings.HasPrefix(to, "/") {
 			return err
 		}
@@ -160,10 +206,14 @@ func checkCircle(ctx context.Context, from string) error {
 	return &Problem{"to", "This goes round in circles: " + strings.Join(seen, " to ") + "."}
 }
 
-// Find returns where an old address leads. The address may have a query,
+// Find returns where an old address of the store that ctx is about leads. The address may have a query,
 // which the new one keeps. Exact addresses go before those with a *, and
 // among those the one with the most parts goes first.
 func Find(ctx context.Context, address string) (string, bool, error) {
+	return find(ctx, store.From(ctx).ID, address)
+}
+
+func find(ctx context.Context, storeID int64, address string) (string, bool, error) {
 	u, err := url.Parse(address)
 	if err != nil {
 		return "", false, nil
@@ -175,8 +225,8 @@ func Find(ctx context.Context, address string) (string, bool, error) {
 	}
 
 	parts := split(asked)
-	found, err := model.Query[models.Redirect]().
-		WhereRaw("(wildcards = 0 and path = ?) or (wildcards > 0 and parts <= ?)", strings.ToLower(asked), len(parts)).
+	found, err := model.Query[models.Redirect]().WhereEq("store_id", storeID).
+		WhereRaw("(wildcards = 0 and path = ? or wildcards > 0 and parts <= ?)", keyOf(storeID, strings.ToLower(asked)), len(parts)).
 		OrderByRaw("wildcards > 0, parts desc, wildcards, id").
 		Get(ctx)
 	if err != nil {
@@ -184,7 +234,7 @@ func Find(ctx context.Context, address string) (string, bool, error) {
 	}
 
 	for _, redirect := range found {
-		values, ok := match(split(redirect.Path), parts)
+		values, ok := match(split(From(redirect)), parts)
 		if !ok {
 			continue
 		}

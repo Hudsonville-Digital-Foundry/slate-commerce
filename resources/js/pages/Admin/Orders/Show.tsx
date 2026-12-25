@@ -3,20 +3,26 @@ import { ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
-import { MoneyField, TextAreaField, TextField } from '@/components/field';
-import { originOf } from '@/components/orders-table';
+import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
+import { isOverdue, isOwed, originOf } from '@/components/orders-table';
 import { Properties } from '@/components/properties';
+import { LabelForm, Labels, type PackingDesk } from '@/components/shipping-labels';
+import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDate, useMoney } from '@/lib/money';
+import { formatDate, formatDay, useMoney } from '@/lib/money';
 import { fromGrams, usePreferredWeightUnit } from '@/lib/units';
 import type { Address, Order, OrderItem } from '@/types';
 
-export default function Show({ order }: { order: Order }) {
+export default function Show({ order, desk }: { order: Order; desk: PackingDesk }) {
     const { money } = useMoney();
+    const storeName = useStoreName();
     const manages = usePage().props.auth?.role !== 'fulfillment';
     const amount = (value: number) => money(value, order.currency);
     const collected = ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status);
+    const owed = isOwed(order);
+    const later = owed && new Date(order.due_at ?? '') > new Date(order.placed_at);
+    const sendable = collected || later;
     const [unit] = usePreferredWeightUnit();
     const weight = order.items.reduce(
         (sum, item) => sum + (item.requires_shipping ? item.weight_grams * left(item) : 0),
@@ -24,6 +30,11 @@ export default function Show({ order }: { order: Order }) {
     );
     const toSend = order.items.some((item) => left(item) > 0);
     const open = order.status === 'open';
+    const sellsLabel =
+        desk.sells &&
+        order.shipping_address !== null &&
+        !order.labels.some((label) => label.status === 'buying') &&
+        order.items.some((item) => item.requires_shipping && left(item) > 0);
     const untouched = order.items.every((item) => item.fulfilled_quantity === 0);
     const titleOf = (id: number) => order.items.find((item) => item.id === id)?.title;
 
@@ -36,29 +47,56 @@ export default function Show({ order }: { order: Order }) {
                         question={
                             order.status === 'pending'
                                 ? "Cancel this order? The customer won't be able to pay for it anymore."
-                                : order.source === 'online'
-                                  ? 'Cancel this order? The customer gets back what they paid, and the items go back on sale.'
-                                  : "Cancel this order? Slate can't return the money, because it wasn't paid here."
+                                : owed
+                                  ? "Cancel this order? The customer won't have to pay, and the items go back on sale."
+                                  : order.source === 'online'
+                                    ? 'Cancel this order? The customer gets back what they paid, and the items go back on sale.'
+                                    : "Cancel this order? Slate can't return the money, because it wasn't paid here."
                         }
                         method="post"
                         href={`/admin/orders/${order.id}/cancel`}
                     />
+                )}
+                {owed && manages && (
+                    <>
+                        <Button variant="outline" asChild>
+                            <Link href={`/admin/orders/${order.id}/reminders`} method="post" as="button" preserveScroll>
+                                Send reminder
+                            </Link>
+                        </Button>
+                        <EditDialog
+                            title="Mark as paid"
+                            trigger={<Button variant={later ? 'outline' : 'default'}>Mark as paid</Button>}
+                        >
+                            {(close) => <PaymentForm order={order} close={close} />}
+                        </EditDialog>
+                    </>
                 )}
                 {collected && order.source === 'online' && order.refunded_total < order.total && manages && (
                     <EditDialog title="Refund" trigger={<Button variant="outline">Refund</Button>}>
                         {(close) => <RefundForm order={order} close={close} />}
                     </EditDialog>
                 )}
-                {collected && toSend && open && !order.origin && (
-                    <EditDialog title="Send items" trigger={<Button>Send items</Button>}>
+                {sendable && toSend && open && !order.origin && (
+                    <EditDialog
+                        title="Send items"
+                        trigger={<Button variant={sellsLabel ? 'outline' : 'default'}>Send items</Button>}
+                    >
                         {(close) => <ShipmentForm order={order} close={close} />}
+                    </EditDialog>
+                )}
+                {sendable && open && sellsLabel && (
+                    <EditDialog title="Buy a shipping label" trigger={<Button>Buy shipping label</Button>}>
+                        {(close) => <LabelForm order={order} desk={desk} left={left} close={close} />}
                     </EditDialog>
                 )}
             </PageHeader>
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <Status value={order.payment_status} />
+                <Status value={isOverdue(order) ? 'overdue' : order.payment_status} />
                 <Status value={order.status === 'canceled' ? 'canceled' : order.fulfillment_status} />
-                {originOf(order)}, {formatDate(order.placed_at)}
+                {storeName(order.store_id) && `${storeName(order.store_id)}, `}
+                {order.placed_by ? `Entered by ${order.placed_by.name}` : originOf(order)},{' '}
+                {formatDate(order.placed_at)}
             </p>
             {order.origin && <Origin order={order} />}
             {order.attention && (
@@ -120,6 +158,7 @@ export default function Show({ order }: { order: Order }) {
                             </dl>
                         </CardContent>
                     </Card>
+                    <Labels order={order} />
                     {(order.fulfillments.length > 0 || order.refunds.length > 0) && (
                         <Card>
                             <CardHeader>
@@ -132,7 +171,7 @@ export default function Show({ order }: { order: Order }) {
                                     {order.fulfillments.map((f) => (
                                         <li key={`f${f.id}`}>
                                             <p>
-                                                Sent{' '}
+                                                {f.status === 'canceled' ? 'Not sent after all:' : 'Sent'}{' '}
                                                 {f.items
                                                     .map((i) => `${titleOf(i.order_item_id)} × ${i.quantity}`)
                                                     .join(', ')}
@@ -153,6 +192,7 @@ export default function Show({ order }: { order: Order }) {
                                         <li key={`r${r.id}`}>
                                             <p>
                                                 {refundText[r.status]} {amount(r.amount)}
+                                                {r.as_credit && ' as store credit'}
                                             </p>
                                             <p className="text-muted-foreground">
                                                 {[
@@ -188,6 +228,30 @@ export default function Show({ order }: { order: Order }) {
                                     {order.email || (order.origin ? 'No email address' : 'Sold in person')}
                                 </p>
                             )}
+                            {order.company &&
+                                (manages ? (
+                                    <Link
+                                        href={`/admin/wholesale/accounts/${order.company.id}`}
+                                        className="w-fit underline"
+                                    >
+                                        {order.company.name}
+                                    </Link>
+                                ) : (
+                                    <p>{order.company.name}</p>
+                                ))}
+                            {order.po_number && <p>PO number {order.po_number}</p>}
+                            {owed && order.due_at && (
+                                <p>
+                                    {later
+                                        ? `Has to pay ${amount(order.total)} by ${formatDay(order.due_at)}`
+                                        : `Has to pay ${amount(order.total)} before you send it`}
+                                </p>
+                            )}
+                            {order.tax_exempt && (
+                                <p className="text-muted-foreground">
+                                    Tax exempt{order.tax_certificate && `, certificate ${order.tax_certificate}`}
+                                </p>
+                            )}
                             {order.shipping_address && <AddressLines address={order.shipping_address} />}
                             {order.billing_address && (
                                 <div>
@@ -200,6 +264,7 @@ export default function Show({ order }: { order: Order }) {
                                 .map((p) => (
                                     <p key={p.id} className="text-muted-foreground">
                                         Paid {amount(p.amount)} with {providers[p.provider] ?? p.provider}
+                                        {[p.note && ` (${p.note})`, p.user && `, recorded by ${p.user.name}`]}
                                     </p>
                                 ))}
                             {weight > 0 && (
@@ -224,6 +289,7 @@ function Origin({ order }: { order: Order }) {
                     <p className="font-medium">
                         Copied from {originOf(order)}
                         {order.origin_place && ` (${order.origin_place})`}
+                        {order.external_buyer && `, bought by ${order.external_buyer}`}
                     </p>
                     <p className="text-muted-foreground">
                         Send and refund it in {order.origin}. What happens to it there shows up here.
@@ -246,6 +312,11 @@ const providers: Record<string, string> = {
     stripe: 'Stripe',
     paypal: 'PayPal',
     test_payments: 'test payments',
+    check: 'a check',
+    transfer: 'a bank transfer',
+    cash: 'cash',
+    other: 'something else',
+    store_credit: 'store credit',
 };
 
 const refundText: Record<string, string> = {
@@ -410,6 +481,48 @@ function ShipmentForm({ order, close }: { order: Order; close: () => void }) {
     );
 }
 
+function PaymentForm({ order, close }: { order: Order; close: () => void }) {
+    const { money } = useMoney();
+    const form = useForm({ method: 'check', note: '' });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(`/admin/orders/${order.id}/payments`, { onSuccess: close, preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <p className="text-sm text-muted-foreground">
+                Only do this when you have the whole {money(order.total, order.currency)}. The customer gets an email.
+            </p>
+            <SelectField
+                label="Paid with"
+                value={form.data.method}
+                error={errors.method}
+                options={[
+                    ['check', 'Check'],
+                    ['transfer', 'Bank transfer'],
+                    ['cash', 'Cash'],
+                    ['other', 'Something else'],
+                ]}
+                onChange={(method) => form.setData('method', method)}
+            />
+            <TextField
+                label="Reference"
+                help="Such as the number of the check. Only staff see this."
+                value={form.data.note}
+                error={errors.note}
+                onChange={(note) => form.setData('note', note)}
+            />
+            <Problem message={errors.order} />
+            <Button disabled={form.processing}>Mark as paid</Button>
+        </form>
+    );
+}
+
+const byHand = ['check', 'transfer', 'cash', 'other'];
+
 function RefundForm({ order, close }: { order: Order; close: () => void }) {
     const { money } = useMoney();
     const [key] = useState(() => crypto.getRandomValues(new Uint32Array(4)).join('-'));
@@ -418,6 +531,7 @@ function RefundForm({ order, close }: { order: Order; close: () => void }) {
         amount: order.total - order.refunded_total,
         reason: '',
         restock: {} as Record<string, number>,
+        as_credit: false,
     });
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -452,6 +566,19 @@ function RefundForm({ order, close }: { order: Order; close: () => void }) {
                 error={form.errors.reason}
                 onChange={(reason) => form.setData('reason', reason)}
             />
+            {order.payments.some((p) => p.status === 'paid' && byHand.includes(p.provider)) && (
+                <p className="text-sm text-muted-foreground">
+                    This order wasn&apos;t paid online, so return the money yourself. Slate only writes it down and
+                    tells the customer.
+                </p>
+            )}
+            {order.customer_id && (
+                <CheckField
+                    label="Give store credit instead of money"
+                    checked={form.data.as_credit}
+                    onChange={(asCredit) => form.setData('as_credit', asCredit)}
+                />
+            )}
             <Button disabled={form.processing}>Refund {money(form.data.amount, order.currency)}</Button>
         </form>
     );

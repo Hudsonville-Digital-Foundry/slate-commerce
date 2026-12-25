@@ -24,6 +24,7 @@ paths:
         - { name: sku, in: query, schema: { type: string } }
         - { name: handle, in: query, schema: { type: string } }
         - { name: status, in: query, schema: { type: string, enum: [draft, active, archived] } }
+        - { name: store_id, in: query, description: Only what this store sells, schema: { type: integer } }
       responses:
         '200':
           description: One page of products
@@ -184,7 +185,8 @@ paths:
         - { name: payment_status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
         - { name: fulfillment_status, in: query, schema: { $ref: '#/components/schemas/FulfillmentStatus' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
-        - { name: source, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce] } }
+        - { name: source, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce, ebay] } }
+        - { name: store_id, in: query, schema: { type: integer } }
       responses:
         '200':
           description: One page of orders
@@ -345,6 +347,7 @@ components:
         status: { type: string, enum: [draft, active, archived], default: draft }
         vendor: { type: string }
         product_type: { type: string }
+        tax_code: { type: string, description: 'One of the codes of your tax service, such as txcd_30011000 for clothing with Stripe Tax. Empty means its usual one. Leave it out to keep the code.' }
         tags: { type: array, items: { type: string } }
         options: { type: array, maxItems: 3, description: 'Names, such as Size', items: { type: string } }
         metafields: { type: object, additionalProperties: { type: string } }
@@ -361,6 +364,7 @@ components:
               loops: { type: boolean, description: 'Plays a video by itself, over and over and without sound' }
               cover_url: { type: string, description: 'An image that Slate has, to show until a video plays. Without it, Slate takes a picture from the video.' }
         collection_ids: { type: array, items: { type: integer } }
+        store_ids: { type: array, minItems: 1, items: { type: integer }, description: 'The stores that sell it. Leave it out to keep them. A new product is sold in the store whose address you send it to.' }
         variants:
           type: array
           minItems: 1
@@ -391,7 +395,7 @@ components:
                     file: { type: string, description: What the upload answered. Leave it out to keep the file. }
     Product:
       type: object
-      required: [id, title, handle, description, status, vendor, product_type, tags, options, metafields, seo_title, seo_description, media, variants, created_at, updated_at]
+      required: [id, title, handle, description, status, vendor, product_type, tax_code, tags, options, metafields, seo_title, seo_description, media, variants, store_ids, created_at, updated_at]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -400,6 +404,7 @@ components:
         status: { type: string, enum: [draft, active, archived] }
         vendor: { type: string }
         product_type: { type: string }
+        tax_code: { type: string, description: 'What your tax service calls this kind of goods, or empty for its usual one' }
         tags: { type: array, items: { type: string } }
         options:
           type: array
@@ -412,6 +417,7 @@ components:
         metafields: { type: object, additionalProperties: { type: string } }
         seo_title: { type: string }
         seo_description: { type: string }
+        store_ids: { type: array, items: { type: integer }, description: The stores that sell it }
         media:
           type: array
           items:
@@ -520,18 +526,23 @@ components:
     Order:
       type: object
       required:
-        [id, number, source, status, external_id, origin, origin_place, external_number, external_url, customer_id, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, placed_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
+        [id, number, store_id, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, po_number, placed_by_id, placed_at, due_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
       properties:
         id: { type: integer }
         number: { type: string }
-        source: { type: string, description: 'online for this store, or the system that the order came from' }
+        store_id: { type: integer, description: 'The store it was placed in. The first one is 1.' }
+        source: { type: string, description: 'online for your own store, or the system that the order came from' }
         status: { $ref: '#/components/schemas/OrderStatus' }
         external_id: { type: [string, 'null'], description: Its ID in the system it came from }
         origin: { type: string, description: 'The sync connection it was copied from, or empty' }
         origin_place: { type: string, description: 'Where it was sold there, such as a shop' }
         external_number: { type: string, description: What that system calls the order }
         external_url: { type: string, description: 'Where staff can open it there, or empty' }
+        external_buyer: { type: string, description: 'The buyer''s name on the marketplace that the order came from, or empty' }
         customer_id: { type: [integer, 'null'] }
+        company_id: { type: [integer, 'null'], description: The business account that it was placed for }
+        tax_exempt: { type: boolean, description: Whether the account paid no sales tax }
+        tax_certificate: { type: string, description: The certificate that the exemption rested on }
         email: { type: string }
         currency: { type: string }
         subtotal: { type: integer }
@@ -551,7 +562,10 @@ components:
         fulfillment_status: { $ref: '#/components/schemas/FulfillmentStatus' }
         attention: { type: string, description: 'Why a person has to look at this order, or empty' }
         note: { type: string }
+        po_number: { type: string, description: What the customer's own books know it by }
+        placed_by_id: { type: [integer, 'null'], description: The member of staff who entered it for the customer }
         placed_at: { type: string, format: date-time }
+        due_at: { type: [string, 'null'], format: date-time, description: 'When it has to be paid, or null for an order that was paid at the checkout' }
         paid_at: { type: [string, 'null'], format: date-time }
         canceled_at: { type: [string, 'null'], format: date-time }
         updated_at: { type: string, format: date-time }
@@ -607,14 +621,16 @@ components:
           type: array
           items:
             type: object
-            required: [id, provider, status, amount, currency, paid_at, created_at]
+            required: [id, provider, status, amount, currency, paid_at, note, user_id, created_at]
             properties:
               id: { type: integer }
-              provider: { type: string, examples: [stripe, paypal] }
+              provider: { type: string, examples: [stripe, paypal], description: 'The module that took it, or check, transfer, cash or other for money that staff recorded' }
               status: { type: string, enum: [pending, authorized, paid, failed, canceled] }
               amount: { type: integer }
               currency: { type: string }
               paid_at: { type: [string, 'null'], format: date-time }
+              note: { type: string, description: 'What staff wrote with it, such as the number of a check' }
+              user_id: { type: [integer, 'null'], description: The member of staff who recorded it }
               created_at: { type: string, format: date-time }
         tax_lines:
           description: What each tax came to. Orders from other systems only have the total.

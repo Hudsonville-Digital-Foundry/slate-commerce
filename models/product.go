@@ -1,6 +1,7 @@
 package models
 
 import (
+	"slices"
 	"time"
 
 	"go.laravel.com/db"
@@ -11,6 +12,9 @@ const (
 	ProductDraft    = "draft"
 	ProductActive   = "active"
 	ProductArchived = "archived"
+
+	// ConditionOption is the option that says how good a used thing is.
+	ConditionOption = "Condition"
 )
 
 // Option is a choice shoppers make, such as Size with the values S, M and L.
@@ -22,13 +26,16 @@ type Option struct {
 type Product struct {
 	model.Model
 
-	ID             int64                      `json:"id"`
-	Title          string                     `json:"title"`
-	Handle         string                     `json:"handle"`
-	Description    string                     `json:"description"`
-	Status         string                     `json:"status"`
-	Vendor         string                     `json:"vendor"`
-	ProductType    string                     `json:"product_type"`
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	Handle      string `json:"handle"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
+	Vendor      string `json:"vendor"`
+	ProductType string `json:"product_type"`
+	// TaxCode is what the store's tax provider calls this kind of goods, or empty
+	// for its usual one.
+	TaxCode        string                     `json:"tax_code"`
 	Tags           db.JSON[[]string]          `json:"tags"`
 	Options        db.JSON[[]Option]          `json:"options"`
 	Metafields     db.JSON[map[string]string] `json:"metafields"`
@@ -41,6 +48,26 @@ type Product struct {
 	Media       []ProductMedium `json:"media,omitzero" model:"has_many"`
 	Variants    []Variant       `json:"variants,omitzero" model:"has_many,scope=NotDeleted"`
 	Collections []Collection    `json:"collections,omitzero" model:"belongs_to_many"`
+	// Stores is empty for a product that only the first store sells.
+	Stores []Store `json:"-" model:"belongs_to_many"`
+	// StoreIDs says the same in full. Only the admin API fills it in.
+	StoreIDs []int64 `json:"store_ids,omitzero" db:"-"`
+}
+
+// SoldBy returns the IDs of the stores that sell the product, which has to be
+// loaded with them.
+func (p Product) SoldBy() []int64 {
+	if len(p.Stores) == 0 {
+		return []int64{FirstStore}
+	}
+
+	ids := make([]int64, len(p.Stores))
+	for i, s := range p.Stores {
+		ids[i] = s.ID
+	}
+	slices.Sort(ids)
+
+	return ids
 }
 
 // ImageOf returns the image that shows a variant, if it has one of its own.
@@ -137,6 +164,7 @@ type Collection struct {
 	model.Model
 
 	ID          int64     `json:"id"`
+	StoreID     int64     `json:"store_id" db:",default"`
 	Title       string    `json:"title"`
 	Handle      string    `json:"handle"`
 	Description string    `json:"description"`

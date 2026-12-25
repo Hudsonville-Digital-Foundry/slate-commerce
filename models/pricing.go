@@ -19,6 +19,7 @@ type Discount struct {
 	model.Model
 
 	ID              int64      `json:"id"`
+	StoreID         int64      `json:"store_id" db:",default"`
 	Title           string     `json:"title"`
 	Kind            string     `json:"kind"`
 	Value           int64      `json:"value"`
@@ -32,6 +33,16 @@ type Discount struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 
 	Codes []DiscountCode `json:"codes,omitzero" model:"has_many"`
+}
+
+// Runs reports whether a discount is on at a moment.
+func (d Discount) Runs(at time.Time) bool {
+	return d.Active && (d.StartsAt == nil || !at.Before(*d.StartsAt)) && (d.EndsAt == nil || at.Before(*d.EndsAt))
+}
+
+// UsedUp reports whether a discount reached its limit.
+func (d Discount) UsedUp() bool {
+	return d.UsageLimit != nil && d.UsedCount >= *d.UsageLimit
 }
 
 type DiscountCode struct {
@@ -52,6 +63,7 @@ type ShippingRate struct {
 	model.Model
 
 	ID              int64             `json:"id"`
+	StoreID         int64             `json:"store_id" db:",default"`
 	Name            string            `json:"name"`
 	Amount          int64             `json:"amount"`
 	Countries       db.JSON[[]string] `json:"countries"`

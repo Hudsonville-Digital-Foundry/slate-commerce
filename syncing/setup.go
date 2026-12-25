@@ -32,8 +32,9 @@ type Problem struct {
 
 func (p *Problem) Error() string { return p.Message }
 
-// Configure saves what staff filled in about a connection, and creates it when
-// the ID is zero. An empty secret keeps the one that is stored.
+// Configure saves what staff filled in about a connection, and creates it for
+// the store that ctx is about when the ID is zero. An empty secret keeps the
+// one that is stored.
 func Configure(ctx context.Context, c models.SyncConnection, name string, values map[string]string) (models.SyncConnection, error) {
 	info, found, ok := module.From(ctx).Connector(c.Connector)
 	if !ok {
@@ -50,26 +51,9 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 		}
 	}
 
-	settings := map[string]string{}
-	for _, field := range info.Settings {
-		settings[field.Key] = field.Default
-	}
-	maps.Copy(settings, c.Settings.Value)
-
-	for _, field := range info.Settings {
-		value, given := values[field.Key]
-		value = strings.TrimSpace(value)
-
-		if given && (field.Kind != module.Secret || value != "") {
-			settings[field.Key] = value
-		}
-
-		switch {
-		case field.Required && settings[field.Key] == "":
-			return c, &Problem{"settings." + field.Key, field.Label + " is required."}
-		case field.Kind == module.Select && !slices.Contains(field.Options, settings[field.Key]):
-			return c, &Problem{"settings." + field.Key, field.Label + " must be one of the options."}
-		}
+	settings, err := info.Fill(c.Settings.Value, values)
+	if problem, ok := errors.AsType[*module.Problem](err); ok {
+		return c, &Problem{"settings." + problem.Key, problem.Message}
 	}
 
 	changed, before := !maps.Equal(settings, c.Settings.Value), c.Name
@@ -80,7 +64,14 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 
 	created := c.ID == 0
 	if created {
+		c.StoreID = models.FirstStore
+		if c.Connector != SlateConnector {
+			c.StoreID = store.From(ctx).ID
+		}
 		c.Secrets, c.CopiesOrders = crypt.NewEncrypted(map[string]string{}), true
+		// Nothing is sent to a marketplace before someone lists it, which is
+		// allowance enough...
+		c.Sends = found.Traits().Lists
 		if err := model.Create(ctx, &c); err != nil {
 			return c, err
 		}
@@ -160,6 +151,11 @@ func Connect(ctx context.Context, connectorID, name string, values map[string]st
 		return c, err
 	}
 
+	// Changed rules stop everything from being sent...
+	if err := change(ctx, c.ID, db.Values{"sends": c.Sends}); err != nil {
+		return c, err
+	}
+
 	return c, change(ctx, slate.ID, db.Values{"sends": true, "creates": true})
 }
 
@@ -171,7 +167,7 @@ func verify(ctx context.Context, c *models.SyncConnection, client connector.Clie
 		return &Problem{"settings", "These settings don't work: " + explain(err)}
 	}
 
-	if ours := store.From(ctx).Currency; profile.Currency != "" && profile.Currency != ours {
+	if ours := store.First(ctx).Currency; profile.Currency != "" && profile.Currency != ours {
 		return &Problem{"settings", fmt.Sprintf("%s sells in %s, but this store sells in %s.", profile.Name, profile.Currency, ours)}
 	}
 
@@ -194,7 +190,7 @@ func verify(ctx context.Context, c *models.SyncConnection, client connector.Clie
 
 const signInState = "sign_in_state"
 
-func redirect(ctx context.Context) string { return store.From(ctx).URL + "/admin/sync/authorized" }
+func redirect(ctx context.Context) string { return store.First(ctx).URL + "/admin/sync/authorized" }
 
 // StartSignIn returns the address where the owner lets Slate into an account.
 func StartSignIn(ctx context.Context, c models.SyncConnection) (string, error) {

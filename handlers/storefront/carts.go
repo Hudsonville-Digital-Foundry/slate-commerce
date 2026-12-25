@@ -2,6 +2,7 @@ package storefront
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"go.laravel.com/model"
@@ -9,6 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -25,7 +27,17 @@ type cartResource struct {
 }
 
 func StoreCart(r *web.Request) *web.Response {
-	cart, err := checkout.NewCart(r)
+	var customerID *int64
+
+	// A session that has ended is no reason to refuse a cart...
+	customer, err := accounts.Authenticate(r, r.BearerToken())
+	if err == nil {
+		customerID = &customer.ID
+	} else if !errors.Is(err, accounts.ErrSignedOut) {
+		return web.Fail(err)
+	}
+
+	cart, err := checkout.NewCart(r, customerID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -53,7 +65,7 @@ type itemForm struct {
 func (f *itemForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.VariantID, rule.Required),
-		rule.Field(&f.Quantity, rule.Between(int64(0), int64(1000))),
+		rule.Field(&f.Quantity, rule.Between(int64(0), int64(10_000))),
 	)
 }
 
@@ -73,6 +85,26 @@ func changeItem(r *web.Request, add bool) *web.Response {
 	})
 }
 
+type contactForm struct {
+	Email            string `json:"email"`
+	AcceptsMarketing bool   `json:"accepts_marketing"`
+}
+
+func (f *contactForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
+}
+
+func UpdateContact(r *web.Request) *web.Response {
+	form, err := r.Validate[contactForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return withCart(r, func(cart models.Cart) error {
+		return checkout.SetContact(r, cart, form.Email, form.AcceptsMarketing)
+	})
+}
+
 type discountForm struct {
 	Code string `json:"code"`
 }
@@ -88,6 +120,18 @@ func UpdateDiscount(r *web.Request) *web.Response {
 	}
 
 	return withCart(r, func(cart models.Cart) error { return checkout.SetDiscount(r, cart, form.Code) })
+}
+
+// UpdateCustomer gives a cart to whoever is signed in, so that the checkout
+// knows them.
+func UpdateCustomer(r *web.Request) *web.Response {
+	return signedIn(r, func(customer models.Customer) *web.Response {
+		return withCart(r, func(cart models.Cart) error { return checkout.SetCustomer(r, cart, &customer.ID) })
+	})
+}
+
+func DestroyCustomer(r *web.Request) *web.Response {
+	return withCart(r, func(cart models.Cart) error { return checkout.SetCustomer(r, cart, nil) })
 }
 
 // Quote prices a cart for an address without saving anything.
@@ -114,7 +158,7 @@ func Quote(r *web.Request) *web.Response {
 }
 
 func findCart(r *web.Request) (models.Cart, error) {
-	return model.Query[models.Cart]().FromRouteBy(r, "cart", "token")
+	return model.Query[models.Cart]().WhereEq("store_id", store.From(r).ID).FromRouteBy(r, "cart", "token")
 }
 
 func withCart(r *web.Request, change func(cart models.Cart) error) *web.Response {

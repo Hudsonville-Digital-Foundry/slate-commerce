@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { Status } from '@/components/admin';
+import { useStoreName } from '@/components/stores';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate, useMoney } from '@/lib/money';
 import type { Order } from '@/types';
@@ -23,8 +24,19 @@ export function originOf(order: Order) {
     return order.origin ? `${order.origin} ${order.external_number}`.trim() : sourceName(order.source);
 }
 
+/** Whether the customer still has to pay for an order that is certain already. */
+export function isOwed({ due_at: due, status, payment_status: payment }: Order) {
+    return due !== null && status === 'open' && payment === 'pending';
+}
+
+/** Customers have until the end of the day that an order is due. */
+export function isOverdue(order: Order) {
+    return isOwed(order) && new Date(order.due_at ?? '').getTime() + 24 * 60 * 60 * 1000 < Date.now();
+}
+
 export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: boolean }) {
     const { money } = useMoney();
+    const storeName = useStoreName();
 
     return (
         <Table>
@@ -65,10 +77,13 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                                         {[order.external_number, order.origin_place].filter(Boolean).join(', ')}
                                     </p>
                                 )}
+                                {storeName(order.store_id) && (
+                                    <p className="text-xs text-muted-foreground">{storeName(order.store_id)}</p>
+                                )}
                             </TableCell>
                         )}
                         <TableCell>
-                            <Status value={order.payment_status} />
+                            <Status value={isOverdue(order) ? 'overdue' : order.payment_status} />
                         </TableCell>
                         <TableCell>
                             <Status value={order.status === 'canceled' ? 'canceled' : order.fulfillment_status} />

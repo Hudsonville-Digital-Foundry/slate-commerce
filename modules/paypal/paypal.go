@@ -122,7 +122,7 @@ func live(settings module.Settings) bool { return settings["environment"] == "li
 
 func checkLive(ctx context.Context, settings module.Settings) error {
 	// A copy of a live store on someone's computer must not charge its customers...
-	if s := store.From(ctx); live(settings) && (!s.Production || !strings.HasPrefix(s.URL, "https://")) {
+	if s := store.First(ctx); live(settings) && (!s.Production || !strings.HasPrefix(s.URL, "https://")) {
 		return &module.Problem{Key: "environment", Message: "Live payments only work in production, at an address that starts with https://."}
 	}
 

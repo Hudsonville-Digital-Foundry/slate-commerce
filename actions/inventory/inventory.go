@@ -261,6 +261,44 @@ func Ship(ctx context.Context, item models.OrderItem, quantity int64, key string
 	return draw(ctx, item, quantity, models.MovementSent, key, cause)
 }
 
+// Unship undoes what Ship did with the same key: the units are on the shelf
+// again, and still promised to the order.
+func Unship(ctx context.Context, item models.OrderItem, key, undoKey string, cause Cause) error {
+	cause.OrderID = &item.OrderID
+
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		allocations, err := model.Query[models.Allocation]().WhereEq("order_item_id", item.ID).
+			OrderBy("location_id").LockForUpdate().Get(ctx)
+		if err != nil {
+			return err
+		}
+
+		var movements []Movement
+
+		for _, a := range allocations {
+			sent, err := model.Query[models.InventoryMovement]().WhereEq("key", fmt.Sprintf("%s:%d", key, a.ID)).First(ctx)
+			if db.IsNotFound(err) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+
+			quantity := -sent.CommittedDelta
+			if err := model.Update(ctx, &a, db.Values{"quantity": a.Quantity + quantity}); err != nil {
+				return err
+			}
+
+			movements = append(movements, Movement{
+				VariantID: a.VariantID, LocationID: a.LocationID, OnHand: quantity, Committed: quantity,
+				Kind: models.MovementReturned, Key: fmt.Sprintf("%s:%d", undoKey, a.ID), Cause: cause,
+			})
+		}
+
+		return Apply(ctx, movements...)
+	})
+}
+
 // Release gives up units of an order item that won't be sent.
 func Release(ctx context.Context, item models.OrderItem, quantity int64, key string, cause Cause) error {
 	return draw(ctx, item, quantity, models.MovementReleased, key, cause)

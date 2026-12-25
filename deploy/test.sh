@@ -29,6 +29,7 @@ expect() { [ "$2" = "$3" ] || { echo "$1: expected \"$3\", got \"$2\""; exit 1; 
 sql() { (cd "$work/store" && docker compose exec -T db psql -qAtU slate -c "$1"); }
 files() { (cd "$work/store" && ./slate exec sh -c "$1"); }
 answers() { curl -sS -o /dev/null -w '%{http_code}' -H 'Host: shop.example.com' http://127.0.0.1:8123/login 2>&1 || true; }
+paused() { files 'if [ -e storage/app/private/paused ]; then echo yes; else echo no; fi'; }
 # running VERSION: it is the only one, and visitors reach it.
 running() {
     expect "Version" "$(grep ^SLATE_VERSION= .env)" "SLATE_VERSION=$1"
@@ -37,10 +38,17 @@ running() {
     expect "Slots that run" "$(docker compose --profile '*' ps --services | grep -cE '^(blue|green)$')" 1
     expect "Sign-in page" "$(answers)" 200
 }
+# Caddy can drop a visit when it takes over a new configuration.
+configurations() { docker compose logs http | grep -c 'autosaved config' || true; }
+# The pause keeps 8 visitors under 400 visits a second. Docker opens a connection
+# for each, and its port stays taken for a minute, so with more than 470 a second
+# this machine runs out of its 28,000 ports.
 visit() {
     : > "$work/visits"
     touch "$work/visiting"
-    while [ -e "$work/visiting" ]; do answers >> "$work/visits"; echo >> "$work/visits"; done &
+    for _ in 1 2 3 4 5 6 7 8; do
+        while [ -e "$work/visiting" ]; do printf '%s\n' "$(answers)" >> "$work/visits"; sleep 0.02; done &
+    done
 }
 # Everyone who came since visit saw the store, or what else is given.
 visited() {
@@ -73,10 +81,11 @@ docker run -d --name slate-test-releases -p 127.0.0.1:8124:8124 -v "$work/releas
     caddy:2.11.9-alpine caddy run --config /releases/Caddyfile > /dev/null
 docker run -d --name slate-test-registry -p 127.0.0.1:5555:5000 registry:2 > /dev/null
 
-# v0.0.3 and v2.0.0 can't update the database, and v0.0.4 never answers.
+# v0.0.1 doesn't know several stores, v0.0.3 and v2.0.0 can't update the database, and v0.0.4 never answers.
 for version in v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
     # shellcheck disable=SC2016
     case $version in
+        v0.0.1) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != stores:list ] && exec ./slate \"$@\"", "sh"]' ;;
         v0.0.3 | v2.0.0) entrypoint='ENTRYPOINT ["false"]' ;;
         v0.0.4) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != migrate ] || exec ./slate migrate --force; sleep 600", "sh"]' ;;
         *) entrypoint= ;;
@@ -125,6 +134,7 @@ backup=$(ls backups/slate-*.tar.gz)
 expect "Permissions of the backup" "$(stat -c %a "$backup")" 600
 
 step Update at night while visitors keep coming
+before=$(configurations)
 visit
 ./slate update --auto > "$work/output" 2>&1
 visited
@@ -161,10 +171,15 @@ step Go back while visitors keep coming
 sql "insert into collections (title, handle, description, created_at, updated_at) values ('Since', 'since', '', now(), now())"
 # A migration that the older version doesn't know...
 sql "insert into migrations (migration, batch) values ('2099_01_01_000000_newer', 99)"
+sql "insert into stores (name, url, site_url, email, reply_to, created_at, updated_at) values ('Second', 'https://second.example.com', '', '', '', now(), now())"
+./slate rollback && { echo "It went back to a version that mixes the stores."; exit 1; }
+running v0.0.2
+sql "delete from stores where name = 'Second'"
 visit
 ./slate rollback
 visited
 running v0.0.1
+expect "Configurations of the proxy since the first update" "$(configurations)" "$before"
 expect "What came since the update" "$(sql "select count(*) from collections where handle = 'since'")" 1
 ./slate start
 ./slate rollback && { echo "It went back twice."; exit 1; }
@@ -207,6 +222,7 @@ visit
 visited 503
 running v1.0.0
 expect "What came just before the update" "$(sql "select count(*) from collections where handle = 'last'")" 1
+expect "Paused" "$(paused)" no
 echo v2.0.0 > "$work/releases/latest"
 expect "What an automatic update does with it" "$(./slate update --auto 2>&1)" ""
 
@@ -222,13 +238,27 @@ echo broken > "$work/broken.tar.gz"
 sql "delete from collections"
 files 'rm storage/app/public/kept.txt'
 sed -i 's/^APP_KEY=.*/APP_KEY=lost/' .env
+tar -xzf "$backup" -C "$work" database.dump files.tar env compose.yaml slate
+printf '#!/bin/sh\n' > "$work/slate"
+tar -czf "$work/older.tar.gz" -C "$work" database.dump files.tar env compose.yaml slate
+rm "$work/database.dump" "$work/files.tar" "$work/env" "$work/compose.yaml" "$work/slate"
+./slate restore "$work/older.tar.gz" --yes && { echo "It restored a version that can't start paused."; exit 1; }
+running v1.0.0
 ./slate restore "$backup" --yes
 running v0.0.1
+expect "Paused" "$(paused)" yes
+expect "When the backup was made" "$(files 'cat storage/app/private/paused' | cut -c 1-10)" "$(tar -tvzf "$backup" --utc --full-time database.dump | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}')"
+expect "Status" "$(./slate status 2>&1 | grep -c 'This store is paused')" 1
+./slate resume
+expect "Paused" "$(paused)" no
 expect "Key" "$(grep ^APP_KEY= .env)" "$key"
 expect "Collection" "$(sql 'select title from collections')" Kept
 expect "File" "$(files 'cat storage/app/public/kept.txt')" kept
 ./slate update --auto
 running v0.0.1
+./slate restore --live "$backup" --yes
+running v0.0.1
+expect "Paused" "$(paused)" no
 
 step Handle HTTPS
 sed -i 's/^COMPOSE_PROFILES=http,/COMPOSE_PROFILES=https,/; s/shop.example.com/shop.localhost/' .env

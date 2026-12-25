@@ -1,6 +1,6 @@
 # The admin API
 
-For software that manages the store, such as a warehouse, a bookkeeping tool or a script of your own. Read [APIs](api.md) for what it shares with the storefront API.
+For software that manages the store, such as a warehouse, a bookkeeping tool, or a script of your own. Read [APIs](api.md) for what it shares with the storefront API.
 
 ## Keys
 
@@ -14,7 +14,7 @@ Never put a key in a browser or in code that others can read. If one leaks, dele
 
 | Request | Scope | |
 | :-- | :-- | :-- |
-| `GET /products`, `GET /products/{id}` | `read_products` | Products of every status. Filter by `sku`, `handle` or `status`. |
+| `GET /products`, `GET /products/{id}` | `read_products` | Products of every status. Filter by `sku`, `handle`, `status`, or `store_id`. |
 | `POST /products` | `write_products` | Create a product |
 | `PUT /products/{id}` | `write_products` | Replace a product |
 | `DELETE /products/{id}` | `write_products` | Delete a product |
@@ -22,11 +22,17 @@ Never put a key in a browser or in code that others can read. If one leaks, dele
 | `GET /videos/{id}` | `read_products` | How far a video is |
 | `GET /inventory` | `read_inventory` | Stock by variant and location. Filter by `variant_id` or `location_id`. |
 | `POST /inventory/adjustments` | `write_inventory` | Change stock by an amount |
-| `GET /orders`, `GET /orders/{id}` | `read_orders` | Orders, oldest first. Filter by `status`, `payment_status`, `fulfillment_status` or `source`. |
+| `GET /orders`, `GET /orders/{id}` | `read_orders` | Orders, oldest first. Filter by `status`, `payment_status`, `fulfillment_status`, `source`, or `store_id`. |
 | `POST /orders/{id}/fulfillments` | `write_orders` | Record that items were sent, and email the customer |
 | `POST /site/releases` | `write_site` | [Deploy a site](hosting.md#deploying) |
 
-All of them start with `/api/admin`. Customers, discounts, settings and refunds aren't in the API yet.
+All of them start with `/api/admin`. Customers, discounts, settings, and refunds aren't in the API yet.
+
+## Several stores
+
+A key works for [every store](stores.md) of the installation, at any of their addresses. Orders have a `store_id` and products have `store_ids`. The numbers are in the admin under **Stores**, and the first store is 1.
+
+The address matters for two requests: a new product without `store_ids` is sold in the store you send it to, and a site goes live there.
 
 ## Changing a product
 
@@ -34,7 +40,7 @@ All of them start with `/api/admin`. Customers, discounts, settings and refunds 
 
 - Send each variant's `id`. It then keeps its stock and its links to other systems. **Variants that you leave out are deleted.**
 - `options` is a list of names when you send it, such as `["Size"]`. When you read a product, each option also lists its values.
-- Leave `collection_ids` out to keep the collections.
+- Leave `collection_ids` out to keep the collections, and `store_ids` to keep the stores.
 
 ## Adding a video
 
@@ -73,7 +79,7 @@ This sends everything that is left. To send a part, add `quantities` with units 
 ## Reading an order
 
 - `status` says whether something is left to do: `open` orders were paid and have to be sent. `payment_status` and `fulfillment_status` say how far each part is.
-- `payments`, `tax_lines` and `discounts` list what the totals are made of. `rate_ppm` is the rate of a tax in millionths, so 60000 is 6%.
+- `payments`, `tax_lines`, and `discounts` list what the totals are made of. `rate_ppm` is the rate of a tax in millionths, so 60000 is 6%.
 - `billing_address` is `null` when it is the same as `shipping_address`.
 - The `options` of an item are what the variant was when it was ordered. Its `properties` are what the shopper asked for, such as a name to engrave.
 - `source` is `online` for your own store, and the system it came from for others.

@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { TextField } from '@/components/field';
@@ -16,11 +16,19 @@ interface System {
 }
 
 export default function Create({ systems, first }: { systems: System[]; first: boolean }) {
+    const { store, stores = [] } = usePage().props;
     const [system, setSystem] = useState<System | null>(null);
 
     return (
         <>
             <SyncHeader title="Add connection" />
+            {stores.length > 1 && (
+                <p className="max-w-prose text-sm text-muted-foreground">
+                    This account will be for <strong className="font-medium text-foreground">{store.name}</strong>. Its
+                    new products and orders go to that store, and it only gets the products that the store sells. To
+                    connect an account for another store, choose that store in the menu first.
+                </p>
+            )}
             {first && (
                 <p className="max-w-prose text-sm text-muted-foreground">
                     Start with the system whose products and stock are right. Slate copies them into its own catalog,

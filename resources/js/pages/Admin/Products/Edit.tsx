@@ -1,23 +1,31 @@
-import { useForm, useHttp } from '@inertiajs/react';
+import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
-import { type FormEvent, useId, useRef } from 'react';
+import { type FormEvent, useEffect, useId, useRef } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { FileButton, Gallery } from '@/components/gallery';
+import { useStoreName } from '@/components/stores';
+import { ListingBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMoney } from '@/lib/money';
+import type { Listing, SyncConnection } from '@/lib/sync';
 import { formatBytes } from '@/lib/units';
 import type { Download, Medium, ProductInput, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
-    collections: { id: number; title: string }[];
+    collections: { id: number; title: string; store_id: number }[];
+    has_tax_codes: boolean;
+    marketplaces: SyncConnection[];
+    listings: Listing[];
 }
 
-export default function Edit({ product, collections }: Props) {
+export default function Edit({ product, collections, has_tax_codes: hasTaxCodes, marketplaces, listings }: Props) {
     const { currency } = useMoney();
+    const { stores = [] } = usePage().props;
+    const storeName = useStoreName();
     const form = useForm<ProductInput>({ ...product, options: product.options ?? [], media: product.media ?? [] });
     const errors = form.errors as Record<string, string | undefined>;
     const { data } = form;
@@ -232,9 +240,50 @@ export default function Edit({ product, collections }: Props) {
                                 value={data.product_type}
                                 onChange={(type) => form.setData('product_type', type)}
                             />
+                            {hasTaxCodes && (
+                                <TaxCodeField
+                                    code={data.tax_code ?? ''}
+                                    error={errors.tax_code}
+                                    onChange={(code) => form.setData('tax_code', code)}
+                                />
+                            )}
                             <TagsField tags={data.tags} onChange={(tags) => form.setData('tags', tags)} />
                         </CardContent>
                     </Card>
+                    {stores.length > 1 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <h2>Sold in</h2>
+                                </CardTitle>
+                                <p className="text-sm text-muted-foreground">
+                                    They all sell from the same stock. The price is the same too, unless a store has its
+                                    own price list.
+                                </p>
+                            </CardHeader>
+                            <CardContent className="grid gap-3">
+                                {stores.map(({ id, name }) => (
+                                    <CheckField
+                                        key={id}
+                                        label={name}
+                                        checked={data.store_ids.includes(id)}
+                                        onChange={(checked) =>
+                                            form.setData(
+                                                'store_ids',
+                                                checked
+                                                    ? [...data.store_ids, id]
+                                                    : data.store_ids.filter((other) => other !== id),
+                                            )
+                                        }
+                                    />
+                                ))}
+                                {errors.store_ids && <p className="text-xs text-destructive">{errors.store_ids}</p>}
+                            </CardContent>
+                        </Card>
+                    )}
+                    {product.id !== 0 && marketplaces.length > 0 && (
+                        <Marketplaces productId={product.id} marketplaces={marketplaces} listings={listings} />
+                    )}
                     {collections.length > 0 && (
                         <Card>
                             <CardHeader>
@@ -243,10 +292,10 @@ export default function Edit({ product, collections }: Props) {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="grid gap-3">
-                                {collections.map(({ id, title }) => (
+                                {collections.map(({ id, title, store_id: storeId }) => (
                                     <CheckField
                                         key={id}
-                                        label={title}
+                                        label={storeName(storeId) ? `${title} (${storeName(storeId)})` : title}
                                         checked={data.collection_ids.includes(id)}
                                         onChange={(checked) =>
                                             form.setData(
@@ -290,6 +339,47 @@ export default function Edit({ product, collections }: Props) {
                 </div>
             </div>
         </form>
+    );
+}
+
+function Marketplaces({
+    productId,
+    marketplaces,
+    listings,
+}: {
+    productId: number;
+    marketplaces: SyncConnection[];
+    listings: Listing[];
+}) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Marketplaces</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                {marketplaces.map(({ id, name }) => {
+                    const here = listings.filter((listing) => listing.connection_id === id);
+                    const first = here.find((listing) => listing.status === 'refused') ?? here[0];
+                    const query = first?.variant_id ? `?variant=${first.variant_id}` : '';
+
+                    return (
+                        <div key={id} className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="flex items-center gap-2 text-sm font-medium">
+                                {name}
+                                {first && <ListingBadge status={first.status} />}
+                            </span>
+                            <Button asChild variant="outline" size="sm">
+                                <Link href={`/admin/products/${productId}/listings/${id}${query}`}>
+                                    {first ? 'Open listing' : `List on ${name}`}
+                                </Link>
+                            </Button>
+                        </div>
+                    );
+                })}
+            </CardContent>
+        </Card>
     );
 }
 
@@ -505,6 +595,53 @@ function Downloads({
                 </p>
             )}
         </fieldset>
+    );
+}
+
+interface TaxCode {
+    id: string;
+    name: string;
+    description: string;
+}
+
+/** Says what kind of goods a product is, in the words of the store's tax service. */
+function TaxCodeField({ code, error, onChange }: { code: string; error?: string; onChange: (code: string) => void }) {
+    const { get, response, processing } = useHttp<Record<string, never>, TaxCode[]>({});
+    const list = useId();
+    const codes = response ?? [];
+    const chosen = codes.find(({ id }) => id === code);
+
+    useEffect(() => {
+        void get('/admin/tax-codes');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return (
+        <>
+            <TextField
+                label="Tax code"
+                help={
+                    chosen
+                        ? `${chosen.name}. ${chosen.description}`
+                        : processing
+                          ? 'Loading the list…'
+                          : 'Food, clothing and some other goods are taxed differently in some states. Type to search, or leave it empty for your usual kind.'
+                }
+                list={list}
+                placeholder="Type to search"
+                autoComplete="off"
+                value={code}
+                error={error}
+                onChange={onChange}
+            />
+            <datalist id={list}>
+                {codes.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                        {name}
+                    </option>
+                ))}
+            </datalist>
+        </>
     );
 }
 

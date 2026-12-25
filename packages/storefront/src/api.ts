@@ -21,6 +21,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/signups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign someone up for marketing emails
+         * @description Show the store's signup_text with the form. Slate emails them a link to confirm it, and the answer doesn't say whether they were subscribed already. Asking again soon sends no second email.
+         */
+        post: operations["signUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wholesale-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply for a business account
+         * @description For a business that wants to buy at its own prices. Show the store's wholesale_text with the form. Staff decide, and Slate emails the person when they approve it. They then sign in with the same email address.
+         */
+        post: operations["applyForWholesale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email someone once when a variant is back in stock
+         * @description Show a form for this next to a variant that isn't available, when the store's stock_alerts is true. The answer doesn't say whether the address already waits for it, or gets no marketing emails.
+         */
+        post: operations["askForStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products": {
         parameters: {
             query?: never;
@@ -41,6 +101,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/card-games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The games and sets that the store has trading cards of now */
+        get: operations["listCardGames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/{handle}": {
         parameters: {
             query?: never;
@@ -53,6 +130,303 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/{handle}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        /** The published reviews of a product */
+        get: operations["listReviews"];
+        put?: never;
+        /**
+         * Review a product
+         * @description The shop shows a review once staff published it. A customer has one review
+         *     of each product, so another one replaces it and has to be published again.
+         */
+        post: operations["submitReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email someone a code to sign in with
+         * @description Anyone with an email address can sign in. Someone who hasn't ordered
+         *     before becomes a customer. The code works for 15 minutes.
+         */
+        post: operations["startSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the emailed code
+         * @description A code can be tried five times.
+         */
+        post: operations["createSession"];
+        /** Sign out */
+        delete: operations["endSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer who is signed in */
+        get: operations["getAccount"];
+        /**
+         * Change the customer's details
+         * @description What you leave out becomes empty. The email address can't be changed.
+         */
+        put: operations["updateAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an address */
+        post: operations["addAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an address */
+        put: operations["updateAddress"];
+        post?: never;
+        /** Delete an address */
+        delete: operations["deleteAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's orders, newest first, 20 at a time */
+        get: operations["listOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's points, and what they can get for them */
+        get: operations["getRewards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn points into store credit
+         * @description Only works for rewards with an amount. Staff give the others in person. Sending the same key again changes nothing.
+         */
+        post: operations["redeemReward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the customer pays for some products
+         * @description Products have the prices that everyone pays, so that they can be cached.
+         *     Someone who buys for a business account can have other prices and case
+         *     quantities, when the account's own_prices is true. Ask for them after
+         *     the customer signed in, and show these instead. A cart has them already.
+         */
+        get: operations["listPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/birthday": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tell the customer's birthday
+         * @description They can do this once. Staff can change it later.
+         */
+        put: operations["setBirthday"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter the code of the friend who brought the customer
+         * @description Only for new customers, up to 30 days after their first order. Both get their points after that order.
+         */
+        post: operations["enterReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the customer gets text messages */
+        get: operations["getTexts"];
+        put?: never;
+        /**
+         * Ask for text messages
+         * @description Show the wording next to the form. Slate texts the phone, and its owner agrees by replying with the keyword. Until then the status is invited.
+         */
+        post: operations["requestTexts"];
+        /** End the customer's text messages */
+        delete: operations["stopTexts"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the customer wrote, 100 at a time */
+        get: operations["listOwnReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of the customer's reviews */
+        delete: operations["deleteReview"];
         options?: never;
         head?: never;
         patch?: never;
@@ -92,6 +466,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published blog posts, the latest first */
+        get: operations["listPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One post */
+        get: operations["getPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published pages, the latest first */
+        get: operations["listPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pages/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page */
+        get: operations["getPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/redirects": {
         parameters: {
             query?: never;
@@ -121,7 +563,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start an empty cart */
+        /**
+         * Start an empty cart
+         * @description With the token of a session, the cart belongs to that customer.
+         */
         post: operations["createCart"];
         delete?: never;
         options?: never;
@@ -189,6 +634,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/carts/{token}/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a cart to the customer who is signed in
+         * @description The checkout then has their email and addresses, and the order is in their account.
+         */
+        put: operations["setCustomer"];
+        post?: never;
+        /** Make a cart anonymous again, such as after signing out */
+        delete: operations["removeCustomer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/carts/{token}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Remember who is shopping, for reminders about a cart that is left behind
+         * @description Slate's checkout does this too. Only set accepts_marketing when the shopper ticked a box that says so.
+         */
+        put: operations["setContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/carts/{token}/quote": {
         parameters: {
             query?: never;
@@ -227,6 +715,12 @@ export interface components {
             name: string;
             /** @example USD */
             currency: string;
+            /** @description What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups. */
+            signup_text: string | null;
+            /** @description Whether shoppers can ask for an email when a variant is back in stock */
+            stock_alerts: boolean;
+            /** @description What to show above the form where a business applies for an account. Null when the store takes no applications. */
+            wholesale_text: string | null;
         };
         Image: {
             /** @description The image as it was uploaded */
@@ -240,6 +734,25 @@ export interface components {
                 url: string;
                 width: number;
             }[];
+        };
+        /** @description A blog post or a page, as it was last published */
+        Article: {
+            id: number;
+            handle: string;
+            title: string;
+            /** @description Cleaned HTML, without a heading of the first level */
+            body_html: string;
+            /** @description Plain text, which may be empty */
+            summary: string;
+            author: string;
+            tags: string[];
+            /** @description The picture that goes with it */
+            image: components["schemas"]["Image"] | null;
+            /** @description Empty when it is the title */
+            seo_title: string;
+            seo_description: string;
+            /** Format: date-time */
+            published_at: string;
         };
         /** @description One thing in a product's gallery. It has a video, an embed, or only an image. */
         Medium: {
@@ -274,6 +787,204 @@ export interface components {
             /** @description For an iframe. It starts right away, so load it when a shopper clicks on the cover. */
             url: string;
         };
+        /** @description What the published reviews of a product come to */
+        Rating: {
+            /** @description From 1 to 5, or null without reviews */
+            average: number | null;
+            count: number;
+        };
+        Review: {
+            id: number;
+            name: string;
+            rating: number;
+            title: string;
+            /** @description Plain text */
+            body: string;
+            /** @description Whether this person bought the product */
+            verified: boolean;
+            /** @description What the store answered, or empty */
+            reply: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        OwnReview: components["schemas"]["Review"] & {
+            /** @enum {string} */
+            status: "pending" | "published" | "rejected";
+            product: {
+                id: number;
+                handle: string;
+                title: string;
+            };
+        };
+        ReviewPage: {
+            data: components["schemas"]["Review"][];
+            meta: components["schemas"]["PageMeta"];
+            average: number | null;
+            /** @description How many reviews have one star, two stars, and so on up to five */
+            stars: number[];
+        };
+        SignIn: {
+            /** @description Send it with the code */
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        Session: {
+            /** @description A secret. It works until 90 days after it was last used. */
+            token: string;
+            account: components["schemas"]["Account"];
+        };
+        Rewards: {
+            /** @description Below zero when an order was refunded after its points were spent */
+            points: number;
+            /** @description The currency of the amounts */
+            currency: string;
+            /** @description What the store offers, cheapest first */
+            rewards: {
+                id: number;
+                name: string;
+                /** @description What it takes */
+                points: number;
+                /** @description The store credit it gives */
+                amount: number;
+            }[];
+            /** @description The latest 50 changes, newest first */
+            changes: {
+                /** @description Below zero for points that were spent or taken back */
+                points: number;
+                note: string;
+                /** Format: date-time */
+                happened_at: string;
+            }[];
+            /** @description The customer's level, or null when the store has no levels */
+            standing: {
+                /** @description Empty below the first level */
+                level: string;
+                /** @description What counts for the level */
+                spent: number;
+                /** @description How many times the usual points an order earns */
+                multiplier: number;
+                /** @description The next level, or null on the highest */
+                next: {
+                    name: string;
+                    /** @description What it takes in all */
+                    spend: number;
+                } | null;
+            } | null;
+            /** @description Null when the store gives no points for birthdays */
+            birthday: {
+                /** @description The month and the day, such as 12-31, or empty while the store doesn’t know it */
+                date: string;
+                points: number;
+            } | null;
+            /** @description Null when the store gives no points for bringing friends */
+            referral: {
+                /** @description What the customer gives to friends */
+                code: string;
+                /** @description What the customer gets for each friend */
+                points: number;
+                /** @description What a friend gets */
+                friend_points: number;
+                /** @description Whether the customer is new and can still enter the code of a friend */
+                takes_code: boolean;
+            } | null;
+        };
+        Texts: {
+            /**
+             * @description Someone who stopped has to text START to the store's number to get texts again
+             * @enum {string}
+             */
+            status: "none" | "invited" | "joined" | "stopped";
+            /** @description The number that it is about, or empty */
+            phone: string;
+            /** @description The store's number */
+            number: string;
+            /** @description What a phone replies to agree */
+            keyword: string;
+            /** @description What the customer agrees to, which has to be shown with the form */
+            wording: string;
+        };
+        Account: {
+            email: string;
+            first_name: string;
+            last_name: string;
+            phone: string;
+            accepts_marketing: boolean;
+            /** @description What they can spend at checkout */
+            store_credit: number;
+            /** @description The currency of the store credit */
+            currency: string;
+            /** @description The default one comes first */
+            addresses: components["schemas"]["SavedAddress"][];
+            /** @description The business account that the customer buys for */
+            company: components["schemas"]["Company"] | null;
+        };
+        Company: {
+            name: string;
+            /** @description Whether the account's prices may differ from everyone's */
+            own_prices: boolean;
+            /** @description The least that the items of an order have to come to, or 0 */
+            minimum_order: number;
+            tax_exempt: boolean;
+        };
+        OwnPrice: {
+            product_id: number;
+            variant_id: number;
+            /** @description The price of one unit when buying the minimum quantity */
+            price: number;
+            minimum_quantity: number;
+            /** @description The quantity has to be a multiple of this. 1 means any quantity. */
+            case_quantity: number;
+            /** @description The price of one unit from each quantity up, the smallest first */
+            tiers: {
+                quantity: number;
+                price: number;
+            }[];
+        };
+        SavedAddress: {
+            id: number;
+            is_default: boolean;
+            first_name: string;
+            last_name: string;
+            company: string;
+            address1: string;
+            address2: string;
+            city: string;
+            region: string;
+            postal_code: string;
+            country: string;
+            phone: string;
+        };
+        Order: {
+            number: string;
+            /** Format: date-time */
+            placed_at: string;
+            /** @enum {string} */
+            status: "pending" | "open" | "completed" | "canceled";
+            /** @enum {string} */
+            payment_status: "pending" | "authorized" | "partially_paid" | "paid" | "partially_refunded" | "refunded" | "voided" | "expired";
+            /** @enum {string} */
+            fulfillment_status: "unfulfilled" | "partial" | "fulfilled";
+            currency: string;
+            total: number;
+            refunded_total: number;
+            /** @description The number that a business gave it, or empty */
+            po_number: string;
+            /**
+             * Format: date-time
+             * @description When it has to be paid, or null when nothing is left to pay
+             */
+            due_at: string | null;
+            items: {
+                product_id: number | null;
+                title: string;
+                variant_title: string;
+                quantity: number;
+                total: number;
+            }[];
+            /** @description The page with everything about the order, such as its delivery and files */
+            url: string;
+        };
         Product: {
             id: number;
             handle: string;
@@ -302,6 +1013,46 @@ export interface components {
             price_max: number;
             /** @description Whether any variant can be bought now */
             available: boolean;
+            rating: components["schemas"]["Rating"];
+            /** @description Null for anything but a single trading card */
+            card: components["schemas"]["CardFacts"] | null;
+        };
+        /** @description Which printing of a trading card a product is */
+        CardFacts: {
+            /** @description Such as magic, pokemon or yugioh */
+            game: string;
+            game_name: string;
+            /** @description Empty when it isn't known */
+            set_code: string;
+            set_name: string;
+            number: string;
+            name: string;
+            rarity: string;
+            /** @description A code, such as en or ja */
+            language: string;
+        };
+        /** @description The state of a variant's copies of a trading card */
+        CardCopies: {
+            /**
+             * @description Empty for a graded card
+             * @enum {string}
+             */
+            condition: "" | "nm" | "lp" | "mp" | "hp" | "dmg";
+            /** @description Such as Normal, Foil or Reverse Holofoil */
+            finish: string;
+            /** @description Such as PSA, or empty when it isn't graded */
+            grader: string;
+            grade: string;
+            cert_number: string;
+        };
+        CardGame: {
+            id: string;
+            name: string;
+            sets: {
+                name: string;
+                /** @description How many different cards of the set can be bought now */
+                count: number;
+            }[];
         };
         Variant: {
             id: number;
@@ -317,6 +1068,8 @@ export interface components {
             weight_grams: number;
             /** @description The one of the product's images that shows this variant */
             image: components["schemas"]["Image"] | null;
+            /** @description Null for anything but copies of a trading card */
+            card: components["schemas"]["CardCopies"] | null;
         };
         Collection: {
             id: number;
@@ -368,6 +1121,10 @@ export interface components {
             /** @description The price of one unit */
             price: number;
             quantity: number;
+            /** @description The least that this customer can order */
+            minimum_quantity: number;
+            /** @description The quantity has to be a multiple of this */
+            case_quantity: number;
             discount: number;
             tax: number;
             total: number;
@@ -384,7 +1141,15 @@ export interface components {
             shipping_rate: components["schemas"]["ShippingRate"] | null;
             shipping_total: number;
             tax_total: number;
+            /** @description True while the address isn't complete enough to know the tax, such as one in the US without a postal code */
+            tax_pending: boolean;
             total: number;
+            /** @description What the cart's signed-in customer can use at checkout */
+            store_credit_available: number;
+            /** @description The store credit that is used */
+            store_credit: number;
+            /** @description The total without the store credit that is used */
+            amount_due: number;
             /** @description What stops this cart from being ordered */
             problems: {
                 field: string;
@@ -400,6 +1165,42 @@ export interface components {
         };
     };
     responses: {
+        /** @description The account */
+        Account: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Account"];
+            };
+        };
+        /** @description The customer's points */
+        Rewards: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Rewards"];
+            };
+        };
+        /** @description Whether the customer gets text messages */
+        Texts: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Texts"];
+            };
+        };
+        /** @description The session doesn't exist or has ended */
+        SignedOut: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description The cart */
         Cart: {
             headers: {
@@ -429,6 +1230,7 @@ export interface components {
         };
     };
     parameters: {
+        ID: number;
         Handle: string;
         Token: string;
     };
@@ -444,6 +1246,14 @@ export interface components {
                      *     properties of a line again to change it. Empty values are left out.
                      */
                     properties?: components["schemas"]["Property"][];
+                };
+            };
+        };
+        Address: {
+            content: {
+                "application/json": components["schemas"]["Address"] & {
+                    /** @description The first address is always the default. */
+                    is_default?: boolean;
                 };
             };
         };
@@ -473,6 +1283,102 @@ export interface operations {
             };
         };
     };
+    signUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Slate has emailed them if it can */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    applyForWholesale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The name of the business */
+                    name: string;
+                    /** Format: email */
+                    email: string;
+                    /** @description Who applies, and where the business is */
+                    address: components["schemas"]["Address"] & {
+                        phone?: string;
+                    };
+                    website?: string;
+                    /** @description The number of a resale or exemption certificate */
+                    tax_certificate?: string;
+                    message?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Staff can see it now */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The store takes no applications */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    askForStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    variant_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Slate remembers it */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
     listProducts: {
         parameters: {
             query?: {
@@ -482,6 +1388,16 @@ export interface operations {
                 collection?: string;
                 tag?: string;
                 sort?: "newest" | "title" | "price" | "-price";
+                /** @description Trading cards alone, or everything but those */
+                singles?: "only" | "none";
+                /** @description Trading cards of a game by its ID */
+                game?: string;
+                /** @description Trading cards of a set by its name */
+                set?: string;
+                /** @description Trading cards that can be bought in this condition */
+                condition?: "nm" | "lp" | "mp" | "hp" | "dmg" | "graded";
+                /** @description Leaves out what is sold out */
+                in_stock?: boolean;
                 page?: number;
                 per_page?: number;
             };
@@ -501,6 +1417,26 @@ export interface operations {
                         data: components["schemas"]["Product"][];
                         meta: components["schemas"]["PageMeta"];
                     };
+                };
+            };
+        };
+    };
+    listCardGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Games by name, with their sets by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardGame"][];
                 };
             };
         };
@@ -525,6 +1461,469 @@ export interface operations {
                     "application/json": components["schemas"]["Product"];
                 };
             };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listReviews: {
+        parameters: {
+            query?: {
+                sort?: "newest" | "highest" | "lowest";
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of reviews, and what all of them come to */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    submitReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rating: number;
+                    title?: string;
+                    body?: string;
+                    /** @description How the shop shows the customer. When it is empty, their first name and an initial. */
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The review */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnReview"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    startSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The email was sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignIn"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            /** @description The email couldn't be sent */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The token of the sign-in */
+                    token: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The customer is signed in */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    endSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session has ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    updateAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    first_name: string;
+                    last_name: string;
+                    phone: string;
+                    accepts_marketing: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    addAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Address"];
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    updateAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Address"];
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    deleteAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Account"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Order"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    getRewards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    redeemReward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reward_id: number;
+                    /** @description A new random text for each redemption */
+                    key: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    listPrices: {
+        parameters: {
+            query: {
+                /** @description The IDs of up to 100 products, such as 12,15 */
+                products: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The price of each variant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnPrice"][];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    setBirthday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The month and the day
+                     * @example 12-31
+                     */
+                    birthday: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    enterReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description With + and the code of its country */
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    stopTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Texts"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listOwnReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of reviews */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnReview"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    deleteReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review is gone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -571,6 +1970,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Collection"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPosts: {
+        parameters: {
+            query?: {
+                /** @description Only posts with this tag */
+                tag?: string;
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of them */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Article"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+        };
+    };
+    getPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Article"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPages: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of them */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Article"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+        };
+    };
+    getPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: components["parameters"]["Handle"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Article"];
                 };
             };
             404: components["responses"]["NotFound"];
@@ -692,6 +2191,64 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    setCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Cart"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    removeCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Cart"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    setContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["Token"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    /** @default false */
+                    accepts_marketing?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Cart"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
     quoteCart: {
         parameters: {
             query?: never;
@@ -707,6 +2264,11 @@ export interface operations {
                     address?: components["schemas"]["Address"];
                     /** @description The cheapest rate is used when this is empty. */
                     shipping_rate_id?: string;
+                    /**
+                     * @description Pay with as much of the shopper's store credit as possible
+                     * @default false
+                     */
+                    use_store_credit?: boolean;
                 };
             };
         };

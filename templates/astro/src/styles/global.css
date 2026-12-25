@@ -154,6 +154,117 @@ p {
     margin-top: 0.75em;
 }
 
+/* The blog and pages */
+
+.posts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    gap: 2.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.posts a {
+    display: grid;
+    gap: 0.4rem;
+    text-decoration: none;
+}
+
+.posts a:hover h2 {
+    text-decoration: underline;
+}
+
+.posts img {
+    aspect-ratio: 16 / 9;
+    margin-bottom: 0.4rem;
+    border-radius: var(--radius);
+    object-fit: cover;
+}
+
+.posts h2 {
+    font-size: 1.25rem;
+}
+
+.posts p {
+    margin: 0;
+    color: var(--quiet);
+}
+
+.article {
+    display: grid;
+    max-width: 50rem;
+    gap: 1rem;
+}
+
+.article > * {
+    min-width: 0;
+    margin: 0;
+}
+
+.article .lead {
+    border-radius: var(--radius);
+}
+
+.article .prose {
+    max-width: 68ch;
+    color: inherit;
+    font-size: 1.0625rem;
+    overflow-wrap: break-word;
+}
+
+.article .prose > * {
+    margin-bottom: 0;
+}
+
+.article .prose :is(h2, h3, h4) {
+    margin-top: 1.6em;
+}
+
+.article .prose h2 {
+    font-size: 1.5rem;
+}
+
+.article .prose img {
+    width: auto;
+    max-width: 100%;
+    border-radius: var(--radius);
+}
+
+.article .prose iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius);
+}
+
+.article .prose blockquote {
+    margin-left: 0;
+    padding-left: 1rem;
+    border-left: 3px solid var(--line);
+    color: var(--quiet);
+}
+
+.article .prose pre {
+    padding: 1rem;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--soft);
+}
+
+.article .prose table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.article .prose :is(th, td) {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
 /* Buttons and fields */
 
 .button,
@@ -351,6 +462,37 @@ button.plain {
     text-decoration: underline;
 }
 
+.bottom .signup {
+    display: grid;
+    justify-content: start;
+    gap: 0.5rem;
+    padding-bottom: 0;
+}
+
+.signup div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.signup input {
+    min-width: 16rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+}
+
+.signup p {
+    margin: 0;
+}
+
+.signup p:empty {
+    display: none;
+}
+
 /* Home */
 
 .hero {
@@ -485,6 +627,12 @@ button.plain {
 
 .card:hover .picture {
     transform: scale(1.04);
+}
+
+/* A trading card names its artist and maker along the edge, so it's never cut. */
+.picture.whole,
+.whole .picture {
+    object-fit: contain;
 }
 
 .card .title {
@@ -851,7 +999,7 @@ legend,
     aspect-ratio: 1;
     border-radius: var(--radius);
     background: var(--soft);
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .line .title {
@@ -938,4 +1086,407 @@ legend,
     * {
         transition: none !important;
     }
+}
+
+/* Forms, the account and reviews */
+
+[hidden] {
+    display: none !important;
+}
+
+.account-link {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.75rem;
+    border-radius: 999px;
+}
+
+.account-link:hover {
+    background: var(--soft);
+}
+
+.account-link svg {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+.fields {
+    display: grid;
+    gap: 1rem;
+    max-width: 38rem;
+}
+
+.fields label {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    font-weight: 550;
+}
+
+.fields input:not([type='checkbox'], [type='radio']),
+.fields select,
+.fields textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+}
+
+#standing,
+#referral-form {
+    margin-top: 0.75rem;
+}
+
+#standing,
+#referral {
+    margin-bottom: 1.5rem;
+}
+
+.fields .check {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 400;
+}
+
+.fields .check input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--accent);
+}
+
+.fields .code {
+    font-size: 1.375rem;
+    letter-spacing: 0.2em;
+}
+
+@media (min-width: 40rem) {
+    .fields.two {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .fields.two .wide {
+        grid-column: span 2;
+    }
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.wrong {
+    color: var(--danger);
+}
+
+.account {
+    padding-top: 2rem;
+}
+
+.account .section {
+    padding: 1.5rem 0;
+}
+
+/* Stays in view, since the account page is long. */
+.account #message:not(:empty) {
+    position: sticky;
+    bottom: 1rem;
+    width: fit-content;
+    margin: 1rem auto;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.sign-in {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 26rem;
+    margin: 1.5rem auto;
+}
+
+.rows {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+}
+
+.rows li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.rows .title {
+    font-weight: 550;
+}
+
+@media (min-width: 40rem) {
+    .rows .facts {
+        text-align: right;
+    }
+}
+
+.rows + button {
+    margin-top: 1rem;
+}
+
+.addresses {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    margin-bottom: 1.25rem;
+}
+
+.addresses .tile {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 1rem;
+}
+
+.addresses address {
+    font-style: normal;
+}
+
+.stars {
+    display: inline-block;
+    background: linear-gradient(90deg, var(--accent) calc(var(--rating) * 20%), var(--line) 0);
+    background-clip: text;
+    color: transparent;
+    font-size: 1.05em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.stars::before {
+    content: '★★★★★';
+}
+
+.rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9375rem;
+}
+
+.buy a.rating {
+    margin-top: 0.6rem;
+    color: var(--quiet);
+    text-decoration: none;
+}
+
+.buy a.rating:hover {
+    color: var(--ink);
+}
+
+.reviews {
+    scroll-margin-top: 5rem;
+}
+
+.reviews .fields,
+#review-message:not(:empty) {
+    margin-bottom: 1.5rem;
+}
+
+.reviews .fields {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.4);
+    background: var(--surface);
+}
+
+/* The stars are in reverse, so that the chosen one can color those before it. */
+.rate {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.rate legend {
+    margin-bottom: 0.35rem;
+    padding: 0;
+    font-weight: 550;
+}
+
+.rate input {
+    position: absolute;
+    opacity: 0;
+}
+
+.rate label {
+    padding-right: 0.15rem;
+    color: color-mix(in srgb, var(--quiet) 60%, var(--surface));
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.rate label::before {
+    content: '★';
+}
+
+.rate input:checked ~ label,
+.rate label:hover,
+.rate label:hover ~ label {
+    color: var(--accent);
+}
+
+.rate input:focus-visible + label {
+    outline: 2px solid var(--accent);
+    border-radius: 4px;
+}
+
+.review-list {
+    display: grid;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.review-list:not(:empty) + p + button {
+    margin-top: 1.5rem;
+}
+
+.review-list li {
+    display: grid;
+    justify-items: start;
+    gap: 0.35rem;
+    max-width: 65ch;
+}
+
+.review-list h3 {
+    margin: 0;
+    font-size: 1.0625rem;
+}
+
+.review-list .body {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.reply {
+    margin-top: 0.35rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--line);
+}
+
+/* Single trading cards */
+
+.card-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.card-filters label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.9375rem;
+    font-weight: 550;
+}
+
+.card-filters input,
+.card-filters select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 400;
+}
+
+.singles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.single {
+    display: grid;
+    grid-template-columns: clamp(5.5rem, 24vw, 9rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.4);
+    background: var(--surface);
+}
+
+.single > img,
+.single > .blank {
+    aspect-ratio: 5 / 7;
+    object-fit: contain;
+}
+
+.single > .blank {
+    border-radius: var(--radius);
+    background: var(--soft);
+}
+
+.single h2 {
+    font-size: 1.125rem;
+}
+
+.single ul {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.single ul li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0 0.75rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--line);
+}
+
+.single li > :first-child {
+    overflow-wrap: anywhere;
+}
+
+.single li .price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 550;
+}
+
+.single li button {
+    min-width: 4.5rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+}
+
+.single li p {
+    grid-column: 1 / -1;
+}
+
+.more {
+    margin-top: 1.5rem;
+    text-align: center;
 }
