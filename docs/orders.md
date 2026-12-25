@@ -59,4 +59,4 @@ Write a **Note for staff** on an order to tell your colleagues something. Custom
 
 ## Emails
 
-Customers get an email when an order is paid, sent, or refunded, and when they still have to pay for it. See [Emails to customers](emails.md) to set up sending.
+Customers get an email when an order is paid, sent, or refunded, and when they still have to pay for it. See [Emails](emails.md) to set up sending.

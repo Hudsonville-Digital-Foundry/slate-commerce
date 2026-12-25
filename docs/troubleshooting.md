@@ -22,7 +22,7 @@ Open **System monitor** in the admin. It says when the CPU, memory, disk, or dat
 
 ## Nobody can sign in
 
-Slate stops accepting sign-ins for a moment after five wrong passwords. If a password is lost, an owner can set a new one under **Staff**. If no owner can sign in, create one on the server with `./slate staff:create`.
+Slate stops accepting sign-ins for a moment after five wrong passwords. If a password is lost, choose **Forgot your password?** where you sign in, or ask an owner to set a new one under **Staff**. The link needs a store that [can send emails](emails.md#sending-them). If no owner can sign in, create one on the server with `./slate staff:create`.
 
 ## Shoppers can't check out
 
@@ -53,7 +53,7 @@ Open the product. It says whether the video is waiting, being converted, or fail
 
 ## Customers get no email
 
-A new store only writes them to the log. See [Emails to customers](emails.md).
+A new store only writes them to the log. See [Emails](emails.md).
 
 ## An import skipped something
 

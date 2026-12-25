@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
 )
 
 type User struct {
@@ -16,8 +18,12 @@ type User struct {
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
 	Role            string     `json:"role"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	// InvitedAt is set until they accept their invitation and choose a password.
+	InvitedAt *time.Time `json:"invited_at"`
+	// Alerts are the kinds of emails they want, or nil when they haven't chosen.
+	Alerts    *db.JSON[[]string] `json:"-"`
+	CreatedAt time.Time          `json:"created_at"`
+	UpdatedAt time.Time          `json:"updated_at"`
 }
 
 const (
@@ -42,6 +48,21 @@ func (u User) AuthRememberToken() string {
 	}
 
 	return *u.RememberToken
+}
+
+// StaffLink lets someone choose a password: the one they were invited with, or
+// a new one for the one they forgot. Only a hash of its secret is kept.
+type StaffLink struct {
+	model.Model
+
+	ID        int64
+	UserID    int64
+	Hash      string
+	ExpiresAt time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	User *User `model:"belongs_to"`
 }
 
 func CurrentUser(ctx context.Context) *User {

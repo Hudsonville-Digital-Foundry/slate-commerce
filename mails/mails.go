@@ -1,4 +1,4 @@
-// Package mails holds the emails that shoppers get.
+// Package mails holds the emails that shoppers and staff get.
 package mails
 
 import (
@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/alerts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -105,7 +106,7 @@ func (m SignIn) Build() mail.Message {
 	return m.from.sign(mail.Message{Subject: m.Code + " is your code for " + m.Store, View: "mails.sign-in", Data: m})
 }
 
-// Package sends emails when something happens to an order.
+// Package sends emails when something happens that people should know of.
 type Package struct{}
 
 func (Package) Register(app *laravel.Registrar) error {
@@ -130,6 +131,19 @@ func (Package) Register(app *laravel.Registrar) error {
 		Topics: []string{outbox.OrderOwed},
 		Handle: send,
 	})
+
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "staff-emails",
+		Topics: []string{outbox.StaffInvited, outbox.StaffPasswordAsked},
+		Handle: sendStaffLink,
+	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "low-stock",
+		Topics: []string{outbox.InventoryChanged},
+		Active: alerts.StockWatched,
+		Handle: alerts.WatchStock,
+	})
+	laravel.Builder[outbox.Registry](app).AddSource(outbox.Source{Prefix: "alert:", Listening: alerts.Listening, Handle: sendAlert})
 
 	return nil
 }

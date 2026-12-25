@@ -25,4 +25,4 @@ Holding happens in the database, so two shoppers who want the last one can't bot
 
 ## Low stock
 
-**Home** shows how many variants have 3 or fewer left.
+**Home** shows how many variants have 3 or fewer left. Slate can also email you when something gets that low. Turn that on under [your alerts](staff.md#alerts).

@@ -1,6 +1,8 @@
 package dashboard
 
 import (
+	"strconv"
+
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -55,7 +57,7 @@ func Show(r *web.Request) *web.Response {
 				select v.id from variants v join products p on p.id = v.product_id
 				left join inventory_levels l on l.variant_id = v.id
 				where v.track_inventory and v.deleted_at is null and p.status = 'active'
-				group by v.id having coalesce(sum(l.on_hand - l.committed), 0) <= 3
+				group by v.id having coalesce(sum(l.on_hand - l.committed), 0) <= `+strconv.Itoa(models.LowStock)+`
 			) low) as low_stock,
 			(select count(*) from products where deleted_at is null) as products,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,

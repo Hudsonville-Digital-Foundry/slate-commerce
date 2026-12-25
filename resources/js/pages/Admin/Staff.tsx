@@ -1,18 +1,23 @@
-import { useForm, usePage } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { type FormEvent, useState } from 'react';
 
-import { Confirm, EditDialog, PageHeader } from '@/components/admin';
+import { Confirm, EditDialog, Notice, PageHeader } from '@/components/admin';
 import { SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDate } from '@/lib/money';
 
 interface User {
     id: number;
     name: string;
     email: string;
     role: string;
+    invited_at: string | null;
 }
+
+const emailGuide = 'https://slate.hudsonvilledigital.com/docs/emails/';
 
 const roles: [string, string][] = [
     ['owner', 'Owner'],
@@ -20,20 +25,29 @@ const roles: [string, string][] = [
     ['fulfillment', 'Fulfillment'],
 ];
 
-export default function Staff({ users }: { users: User[] }) {
+export default function Staff({ users, only_logged }: { users: User[]; only_logged: boolean }) {
     const { auth } = usePage().props;
 
     return (
         <>
             <PageHeader title="Staff">
                 <EditDialog title="Add staff" trigger={<Button>Add staff</Button>}>
-                    {(close) => <StaffForm close={close} />}
+                    {(close) => <StaffForm emails={!only_logged} close={close} />}
                 </EditDialog>
             </PageHeader>
             <p className="text-sm text-muted-foreground">
-                Owners can do everything. Managers run the store but can't change staff, modules, API keys or the site.
+                Owners can do everything. Managers run the store but can't change staff, modules, API keys, or the site.
                 Fulfillment staff send orders and count stock.
             </p>
+            {only_logged && (
+                <Notice tone="info">
+                    Slate can't send emails yet, so you'll have to choose a password for each person you add.{' '}
+                    <a href={emailGuide} target="_blank" rel="noreferrer">
+                        Set up email
+                    </a>{' '}
+                    and Slate can invite them for you.
+                </Notice>
+            )}
             <Card>
                 <CardContent>
                     <Table>
@@ -50,10 +64,26 @@ export default function Staff({ users }: { users: User[] }) {
                         <TableBody>
                             {users.map((user) => (
                                 <TableRow key={user.id}>
-                                    <TableCell className="font-medium">{user.name}</TableCell>
+                                    <TableCell className="font-medium">
+                                        {user.name}
+                                        {user.invited_at && (
+                                            <Badge variant="secondary" className="ml-2">
+                                                Invited {formatDate(user.invited_at)}
+                                            </Badge>
+                                        )}
+                                    </TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>{roles.find(([role]) => role === user.role)?.[1]}</TableCell>
                                     <TableCell className="text-right">
+                                        {user.invited_at && !only_logged && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => router.post(`/admin/staff/${user.id}/invitations`)}
+                                            >
+                                                Invite again
+                                            </Button>
+                                        )}
                                         <EditDialog
                                             title={user.name}
                                             trigger={
@@ -62,7 +92,7 @@ export default function Staff({ users }: { users: User[] }) {
                                                 </Button>
                                             }
                                         >
-                                            {(close) => <StaffForm user={user} close={close} />}
+                                            {(close) => <StaffForm user={user} emails={!only_logged} close={close} />}
                                         </EditDialog>
                                         {user.id !== auth?.id && (
                                             <Confirm
@@ -82,7 +112,8 @@ export default function Staff({ users }: { users: User[] }) {
     );
 }
 
-function StaffForm({ user, close }: { user?: User; close: () => void }) {
+function StaffForm({ user, emails, close }: { user?: User; emails: boolean; close: () => void }) {
+    const [typing, setTyping] = useState(!!user || !emails);
     const form = useForm({
         name: user?.name ?? '',
         email: user?.email ?? '',
@@ -120,18 +151,31 @@ function StaffForm({ user, close }: { user?: User; close: () => void }) {
                 options={roles}
                 onChange={(role) => form.setData('role', role)}
             />
-            <TextField
-                label={user ? 'New password' : 'Password'}
-                help={user ? 'Leave it empty to keep the current one.' : 'At least 12 characters.'}
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                required={!user}
-                value={form.data.password}
-                error={form.errors.password}
-                onChange={(password) => form.setData('password', password)}
-            />
-            <Button disabled={form.processing}>Save</Button>
+            {typing ? (
+                <TextField
+                    label={user ? 'New password' : 'Password'}
+                    help={user ? 'Leave it empty to keep things as they are.' : 'At least 12 characters.'}
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    required={!user}
+                    value={form.data.password}
+                    error={form.errors.password}
+                    onChange={(password) => form.setData('password', password)}
+                />
+            ) : (
+                <p className="text-sm text-muted-foreground">
+                    We'll email them a link to choose their own password.{' '}
+                    <button
+                        type="button"
+                        className="rounded underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        onClick={() => setTyping(true)}
+                    >
+                        Choose one for them instead
+                    </button>
+                </p>
+            )}
+            <Button disabled={form.processing}>{typing ? 'Save' : 'Send invitation'}</Button>
         </form>
     );
 }
