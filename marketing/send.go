@@ -34,6 +34,8 @@ var backoff = []time.Duration{time.Minute, 5 * time.Minute, 30 * time.Minute, 2 
 // that they are sent in.
 var unsent = []string{models.MessageWaiting, models.MessagePlanned, models.MessageQueued}
 
+const notAnymore = "They don't want marketing emails anymore."
+
 // errBusy means that the provider takes no more emails for now.
 var errBusy = errors.New("the mail provider asked to wait")
 

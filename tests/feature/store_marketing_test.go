@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
 	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
@@ -240,4 +241,45 @@ func TestAStoreWithOnlySwitchedOffEmailsCanBeDeleted(t *testing.T) {
 	owner.Get("/admin/marketing?store=" + text(second.ID)).AssertOK()
 	owner.DeleteJSON("/admin/stores/" + text(second.ID)).AssertFound()
 	client.AssertDatabaseCount("marketing_flows", 7)
+}
+
+func TestAWaitingCampaignChecksEveryoneAgainBeforeSending(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"MAIL_MAILER": "resend", "RESEND_API_KEY": "re_1"})).Freeze()
+	ctx := client.Context()
+	busy, delivered := true, 0
+	httpclienttest.New(client).PreventStrayRequests().Respond("api.resend.com/emails", httpclienttest.AnswerFunc(func(*httpclienttest.Request) httpclienttest.Answer {
+		if busy {
+			return httpclienttest.JSON(obj{"message": "Too many requests"}).WithStatus(429)
+		}
+		delivered++
+
+		return httpclienttest.JSON(obj{"id": "1"})
+	}))
+	_, there := secondStore(t, client)
+	emails := []string{"stays@example.com", "leaves@example.com", "bounces@example.com", "complains@example.com", "imported@example.com"}
+	subscribers(t, ctx, emails...)
+	subscribers(t, there, emails...)
+	made := campaign(t, there)
+	must(t, marketing.Schedule(there, made.ID, nil))
+
+	// It is on its way when the provider asks to wait, and then people change
+	// their minds...
+	work(t, client, 0)
+	busy = false
+	client.AssertDatabaseCount("marketing_messages", len(emails))
+	must(t, marketing.Unsubscribe(there, "leaves@example.com", marketing.SourceEmail))
+	must(t, marketing.Suppress(ctx, "bounces@example.com", models.SuppressedBounced))
+	must(t, marketing.Suppress(ctx, "complains@example.com", models.SuppressedComplained))
+	_, err := marketing.SetAgreed(there, "imported@example.com", false)
+	must(t, err)
+	must(t, marketing.Unsubscribe(ctx, "stays@example.com", marketing.SourceEmail))
+
+	work(t, client, 2*time.Minute)
+	if delivered != 1 {
+		t.Errorf("%d emails went out", delivered)
+	}
+	client.AssertDatabaseHas("marketing_messages", db.Values{"email": "stays@example.com", "status": "sent"})
+	for _, email := range emails[1:] {
+		client.AssertDatabaseHas("marketing_messages", db.Values{"email": email, "status": "skipped"})
+	}
 }

@@ -117,7 +117,7 @@ func flowEmail(ctx context.Context, message models.MarketingMessage) (mail.Maila
 	if flow.Audience == models.AudienceSubscribers && flow.Kind != models.FlowBackInStock {
 		subscribed, err := Subscribed(ctx, message.Email)
 		if err != nil || !subscribed {
-			return nil, "They don't want marketing emails anymore.", err
+			return nil, notAnymore, err
 		}
 	}
 

@@ -315,6 +315,11 @@ func campaignEmail(ctx context.Context, message models.MarketingMessage) (email 
 		return nil, canceled, nil
 	}
 
+	subscribed, err := Subscribed(ctx, message.Email)
+	if err != nil || !subscribed {
+		return nil, notAnymore, err
+	}
+
 	names, err := model.Query[models.Customer]().WhereEq("email", message.Email).Pluck[string](ctx, "first_name")
 	if err != nil {
 		return nil, "", err
