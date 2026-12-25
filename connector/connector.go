@@ -168,6 +168,36 @@ type OrderItem struct {
 	Removed   int64
 }
 
+// CollectionReader is a client whose collections can be copied into Slate.
+type CollectionReader interface {
+	ReadCollections(ctx context.Context, yield func(Collection) error) error
+}
+
+// Collection is a group of products in another system, in Slate's words.
+type Collection struct {
+	Handle, Title, Description string
+	SEOTitle, SEODescription   string
+	ImageURL, ImageAlt         string
+	// Sort is empty when Slate has no such order.
+	Sort string
+	// Rules find the products, and AnyRule says that one of them is enough.
+	// Refused says why Slate can't have the rules. They are empty then.
+	Rules   []CollectionRule
+	AnyRule bool
+	Refused string
+	// Picks are the products that someone put in the collection by hand.
+	Picks []Pick
+}
+
+// CollectionRule has the fields, operators, and values of models.CollectionRule.
+type CollectionRule struct {
+	Field, Operator string
+	Values          []string
+}
+
+// Pick names a product by its ID in the other system, its handle, or both.
+type Pick struct{ ID, Handle string }
+
 // Problem is something that a person has to correct. The engine lists it and
 // goes on with the next product.
 type Problem struct {

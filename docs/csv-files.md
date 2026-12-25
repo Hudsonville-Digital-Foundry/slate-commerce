@@ -36,6 +36,31 @@ Rows with the same handle are one product, with a variant on each row. The first
 
 Run `./slate images:copy` afterwards to copy the images to your own server.
 
+## Collections
+
+```csv
+Handle,Title,Body HTML,Sort Order,Must Match,Rule: Product Column,Rule: Relation,Rule: Condition,Product: Handle,Image Src
+puzzles,Puzzles,<p>Rainy days.</p>,Created Descending,all conditions,Tag,Equals,puzzles,,https://example.com/puzzles.jpg
+puzzles,,,,,Variant Price,Greater Than,0,,
+puzzles,,,,,,,,enamel-mug,
+```
+
+Rows with the same handle are one [collection](products.md#collections). Each row can add a rule, a product that you pick by hand, or both.
+
+| Column | |
+| :-- | :-- |
+| `Title` | Required, in the first row of a collection |
+| `Must Match` | `all conditions` or `any condition` |
+| `Rule: Product Column` | `Tag`, `Title`, `Type`, `Vendor`, `Variant Title`, `Variant Price`, `Variant Compare At Price`, `Variant Inventory`, or `Variant Weight` |
+| `Rule: Relation` | `Equals`, `Not Equals`, `Contains`, `Not Contains`, `Starts With`, `Ends With`, `Greater Than`, or `Less Than` |
+| `Rule: Condition` | What to look for. Write a price like `18.00`, and a weight with its unit, like `1.5 kg`. |
+| `Product: Handle` | A product that you pick by hand. Import the products first. |
+| `Sort Order` | `Created Descending` for the newest first, `Created`, `Alphabet`, `Alphabet Descending`, `Price`, or `Price Descending` |
+| `Image Src`, `Image Alt Text` | Its picture, and a description for people who can't see it |
+| `Metafield: title_tag`, `Metafield: description_tag` | What search engines show |
+
+These are the columns of the app Matrixify, whose exports work as they are.
+
 ## Stock
 
 For stock at more than one location:

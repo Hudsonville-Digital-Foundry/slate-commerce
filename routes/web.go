@@ -274,8 +274,13 @@ func managers(route *routing.Router) {
 
 	route.Get("/collections", collections.Index)
 	route.Post("/collections", collections.Store)
+	route.Get("/collections/create", collections.Create)
+	route.Post("/collections/counts", collections.StoreCount)
+	route.Get("/collections/{collection}", collections.Edit)
 	route.Put("/collections/{collection}", collections.Update)
 	route.Delete("/collections/{collection}", collections.Destroy)
+	route.Post("/collections/{collection}/products", collections.StoreProduct)
+	route.Delete("/collections/{collection}/products/{product}", collections.DestroyProduct)
 
 	route.Get("/customers", customers.Index)
 	route.Get("/customers/{customer}", customers.Show)
@@ -366,6 +371,7 @@ func managers(route *routing.Router) {
 	route.Get("/import", imports.Index)
 	route.Post("/import", imports.Store).Limits(web.Limits{Uploads: 64 << 20}).Timeout(15 * time.Minute)
 	route.Post("/import/woocommerce", imports.StoreWooCommerce)
+	route.Post("/import/collections", imports.StoreCollections).Timeout(15 * time.Minute)
 
 	route.Get("/sync", syncs.Index)
 	route.Get("/sync/products", syncs.IndexProducts)

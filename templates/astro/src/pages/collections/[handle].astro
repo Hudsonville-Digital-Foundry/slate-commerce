@@ -17,7 +17,11 @@ const { collection } = Astro.props;
 const products = await slate.products.all({ collection: collection.handle });
 ---
 
-<Page title={collection.title} image={products[0]?.images[0]?.url}>
+<Page
+    title={collection.seo_title || collection.title}
+    description={collection.seo_description || undefined}
+    image={collection.image?.url ?? products[0]?.images[0]?.url}
+>
     <div class="wrap">
         <nav class="crumbs" aria-label="You are here">
             <ol>

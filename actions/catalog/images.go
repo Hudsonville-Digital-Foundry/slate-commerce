@@ -18,8 +18,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/webhooks"
 )
 
-// CopyImages brings product images from other websites into this store, so
-// that those can close. After each image it reports how many were copied so
+// CopyImages brings the images of products and collections from other websites
+// into this store, so that those can close. After each image it reports how many were copied so
 // far, and why this one wasn't.
 func CopyImages(ctx context.Context, report func(copied int, address string, failure error) error) (int, error) {
 	copied := 0
@@ -38,6 +38,29 @@ func CopyImages(ctx context.Context, report func(copied int, address string, fai
 		failure := copyImage(ctx, &image)
 		if ctx.Err() != nil {
 			return copied, ctx.Err()
+		}
+		if failure == nil {
+			copied++
+		}
+
+		if err := report(copied, address, failure); err != nil {
+			return copied, err
+		}
+	}
+
+	for c, err := range model.Query[models.Collection]().WhereRaw("image_url like 'http%'").LazyByID(ctx, 100) {
+		if err != nil {
+			return copied, err
+		}
+
+		address := c.ImageURL
+
+		stored, failure := FetchImage(ctx, address)
+		if ctx.Err() != nil {
+			return copied, ctx.Err()
+		}
+		if failure == nil {
+			failure = model.Update(ctx, &c, db.Values{"image_url": images.URL(stored), "stored_image_id": stored.ID})
 		}
 		if failure == nil {
 			copied++
