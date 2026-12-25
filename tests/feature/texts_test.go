@@ -84,8 +84,13 @@ func (f *fakeTwilio) post(t testing.TB, query string, form url.Values, token str
 
 func (f *fakeTwilio) texted(t testing.TB, from, body string) {
 	t.Helper()
+	f.textedTo(t, "+12605550100", from, body)
+}
+
+func (f *fakeTwilio) textedTo(t testing.TB, number, from, body string) {
+	t.Helper()
 	f.replies++
-	f.post(t, "", url.Values{"MessageSid": {"SM" + text(int64(f.replies))}, "From": {from}, "Body": {body}}, "secret").AssertStatus(204)
+	f.post(t, "", url.Values{"MessageSid": {"SM" + text(int64(f.replies))}, "From": {from}, "To": {number}, "Body": {body}}, "secret").AssertStatus(204)
 }
 
 // wantSent sends what is due, and checks the texts that went out for it.
@@ -110,7 +115,7 @@ func (f *fakeTwilio) wantSent(t testing.TB, parts ...string) {
 
 func gets(t testing.TB, client *laraveltest.Client, phone string, want bool) models.TextSubscription {
 	t.Helper()
-	found, err := model.Query[models.TextSubscription]().WhereEq("phone", phone).First(client.Context())
+	found, err := model.Query[models.TextSubscription]().WhereEq("store_id", models.FirstStore).WhereEq("phone", phone).First(client.Context())
 	if !db.IsNotFound(err) {
 		must(t, err)
 	}
@@ -169,6 +174,47 @@ func TestStopIsHeardWhileTheModuleIsOff(t *testing.T) {
 	twilio.wantSent(t)
 	twilio.texted(t, samsPhone, "STOP")
 	gets(t, client, samsPhone, false)
+}
+
+func TestStopEndsWhatIsStillWaiting(t *testing.T) {
+	client := tests.New(t)
+	twilio := newTwilio(t, client)
+	shopper := customer(t, client.NewBrowser(), "sam@example.com")
+
+	shopper.PostJSON(api+"/account/texts", obj{"phone": samsPhone}).AssertOK()
+	twilio.texted(t, samsPhone, "STOP")
+	twilio.wantSent(t)
+
+	twilio.texted(t, "+12605550103", "JOIN")
+	twilio.texted(t, "+12605550103", "STOP")
+	twilio.wantSent(t)
+}
+
+func TestStaffSeeWhoGetsTexts(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	second, there := secondStore(t, client)
+	twilio := newTwilio(t, client)
+	sam := person(t, ctx, "sam@example.com")
+	must(t, model.Update(ctx, &sam, db.Values{"phone": "(260) 555-0102"}))
+	page := "/admin/customers/" + text(sam.ID)
+	staff := signIn(client, models.RoleManager)
+	staff.Get(page).AssertProp("phones", []any{}).AssertProp("texting", true)
+
+	// A number that stopped before Slate knew whose it is counts too...
+	must(t, texts.Stop(there, samsPhone, texts.SourceStaff))
+	twilio.texted(t, samsPhone, "JOIN")
+	staff.Get(page).AssertProp("phones.0.store_id", models.FirstStore).AssertProp("phones.0.status", texts.Joined).AssertProp("phones.0.phone", samsPhone).
+		AssertProp("phones.1.store_id", second.ID).AssertProp("phones.1.status", texts.Stopped)
+
+	twilio.texted(t, samsPhone, "STOP")
+	staff.Get(page).AssertProp("phones.0.status", texts.Stopped)
+
+	other := customer(t, client.NewBrowser(), "alex@example.com")
+	other.PostJSON(api+"/account/texts", obj{"phone": "+12605550103"}).AssertOK()
+	alex, err := model.Query[models.Customer]().WhereEq("email", "alex@example.com").First(ctx)
+	must(t, err)
+	staff.Get("/admin/customers/"+text(alex.ID)).AssertProp("phones.0.status", texts.Invited)
 }
 
 func TestCustomersConfirmTheirNumberByText(t *testing.T) {
@@ -318,6 +364,59 @@ func TestATextNeverGoesOutTwice(t *testing.T) {
 	twilio.texted(t, "+12605550105", "JOIN")
 	twilio.wantSent(t, "you get our texts")
 	gets(t, client, "+12605550105", false)
+}
+
+func TestEachStoreTextsFromItsOwnNumber(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	second, there := secondStore(t, client)
+	twilio := newTwilio(t, client)
+	shopper := customer(t, client.NewBrowser(), "sam@example.com")
+	path := sodas + api + "/account/texts"
+	shopper.GetJSON(path).AssertNotFound()
+
+	const number = "+12605550200"
+	settings := obj{
+		"number": number, "keyword": "SODA", "consent_text": "{store} texts you. Reply STOP to stop.", "time_zone": "America/Indiana/Indianapolis",
+		"from_hour": 10, "until_hour": 20, "birthday_text": "Hi!", "rewards": true, "reward_text": "{points} points buy {reward}.",
+	}
+	manager := signIn(client, models.RoleManager).WithHeader("X-Store", text(second.ID)).WithoutRedirects()
+	manager.PutJSON(textsPath+"/settings", merged(settings, obj{"number": "(260) 555-0100"})).AssertInvalid("number")
+	manager.PutJSON(textsPath+"/settings", settings).AssertFound()
+	third := models.Store{Name: "Third", URL: new("http://third.example.com")}
+	must(t, model.Create(ctx, &third))
+	manager.WithHeader("X-Store", text(third.ID)).PutJSON(textsPath+"/settings", settings).AssertInvalid("number")
+	shopper.GetJSON(path).AssertOK().AssertJSONPath("number", number).AssertJSONPath("keyword", "SODA")
+	shopper.GetJSON(api+"/account/texts").AssertJSONPath("number", "+12605550100")
+
+	// The same phone joins both, and leaves only one...
+	twilio.texted(t, samsPhone, "JOIN")
+	twilio.textedTo(t, number, samsPhone, "JOIN")
+	twilio.wantSent(t, "you get our texts now")
+	twilio.textedTo(t, number, samsPhone, "SODA")
+	twilio.wantSent(t, "Craft Sodas: you get our texts now")
+	if from := twilio.sent[0]["From"]; from != number {
+		t.Fatalf("texted from %v", from)
+	}
+	twilio.texted(t, samsPhone, "STOP")
+	gets(t, client, samsPhone, false)
+	if n, err := texts.Subscribers(there); err != nil || n != 1 {
+		t.Fatalf("%d people get the second store's texts: %v", n, err)
+	}
+
+	manager.PostJSON(textsPath+"/campaigns", obj{"name": "Cola", "body": "New cola."}).AssertFound()
+	campaign, err := model.Query[models.TextCampaign]().First(ctx)
+	must(t, err)
+	signIn(client, models.RoleManager).PostJSON(textsPath+"/campaigns/"+text(campaign.ID)+"/schedule", obj{}).AssertNotFound()
+	manager.PostJSON(textsPath+"/campaigns/"+text(campaign.ID)+"/schedule", obj{}).AssertFound()
+	twilio.wantSent(t, "Craft Sodas: New cola. Reply STOP to stop.")
+
+	last, err := model.Query[models.TextMessage]().OrderByDesc("id").First(ctx)
+	must(t, err)
+	twilio.post(t, "?message="+text(last.ID), url.Values{"MessageSid": {"SM1"}, "MessageStatus": {"undelivered"}, "ErrorCode": {"21610"}}, "secret").AssertStatus(204)
+	if n, err := texts.Subscribers(there); err != nil || n != 0 {
+		t.Fatalf("%d people still get the second store's texts: %v", n, err)
+	}
 }
 
 func TestPhoneNumbers(t *testing.T) {

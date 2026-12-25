@@ -10,8 +10,11 @@ import (
 )
 
 type Provider interface {
-	// Number is the store's number, which people text to, such as +12605550100.
+	// Number is the first store's number, which people text to, such as
+	// +12605550100. The other stores have numbers of their own in the same account.
 	Number(ctx context.Context) (string, error)
+	// Owns reports whether a number belongs to the account.
+	Owns(ctx context.Context, number string) (bool, error)
 	// Send hands a text to the service. After Refused and ErrBusy it surely
 	// wasn't sent. Slate doesn't repeat a text after any other error, because it
 	// may have arrived.
@@ -22,6 +25,8 @@ type Provider interface {
 }
 
 type Text struct {
+	// From is the number of the store that the text is from.
+	From string
 	// To is a number with its country, such as +12605550100.
 	To   string
 	Body string
@@ -41,6 +46,8 @@ type Reply struct {
 	// Ref is the service's name for it, so that Slate handles it once.
 	Ref  string
 	From string
+	// To is the number that they texted, which tells the stores apart.
+	To   string
 	Body string
 	// Answered says that the service replied by itself, as many do to STOP.
 	Answered bool

@@ -22,7 +22,7 @@ type Standing struct {
 
 // Levels lists them from low to high.
 func Levels(ctx context.Context) ([]models.RewardLevel, error) {
-	return model.Query[models.RewardLevel]().OrderBy("spend").OrderBy("id").Get(ctx)
+	return model.Query[models.RewardLevel]().WhereEq("store_id", store.From(ctx).ID).OrderBy("spend").OrderBy("id").Get(ctx)
 }
 
 // StandingOf returns nil when the store has no levels.
@@ -44,10 +44,10 @@ func standing(ctx context.Context, program *models.RewardProgram, customerID int
 	// Orders from before the program count too, also those that were imported...
 	spent, err := db.SelectOne[int64](ctx, `
 		select coalesce(sum(round((total - tax_total - shipping_total)::numeric * (total - refunded_total) / total)), 0)::bigint
-		from orders where store_id = 1 and customer_id = ? and currency = ? and total <> 0 and status <> 'canceled'
+		from orders where store_id = ? and customer_id = ? and currency = ? and total <> 0 and status <> 'canceled'
 			and payment_status in ('paid', 'partially_refunded') and placed_at < ? and placed_at >= ?
 			and (sync_connection_id is null or not ?::jsonb @> to_jsonb(sync_connection_id))`,
-		customerID, store.From(ctx).Currency, before, since, program.SkippedConnections)
+		store.From(ctx).ID, customerID, store.From(ctx).Currency, before, since, program.SkippedConnections)
 	if err != nil {
 		return nil, err
 	}

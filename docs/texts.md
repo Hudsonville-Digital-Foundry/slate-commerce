@@ -30,7 +30,9 @@ When a number joins, Slate looks for the customer it belongs to. If exactly one 
 
 ## Stopping
 
-When someone texts STOP, their texts end right away, even while the module is off. So do words such as END, QUIT, CANCEL, and UNSUBSCRIBE at the start of a text, and **Stop texts** in the customer's account.
+When someone texts STOP, their texts end right away, even while the module is off. So do words such as END, QUIT, CANCEL, and UNSUBSCRIBE at the start of a text, and **Stop texts** in the customer's account. Slate checks for that right before each text goes out, so one that was already waiting doesn't go either. The only things they still get are a text that confirms they've stopped, and an answer if they text HELP. If Twilio says that a number has blocked you, Slate counts that as a stop too.
+
+To see whether someone gets your texts, open them under **Customers**. It says whether they joined, stopped, or haven't replied yet, and since when. If you have several stores, you'll see that for each one.
 
 Not everyone uses the magic word, so read what else people text you under **What people texted you**. When someone asks you to stop in their own words, by email, or in the store, enter their number under **Stop someone's texts**.
 
@@ -53,6 +55,17 @@ Answers to someone who joins, stops, or asks for HELP go out right away.
 ## What it costs
 
 A text of up to 160 characters counts as one. Longer ones count as several, and emojis or curly quotes bring the limit down to 70. The form shows how many a text counts as. [Twilio's prices](https://www.twilio.com/en-us/sms/pricing/us) come on top of the number and the registration.
+
+## Several stores
+
+If you run [several stores](stores.md), each one that sends texts needs a phone number of its own. The number under **Modules** is your first store's. For another store:
+
+1. Buy a number in the same Twilio account, and register it too.
+2. In the Twilio console, enter the same webhook address for it as for your first number.
+3. In Slate, choose the store in the menu, then open **Marketing** and **Text messages**.
+4. Enter the number under **Phone number**, check the other settings, and save.
+
+People join each store on their own. When someone texts STOP to one, the others can still text them if they joined those too. For now, you can only write to a segment in your first store. The others text everyone who joined.
 
 ## Good to know
 

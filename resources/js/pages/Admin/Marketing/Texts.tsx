@@ -1,4 +1,4 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { MessageSquareText } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
@@ -11,6 +11,8 @@ import type { Segment } from '@/lib/campaigns';
 import { countParts, useComposed } from '@/lib/texts';
 
 interface Settings {
+    /** Empty for the first store, whose number is in the settings of the module. */
+    number: string;
     keyword: string;
     consent_text: string;
     time_zone: string;
@@ -54,6 +56,8 @@ interface Reply {
 interface Props {
     /** Null while no module for texts is on. */
     service: { name: string; number: string; webhook_url: string } | null;
+    /** True for every store but the first. */
+    own_number: boolean;
     settings: Settings;
     wording: string;
     subscribers: number;
@@ -68,6 +72,7 @@ const moment = (value: string) => new Date(value).toLocaleString([], { dateStyle
 
 export default function Texts({
     service,
+    own_number,
     settings,
     wording,
     subscribers,
@@ -76,8 +81,6 @@ export default function Texts({
     messages,
     replies,
 }: Props) {
-    const { stores = [] } = usePage().props;
-
     return (
         <>
             <PageHeader
@@ -89,15 +92,16 @@ export default function Texts({
                     {(close) => <CampaignForm segments={segments} close={close} />}
                 </EditDialog>
             </PageHeader>
-            {stores.length > 1 && (
-                <Notice tone="info">
-                    Text messages only work in {stores[0]?.name} for now, whichever store you're working on.
-                </Notice>
-            )}
             {!service && (
                 <Notice tone="info">
                     Slate can't send texts yet. An owner has to connect a text service, such as Twilio, under{' '}
                     <Link href="/admin/modules">Modules</Link>.
+                </Notice>
+            )}
+            {service && !service.number && (
+                <Notice tone="info">
+                    This store can&apos;t text anyone yet. It needs a phone number of its own from {service.name}. Enter
+                    it in the settings on this page.
                 </Notice>
             )}
             <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -108,7 +112,7 @@ export default function Texts({
                 </div>
                 <div className="grid min-w-0 gap-6 *:min-w-0">
                     <Joining service={service} settings={settings} wording={wording} subscribers={subscribers} />
-                    <SettingsForm settings={settings} />
+                    <SettingsForm settings={settings} ownNumber={own_number} />
                     <StopForm />
                 </div>
             </div>
@@ -136,7 +140,7 @@ function Joining({
                         {subscribers === 1 ? 'phone number has' : 'phone numbers have'} joined.
                     </span>
                 </p>
-                {service && (
+                {service?.number && (
                     <>
                         <p>
                             People join by texting <strong>{settings.keyword}</strong> to{' '}
@@ -373,8 +377,9 @@ function Body({
 const hours = Array.from({ length: 14 }, (_, index) => index + 8);
 const hourName = (hour: number) => new Date(2000, 0, 1, hour).toLocaleTimeString([], { timeStyle: 'short' });
 
-function SettingsForm({ settings }: { settings: Settings }) {
+function SettingsForm({ settings, ownNumber }: { settings: Settings; ownNumber: boolean }) {
     const form = useForm({
+        number: settings.number,
         keyword: settings.keyword,
         consent_text: settings.consent_text,
         time_zone: settings.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -401,6 +406,16 @@ function SettingsForm({ settings }: { settings: Settings }) {
             </CardHeader>
             <CardContent>
                 <form onSubmit={submit} className="grid gap-5">
+                    {ownNumber && (
+                        <TextField
+                            label="Phone number"
+                            help="The number this store texts from, such as +12605550100. Buy it in the same account as your first store's. Two stores can't share one."
+                            type="tel"
+                            value={data.number}
+                            error={errors.number}
+                            onChange={(value) => form.setData('number', value)}
+                        />
+                    )}
                     <CheckField
                         label="Text customers on their birthday"
                         checked={data.birthdays}

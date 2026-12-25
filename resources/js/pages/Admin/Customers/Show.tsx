@@ -13,6 +13,13 @@ import { formatPoints } from '@/lib/rewards';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
 import type { CreditEntry, Customer, Order, Paginated, Review } from '@/types';
 
+interface Phone {
+    store_id: number;
+    phone: string;
+    status: 'joined' | 'invited' | 'stopped';
+    since: string | null;
+}
+
 interface Props {
     customer: Customer;
     orders: Paginated<Order>;
@@ -21,6 +28,12 @@ interface Props {
     suppression: string;
     /** The latest changes to their store credit. */
     credit: CreditEntry[];
+    /** What they have in the store that staff are working on. */
+    points: number;
+    /** Their numbers that joined, stopped, or were asked about texts, in every store. */
+    phones: Phone[];
+    /** Whether Slate can send texts. */
+    texting: boolean;
 }
 
 const suppressions: Record<string, string> = {
@@ -29,7 +42,7 @@ const suppressions: Record<string, string> = {
     complained: 'Marked an email as spam, so Slate sends no more marketing emails',
 };
 
-export default function Show({ customer, orders, reviews, suppression, credit }: Props) {
+export default function Show({ customer, orders, reviews, suppression, credit, points, phones, texting }: Props) {
     const subscribed = customer.accepts_marketing && !suppression;
     const rewards = usePage().props.desks?.includes('rewards');
     const form = useForm({ note: customer.note });
@@ -67,7 +80,7 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
                     {rewards && (
                         <Card>
                             <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                                <p className="font-medium tabular-nums">{formatPoints(customer.points)}</p>
+                                <p className="font-medium tabular-nums">{formatPoints(points)}</p>
                                 <Button asChild variant="outline" size="sm">
                                     <Link href={`/admin/rewards/customers/${customer.id}`}>Rewards</Link>
                                 </Button>
@@ -126,6 +139,7 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
                                     <Subscribe customer={customer} />
                                 )}
                             </div>
+                            {(texting || phones.length > 0) && <Texts phones={phones} />}
                             <p>
                                 {customer.signed_in_at
                                     ? `Last signed in on ${formatDate(customer.signed_in_at)}`
@@ -162,6 +176,38 @@ export default function Show({ customer, orders, reviews, suppression, credit }:
                 </div>
             </div>
         </>
+    );
+}
+
+const texts: Record<Phone['status'], string> = {
+    joined: 'Gets texts',
+    invited: "Was asked about texts, but hasn't replied",
+    stopped: 'Stopped texts',
+};
+
+function Texts({ phones }: { phones: Phone[] }) {
+    const { stores = [] } = usePage().props;
+    const several = stores.length > 1;
+
+    return (
+        <div className="grid gap-3">
+            {stores.map((store) => {
+                const known = phones.filter((phone) => phone.store_id === store.id);
+
+                return (
+                    <div key={store.id}>
+                        {several && <p className="text-muted-foreground">{store.name}</p>}
+                        {known.length === 0 && <p>Hasn&apos;t asked for texts</p>}
+                        {known.map(({ phone, status, since }) => (
+                            <p key={phone}>
+                                {texts[status]}: {phone}
+                                {since && <span className="block text-muted-foreground">{formatDate(since)}</span>}
+                            </p>
+                        ))}
+                    </div>
+                );
+            })}
+        </div>
     );
 }
 

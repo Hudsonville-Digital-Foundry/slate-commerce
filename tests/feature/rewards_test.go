@@ -46,16 +46,16 @@ func points(t testing.TB, client *laraveltest.Client, customerID int64) int64 {
 	t.Helper()
 	must(t, client.Tick("rewards"))
 
-	found, err := model.Find[models.Customer](client.Context(), customerID)
+	found, err := rewards.Balance(client.Context(), customerID)
 	must(t, err)
 	sum, err := model.Query[models.PointsEntry]().WhereEq("customer_id", customerID).Sum[int64](client.Context(), "points")
 	must(t, err)
 
-	if sum != found.Points {
-		t.Fatalf("the entries come to %d, but there are %d points", sum, found.Points)
+	if sum != found {
+		t.Fatalf("the entries come to %d, but there are %d points", sum, found)
 	}
 
-	return found.Points
+	return found
 }
 
 func wantPoints(t testing.TB, client *laraveltest.Client, customerID, want int64) {
@@ -398,9 +398,10 @@ Nobody,New,new@example.com,,0,
 	wantPoints(t, client, sam.ID, 1250)
 	client.AssertDatabaseCount("points_entries", 3)
 	client.AssertDatabaseCount("customers", 4)
+	client.AssertDatabaseHas("reward_accounts", db.Values{"points": 80})
 	client.AssertDatabaseHas("customers", db.Values{"id": sam.ID, "birthday": "02-29"})
-	client.AssertDatabaseHas("customers", db.Values{"first_name": "Pat", "points": 80, "birthday": "12-31"})
-	client.AssertDatabaseHas("customers", db.Values{"email": "kim@example.com", "points": 0, "birthday": "07-04"})
+	client.AssertDatabaseHas("customers", db.Values{"first_name": "Pat", "birthday": "12-31"})
+	client.AssertDatabaseHas("customers", db.Values{"email": "kim@example.com", "birthday": "07-04"})
 	client.AssertDatabaseHas("imports", db.Values{"created": 3, "updated": 1, "skipped": 3})
 	client.AssertDatabaseHas("imports", db.Values{"created": 0, "updated": 0, "skipped": 7})
 

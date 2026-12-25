@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
@@ -94,6 +95,10 @@ func FinishSignIn(ctx context.Context, token, code string) (secret string, custo
 
 		now := date.Now(ctx)
 		if err := model.Update(ctx, &customer, db.Values{"signed_in_at": now}); err != nil {
+			return err
+		}
+
+		if err := rewards.SignedIn(ctx, customer.ID); err != nil {
 			return err
 		}
 
