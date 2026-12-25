@@ -289,7 +289,7 @@ cat > "$work/Storefront" <<END
     }
     handle /long {
         header Content-Type text/html
-        respond "$(printf 'A long page. %.0s' {1..100})"
+        respond "$(printf '%0600d' 0)"
     }
     handle {
         respond "Nothing here" 404
@@ -305,7 +305,7 @@ services:
     volumes: ["$work/Storefront:/Storefront:ro"]
 END
 echo STOREFRONT_SERVER=http://storefront:4321 >> .env
-shows() { curl -sS -H 'Host: shop.example.com' "http://127.0.0.1:8123$1" "${@:2}"; }
+shows() { page=$1; shift; curl -sS -H 'Host: shop.example.com' "$@" "http://127.0.0.1:8123$page"; }
 ./slate start
 ./slate restart
 expect "Front page" "$(shows /)" "Our own shop for shop.example.com"
