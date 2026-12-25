@@ -1250,7 +1250,7 @@ components:
               count: { type: integer, description: How many different cards of the set can be bought now }
     Variant:
       type: object
-      required: [id, title, sku, price, compare_at_price, option_values, available, weight_grams, image, card]
+      required: [id, title, sku, price, compare_at_price, option_values, available, units_left, weight_grams, image, card]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -1259,6 +1259,9 @@ components:
         compare_at_price: { type: [integer, 'null'], description: The price before a sale }
         option_values: { type: array, description: One value for each of the product's options, items: { type: string } }
         available: { type: boolean }
+        units_left:
+          type: [integer, 'null']
+          description: How many can be bought now. Null when the store doesn't show it, when there are too many to mention, or when Slate doesn't count this variant.
         weight_grams: { type: integer, description: Zero when nobody entered it }
         image:
           description: The one of the product's images that shows this variant

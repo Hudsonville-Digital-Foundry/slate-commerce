@@ -56,6 +56,8 @@ export interface Page<T> {
 export interface ClientOptions {
     /** Where Slate runs, such as https://shop.example.com. Leave it empty when Slate also hosts the site. */
     url?: string;
+    /** Sent with every request, such as X-Forwarded-For from a server that asks on behalf of a visitor. */
+    headers?: Record<string, string>;
     fetch?: typeof fetch;
 }
 
@@ -76,7 +78,7 @@ export class SlateError extends Error {
 
 export type Client = ReturnType<typeof createClient>;
 
-export function createClient({ url = '', fetch: send = globalThis.fetch }: ClientOptions = {}) {
+export function createClient({ url = '', headers: always = {}, fetch: send = globalThis.fetch }: ClientOptions = {}) {
     const base = `${url.replace(/\/+$/, '')}/api/storefront`;
 
     let session: string | null = null;
@@ -89,6 +91,7 @@ export function createClient({ url = '', fetch: send = globalThis.fetch }: Clien
             method,
             headers: {
                 Accept: 'application/json',
+                ...always,
                 ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
                 ...headers,
             },

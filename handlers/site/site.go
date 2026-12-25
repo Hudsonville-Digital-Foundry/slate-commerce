@@ -14,8 +14,16 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
+// Browsers would otherwise remember a redirect for good, also after it is
+// corrected.
+const cacheRedirect = "public, max-age=3600"
+
 // Show answers every path that nothing else in Slate answers.
 func Show(r *web.Request) *web.Response {
+	if server := store.From(r).SiteServer; server != nil {
+		return passOn(r, server)
+	}
+
 	file, found, err := sites.Find(r, r.URL.Path)
 	if err != nil {
 		return web.Fail(err)
@@ -28,8 +36,7 @@ func Show(r *web.Request) *web.Response {
 		}
 
 		if moved {
-			// Browsers would otherwise remember this for good, also after it is corrected...
-			return web.Redirect(to).WithStatus(http.StatusMovedPermanently).WithHeader("Cache-Control", "public, max-age=3600")
+			return web.Redirect(to).WithStatus(http.StatusMovedPermanently).WithHeader("Cache-Control", cacheRedirect)
 		}
 	}
 

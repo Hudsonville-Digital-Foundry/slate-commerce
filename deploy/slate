@@ -121,6 +121,7 @@ $options
 }
 
 $address {
+	encode
 	@closed file {
 		root /etc/caddy/live
 		try_files closed

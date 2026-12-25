@@ -16,6 +16,7 @@ This starts Slate with the new settings next to the running one, and only switch
 | `APP_URL` | Slate's own address, such as `https://store.example.com`. Slate only answers to this one, its subdomains, and the addresses of your [other stores](stores.md). |
 | `STORE_CURRENCY` | A three letter code, such as `USD`. Don't change it once you have products: prices aren't converted. |
 | `STOREFRONT_URL` | Where your shop is, when [Slate doesn't host it](hosting.md#hosting-it-somewhere-else) |
+| `STOREFRONT_SERVER` | The server that shows your shop at Slate's address, such as `http://storefront:4321`. See [Running it next to Slate](hosting.md#running-it-next-to-slate). |
 | `APP_ENV` | `production` for a real store. Live payments and notifications from synced systems only work then, and test payments don't. |
 | `APP_KEY` | Encrypts the keys and passwords of your modules in the database. If you lose it, you have to enter them again. Never share it. |
 

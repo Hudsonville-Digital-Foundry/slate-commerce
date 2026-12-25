@@ -158,7 +158,9 @@ type variant struct {
 	CompareAtPrice *int64   `json:"compare_at_price"`
 	OptionValues   []string `json:"option_values"`
 	Available      bool     `json:"available"`
-	WeightGrams    int64    `json:"weight_grams"`
+	// UnitsLeft is null unless the store shows it.
+	UnitsLeft   *int64 `json:"units_left"`
+	WeightGrams int64  `json:"weight_grams"`
 	// Image is the one of the product's images that shows this variant.
 	Image *image `json:"image"`
 	// Card is null for anything but copies of a trading card.
@@ -281,6 +283,11 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	settings, err := store.StorefrontSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	ratings, err := reviews.Summaries(ctx, productIDs)
 	if err != nil {
 		return nil, err
@@ -293,7 +300,7 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 
 	described := make([]product, len(products))
 	for i, p := range products {
-		described[i] = describeProduct(ctx, p, stock, terms)
+		described[i] = describeProduct(ctx, p, stock, terms, settings)
 		described[i].Rating = ratings[p.ID]
 		described[i].Card = cards[p.ID]
 		for j, v := range described[i].Variants {
@@ -304,7 +311,7 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 	return described, nil
 }
 
-func describeProduct(ctx context.Context, p models.Product, stock map[int64]int64, terms pricing.Terms) product {
+func describeProduct(ctx context.Context, p models.Product, stock map[int64]int64, terms pricing.Terms, settings models.StorefrontSettings) product {
 	d := product{
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
@@ -335,6 +342,9 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 		described := variant{
 			ID: v.ID, Title: v.Title, SKU: v.SKU, Price: price, CompareAtPrice: v.CompareAtPrice,
 			OptionValues: v.OptionValues.V, Available: available, WeightGrams: v.WeightGrams,
+		}
+		if tracked {
+			described.UnitsLeft = settings.UnitsLeft(left)
 		}
 		if own := p.ImageOf(v); own != nil {
 			picture := describeImage(ctx, *own)

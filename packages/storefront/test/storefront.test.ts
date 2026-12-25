@@ -239,3 +239,23 @@ it('gives a store from before there were videos a gallery', () => {
     expect(mediaOf({ images: [image] })).toEqual([{ alt: 'A mug', image, video: null, embed: null }]);
     expect(mediaOf({ images: [image], media: [] })).toEqual([]);
 });
+
+describe('createClient', () => {
+    it('sends the headers of a server that asks on behalf of a visitor', async () => {
+        let sent = new Headers();
+        const send: typeof fetch = async (_, init) => {
+            sent = new Headers(init?.headers);
+
+            return new Response(JSON.stringify({ name: 'Corner Shop' }));
+        };
+        const slate = createClient({
+            url: 'http://slate:8000',
+            headers: { 'X-Forwarded-Host': 'shop.example.com', 'X-Forwarded-For': '203.0.113.9' },
+            fetch: send,
+        });
+        await slate.store();
+
+        expect(sent.get('X-Forwarded-Host')).toBe('shop.example.com');
+        expect(sent.get('X-Forwarded-For')).toBe('203.0.113.9');
+    });
+});

@@ -83,7 +83,7 @@ func describe(ctx context.Context, row models.Store) *Store {
 	if row.URL != nil {
 		s.URL = *row.URL
 	}
-	s.SiteURL = cmp.Or(row.SiteURL, s.URL)
+	s.SiteURL, s.SiteServer = cmp.Or(row.SiteURL, s.URL), nil
 
 	if row.ReplyTo != "" {
 		s.ReplyTo = []mail.Address{mail.Addr(row.ReplyTo)}

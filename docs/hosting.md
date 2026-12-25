@@ -6,7 +6,7 @@ With [several stores](stores.md), each has a site of its own.
 
 ## Letting Slate host it
 
-Slate serves a static site at `/`, next to the admin and checkout. The site has to be finished files, such as the `dist` folder of an Astro build. A site that needs a server of its own, such as Next.js with server rendering, has to be [hosted somewhere else](#hosting-it-somewhere-else).
+Slate serves a static site at `/`, next to the admin and checkout. The site has to be finished files, such as the `dist` folder of an Astro build. A site that needs a server of its own, such as Next.js with server rendering, can [run next to Slate](#running-it-next-to-slate) or be [hosted somewhere else](#hosting-it-somewhere-else).
 
 > [!WARNING]
 > Only deploy sites you trust. Their scripts run at the same address as your admin.
@@ -37,6 +37,57 @@ The addresses `/admin`, `/api`, `/checkout`, `/login`, `/storage`, `/build`, and
 ### Showing new products
 
 A static site has to be built again to show new products. Prices and stock don't need that if the site reads them in the browser, as the [Astro starter](../templates/astro) does. To rebuild when products change, point a [webhook](webhooks.md) for `product.created`, `product.updated`, `product.deleted`, `article.published`, and `article.unpublished` at your build service.
+
+## Running it next to Slate
+
+Some sites build their pages when someone asks for them, such as an Astro or Next.js site with server rendering. That's the way to go when you have tens of thousands of products, or when you don't want to rebuild the site for every new one. You can run such a site on your Slate server, in a container of its own. Shoppers get one address for everything: Slate answers its [own addresses](#addresses) and asks your site for the rest.
+
+You need a container image of your site. These steps use one called `ghcr.io/example/storefront` that listens on port 4321.
+
+1. In the `slate` folder on your server, add the site to `compose.override.yaml`, or make that file if there isn't one:
+
+   ```yaml
+   services:
+     storefront:
+       image: ghcr.io/example/storefront:latest
+       restart: unless-stopped
+       environment:
+         SLATE_URL: http://slate:8000
+         SLATE_HOST: shop.example.com
+   ```
+
+2. Tell Slate where it is, in `.env`:
+
+   ```shell
+   STOREFRONT_SERVER=http://storefront:4321
+   ```
+
+3. Start both:
+
+   ```shell
+   ./slate start && ./slate restart
+   ```
+
+To put a new version of the site online later, run `docker compose pull storefront && docker compose up -d storefront` in the same folder. Shoppers see a page that says "Back in a moment" for the second or two that this takes. Updates of Slate leave the site alone.
+
+### What your site has to do
+
+- Read products from `http://slate:8000`, which is Slate from the inside, and say which store the request is for and who is visiting. Slate only answers to the store's own address, and it limits how much one visitor can ask for:
+
+  ```ts
+  const slate = createClient({
+      url: process.env.SLATE_URL,
+      headers: { 'X-Forwarded-Host': process.env.SLATE_HOST, 'X-Forwarded-For': visitor },
+  });
+  ```
+
+  Your site gets the visitor's address in `X-Forwarded-For`, so pass that on.
+- In the browser, use `createClient()` without an address, because it's the same one.
+- Answer with 404 for pages it doesn't have. Slate then looks for a [redirect](redirects.md) before the shopper sees anything.
+
+Slate only passes on requests that read a page, so a form on your site has to send its data to Slate's API. Cookies that sign your staff in to Slate aren't passed on. Even so, only run a site you trust, because its scripts run at the same address as your admin.
+
+With [several stores](stores.md), only the first one can have a server like this. The others can use a static site, or a site somewhere else.
 
 ## Hosting it somewhere else
 
