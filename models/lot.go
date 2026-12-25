@@ -25,11 +25,15 @@ type Lot struct {
 	// Cost is what the store paid for the cards that came in with the lot.
 	Cost int64 `json:"cost"`
 	// Percent of the cards' value is what the lot costs, unless it has a Price.
-	Percent   int64      `json:"percent"`
-	Price     *int64     `json:"price"`
-	SoldAt    *time.Time `json:"sold_at"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"-"`
+	Percent int64      `json:"percent"`
+	Price   *int64     `json:"price"`
+	SoldAt  *time.Time `json:"sold_at"`
+	// OrderID is the order that it was sold with, or nil for a sale outside of Slate.
+	OrderID   *int64    `json:"order_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"-"`
+
+	Order *Order `json:"order,omitzero" model:"belongs_to"`
 }
 
 // LotCard is copies of a card in a lot, from one location.

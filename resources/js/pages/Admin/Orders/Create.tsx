@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useMoney } from '@/lib/money';
+import type { Lot, LotTotals } from '@/lib/singles';
 import type { Company } from '@/lib/wholesale';
 import type { Address, Customer } from '@/types';
 
@@ -23,6 +24,9 @@ interface Props {
     customers: Buyer[];
     /** Missing until staff choose who the order is for. */
     customer?: Buyer;
+    /** The lot of singles that is sold with this order, when there is one. */
+    lot?: Lot;
+    lot_totals?: LotTotals;
 }
 
 interface Choice {
@@ -41,19 +45,25 @@ interface EntryLine {
     unit_price: number | null;
 }
 
-export default function Create({ search, customers, customer }: Props) {
+export default function Create({ search, customers, customer, lot, lot_totals: totals }: Props) {
     if (customer) {
-        return <Entry key={customer.id} customer={customer} />;
+        return <Entry key={customer.id} customer={customer} sold={lot && totals && { lot, totals }} />;
     }
 
     return (
         <>
             <PageHeader
-                title="Enter an order"
-                description="Who is it for? Their prices depend on it."
-                back={{ href: '/admin/orders', label: 'Orders' }}
+                title={lot ? `Sell ${lot.name}` : 'Enter an order'}
+                description={lot ? 'Who is it for?' : 'Who is it for? Their prices depend on it.'}
+                back={
+                    lot
+                        ? { href: `/admin/singles/lots/${lot.id}`, label: lot.name }
+                        : { href: '/admin/orders', label: 'Orders' }
+                }
             />
-            <Search path="/admin/orders/create" placeholder="Business, name, or email" filters={{ search }} />
+            <Search path="/admin/orders/create" placeholder="Business, name, or email" filters={{ search }}>
+                {lot && <input type="hidden" name="lot" value={lot.id} />}
+            </Search>
             {customers.length > 0 ? (
                 <Card>
                     <CardContent>
@@ -61,7 +71,7 @@ export default function Create({ search, customers, customer }: Props) {
                             {customers.map((each) => (
                                 <li key={each.id}>
                                     <Link
-                                        href={`/admin/orders/create?customer=${each.id}`}
+                                        href={`/admin/orders/create?customer=${each.id}${lot ? `&lot=${lot.id}` : ''}`}
                                         className="flex flex-wrap justify-between gap-x-4 rounded px-2 py-3 hover:bg-muted/50"
                                     >
                                         <span className="font-medium">{each.company?.name ?? nameOf(each)}</span>
@@ -88,10 +98,15 @@ function nameOf({ first_name: first, last_name: last, email }: Customer) {
     return `${first} ${last}`.trim() || (email ?? '');
 }
 
-function Entry({ customer }: { customer: Buyer }) {
+interface EntryProps {
+    customer: Buyer;
+    sold?: { lot: Lot; totals: LotTotals };
+}
+
+function Entry({ customer, sold }: EntryProps) {
     const { money, currency } = useMoney();
     const { store } = usePage().props;
-    const storeName = useStoreName()(store.id);
+    const storeName = useStoreName()(sold?.lot.store_id ?? store.id);
     const { company } = customer;
     const addresses = customer.addresses
         .toSorted((a, b) => Number(b.is_default) - Number(a.is_default))
@@ -109,6 +124,7 @@ function Entry({ customer }: { customer: Buyer }) {
             last_name: customer.last_name,
             company: company?.name ?? '',
         },
+        price: sold?.totals.price ?? 0,
         shipping_total: 0,
         po_number: '',
         note: '',
@@ -117,11 +133,12 @@ function Entry({ customer }: { customer: Buyer }) {
     const errors = form.errors as Record<string, string | undefined>;
     const { country, region, postal_code: postalCode, city, address1 } = data.address;
     const lines = JSON.stringify(data.lines);
+    const lotPath = `/admin/singles/lots/${sold?.lot.id}`;
     const days = company?.payment_days ?? 0;
 
     // The server prices everything, just like at the checkout...
     useEffect(() => {
-        if (data.lines.length === 0) {
+        if (!sold && data.lines.length === 0) {
             setQuote(null);
             setProblem('');
 
@@ -132,11 +149,11 @@ function Entry({ customer }: { customer: Buyer }) {
         const timer = setTimeout(() => {
             pricing.transform(() => ({
                 customer_id: customer.id,
-                lines: data.lines,
+                ...(sold ? { price: data.price } : { lines: data.lines }),
                 shipping_total: data.shipping_total,
                 address: { country, region, postal_code: postalCode, city, address1 },
             }));
-            void pricing.post('/admin/orders/quotes', {
+            void pricing.post(sold ? `${lotPath}/order-quotes` : '/admin/orders/quotes', {
                 headers: { 'X-Store': String(store.id) },
                 onSuccess: (next) => {
                     if (current) {
@@ -158,7 +175,7 @@ function Entry({ customer }: { customer: Buyer }) {
             clearTimeout(timer);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [lines, data.shipping_total, country, region, postalCode, city, address1]);
+    }, [lines, data.price, data.shipping_total, country, region, postalCode, city, address1]);
 
     const change = (index: number, values: Partial<EntryLine>) =>
         form.setData(
@@ -176,7 +193,10 @@ function Entry({ customer }: { customer: Buyer }) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post('/admin/orders');
+        form.transform(({ lines: entered, price, ...rest }) =>
+            sold ? { ...rest, price } : { ...rest, lines: entered },
+        );
+        form.post(sold ? `${lotPath}/order` : '/admin/orders');
     };
 
     const problemOf = (index: number) => {
@@ -188,6 +208,7 @@ function Entry({ customer }: { customer: Buyer }) {
     const general = [
         problem,
         errors.lines,
+        errors.lot,
         errors.customer_id,
         ...(quote?.problems.filter(({ field }) => !field.startsWith('lines.')).map(({ message }) => message) ?? []),
     ].filter(Boolean);
@@ -204,17 +225,39 @@ function Entry({ customer }: { customer: Buyer }) {
                 ]
                     .filter(Boolean)
                     .join(', ')}
-                back={{ href: '/admin/orders/create', label: 'Choose someone else' }}
+                back={{
+                    href: `/admin/orders/create${sold ? `?lot=${sold.lot.id}` : ''}`,
+                    label: 'Choose someone else',
+                }}
             />
             <form onSubmit={submit} className="grid items-start gap-6 lg:grid-cols-3">
                 <div className="grid gap-6 lg:col-span-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>
-                                <h2>Items</h2>
+                                <h2>{sold ? sold.lot.name : 'Items'}</h2>
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-4 text-sm">
+                            {sold && (
+                                <>
+                                    <p>
+                                        {sold.totals.cards === 1
+                                            ? '1 card'
+                                            : `${sold.totals.cards.toLocaleString()} cards`}
+                                        , worth {money(sold.totals.value)}. Every card is on the order, and the price is
+                                        spread over them by what they're worth.
+                                    </p>
+                                    <MoneyField
+                                        label="Price of the lot"
+                                        help="Before delivery and tax."
+                                        currency={currency}
+                                        value={data.price}
+                                        error={errors.price}
+                                        onChange={(price) => form.setData('price', price)}
+                                    />
+                                </>
+                            )}
                             {data.lines.length > 0 && (
                                 <ul className="divide-y">
                                     {data.lines.map((line, index) => {
@@ -275,7 +318,7 @@ function Entry({ customer }: { customer: Buyer }) {
                                     })}
                                 </ul>
                             )}
-                            <VariantPicker onChoose={add} />
+                            {!sold && <VariantPicker onChoose={add} />}
                         </CardContent>
                     </Card>
                     <Card>
