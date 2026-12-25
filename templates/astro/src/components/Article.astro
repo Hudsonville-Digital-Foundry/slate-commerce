@@ -1,0 +1,26 @@
+---
+import { type Article, srcset } from '@slate-commerce/storefront';
+
+interface Props {
+    article: Article;
+}
+
+const { article } = Astro.props;
+---
+
+{
+    article.image && (
+        <img
+            class="lead"
+            src={article.image.url}
+            srcset={srcset(article.image)}
+            sizes="(min-width: 50rem) 48rem, 100vw"
+            alt={article.image.alt}
+            width={article.image.width ?? undefined}
+            height={article.image.height ?? undefined}
+        />
+    )
+}
+<div class="prose">
+    <Fragment set:html={article.body_html} />
+</div>

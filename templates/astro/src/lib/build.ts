@@ -5,5 +5,8 @@ export const slate = createClient({ url: import.meta.env.SLATE_URL || 'http://lo
 
 export const store = await slate.store();
 export const collections = await slate.collections.all();
+/** The latest post first. */
+export const posts = await slate.posts.all();
+export const pages = await slate.pages.all();
 /** Empty when the shop has no single trading cards. */
 export const cardGames = await slate.cardGames();

@@ -95,6 +95,7 @@ export default defineConfig({
                     label: 'Your shop',
                     items: [
                         'docs/storefronts',
+                        'docs/website',
                         'docs/hosting',
                         'docs/astro-starter',
                         'docs/storefront-sdk',

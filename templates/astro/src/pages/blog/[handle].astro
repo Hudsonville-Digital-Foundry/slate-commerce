@@ -1,0 +1,45 @@
+---
+import type { Article as Post } from '@slate-commerce/storefront';
+
+import Article from '../../components/Article.astro';
+import Page from '../../layouts/Page.astro';
+import { posts } from '../../lib/build';
+import { formatDay } from '../../lib/day';
+
+export function getStaticPaths() {
+    return posts.map((post) => ({ params: { handle: post.handle }, props: { post } }));
+}
+
+interface Props {
+    post: Post;
+}
+
+const { post } = Astro.props;
+
+// Search engines show who wrote a post, and when.
+const facts = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    datePublished: post.published_at,
+    ...(post.author ? { author: { '@type': 'Person', name: post.author } } : {}),
+    ...(post.image ? { image: post.image.url } : {}),
+};
+---
+
+<Page title={post.seo_title || post.title} description={post.seo_description || post.summary} image={post.image?.url}>
+    <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(facts).replaceAll('<', '\\u003c')} />
+    <article class="wrap article">
+        <nav class="crumbs" aria-label="You are here">
+            <ol>
+                <li><a href="/blog">Blog</a></li>
+                <li aria-current="page">{post.title}</li>
+            </ol>
+        </nav>
+        <h1>{post.title}</h1>
+        <p class="quiet">
+            <time datetime={post.published_at}>{formatDay(post.published_at)}</time>{post.author && `, by ${post.author}`}
+        </p>
+        <Article article={post} />
+    </article>
+</Page>

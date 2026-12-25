@@ -17,6 +17,7 @@ import {
     type LucideIcon,
     Megaphone,
     Menu,
+    Newspaper,
     Package,
     Puzzle,
     RefreshCw,
@@ -67,6 +68,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/reviews', 'Reviews', Star, 'manager'],
             ['/admin/discounts', 'Discounts', TicketPercent, 'manager'],
             ['/admin/marketing', 'Marketing', Megaphone, 'manager'],
+            ['/admin/website', 'Website', Newspaper, 'manager'],
         ],
     },
     {

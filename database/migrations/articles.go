@@ -55,3 +55,7 @@ func createArticleTables(ctx context.Context) error {
 		"create index articles_unannounced_index on articles (published_at) where published_revision_id is not null and not announced",
 	)
 }
+
+func addStoreToArticles(ctx context.Context) error {
+	return run(ctx, "alter table articles add constraint articles_store_id_foreign foreign key (store_id) references stores (id) on delete restrict")
+}

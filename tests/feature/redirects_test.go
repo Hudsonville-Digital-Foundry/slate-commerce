@@ -162,12 +162,14 @@ func TestUsualRedirectsAreAddedOnce(t *testing.T) {
 	}
 	manager.PostJSON("/admin/redirects/usual", obj{"platform": "other"}).AssertInvalid("platform")
 
-	client.AssertDatabaseCount("redirects", 8)
+	client.AssertDatabaseCount("redirects", 10)
 	client.AssertDatabaseHas("redirects", db.Values{"path": "/shop", "target": "/collections/new"})
 
 	for asked, want := range map[string]string{
 		"/collections/summer/products/tee?variant=1": "/products/tee?variant=1",
 		"/product-category/a/b/c/":                   "/collections/c",
+		"/blogs/news":                                "/blog",
+		"/blogs/news/25-years":                       "/blog/25-years",
 		"/collections/summer":                        "",
 	} {
 		if to, _, err := redirects.Find(client.Context(), asked); err != nil || to != want {

@@ -15,7 +15,7 @@ They do have to belong to the same company. Payments go to one account, and ever
 | Delivery rates | Tax rates |
 | Orders and carts | Customers, their sign-in, and their [store credit](store-credit.md) |
 | [Applications](wholesale.md#applications) for a business account, and their form | Staff |
-| Site and redirects | |
+| Site, pages, blog, and redirects | |
 | Connections to Shopify, Lightspeed, WooCommerce, and other systems | Currency |
 | [Rewards](rewards.md) and the points customers have | |
 | [Text messages](texts.md#several-stores), their phone number, and who agreed to them | |
