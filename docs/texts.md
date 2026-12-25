@@ -65,7 +65,7 @@ If you run [several stores](stores.md), each one that sends texts needs a phone 
 3. In Slate, choose the store in the menu, then open **Marketing** and **Text messages**.
 4. Enter the number under **Phone number**, check the other settings, and save.
 
-People join each store on their own. When someone texts STOP to one, the others can still text them if they joined those too. For now, you can only write to a segment in your first store. The others text everyone who joined.
+People join each store on their own. When someone texts STOP to one, the others can still text them if they joined those too. Each store has its own segments.
 
 ## Good to know
 

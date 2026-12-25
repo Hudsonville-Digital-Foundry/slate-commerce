@@ -2,6 +2,7 @@
 package flows
 
 import (
+	"context"
 	"strings"
 
 	"go.laravel.com/date"
@@ -15,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // covers says what a flow writes about once it is on.
@@ -29,7 +31,7 @@ var covers = map[string]string{
 }
 
 func Show(r *web.Request) *web.Response {
-	flow, err := model.Query[models.MarketingFlow]().FromRouteBy(r, "flow", "id")
+	ctx, flow, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -39,7 +41,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	results, err := marketing.ResultsOf(r, flow.ID, date.Now(r).AddDate(0, 0, -30))
+	results, err := marketing.ResultsOf(ctx, flow.ID, date.Now(r).AddDate(0, 0, -30))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -49,14 +51,14 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	codes, err := model.Query[models.DiscountCode]().WhereRelationEq("discount", "store_id", models.FirstStore).OrderBy("code").Limit(200).Pluck[string](r, "code")
+	codes, err := model.Query[models.DiscountCode]().WhereRelationEq("discount", "store_id", flow.StoreID).OrderBy("code").Limit(200).Pluck[string](r, "code")
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	wanted := []marketing.Wanted{}
 	if flow.Kind == models.FlowBackInStock {
-		if wanted, err = marketing.MostWanted(r); err != nil {
+		if wanted, err = marketing.MostWanted(ctx); err != nil {
 			return web.Fail(err)
 		}
 	}
@@ -77,7 +79,7 @@ func (f *form) Rules() validation.Rules {
 }
 
 func Update(r *web.Request) *web.Response {
-	flow, err := model.Query[models.MarketingFlow]().FromRouteBy(r, "flow", "id")
+	ctx, flow, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -95,7 +97,7 @@ func Update(r *web.Request) *web.Response {
 		}
 	}
 
-	return respond.Saved(r, marketing.SaveFlow(r, flow, f.Active, f.Audience), message)
+	return respond.Saved(r, marketing.SaveFlow(ctx, flow, f.Active, f.Audience), message)
 }
 
 type stepForm struct {
@@ -121,24 +123,24 @@ func (f *stepForm) Rules() validation.Rules {
 }
 
 func StoreStep(r *web.Request) *web.Response {
-	flow, err := model.Query[models.MarketingFlow]().FromRouteBy(r, "flow", "id")
+	ctx, flow, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return saveStep(r, flow, models.MarketingFlowStep{})
+	return saveStep(r, ctx, flow, models.MarketingFlowStep{})
 }
 
 func UpdateStep(r *web.Request) *web.Response {
-	step, err := findStep(r)
+	ctx, step, err := findStep(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return saveStep(r, *step.MarketingFlow, step)
+	return saveStep(r, ctx, *step.MarketingFlow, step)
 }
 
-func saveStep(r *web.Request, flow models.MarketingFlow, step models.MarketingFlowStep) *web.Response {
+func saveStep(r *web.Request, ctx context.Context, flow models.MarketingFlow, step models.MarketingFlowStep) *web.Response {
 	f, err := r.Validate[stepForm]()
 	if err != nil {
 		return web.Fail(err)
@@ -147,33 +149,33 @@ func saveStep(r *web.Request, flow models.MarketingFlow, step models.MarketingFl
 	step.DelayMinutes, step.Subject, step.PreviewText, step.Heading = f.DelayMinutes, f.Subject, f.PreviewText, f.Heading
 	step.Body, step.Button, step.DiscountCode, step.ShowsProducts = f.Body, f.Button, f.DiscountCode, f.ShowsProducts
 
-	return respond.Saved(r, marketing.SaveStep(r, flow, step), "Email saved.")
+	return respond.Saved(r, marketing.SaveStep(ctx, flow, step), "Email saved.")
 }
 
 func DestroyStep(r *web.Request) *web.Response {
-	step, err := findStep(r)
+	ctx, step, err := findStep(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, model.Delete(r, &step), "Email deleted.")
+	return respond.Saved(r, model.Delete(ctx, &step), "Email deleted.")
 }
 
 // ShowPreview is the email itself, for a frame in the admin.
 func ShowPreview(r *web.Request) *web.Response {
-	step, err := findStep(r)
+	ctx, step, err := findStep(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	firstName, _, _ := strings.Cut(models.CurrentUser(r).Name, " ")
 
-	sample, err := marketing.Sample(r, step.MarketingFlow.Kind, step, firstName)
+	sample, err := marketing.Sample(ctx, step.MarketingFlow.Kind, step, firstName)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	email, err := mail.To(mail.Addr("preview@example.com")).Render(r, sample)
+	email, err := mail.To(mail.Addr("preview@example.com")).Render(ctx, sample)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -182,13 +184,13 @@ func ShowPreview(r *web.Request) *web.Response {
 }
 
 func StoreTest(r *web.Request) *web.Response {
-	step, err := findStep(r)
+	ctx, step, err := findStep(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	to := models.CurrentUser(r)
-	if err := marketing.SendSample(r, step.MarketingFlow.Kind, step, *to); err != nil {
+	if err := marketing.SendSample(ctx, step.MarketingFlow.Kind, step, *to); err != nil {
 		r.Report(err)
 
 		return web.Invalid("test", "The email couldn't be sent: "+err.Error())
@@ -197,6 +199,25 @@ func StoreTest(r *web.Request) *web.Response {
 	return respond.Saved(r, nil, "Sent a test to "+to.Email+".")
 }
 
-func findStep(r *web.Request) (models.MarketingFlowStep, error) {
-	return model.Query[models.MarketingFlowStep]().With("marketing_flow").FromRouteBy(r, "step", "id")
+// find returns a flow, and a context that is about its store.
+func find(r *web.Request) (context.Context, models.MarketingFlow, error) {
+	flow, err := model.Query[models.MarketingFlow]().FromRouteBy(r, "flow", "id")
+	if err != nil {
+		return nil, flow, err
+	}
+
+	ctx, err := store.On(r, flow.StoreID)
+
+	return ctx, flow, err
+}
+
+func findStep(r *web.Request) (context.Context, models.MarketingFlowStep, error) {
+	step, err := model.Query[models.MarketingFlowStep]().With("marketing_flow").FromRouteBy(r, "step", "id")
+	if err != nil {
+		return nil, step, err
+	}
+
+	ctx, err := store.On(r, step.MarketingFlow.StoreID)
+
+	return ctx, step, err
 }

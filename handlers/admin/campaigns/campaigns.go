@@ -2,6 +2,7 @@
 package campaigns
 
 import (
+	"context"
 	"strconv"
 	"time"
 
@@ -18,10 +19,11 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.MarketingCampaign]().With("marketing_segment").OrderByDesc("id").Paginate(r, r.Page(25))
+	found, err := model.Query[models.MarketingCampaign]().WhereEq("store_id", store.Managed(r).ID).With("marketing_segment").OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -40,12 +42,12 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	campaign, err := find(r)
+	_, campaign, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	segments, err := model.Query[models.MarketingSegment]().OrderBy("name").Get(r)
+	segments, err := model.Query[models.MarketingSegment]().WhereEq("store_id", campaign.StoreID).OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -122,13 +124,13 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	campaign := f.campaign(0)
-	err = marketing.SaveCampaign(r, &campaign)
+	err = marketing.SaveCampaign(store.Managing(r), &campaign)
 
 	return respond.Moved(r, err, page(campaign), "Draft made.")
 }
 
 func Update(r *web.Request) *web.Response {
-	found, err := find(r)
+	ctx, found, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -139,7 +141,7 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	if f.MarketingSegmentID != nil {
-		exists, err := model.Query[models.MarketingSegment]().WhereEq("id", *f.MarketingSegmentID).Exists(r)
+		exists, err := model.Query[models.MarketingSegment]().WhereEq("id", *f.MarketingSegmentID).WhereEq("store_id", found.StoreID).Exists(r)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -150,11 +152,11 @@ func Update(r *web.Request) *web.Response {
 
 	campaign := f.campaign(found.ID)
 
-	return respond.Saved(r, marketing.SaveCampaign(r, &campaign), "Campaign saved.")
+	return respond.Saved(r, marketing.SaveCampaign(ctx, &campaign), "Campaign saved.")
 }
 
 func Destroy(r *web.Request) *web.Response {
-	campaign, err := find(r)
+	_, campaign, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -169,7 +171,7 @@ func Destroy(r *web.Request) *web.Response {
 
 // StoreCopy starts a new draft from a campaign.
 func StoreCopy(r *web.Request) *web.Response {
-	original, err := find(r)
+	ctx, original, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -179,7 +181,7 @@ func StoreCopy(r *web.Request) *web.Response {
 		Name: string(name[:min(200, len(name))]), Subject: original.Subject, PreviewText: original.PreviewText,
 		Blocks: original.Blocks, MarketingSegmentID: original.MarketingSegmentID,
 	}
-	err = marketing.SaveCampaign(r, &copied)
+	err = marketing.SaveCampaign(ctx, &copied)
 
 	return respond.Moved(r, err, page(copied), "Draft made.")
 }
@@ -190,7 +192,7 @@ type schedule struct {
 
 // StoreSchedule sends a campaign at a moment, or now without one.
 func StoreSchedule(r *web.Request) *web.Response {
-	campaign, err := find(r)
+	ctx, campaign, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -205,16 +207,16 @@ func StoreSchedule(r *web.Request) *web.Response {
 		message = "It goes out within a minute."
 	}
 
-	return respond.Saved(r, marketing.Schedule(r, campaign.ID, s.ScheduledAt), message)
+	return respond.Saved(r, marketing.Schedule(ctx, campaign.ID, s.ScheduledAt), message)
 }
 
 func DestroySchedule(r *web.Request) *web.Response {
-	campaign, err := find(r)
+	ctx, campaign, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, marketing.Cancel(r, campaign.ID), "Stopped.")
+	return respond.Saved(r, marketing.Cancel(ctx, campaign.ID), "Stopped.")
 }
 
 // StorePreview shows what a form would look like as an email.
@@ -224,7 +226,7 @@ func StorePreview(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	draft, err := marketing.Draft(r, f.campaign(0), "Alex")
+	draft, err := marketing.Draft(store.Managing(r), f.campaign(0), "Alex")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -234,12 +236,12 @@ func StorePreview(r *web.Request) *web.Response {
 
 // ShowPreview shows a saved campaign.
 func ShowPreview(r *web.Request) *web.Response {
-	campaign, err := find(r)
+	ctx, campaign, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	draft, err := marketing.Draft(r, campaign, "Alex")
+	draft, err := marketing.Draft(ctx, campaign, "Alex")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -257,7 +259,7 @@ func render(r *web.Request, draft marketing.Newsletter) *web.Response {
 }
 
 func StoreTest(r *web.Request) *web.Response {
-	campaign, err := find(r)
+	ctx, campaign, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -267,7 +269,7 @@ func StoreTest(r *web.Request) *web.Response {
 	}
 
 	user := models.CurrentUser(r)
-	if err := marketing.SendDraft(r, campaign, *user); err != nil {
+	if err := marketing.SendDraft(ctx, campaign, *user); err != nil {
 		r.Report(err)
 
 		return web.Invalid("campaign", "The email couldn't be sent: "+err.Error())
@@ -293,7 +295,7 @@ func IndexProducts(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := models.OnSale(models.FirstStore).With("media.stored_image", "media.video.poster").OrderBy("title").Limit(20)
+	query := models.OnSale(store.Managed(r).ID).With("media.stored_image", "media.video.poster").OrderBy("title").Limit(20)
 	if s.Search != "" {
 		query = query.WhereContains("title", s.Search)
 	}
@@ -334,8 +336,16 @@ func namesOf(r *web.Request, blocks []models.Block) ([]choice, error) {
 	return describe(r, found), err
 }
 
-func find(r *web.Request) (models.MarketingCampaign, error) {
-	return model.Query[models.MarketingCampaign]().FromRouteBy(r, "campaign", "id")
+// find returns a campaign, and a context that is about its store.
+func find(r *web.Request) (context.Context, models.MarketingCampaign, error) {
+	campaign, err := model.Query[models.MarketingCampaign]().FromRouteBy(r, "campaign", "id")
+	if err != nil {
+		return nil, campaign, err
+	}
+
+	ctx, err := store.On(r, campaign.StoreID)
+
+	return ctx, campaign, err
 }
 
 func page(campaign models.MarketingCampaign) string {

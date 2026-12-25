@@ -81,6 +81,7 @@ export default function Flow({ flow, steps, results, messages, codes, wanted, on
     return (
         <>
             <PageHeader
+                ofStore={flow.store_id}
                 title={kind.name}
                 description={kind.description}
                 back={{ href: '/admin/marketing', label: 'Marketing' }}

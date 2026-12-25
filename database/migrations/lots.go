@@ -47,3 +47,10 @@ func addLotsToTradeIns(ctx context.Context) error {
 		table.Index("lot_id")
 	})
 }
+
+func addOrdersToLots(ctx context.Context) error {
+	return schema.Alter(ctx, "lots", func(table *schema.Blueprint) {
+		table.ForeignID("order_id").Nullable().Constrained().NullOnDelete()
+		table.Index("order_id")
+	})
+}

@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -21,6 +22,8 @@ import (
 type buyerSearch struct {
 	Search   string `json:"search"`
 	Customer int64  `json:"customer"`
+	// Lot is the lot of singles that the order is for, or 0.
+	Lot int64 `json:"lot"`
 }
 
 // Create is where staff enter an order for a customer. They choose the customer
@@ -32,6 +35,20 @@ func Create(r *web.Request) *web.Response {
 	}
 
 	props := inertia.Props{"search": f.Search, "customers": []models.Customer{}}
+
+	if f.Lot != 0 {
+		lot, err := lots.Open(r, f.Lot)
+		if err != nil {
+			return problems.Fail(err)
+		}
+
+		totals, err := lots.TotalsOf(r, []models.Lot{lot})
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		props["lot"], props["lot_totals"] = lot, totals[lot.ID]
+	}
 
 	if f.Customer != 0 {
 		customer, err := model.Query[models.Customer]().With("company", "addresses").Find(r, f.Customer)

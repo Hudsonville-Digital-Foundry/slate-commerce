@@ -13,7 +13,7 @@ import (
 
 // Show asks once more, because programs that check links open them too.
 func Show(r *web.Request) *web.Response {
-	signup, err := find(r)
+	r, signup, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -27,7 +27,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	signup, err := find(r)
+	r, signup, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -42,6 +42,17 @@ func Update(r *web.Request) *web.Response {
 	return web.Back()
 }
 
-func find(r *web.Request) (models.MarketingSignup, error) {
-	return model.Query[models.MarketingSignup]().FromRouteBy(r, "signup", "token")
+// find returns a signup, and the request as one to its store.
+func find(r *web.Request) (*web.Request, models.MarketingSignup, error) {
+	signup, err := model.Query[models.MarketingSignup]().FromRouteBy(r, "signup", "token")
+	if err != nil {
+		return r, signup, err
+	}
+
+	ctx, err := store.On(r, signup.StoreID)
+	if err != nil {
+		return r, signup, err
+	}
+
+	return r.WithContext(ctx), signup, nil
 }

@@ -33,7 +33,7 @@ func ShowStore(r *web.Request) *web.Response {
 
 	// What people agree to in a signup form, or null when there shouldn't be one...
 	var signup *string
-	if settings.SignupForm && marketing.Reaches(r) {
+	if settings.SignupForm {
 		signup = &settings.SignupText
 	}
 

@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -65,7 +66,7 @@ func SaveCampaign(ctx context.Context, campaign *models.MarketingCampaign) error
 	}
 
 	if campaign.ID == 0 {
-		campaign.Status = models.CampaignDraft
+		campaign.StoreID, campaign.Status = store.From(ctx).ID, models.CampaignDraft
 
 		return model.Create(ctx, campaign)
 	}
@@ -268,6 +269,10 @@ func startCampaign(ctx context.Context) (bool, error) {
 		})
 	}
 
+	if ctx, err = store.On(ctx, campaign.StoreID); err != nil {
+		return false, err
+	}
+
 	conditions, err := conditionsOf(ctx, campaign)
 	if err != nil {
 		return false, err
@@ -279,10 +284,10 @@ func startCampaign(ctx context.Context) (bool, error) {
 	}
 
 	result, err := db.Exec(ctx, `
-		insert into marketing_messages (token, email, marketing_campaign_id, status, next_attempt_at, created_at, updated_at)
-		select replace(gen_random_uuid()::text, '-', ''), c.email, ?, 'queued', ?, ?, ? `+who.sql+`
+		insert into marketing_messages (store_id, token, email, marketing_campaign_id, status, next_attempt_at, created_at, updated_at)
+		select ?, replace(gen_random_uuid()::text, '-', ''), c.email, ?, 'queued', ?, ?, ? `+who.sql+`
 		order by c.id on conflict (marketing_campaign_id, email) do nothing`,
-		append([]any{campaign.ID, now, now, now}, who.args...)...)
+		append([]any{campaign.StoreID, campaign.ID, now, now, now}, who.args...)...)
 	if err != nil {
 		return false, err
 	}
@@ -308,6 +313,11 @@ func finishCampaigns(ctx context.Context) error {
 func campaignEmail(ctx context.Context, message models.MarketingMessage) (email mail.Mailable, unwanted string, err error) {
 	if message.MarketingCampaign == nil || message.MarketingCampaign.Status != models.CampaignSending {
 		return nil, canceled, nil
+	}
+
+	subscribed, err := Subscribed(ctx, message.Email)
+	if err != nil || !subscribed {
+		return nil, notAnymore, err
 	}
 
 	names, err := model.Query[models.Customer]().WhereEq("email", message.Email).Pluck[string](ctx, "first_name")
@@ -359,10 +369,15 @@ func layOut(ctx context.Context, campaign models.MarketingCampaign, firstName st
 		return Newsletter{}, err
 	}
 
+	terms, err := termsFor(ctx, products)
+	if err != nil {
+		return Newsletter{}, err
+	}
+
 	shop := store.From(ctx)
 	newsletter := Newsletter{
 		Subject: Greet(campaign.Subject, firstName), PreviewText: Greet(campaign.PreviewText, firstName),
-		Store: shop.Name, PostalAddress: settings.PostalAddress, envelope: envelope{replyTo: settings.ReplyTo},
+		Store: shop.Name, PostalAddress: settings.PostalAddress, envelope: envelopeOf(ctx, settings),
 	}
 
 	for i, block := range campaign.Blocks.V {
@@ -388,7 +403,7 @@ func layOut(ctx context.Context, campaign models.MarketingCampaign, firstName st
 				continue
 			}
 
-			shown.Text, shown.Price = product.Title, priceOf(product, shop.Currency)
+			shown.Text, shown.Price = product.Title, priceOf(product, terms, shop.Currency)
 			if pictures := images.Of(product); len(pictures) > 0 {
 				shown.ImageURL = shop.Absolute(images.AtLeast(ctx, pictures[0], blockWidth))
 			}
@@ -424,7 +439,7 @@ func productsByID(ctx context.Context, ids []int64) (map[int64]models.Product, e
 		return products, nil
 	}
 
-	found, err := models.OnSale(models.FirstStore).WhereIn("id", ids).
+	found, err := models.OnSale(store.From(ctx).ID).WhereIn("id", ids).
 		With("variants", "media.stored_image", "media.video.poster").Get(ctx)
 	for _, product := range found {
 		if len(product.Variants) > 0 {
@@ -435,16 +450,30 @@ func productsByID(ctx context.Context, ids []int64) (map[int64]models.Product, e
 	return products, err
 }
 
-func priceOf(product models.Product, currency string) string {
-	byPrice := func(a, b models.Variant) int { return cmp.Compare(a.Price, b.Price) }
-	lowest, highest := slices.MinFunc(product.Variants, byPrice), slices.MaxFunc(product.Variants, byPrice)
-
-	price := money.Format(lowest.Price, currency)
-	if lowest.Price != highest.Price {
-		return "From " + price
+// termsFor looks up what the store asks for products.
+func termsFor(ctx context.Context, products map[int64]models.Product) (pricing.Terms, error) {
+	ids := []int64{}
+	for _, product := range products {
+		for _, variant := range product.Variants {
+			ids = append(ids, variant.ID)
+		}
 	}
 
-	return price
+	return pricing.For(ctx, nil, ids)
+}
+
+func priceOf(product models.Product, terms pricing.Terms, currency string) string {
+	prices := make([]int64, len(product.Variants))
+	for i, variant := range product.Variants {
+		prices[i] = terms.Price(variant, 1)
+	}
+
+	lowest := slices.Min(prices)
+	if lowest != slices.Max(prices) {
+		return "From " + money.Format(lowest, currency)
+	}
+
+	return money.Format(lowest, currency)
 }
 
 // ProductURL is where the storefront shows a product.

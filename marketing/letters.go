@@ -16,14 +16,24 @@ import (
 
 // envelope is what every marketing email has around its text.
 type envelope struct {
-	replyTo  string
+	from     mail.Address
+	replyTo  []mail.Address
 	oneClick string
 }
 
-func (e envelope) address(message mail.Message) mail.Message {
-	if e.replyTo != "" {
-		message.ReplyTo = []mail.Address{mail.Addr(e.replyTo)}
+func envelopeOf(ctx context.Context, settings models.MarketingSettings) envelope {
+	shop := store.From(ctx)
+	e := envelope{from: shop.Sender, replyTo: shop.ReplyTo}
+
+	if settings.ReplyTo != "" {
+		e.replyTo = []mail.Address{mail.Addr(settings.ReplyTo)}
 	}
+
+	return e
+}
+
+func (e envelope) address(message mail.Message) mail.Message {
+	message.From, message.ReplyTo = e.from, e.replyTo
 
 	if e.oneClick != "" {
 		message.Headers = map[string]string{
@@ -51,7 +61,7 @@ func clicked(ctx context.Context, message *models.MarketingMessage) error {
 	return model.Update(ctx, message, db.Values{"clicked_at": date.Now(ctx)})
 }
 
-// Stop unsubscribes whoever got a message.
+// Stop unsubscribes whoever got a message from the store that sent it.
 func Stop(ctx context.Context, message models.MarketingMessage) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if message.UnsubscribedAt == nil {
@@ -104,7 +114,7 @@ func productAddress(ctx context.Context, productID int64) (string, error) {
 		return "", err
 	}
 
-	product, err := models.OnSale(models.FirstStore).WhereEq("id", productID).First(ctx)
+	product, err := models.OnSale(store.From(ctx).ID).WhereEq("id", productID).First(ctx)
 	if db.IsNotFound(err) {
 		return store.From(ctx).SiteURL, nil
 	}

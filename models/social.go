@@ -27,6 +27,7 @@ type SocialAccount struct {
 	model.Model
 
 	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id"`
 	Network string `json:"network"`
 	Name    string `json:"name"`
 	// Account is what the network calls it. It is empty until the owner has
@@ -47,9 +48,10 @@ type SocialAccount struct {
 type SocialPost struct {
 	model.Model
 
-	ID   int64  `json:"id"`
-	Text string `json:"text"`
-	Link string `json:"link"`
+	ID      int64  `json:"id"`
+	StoreID int64  `json:"store_id"`
+	Text    string `json:"text"`
+	Link    string `json:"link"`
 	// LinkTitle is what the link leads to, such as the name of a product.
 	LinkTitle string                 `json:"link_title"`
 	Images    db.JSON[[]SocialImage] `json:"images"`

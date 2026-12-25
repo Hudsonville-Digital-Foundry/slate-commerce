@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/network"
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 const calendarPath = "/admin/marketing/social"
@@ -48,12 +49,12 @@ func Index(r *web.Request) *web.Response {
 	// knows...
 	from, to := month.AddDate(0, 0, -8), month.AddDate(0, 1, 15)
 
-	posts, err := social.Between(r, from, to)
+	posts, err := social.Between(store.Managing(r), from, to)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	unplanned, err := social.Unplanned(r)
+	unplanned, err := social.Unplanned(store.Managing(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -65,12 +66,12 @@ func Index(r *web.Request) *web.Response {
 		At     time.Time `json:"at"`
 	}](r, `
 		select id, name, status, coalesce(started_at, scheduled_at) as at from marketing_campaigns
-		where coalesce(started_at, scheduled_at) >= ? and coalesce(started_at, scheduled_at) < ? order by at, id`, from, to)
+		where store_id = ? and coalesce(started_at, scheduled_at) >= ? and coalesce(started_at, scheduled_at) < ? order by at, id`, store.Managed(r).ID, from, to)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	accounts, err := model.Query[models.SocialAccount]().OrderBy("network").OrderBy("name").Get(r)
+	accounts, err := model.Query[models.SocialAccount]().WhereEq("store_id", store.Managed(r).ID).OrderBy("network").OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -96,9 +97,9 @@ type place struct {
 	Traits      network.Traits `json:"traits"`
 }
 
-// places lists the accounts that can be posted to.
-func places(r *web.Request) ([]place, error) {
-	accounts, err := model.Query[models.SocialAccount]().WhereNe("account", "").OrderBy("network").OrderBy("name").Get(r)
+// places lists the accounts of a store that can be posted to.
+func places(r *web.Request, storeID int64) ([]place, error) {
+	accounts, err := model.Query[models.SocialAccount]().WhereEq("store_id", storeID).WhereNe("account", "").OrderBy("network").OrderBy("name").Get(r)
 
 	found := []place{}
 	for _, account := range accounts {
@@ -115,7 +116,7 @@ type plan struct {
 }
 
 func Create(r *web.Request) *web.Response {
-	accounts, err := places(r)
+	accounts, err := places(r, store.Managed(r).ID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -125,7 +126,7 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	post := models.SocialPost{Status: models.PostDraft, Images: db.NewJSON([]models.SocialImage{}), Deliveries: []models.SocialDelivery{}}
+	post := models.SocialPost{StoreID: store.Managed(r).ID, Status: models.PostDraft, Images: db.NewJSON([]models.SocialImage{}), Deliveries: []models.SocialDelivery{}}
 	if at, err := time.Parse(time.RFC3339, asked.At); err == nil {
 		post.ScheduledAt = &at
 	}
@@ -134,31 +135,37 @@ func Create(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	post, err := find(r)
+	ctx, post, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	accounts, err := places(r)
+	accounts, err := places(r, post.StoreID)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	problems := []string{}
 	if post.Status == models.PostDraft {
-		problems = social.Problems(r, post)
+		problems = social.Problems(ctx, post)
 	}
 
 	return inertia.Render("Admin/Marketing/Social/Post", inertia.Props{"post": post, "accounts": accounts, "problems": problems, "networks": names(r)})
 }
 
-func find(r *web.Request) (models.SocialPost, error) {
+// find returns a post, and a context that is about its store.
+func find(r *web.Request) (context.Context, models.SocialPost, error) {
 	post, err := model.FromRoute[models.SocialPost](r, "post")
 	if err != nil {
-		return post, err
+		return nil, post, err
 	}
 
-	return post, model.Load(r, &post, "deliveries")
+	ctx, err := store.On(r, post.StoreID)
+	if err != nil {
+		return nil, post, err
+	}
+
+	return ctx, post, model.Load(ctx, &post, "deliveries")
 }
 
 type form struct {
@@ -173,7 +180,7 @@ type form struct {
 }
 
 // save keeps a draft and schedules it, or does neither.
-func save(r *web.Request, id int64) (models.SocialPost, string, error) {
+func save(r *web.Request, ctx context.Context, id int64) (models.SocialPost, string, error) {
 	f, err := r.JSON[form]()
 	if err != nil {
 		return models.SocialPost{}, "", err
@@ -183,7 +190,7 @@ func save(r *web.Request, id int64) (models.SocialPost, string, error) {
 		ID: id, Text: f.Text, Link: f.Link, LinkTitle: f.LinkTitle, Images: db.NewJSON(f.Images), ScheduledAt: f.ScheduledAt,
 	}
 
-	err = db.Transaction(r, func(ctx context.Context) error {
+	err = db.Transaction(ctx, func(ctx context.Context) error {
 		if err := social.Save(ctx, &post, f.Accounts); err != nil || f.Action == "" {
 			return err
 		}
@@ -197,18 +204,18 @@ func save(r *web.Request, id int64) (models.SocialPost, string, error) {
 }
 
 func Store(r *web.Request) *web.Response {
-	post, message, err := save(r, 0)
+	post, message, err := save(r, store.Managing(r), 0)
 
 	return respond.Moved(r, err, page(post), message)
 }
 
 func Update(r *web.Request) *web.Response {
-	found, err := model.FromRoute[models.SocialPost](r, "post")
+	ctx, found, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	_, message, err := save(r, found.ID)
+	_, message, err := save(r, ctx, found.ID)
 
 	return respond.Saved(r, err, message)
 }
@@ -224,12 +231,12 @@ func Destroy(r *web.Request) *web.Response {
 
 // StoreCopy starts a new draft with what another post says.
 func StoreCopy(r *web.Request) *web.Response {
-	post, err := find(r)
+	ctx, post, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	made, err := social.Copy(r, post)
+	made, err := social.Copy(ctx, post)
 
 	return respond.Moved(r, err, page(made), "This is a new draft.")
 }
@@ -265,7 +272,7 @@ func ShowProduct(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	link, err := marketing.ProductURL(r, product)
+	link, err := marketing.ProductURL(store.Managing(r), product)
 	if err != nil {
 		return web.Fail(err)
 	}

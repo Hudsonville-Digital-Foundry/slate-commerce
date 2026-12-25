@@ -2,7 +2,6 @@
 package texts
 
 import (
-	"context"
 	"time"
 
 	"go.laravel.com/date"
@@ -13,7 +12,6 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
-	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -60,7 +58,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	segments, err := segmentsOf(ctx)
+	segments, err := model.Query[models.MarketingSegment]().WhereEq("store_id", store.Managed(r).ID).OrderBy("name").Get(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -80,16 +78,6 @@ func Index(r *web.Request) *web.Response {
 		"campaigns": append([]models.TextCampaign{}, campaigns...), "segments": append([]models.MarketingSegment{}, segments...),
 		"messages": append([]models.TextMessage{}, messages...), "replies": append([]models.TextReply{}, replies...),
 	})
-}
-
-// segmentsOf returns the segments that a store can text. They only look at the
-// first store for now, as all of marketing does.
-func segmentsOf(ctx context.Context) ([]models.MarketingSegment, error) {
-	if !marketing.Reaches(ctx) {
-		return nil, nil
-	}
-
-	return model.Query[models.MarketingSegment]().OrderBy("name").Get(ctx)
 }
 
 type settingsForm struct {
@@ -183,8 +171,14 @@ func save(r *web.Request, id int64) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if f.MarketingSegmentID != nil && !marketing.Reaches(store.Managing(r)) {
-		return web.Invalid("marketing_segment_id", "This store can only text everyone who joined.")
+	if f.MarketingSegmentID != nil {
+		exists, err := model.Query[models.MarketingSegment]().WhereEq("id", *f.MarketingSegmentID).WhereEq("store_id", store.Managed(r).ID).Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !exists {
+			return web.Invalid("marketing_segment_id", "Choose who gets it.")
+		}
 	}
 
 	return respond.Saved(r, texts.SaveCampaign(store.Managing(r), models.TextCampaign{

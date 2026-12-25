@@ -59,7 +59,12 @@ export default function Lot(props: Props) {
                 {open && (
                     <Confirm label="Delete" question="Delete this lot and put its cards back on sale?" href={path} />
                 )}
-                {!open && (
+                {!open && lot.order && (
+                    <Button asChild variant="outline">
+                        <Link href={`/admin/orders/${lot.order.id}`}>Order {lot.order.number}</Link>
+                    </Button>
+                )}
+                {!open && (!lot.order || lot.order.status === 'canceled') && (
                     <Confirm
                         label="Undo the sale"
                         question="Undo this sale and put the cards back?"
@@ -84,9 +89,17 @@ export default function Lot(props: Props) {
                             {(close) => <LotForm lot={lot} close={close} />}
                         </EditDialog>
                         {totals.cards > 0 && (
-                            <EditDialog title="Sell this lot" trigger={<Button>Mark as sold</Button>}>
-                                {(close) => <SaleForm lot={lot} price={totals.price} close={close} />}
-                            </EditDialog>
+                            <>
+                                <EditDialog
+                                    title="Sell this lot"
+                                    trigger={<Button variant="outline">Mark as sold</Button>}
+                                >
+                                    {(close) => <SaleForm lot={lot} price={totals.price} close={close} />}
+                                </EditDialog>
+                                <Button asChild>
+                                    <Link href={`/admin/orders/create?lot=${lot.id}`}>Sell with an order</Link>
+                                </Button>
+                            </>
                         )}
                     </>
                 )}
@@ -233,7 +246,7 @@ function AddCards({ lot, path, games, conditions, filters, found, matches }: Pro
                 <Search
                     key={JSON.stringify(filters)}
                     path={path}
-                    placeholder="Name, set, number or cert"
+                    placeholder="Name, set, number, or cert"
                     filters={filters}
                 >
                     <Select

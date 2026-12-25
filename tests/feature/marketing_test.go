@@ -17,6 +17,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
 
@@ -29,11 +30,11 @@ func abandonedCarts(t testing.TB, ctx context.Context, audience string) models.M
 func switchOn(t testing.TB, ctx context.Context, kind, audience string) models.MarketingFlow {
 	t.Helper()
 
-	settings, err := marketing.LoadSettings(ctx)
-	must(t, err)
-	must(t, model.Update(ctx, &settings, db.Values{"postal_address": "1 Main St\nHudsonville, MI", "reply_to": "hello@corner.shop"}))
+	marketingSettings(t, ctx, db.Values{"postal_address": "1 Main St\nHudsonville, MI", "reply_to": "hello@corner.shop"})
 
-	flow, err := model.Query[models.MarketingFlow]().WhereEq("kind", kind).First(ctx)
+	_, err := marketing.Flows(ctx)
+	must(t, err)
+	flow, err := model.Query[models.MarketingFlow]().WhereEq("store_id", store.From(ctx).ID).WhereEq("kind", kind).First(ctx)
 	must(t, err)
 	must(t, marketing.SaveFlow(ctx, flow, true, audience))
 	must(t, model.Load(ctx, &flow, "steps"))

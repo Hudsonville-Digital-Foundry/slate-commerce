@@ -22,6 +22,7 @@ export interface Segment {
 
 export interface Campaign {
     id: number;
+    store_id: number;
     name: string;
     subject: string;
     preview_text: string;

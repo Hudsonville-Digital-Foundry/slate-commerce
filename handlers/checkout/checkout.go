@@ -69,7 +69,7 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	consent := ""
-	if settings.AskAtCheckout && marketing.Reaches(r) {
+	if settings.AskAtCheckout {
 		consent = settings.ConsentText
 	}
 

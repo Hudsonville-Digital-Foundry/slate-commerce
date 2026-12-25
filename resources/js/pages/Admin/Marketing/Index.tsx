@@ -2,7 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import type { FormEvent } from 'react';
 
-import { Empty, Notice, PageHeader, Status } from '@/components/admin';
+import { Empty, PageHeader, Status } from '@/components/admin';
 import { CheckField, TextAreaField, TextField } from '@/components/field';
 import { OnlyLogged, ResultCards } from '@/components/marketing';
 import { Button } from '@/components/ui/button';
@@ -48,11 +48,9 @@ export default function Index({
     webhook,
     only_logged: onlyLogged,
 }: Props) {
-    const { stores = [] } = usePage().props;
-
     return (
         <>
-            <PageHeader title="Marketing" description="Emails and posts that bring customers back.">
+            <PageHeader ofStore title="Marketing" description="Emails and posts that bring customers back.">
                 <Button asChild variant="outline">
                     <Link href="/admin/marketing/texts">Text messages</Link>
                 </Button>
@@ -61,11 +59,6 @@ export default function Index({
                 </Button>
                 <NewCampaign />
             </PageHeader>
-            {stores.length > 1 && (
-                <Notice tone="info">
-                    Marketing only works for {stores[0]?.name} for now, whichever store you're working on.
-                </Notice>
-            )}
             {onlyLogged && <OnlyLogged />}
             <ResultCards results={totals} />
             <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -80,7 +73,7 @@ export default function Index({
                     </CardHeader>
                     <CardContent className="grid gap-2">
                         {campaigns.length === 0 && (
-                            <Empty>Write to your subscribers about something new, a sale or a story.</Empty>
+                            <Empty>Write to your subscribers about something new, a sale, or a story.</Empty>
                         )}
                         {campaigns.map((campaign) => (
                             <Row
@@ -228,6 +221,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
 }
 
 function WebhookForm({ webhook }: { webhook: Webhook }) {
+    const { stores = [] } = usePage().props;
     const form = useForm({ webhook_secret: '' });
 
     const submit = (event: FormEvent) => {
@@ -244,11 +238,16 @@ function WebhookForm({ webhook }: { webhook: Webhook }) {
             <CardContent>
                 <form onSubmit={submit} className="grid max-w-xl gap-5">
                     <p className="text-sm text-muted-foreground">
-                        Slate stops writing to addresses that don&apos;t exist and to people who mark an email as spam,
-                        when Resend tells it. In Resend, add a webhook for the events email.bounced, email.complained
-                        and email.suppressed to this address:
+                        Slate stops sending marketing to addresses that don&apos;t exist and to people who mark an email
+                        as spam, when Resend tells it. In Resend, add a webhook for the events email.bounced,
+                        email.complained, and email.suppressed to this address:
                     </p>
                     <code className="rounded-md bg-muted px-3 py-2 text-sm break-all">{webhook.url}</code>
+                    {stores.length > 1 && (
+                        <p className="text-sm text-muted-foreground">
+                            You only need this once. It covers the emails of all your stores.
+                        </p>
+                    )}
                     <TextField
                         label={webhook.ready ? 'New signing secret' : 'Signing secret'}
                         help={
