@@ -17,6 +17,8 @@ Add labor and parts with their prices, and a deposit if you want one. Then chang
 
 If the repair becomes more expensive than what they approved, Slate says so. Ask them again in the same way.
 
+You can use [parts from your stock](repair-parts.md), and Slate sets them aside once the repair starts. If you've written a [guide](repair-guides.md) for it, that can fill in the work and the parts for you.
+
 Someone who approves at the counter or on the phone doesn't need the page. Change the status yourself.
 
 ## Status
@@ -43,7 +45,6 @@ The settings of the module say whether labor and parts are taxed. At first, part
 ## Good to know
 
 - Everyone on your staff can work on repairs. Only owners and managers write down money that was given back.
-- Parts aren't taken out of your stock. Lower the [count](inventory.md#changing-a-count) yourself.
 - The page about a repair has a secret address. Anyone who has the link can see it.
 - Repairs paid at a register aren't orders in Slate, so the register's own sales report has them.
 - **Terms** in the settings is a text that customers see before they approve, such as how long you keep a device that nobody picks up.

@@ -1,0 +1,18 @@
+<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 20px;">{{if .Reminder}}Your order hasn't been paid yet{{else}}Thank you for your order{{end}}</h1>
+    <p>{{if .Reminder}}We haven't received the payment for order {{.Order.Number}}{{else}}We have your order {{.Order.Number}}{{end}}{{with .Order.PONumber}} (your PO number {{.}}){{end}}.
+    {{with .Due}}Please pay {{$.Money $.Order.Total}} by {{.}}.{{else}}Please pay {{.Money .Order.Total}}{{if .Ships}}, so that we can send it{{end}}.{{end}}</p>
+    <p><a href="{{.URL}}">View your order and pay</a></p>
+    <table style="width: 100%; border-collapse: collapse;">
+        {{range .Order.Items}}
+        <tr>
+            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7;">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}{{range .Properties.V}}<br><span style="color: #71717a;">{{.Name}}: {{.Value}}</span>{{end}}</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7; text-align: right;">{{$.Money .Total}}</td>
+        </tr>
+        {{end}}
+        {{if .Order.ShippingMethod}}<tr><td style="padding: 8px 0;">{{.Order.ShippingMethod}}</td><td style="text-align: right;">{{.Money .Order.ShippingTotal}}</td></tr>{{end}}
+        <tr><td style="padding: 8px 0;"><strong>Total</strong></td><td style="text-align: right;"><strong>{{.Money .Order.Total}}</strong></td></tr>
+    </table>
+    <p style="color: #71717a;">If you have paid already, or pay by check or bank transfer, you don't have to do anything here.</p>
+    <p style="color: #71717a;">{{.Store}}</p>
+</div>

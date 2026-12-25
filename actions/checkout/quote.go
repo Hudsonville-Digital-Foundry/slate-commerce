@@ -104,25 +104,52 @@ type Destination struct {
 	UseStoreCredit bool `json:"use_store_credit"`
 }
 
+// basket is what someone orders.
+type basket struct {
+	items      []models.CartItem
+	customerID *int64
+	storeID    int64
+	// cart is empty when staff enter the order.
+	cart models.Cart
+
+	// The rest is only for staff. They can agree on the price of an item, by its
+	// ID, and they say what the delivery costs.
+	byStaff  bool
+	agreed   map[int64]int64
+	shipping int64
+}
+
 // Price works out what a cart costs now.
 func Price(ctx context.Context, cart models.Cart, to Destination) (Quote, error) {
+	items, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).OrderBy("id").
+		With("variant.product.media.stored_image", "variant.product.media.video.poster").Get(ctx)
+	if err != nil {
+		return Quote{}, err
+	}
+
+	return basket{items: items, customerID: cart.CustomerID, storeID: cart.StoreID, cart: cart}.price(ctx, to)
+}
+
+func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
 	q := Quote{
 		Currency:      store.From(ctx).Currency,
 		Lines:         []Line{},
 		ShippingRates: []shipping.Rate{},
 		Problems:      []Problem{},
-		storeID:       cart.StoreID,
+		storeID:       b.storeID,
 	}
 
-	if err := q.addLines(ctx, cart); err != nil {
+	if err := q.addLines(ctx, b); err != nil {
 		return q, err
 	}
 
-	if err := q.applyDiscount(ctx, cart.DiscountCode); err != nil {
+	if err := q.applyDiscount(ctx, b.cart.DiscountCode); err != nil {
 		return q, err
 	}
 
-	if err := q.ship(ctx, to); err != nil {
+	if b.byStaff {
+		q.ShippingTotal = b.shipping
+	} else if err := q.ship(ctx, to); err != nil {
 		return q, err
 	}
 
@@ -137,7 +164,7 @@ func Price(ctx context.Context, cart models.Cart, to Destination) (Quote, error)
 
 	q.Total = q.Subtotal - q.DiscountTotal + q.ShippingTotal + q.TaxTotal
 
-	return q, q.useCredit(ctx, cart, to.UseStoreCredit)
+	return q, q.useCredit(ctx, b.cart, to.UseStoreCredit)
 }
 
 func (q *Quote) useCredit(ctx context.Context, cart models.Cart, use bool) error {
@@ -174,13 +201,8 @@ func (q *Quote) problem(field, message string) {
 	q.Problems = append(q.Problems, Problem{field, message})
 }
 
-func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
-	items, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).OrderBy("id").
-		With("variant.product.media.stored_image", "variant.product.media.video.poster").Get(ctx)
-	if err != nil {
-		return err
-	}
-
+func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
+	items := b.items
 	if len(items) == 0 {
 		q.problem("cart", "Your cart is empty.")
 	}
@@ -191,11 +213,11 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		wanted[item.VariantID] += item.Quantity
 	}
 
-	if q.terms, err = pricing.For(ctx, cart.CustomerID, ids); err != nil {
+	if q.terms, err = pricing.For(ctx, b.customerID, ids); err != nil {
 		return err
 	}
 
-	available, err := availableTo(ctx, cart, ids)
+	available, err := availableTo(ctx, b.cart, ids)
 	if err != nil {
 		return err
 	}
@@ -205,13 +227,13 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		productIDs[i] = item.Variant.ProductID
 	}
 
-	onSale, err := models.OnSale(cart.StoreID).WhereIn("id", productIDs).Pluck[int64](ctx, "id")
+	onSale, err := models.OnSale(b.storeID).WhereIn("id", productIDs).Pluck[int64](ctx, "id")
 	if err != nil {
 		return err
 	}
 
 	told := map[int64]bool{}
-	for _, item := range items {
+	for i, item := range items {
 		variant, product := *item.Variant, *item.Variant.Product
 
 		line := Line{
@@ -226,6 +248,9 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 			Properties: item.Properties.V,
 			variant:    variant,
 			taxCode:    product.TaxCode,
+		}
+		if price, ok := b.agreed[item.ID]; ok {
+			line.Price = price
 		}
 		line.MinimumQuantity, line.CaseQuantity = q.terms.Quantities(variant.ID)
 
@@ -251,20 +276,25 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		// Two lines can ask for the same variant, but one message is enough...
 		delete(available, variant.ID)
 
-		if !told[variant.ID] {
+		if !told[variant.ID] && !b.byStaff {
 			told[variant.ID] = true
 			if refused := q.terms.Check(variant.ID, wanted[variant.ID]); refused != "" {
 				q.problem("cart", product.Title+" "+refused)
 			}
 		}
 
+		field := "cart"
+		if b.byStaff {
+			field = "lines." + strconv.Itoa(i) + ".quantity"
+		}
+
 		switch {
-		case !slices.Contains(onSale, product.ID) || variant.DeletedAt != nil:
-			q.problem("cart", product.Title+" is no longer for sale. Remove it to continue.")
+		case !b.byStaff && !slices.Contains(onSale, product.ID) || variant.DeletedAt != nil:
+			q.problem(field, product.Title+" is no longer for sale. Remove it to continue.")
 		case tracked && left <= 0:
-			q.problem("cart", product.Title+" is out of stock. Remove it to continue.")
+			q.problem(field, product.Title+" is out of stock. Remove it to continue.")
 		case tracked && left < wanted[variant.ID]:
-			q.problem("cart", "There are only "+strconv.FormatInt(left, 10)+" of "+product.Title+" left.")
+			q.problem(field, "There are only "+strconv.FormatInt(left, 10)+" of "+product.Title+" left.")
 		}
 
 		q.NeedsShipping = q.NeedsShipping || variant.RequiresShipping
@@ -272,7 +302,7 @@ func (q *Quote) addLines(ctx context.Context, cart models.Cart) error {
 		q.Lines = append(q.Lines, line)
 	}
 
-	if minimum := q.terms.MinimumOrder(); len(items) > 0 && q.Subtotal < minimum {
+	if minimum := q.terms.MinimumOrder(); len(items) > 0 && !b.byStaff && q.Subtotal < minimum {
 		q.problem("cart", "Your account orders for at least "+money.Format(minimum, q.Currency)+" at a time.")
 	}
 

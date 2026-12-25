@@ -13,7 +13,7 @@ You can delete a location once it is empty and nothing there is promised to an o
 
 ## Changing a count
 
-Open **Inventory**, find the product by name or SKU, and select the number at a location. Enter the units on the shelf, including any that are promised to an order but not sent yet, and a reason if you like, such as Damaged.
+Open **Inventory**, find the product by name or SKU, and select the number at a location. Enter the units on the shelf, including any that are promised to an order or a [repair](repair-parts.md), and a reason if you like, such as Damaged.
 
 Select the product to see everything that changed its stock: orders, returns, counts, and sales on other channels, with the order and the member of staff.
 

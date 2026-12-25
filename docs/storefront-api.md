@@ -170,7 +170,7 @@ Customers sign in with a code from their email. A new email address makes a new 
 | `POST /account/addresses` | Add an address |
 | `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |
 | `GET /account/prices?products=12,15` | [What they pay](#prices-of-a-business-account) for up to 100 products |
-| `GET /account/orders` | Their orders, newest first. `url` is the page of an order. |
+| `GET /account/orders` | Their orders, newest first. `url` is the page of an order. `due_at` is set while a business still has to pay for one. |
 | `GET /account/reviews` | Their reviews, also those that aren't published |
 | `DELETE /account/reviews/{id}` | Delete one |
 | `DELETE /account/sessions` | Sign out |

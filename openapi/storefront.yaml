@@ -1083,7 +1083,7 @@ components:
         phone: { type: string }
     Order:
       type: object
-      required: [number, placed_at, status, payment_status, fulfillment_status, currency, total, refunded_total, items, url]
+      required: [number, placed_at, status, payment_status, fulfillment_status, currency, total, refunded_total, po_number, due_at, items, url]
       properties:
         number: { type: string }
         placed_at: { type: string, format: date-time }
@@ -1095,6 +1095,8 @@ components:
         currency: { type: string }
         total: { type: integer }
         refunded_total: { type: integer }
+        po_number: { type: string, description: 'The number that a business gave it, or empty' }
+        due_at: { type: [string, 'null'], format: date-time, description: 'When it has to be paid, or null when nothing is left to pay' }
         items:
           type: array
           items:

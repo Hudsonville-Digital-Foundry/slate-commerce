@@ -10,7 +10,7 @@ Choose **Use or change credit** to add or take away an amount. You have to say w
 
 ## Spending it
 
-A customer who is [signed in](customers.md#accounts) sees **Use my store credit** at checkout. It pays for as much of the order as it can, and they pay the rest in the usual way. When it covers everything, they don't need another payment. Guests can't use it, because Slate has to know that the credit is theirs.
+A customer who is [signed in](customers.md#accounts) sees **Use my store credit** at checkout. It pays for as much of the order as it can, and they pay the rest in the usual way. When it covers everything, they don't need another payment. Guests can't use it, because Slate has to know that the credit is theirs. It also can't go toward an order that a business [pays later](wholesale.md#paying-later).
 
 Credit is taken when the shopper goes on to the payment, and given back if they don't pay in time.
 

@@ -111,6 +111,15 @@ func DestroyLocation(r *web.Request) *web.Response {
 		return web.Invalid("location", "A location can only be deleted when it has no stock and there is another one.")
 	}
 
+	expecting, err := model.Query[models.PartOrder]().WhereEq("location_id", location.ID).WhereEq("status", models.PartsOrdered).Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if expecting {
+		return web.Invalid("location", "Parts that you ordered are on their way there. Receive or close the order first.")
+	}
+
 	return respond.Saved(r, models.Delete[models.Location](r, location.ID), "Location deleted.")
 }
 

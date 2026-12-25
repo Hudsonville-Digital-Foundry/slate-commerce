@@ -11,14 +11,15 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Stock at several locations, held while a shopper pays
 - Checkout with delivery rates by order size, country, and weight, fixed tax rates, discount codes, and a separate billing address
 - Personalized items, such as a name to engrave, for storefronts that ask for one
-- Orders: sending in one or more parcels, refunds, cancellation, and emails
+- Orders: entering them for a customer, sending in one or more parcels, refunds, cancellation, and emails
 - [Shipping labels](shipping-labels.md) that you buy, print, and void from an order
 - [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses, and past orders
 - [Store credit](store-credit.md) that customers spend at checkout
 - [Trade-ins](trade-ins.md), [consignment](consignment.md), and [repairs](repairs.md), with an online estimate and payment
+- [Repair parts](repair-parts.md) that repairs take from stock, with orders at suppliers, and [guides](repair-guides.md) for your staff
 - [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
-- [Wholesale](wholesale.md) prices, case quantities, and tax exemption for business accounts, which businesses can apply for
+- [Wholesale](wholesale.md) prices, case quantities, tax exemption, and paying later for business accounts, which businesses can apply for
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts, and other automatic emails
 - [Rewards](rewards.md): points for orders online and in person, birthdays and friends, levels, and what customers get for their points
 - [Text messages](texts.md) to customers who asked for them
@@ -60,9 +61,9 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 
 - Prices that include tax, which stores in Europe need
 - Filing sales tax
-- Wholesale customers who pay later
+- Invoices as a PDF, orders that are paid in parts, and orders that repeat
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
-- Taking repair parts out of stock, and paying consignment owners by bank transfer
+- Paying consignment owners by bank transfer
 - Gift cards and subscriptions
 - Discounts without a code, or for some products or customers only
 - Marketplaces other than eBay, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series

@@ -96,7 +96,7 @@ export function VariantFinder({ onChoose }: { onChoose: (variant: FoundVariant) 
     return (
         <Finder<FoundVariant>
             path="/admin/lookups/variants"
-            label="Name, SKU or barcode"
+            label="Name, SKU, or barcode"
             nothing="No product matches. Add it as a new one."
             onChoose={onChoose}
             describe={(v) => (
@@ -150,7 +150,7 @@ export function CustomerField({ person, error, onChoose }: CustomerFieldProps) {
         <div className="grid gap-3">
             <Finder<Person>
                 path="/admin/lookups/customers"
-                label="Name, email or phone"
+                label="Name, email, or phone"
                 nothing="Nobody matches. Add them as a new customer."
                 onChoose={(found) => onChoose?.(found)}
                 describe={(found) => (
