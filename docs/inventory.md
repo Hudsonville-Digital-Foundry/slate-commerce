@@ -23,6 +23,12 @@ When a shopper continues to payment, Slate holds the items for 35 minutes. Nobod
 
 Holding happens in the database, so two shoppers who want the last one can't both get it. [Square](square.md) hears about held stock too, usually within seconds. A sale at the counter in that moment can still overlap with one online, because nothing can hold what is on the shelf.
 
+## Showing shoppers how many are left
+
+Shoppers always see whether something is in stock. If you'd like them to see that you're down to the last two, open **Settings** and look for **Stock on your site**. You can show the number always, or only when there are a few left, and you decide how many a few is.
+
+It counts what can be bought online right now, so not what is held for someone who is paying, or what is in a location that only sells in person. With [several stores](stores.md), each one has its own choice. A site that someone built for you has to use the number, so ask them if nothing changes.
+
 ## Low stock
 
 **Home** shows how many variants have 3 or fewer left. Slate can also email you when something gets that low. Turn that on under [your alerts](staff.md#alerts).

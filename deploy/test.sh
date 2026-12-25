@@ -275,6 +275,47 @@ running v0.0.1
 running v0.0.1
 expect "Paused" "$(paused)" no
 
+step Run a storefront next to Slate
+cat > "$work/Storefront" <<END
+:4321 {
+    handle /store {
+        rewrite * /api/storefront/store
+        reverse_proxy http://slate:8000 {
+            header_up X-Forwarded-Host shop.example.com
+        }
+    }
+    handle / {
+        respond "Our own shop for {header.X-Forwarded-Host}"
+    }
+    handle {
+        respond "Nothing here" 404
+    }
+}
+END
+chmod a+r "$work/Storefront"
+cat > compose.override.yaml <<END
+services:
+  storefront:
+    image: caddy:2.11.9-alpine
+    command: caddy run --adapter caddyfile --config /Storefront
+    volumes: ["$work/Storefront:/Storefront:ro"]
+END
+echo STOREFRONT_SERVER=http://storefront:4321 >> .env
+shows() { curl -sS -H 'Host: shop.example.com' "http://127.0.0.1:8123$1"; }
+./slate start
+./slate restart
+expect "Front page" "$(shows /)" "Our own shop for shop.example.com"
+expect "Missing page" "$(shows /nothing)" "Nothing here"
+expect "What the storefront reads from Slate" "$(shows /store | grep -c '"currency":"USD"')" 1
+expect "Sign-in page" "$(answers)" 200
+visit
+./slate update v0.0.2
+visited
+expect "Front page after an update" "$(shows /)" "Our own shop for shop.example.com"
+sed -i '/^STOREFRONT_SERVER=/d' .env
+rm compose.override.yaml
+./slate restart
+
 step Handle HTTPS
 sed -i 's/^COMPOSE_PROFILES=http,/COMPOSE_PROFILES=https,/; s/shop.example.com/shop.localhost/' .env
 # This machine may already use ports 80 and 443...

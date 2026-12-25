@@ -17,13 +17,42 @@ interface Release {
     created_at: string;
 }
 
-export default function Site({ releases, url }: { releases: Release[]; url: string }) {
+interface Props {
+    releases: Release[];
+    url: string;
+    /** A server of its own shows the site, so releases don't matter. */
+    has_server: boolean;
+}
+
+export default function Site({ releases, url, has_server: hasServer }: Props) {
     const form = useForm<{ site: File | null }>({ site: null });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.post('/admin/site');
     };
+
+    if (hasServer) {
+        return (
+            <>
+                <PageHeader ofStore title="Site">
+                    <Button asChild variant="outline">
+                        <a href={url} target="_blank" rel="noreferrer">
+                            View site
+                        </a>
+                    </Button>
+                </PageHeader>
+                <Card>
+                    <CardContent>
+                        <Empty icon={Globe} title="Your site runs next to Slate">
+                            It has a server of its own, which STOREFRONT_SERVER in Slate's settings names. To put a new
+                            version online, update that server.
+                        </Empty>
+                    </CardContent>
+                </Card>
+            </>
+        );
+    }
 
     return (
         <>

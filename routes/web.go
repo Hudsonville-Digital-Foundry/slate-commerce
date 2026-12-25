@@ -399,6 +399,7 @@ func managers(route *routing.Router) {
 	route.Delete("/redirects/{redirect}", redirects.Destroy)
 
 	route.Get("/settings", settings.Index)
+	route.Put("/settings/storefront", settings.UpdateStorefront)
 	route.Post("/settings/locations", settings.SaveLocation)
 	route.Put("/settings/locations/{location}", settings.SaveLocation)
 	route.Delete("/settings/locations/{location}", settings.DestroyLocation)

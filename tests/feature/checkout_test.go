@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"encoding/json"
 	"net/url"
 	"strings"
 	"sync"
@@ -330,4 +331,48 @@ func TestADiscountCountsAllItsCodesTogether(t *testing.T) {
 		AssertJSONPath("problems.0.message", "This discount code has been used up.")
 	client.AssertDatabaseHas("discount_codes", db.Values{"code": "BOB", "used_count": 1})
 	client.AssertDatabaseHas("order_discounts", db.Values{"code": "BOB", "title": "Friends", "amount": 100})
+}
+
+func TestShoppersSeeHowManyAreLeftWhenTheStoreWantsThat(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sell(t, ctx, "Plenty", 2500, 40)
+	sell(t, ctx, "Few", 2500, 3)
+	sell(t, ctx, "None", 2500, 0)
+	endless := sell(t, ctx, "Endless", 2500, 1)
+	must(t, model.Update(ctx, &endless, db.Values{"track_inventory": false}))
+
+	left := func(handle string) any {
+		t.Helper()
+		var product struct {
+			Variants []map[string]any `json:"variants"`
+		}
+		must(t, json.Unmarshal([]byte(client.GetJSON("/api/storefront/products/"+handle).AssertOK().Body), &product))
+		units, sent := product.Variants[0]["units_left"]
+		if !sent {
+			t.Errorf("%s has no units_left", handle)
+		}
+
+		return units
+	}
+	expect := func(plenty, few, none any) {
+		t.Helper()
+		for handle, want := range map[string]any{"plenty": plenty, "few": few, "none": none, "endless": nil} {
+			if got := left(handle); got != want {
+				t.Errorf("%s: got %v, want %v", handle, got, want)
+			}
+		}
+	}
+
+	manager := signIn(client, models.RoleManager).WithoutRedirects()
+	manager.Get("/admin/settings").AssertProp("storefront.stock_counts", "never").AssertProp("storefront.low_stock", 5)
+	expect(nil, nil, nil)
+
+	manager.PutJSON("/admin/settings/storefront", obj{"stock_counts": "low", "low_stock": 3}).AssertFound()
+	expect(nil, 3.0, 0.0)
+
+	manager.PutJSON("/admin/settings/storefront", obj{"stock_counts": "always", "low_stock": 3}).AssertFound()
+	expect(40.0, 3.0, 0.0)
+
+	manager.PutJSON("/admin/settings/storefront", obj{"stock_counts": "sometimes", "low_stock": 0}).AssertUnprocessable()
 }

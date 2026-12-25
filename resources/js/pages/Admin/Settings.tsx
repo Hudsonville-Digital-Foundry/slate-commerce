@@ -30,7 +30,13 @@ interface TaxRate {
     applies_to_shipping: boolean;
 }
 
+interface Storefront {
+    stock_counts: 'never' | 'low' | 'always';
+    low_stock: number;
+}
+
 interface Props {
+    storefront: Storefront;
     locations: Location[];
     boxes: Box[];
     shipping_rates: ShippingRate[];
@@ -39,7 +45,14 @@ interface Props {
     tax_service: string;
 }
 
-export default function Settings({ locations, boxes, shipping_rates, tax_rates, tax_service: taxService }: Props) {
+export default function Settings({
+    storefront,
+    locations,
+    boxes,
+    shipping_rates,
+    tax_rates,
+    tax_service: taxService,
+}: Props) {
     const { money } = useMoney();
     const { store } = usePage().props;
     const storeName = useStoreName();
@@ -49,6 +62,7 @@ export default function Settings({ locations, boxes, shipping_rates, tax_rates, 
     return (
         <>
             <PageHeader title="Settings" />
+            <StorefrontForm key={store.id} settings={storefront} />
             <Section
                 title={storeName(store.id) ? `Delivery for ${store.name}` : 'Delivery'}
                 help="Shoppers choose one of these at checkout."
@@ -132,6 +146,61 @@ export default function Settings({ locations, boxes, shipping_rates, tax_rates, 
                 ))}
             </Section>
         </>
+    );
+}
+
+function StorefrontForm({ settings }: { settings: Storefront }) {
+    const { store } = usePage().props;
+    const storeName = useStoreName();
+    const form = useForm({ ...settings });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put('/admin/settings/storefront', { preserveScroll: true });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>{storeName(store.id) ? `Stock on the site of ${store.name}` : 'Stock on your site'}</h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">
+                    Shoppers always see whether they can buy something. You can also tell them how many are left.
+                </p>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={submit} className="grid max-w-md gap-4">
+                    <SelectField
+                        label="Show how many are left"
+                        value={form.data.stock_counts}
+                        error={form.errors.stock_counts}
+                        options={[
+                            ['never', 'Never'],
+                            ['low', 'When there are only a few'],
+                            ['always', 'Always'],
+                        ]}
+                        onChange={(value) => form.setData('stock_counts', value as Storefront['stock_counts'])}
+                    />
+                    {form.data.stock_counts === 'low' && (
+                        <TextField
+                            label="From how many"
+                            help="With 5, shoppers see the number once there are 5 or fewer."
+                            type="number"
+                            min={1}
+                            max={1000}
+                            required
+                            value={String(form.data.low_stock)}
+                            error={form.errors.low_stock}
+                            onChange={(value) => form.setData('low_stock', Number(value))}
+                        />
+                    )}
+                    <Button disabled={form.processing} className="w-fit">
+                        Save
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
     );
 }
 

@@ -16,6 +16,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"APP_NAME":             "Corner Shop",
 			"STORE_CURRENCY":       "USD",
 			"STOREFRONT_URL":       "",
+			"STOREFRONT_SERVER":    "",
 			"APP_DEBUG":            "true",
 			"BCRYPT_ROUNDS":        "4",
 			"BROADCAST_CONNECTION": "discard",

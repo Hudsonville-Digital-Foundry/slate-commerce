@@ -45,9 +45,40 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	storefront, err := store.StorefrontSettings(store.Managing(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Settings", inertia.Props{
-		"locations": locations, "boxes": boxes, "shipping_rates": shipping, "tax_rates": taxes, "tax_service": service.Name,
+		"storefront": storefront,
+		"locations":  locations, "boxes": boxes, "shipping_rates": shipping, "tax_rates": taxes, "tax_service": service.Name,
 	})
+}
+
+type storefrontForm struct {
+	StockCounts string `json:"stock_counts"`
+	LowStock    int64  `json:"low_stock"`
+}
+
+func (f *storefrontForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.StockCounts, rule.Required, rule.In(models.StockCountsNever, models.StockCountsLow, models.StockCountsAlways)),
+		rule.Field(&f.LowStock, rule.Between(int64(1), int64(1000))),
+	)
+}
+
+func UpdateStorefront(r *web.Request) *web.Response {
+	f, err := r.Validate[storefrontForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	_, _, err = model.UpdateOrCreate[models.StorefrontSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
+		"stock_counts": f.StockCounts, "low_stock": f.LowStock,
+	})
+
+	return respond.Saved(r, err, "Saved.")
 }
 
 type locationForm struct {

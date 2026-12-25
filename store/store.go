@@ -6,6 +6,7 @@ package store
 import (
 	"context"
 	"errors"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -26,6 +27,9 @@ type Store struct {
 	// SiteURL is where shoppers browse. It is URL unless the storefront is
 	// hosted somewhere else.
 	SiteURL string
+	// SiteServer is the server that shows the storefront at URL, if it isn't a
+	// static site. Only the first store can have one.
+	SiteServer *url.URL
 	// Production is true on a live installation.
 	Production bool
 	// Sender is who the store's emails come from. It is empty for the first
@@ -57,12 +61,18 @@ func (Package) Register(app *laravel.Registrar) error {
 		siteURL = cfg.App.URL
 	}
 
+	siteServer, err := parseServer(env.String("STOREFRONT_SERVER"))
+	if err != nil {
+		return err
+	}
+
 	*laravel.Builder[Store](app) = Store{
 		ID:         models.FirstStore,
 		Name:       cfg.App.Name,
 		Currency:   currency,
 		URL:        cfg.App.URL,
 		SiteURL:    siteURL,
+		SiteServer: siteServer,
 		Production: cfg.App.Env == config.Production,
 	}
 
@@ -77,6 +87,19 @@ func (Package) Register(app *laravel.Registrar) error {
 	})
 
 	return nil
+}
+
+func parseServer(address string) (*url.URL, error) {
+	if address == "" {
+		return nil, nil
+	}
+
+	server, err := url.Parse(address)
+	if err != nil || server.Scheme != "http" && server.Scheme != "https" || server.Host == "" {
+		return nil, errors.New("STOREFRONT_SERVER must be the address of a server, such as http://storefront:4321")
+	}
+
+	return server, nil
 }
 
 // Absolute completes the address of something Slate serves itself, so that a

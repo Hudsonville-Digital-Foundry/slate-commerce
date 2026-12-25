@@ -45,7 +45,9 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 | `per_page` | Up to 100. 24 if you leave it out. |
 | `page` | From 1 |
 
-A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews. The number of units left isn't shown.
+A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews.
+
+Each variant also has `units_left`. It's `null` until the store [chooses to show it](inventory.md#showing-shoppers-how-many-are-left), and also when there are more left than the store wants to mention, or when Slate doesn't count that variant. So show the number when there is one, and go by `available` for everything else.
 
 `description_html` is HTML that your staff wrote.
 

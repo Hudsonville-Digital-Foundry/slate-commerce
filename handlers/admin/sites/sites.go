@@ -26,7 +26,9 @@ func Index(r *web.Request) *web.Response {
 		releases[i].Active = releases[i].Active || releases[i].Live
 	}
 
-	return inertia.Render("Admin/Site", inertia.Props{"releases": releases, "url": store.Managed(r).URL})
+	managed := store.Managed(r)
+
+	return inertia.Render("Admin/Site", inertia.Props{"releases": releases, "url": managed.URL, "has_server": managed.SiteServer != nil})
 }
 
 type form struct {

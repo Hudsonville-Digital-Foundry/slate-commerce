@@ -24,6 +24,10 @@ x-slot: &slot
   restart: unless-stopped
   # Longer than the 20 seconds that Slate gives to requests and background work.
   stop_grace_period: 30s
+  # A storefront that runs next to Slate finds the live slot at http://slate:8000.
+  networks:
+    default:
+      aliases: [slate]
   healthcheck:
     test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/up"]
     interval: 5s

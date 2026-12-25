@@ -1131,6 +1131,8 @@ export interface components {
             /** @description One value for each of the product's options */
             option_values: string[];
             available: boolean;
+            /** @description How many can be bought now. Null when the store doesn't show it, when there are too many to mention, or when Slate doesn't count this variant. */
+            units_left: number | null;
             /** @description Zero when nobody entered it */
             weight_grams: number;
             /** @description The one of the product's images that shows this variant */
