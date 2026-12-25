@@ -86,23 +86,26 @@ func (c *client) AuthorizeURL(_, state string) string {
 	}.Encode()
 }
 
-func (c *client) Authorize(ctx context.Context, code, redirect string) error {
+// Authorize leaves out the address to return to, as AuthorizeURL does.
+// Lightspeed keeps it with the API client, and refuses a code when only one of
+// the two requests names it.
+func (c *client) Authorize(ctx context.Context, code, _ string) error {
 	return c.account.Renew(ctx, func(ctx context.Context, secrets map[string]string) error {
-		return c.grant(ctx, secrets, map[string]string{"grant_type": "authorization_code", "code": code, "redirect_uri": redirect})
+		return c.grant(ctx, secrets, url.Values{"grant_type": {"authorization_code"}, "code": {code}})
 	})
 }
 
-func (c *client) grant(ctx context.Context, secrets, request map[string]string) error {
-	request["client_id"] = c.account.Settings["client_id"]
-	request["client_secret"] = c.account.Settings["client_secret"]
+func (c *client) grant(ctx context.Context, secrets map[string]string, form url.Values) error {
+	form.Set("client_id", c.account.Settings["client_id"])
+	form.Set("client_secret", c.account.Settings["client_secret"])
 
-	res, err := httpclient.BaseURL(authHost).AcceptJSON().JSON(request).Post(ctx, "/auth/oauth/token")
+	res, err := httpclient.BaseURL(authHost).AcceptJSON().Form(form).Post(ctx, "/auth/oauth/token")
 	if err != nil {
 		return fmt.Errorf("lightspeed: %w", err)
 	}
 
 	if res.Status >= 400 && res.Status < 500 && res.Status != http.StatusTooManyRequests {
-		return connector.ErrSignIn
+		return refusal(res, form.Has("refresh_token"))
 	}
 
 	var granted struct {
@@ -125,6 +128,31 @@ func (c *client) grant(ctx context.Context, secrets, request map[string]string) 
 	return nil
 }
 
+// refusal says why Lightspeed gave no token.
+func refusal(res *httpclient.Response, refreshing bool) error {
+	var said struct {
+		Error       string `json:"error"`
+		Description string `json:"error_description"`
+		Hint        string `json:"hint"`
+	}
+	_ = json.Unmarshal(res.Body, &said)
+
+	switch {
+	case said.Error == "invalid_client":
+		return errors.New("Lightspeed didn't accept the client ID and secret. Enter them again")
+	case refreshing:
+		return connector.ErrSignIn
+	case said.Error == "invalid_grant":
+		return errors.New("Lightspeed didn't accept the sign-in code, which only works once and for a minute. Sign in again")
+	}
+
+	if reason := strings.TrimSpace(said.Description + " " + said.Hint); reason != "" {
+		return fmt.Errorf("Lightspeed refused the sign-in: %s", reason)
+	}
+
+	return fmt.Errorf("Lightspeed refused the sign-in with status %d", res.Status)
+}
+
 func (c *client) token(ctx context.Context, refused string) (string, error) {
 	usable := func(secrets map[string]string) bool {
 		expires, _ := strconv.ParseInt(secrets["token_expires"], 10, 64)
@@ -144,7 +172,7 @@ func (c *client) token(ctx context.Context, refused string) (string, error) {
 			return connector.ErrSignIn
 		}
 
-		return c.grant(ctx, secrets, map[string]string{"grant_type": "refresh_token", "refresh_token": secrets["refresh_token"]})
+		return c.grant(ctx, secrets, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {secrets["refresh_token"]}})
 	})
 
 	return c.account.Secrets["token"], err

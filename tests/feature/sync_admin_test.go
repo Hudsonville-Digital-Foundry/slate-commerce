@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -121,6 +122,41 @@ func TestSyncSignInKeepsToOneAccount(t *testing.T) {
 	owner.Get("/admin/sync/authorized?code=abc&state=" + parsed.Query().Get("state"))
 	unchanged("signing in to another account")
 	s.want("account", s.reload(lightspeed).Account, "77")
+}
+
+func TestSyncSignsInToLightspeed(t *testing.T) {
+	s := newSync(t)
+	owner := signIn(s.client, models.RoleOwner)
+
+	c, err := syncing.Connect(s.ctx, "lightspeed", "", map[string]string{"client_id": "id", "client_secret": "secret", "sku": "custom SKU"})
+	must(t, err)
+
+	state := func() string {
+		t.Helper()
+
+		address, err := syncing.StartSignIn(s.ctx, c)
+		must(t, err)
+		parsed, err := url.Parse(address)
+		must(t, err)
+
+		return parsed.Query().Get("state")
+	}
+
+	for code, message := range map[string]string{
+		"invalid_client":  "Lightspeed didn't accept the client ID and secret. Enter them again",
+		"invalid_grant":   "Lightspeed didn't accept the sign-in code, which only works once and for a minute. Sign in again",
+		"invalid_request": "Lightspeed refused the sign-in: Something is missing. Check the hint",
+	} {
+		s.lightspeed.refusal = obj{"error": code, "error_description": "Something is missing.", "hint": "Check the hint"}
+
+		_, err := syncing.FinishSignIn(s.ctx, url.Values{"code": {"abc"}, "state": {state()}})
+		s.want("problem after "+code, fmt.Sprint(err), "The sign-in didn't work: "+message)
+	}
+
+	s.lightspeed.refusal = nil
+	owner.Get("/admin/sync/authorized?code=abc&state=" + state())
+	s.want("account", s.reload(c).Account, "77")
+	s.want("sends", s.reload(c).Sends, false)
 }
 
 func TestSyncOnlyListensToGenuineNotifications(t *testing.T) {
