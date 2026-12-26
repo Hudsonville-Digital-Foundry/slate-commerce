@@ -119,7 +119,7 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                     onChange={(kind) =>
                         kind === 'list'
                             ? set({
-                                  columns: source.fields.slice(0, 5).map(({ id }) => id),
+                                  columns: usualColumns(source),
                                   figures: [],
                                   groups: [],
                                   compare: false,
@@ -326,9 +326,7 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                         value={question.period}
                         onChange={(period) => set({ period, compare: question.compare && period.id !== 'all' })}
                     />
-                    <p className="text-xs text-muted-foreground">
-                        By {(field(source.date)?.name ?? 'date').toLowerCase()}.
-                    </p>
+                    <p className="text-xs text-muted-foreground">Goes by the date in “{field(source.date)?.name}”.</p>
                     {!list &&
                         chart !== 'table' &&
                         (groups.length === 0 || (overTime && groups.length === 1)) &&
@@ -369,7 +367,7 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                     })}
                 </div>
                 {(list || (groups.length > 0 && !overTime)) && (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3">
                         <SelectField
                             label="Sort by"
                             value={question.sort ? `${question.sort.column}:${question.sort.descending}` : ''}
@@ -377,7 +375,9 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                                 [
                                     '',
                                     list
-                                        ? 'Newest first'
+                                        ? columns.includes(source.date)
+                                            ? 'Newest first'
+                                            : (names[0] ?? '')
                                         : first?.step
                                           ? 'Time'
                                           : `Most ${(names[firstFigure] ?? '').toLowerCase()}`,
@@ -408,6 +408,15 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
         </div>
     );
 }
+
+/** The date and the first few other details, because that is what people look for. */
+const usualColumns = ({ date, fields }: Source) => [
+    ...(date ? [date] : []),
+    ...fields
+        .filter(({ kind }) => kind !== 'time')
+        .slice(0, 4)
+        .map(({ id }) => id),
+];
 
 const groupable = (source: Source) =>
     source.fields.filter(({ kind }) => ['text', 'choice', 'yes_no', 'time'].includes(kind));
@@ -731,6 +740,7 @@ function Words({
             )}
             <div className="flex gap-1.5">
                 <Input
+                    className="[&::-webkit-calendar-picker-indicator]:hidden!"
                     aria-label={`${field.name} to look for`}
                     list={id}
                     placeholder={values.length ? 'Or something else' : 'Type or pick one'}

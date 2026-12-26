@@ -230,7 +230,7 @@ const most = 5;
 /** Turns the rows of an answer about time into lines next to each other. */
 export function seriesOf({ columns, rows, buckets }: Answer): { names: string[]; series: Series[] } {
     const groups = columns.filter(({ group }) => group).length;
-    const names = buckets ?? [...new Set(rows.map(([name]) => String(name)))];
+    const names = buckets?.length ? buckets : [...new Set(rows.map(([name]) => String(name)))];
     const number = (value: Value | undefined) => (typeof value === 'number' ? value : null);
 
     if (groups < 2) {

@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { decimalsOf } from '@/lib/money';
@@ -51,26 +51,34 @@ export function ReportChart({ answer, chart, whole }: { answer: Answer; chart: C
     return chart === 'line' || answer.columns[0]?.step ? (
         <Plot answer={answer} bars={chart === 'bars'} />
     ) : (
-        <Bars answer={answer} />
+        <Bars {...{ answer, whole }} />
     );
 }
 
 function Numbers({ answer }: { answer: Answer }) {
     const { columns, rows, before, currency } = answer;
+    const compared = !!before?.length;
 
     return (
         <dl className="flex flex-wrap gap-x-10 gap-y-4">
             {columns.map((column, i) => (
                 <div key={i} className="min-w-0">
                     {columns.length > 1 && <dt className="text-sm text-muted-foreground">{column.name}</dt>}
-                    <dd className="text-3xl font-semibold tracking-tight tabular-nums">
+                    <dd
+                        className={cn(
+                            'font-semibold tracking-tight tabular-nums',
+                            format(rows[0]?.[i], column, currency).length > 11 ? 'text-xl leading-9' : 'text-3xl',
+                        )}
+                    >
                         {format(rows[0]?.[i], column, currency)}
                     </dd>
-                    {before && (
+                    {compared && (
                         <dd className="mt-1 text-xs text-muted-foreground">
-                            <Change now={rows[0]?.[i]} then={before[0]?.[i]}>
-                                {format(before[0]?.[i], column, currency)} the period before
-                            </Change>
+                            <Change
+                                now={rows[0]?.[i]}
+                                then={before?.[0]?.[i]}
+                                was={format(before?.[0]?.[i], column, currency)}
+                            />
                         </dd>
                     )}
                 </div>
@@ -79,31 +87,31 @@ function Numbers({ answer }: { answer: Answer }) {
     );
 }
 
-function Change({ now, then, children }: { now?: Value; then?: Value; children: ReactNode }) {
+function Change({ now, then, was }: { now?: Value; then?: Value; was: string }) {
     if (typeof now !== 'number' || typeof then !== 'number' || then <= 0) {
-        return children;
+        return `${was} the period before`;
     }
 
     const percent = Math.round(((now - then) / then) * 100);
     const Icon = percent > 0 ? ArrowUpRight : percent < 0 ? ArrowDownRight : ArrowRight;
 
     return (
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-1" title={`${was} the period before`}>
             <Icon className="size-3.5 shrink-0" aria-hidden />
             <span>
                 <strong className="font-medium text-foreground">
                     {percent === 0
-                        ? 'No change'
+                        ? 'About the same'
                         : `${Math.abs(percent).toLocaleString()}% ${percent > 0 ? 'up' : 'down'}`}
-                </strong>
-                , {children}
+                </strong>{' '}
+                {percent === 0 ? 'as' : 'from'} {was}
             </span>
         </span>
     );
 }
 
 /** Bars from left to right, for groups that have a name. */
-function Bars({ answer }: { answer: Answer }) {
+function Bars({ answer, whole }: { answer: Answer; whole?: boolean }) {
     const { columns, rows, currency, cut } = answer;
     const [group, figure] = [columns[0]!, columns[1]!];
     const amount = (row: Value[]) => (typeof row[1] === 'number' ? row[1] : 0);
@@ -111,7 +119,7 @@ function Bars({ answer }: { answer: Answer }) {
 
     return (
         <div className="grid gap-2">
-            <ul className="grid max-h-80 gap-2.5 overflow-y-auto pr-1">
+            <ul className={cn('grid gap-2.5', !whole && 'max-h-[27rem] overflow-y-auto pr-1')}>
                 {rows.map((row, i) => (
                     <li
                         key={i}
@@ -170,7 +178,7 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
     // The period before only fits when there is one line...
     const at = columns.indexOf(figure);
     const before =
-        series.length === 1 && answer.before
+        series.length === 1 && answer.before?.length
             ? names.map((_, i) => {
                   const value = answer.before?.[i]?.[at];
 
@@ -208,7 +216,10 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
         formatStep(names[read]!, step),
         ...series.map(({ name, values, column }) => `${name}: ${format(values[read], column, currency)}`),
     ].join(', ');
-    const every = Math.max(1, Math.ceil(names.length / Math.max(2, Math.floor(inside / 80))));
+    const every = Math.max(
+        1,
+        Math.ceil(names.length / Math.max(2, Math.floor(inside / (step === 'weekday' ? 40 : 80)))),
+    );
 
     return (
         <div className="grid gap-2">
