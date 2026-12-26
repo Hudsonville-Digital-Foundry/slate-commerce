@@ -107,6 +107,13 @@ export interface Suggestion {
     other: Side;
 }
 
+/** A SKU or barcode that several products have. */
+export interface SharedCode {
+    field: string;
+    code: string;
+    items: (Side & { candidates: Side[]; likely: number })[];
+}
+
 /** The differences that started within one hour. */
 export interface ComparedHour {
     started_at: string;

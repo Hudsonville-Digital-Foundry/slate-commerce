@@ -14,11 +14,13 @@ interface Props {
     rules: number;
     /** How many rules may work against each other. */
     warnings: number;
+    /** How many products share a code with several others. */
+    unclear: number;
 }
 
-export default function Index({ connections, jobs, attention, rules, warnings }: Props) {
+export default function Index({ connections, jobs, attention, rules, warnings, unclear }: Props) {
     const owner = usePage().props.auth?.role === 'owner';
-    usePoll(3000, { only: ['connections', 'jobs', 'attention', 'rules', 'warnings'] });
+    usePoll(3000, { only: ['connections', 'jobs', 'attention', 'rules', 'warnings', 'unclear'] });
 
     return (
         <>
@@ -35,6 +37,15 @@ export default function Index({ connections, jobs, attention, rules, warnings }:
                     {warnings === 1 ? 'One of your rules' : `${warnings} of your rules`} may not do what you expect.{' '}
                     <Link href="/admin/sync/rules" className="underline underline-offset-4">
                         Look at the rules
+                    </Link>
+                </Notice>
+            )}
+            {unclear > 0 && (
+                <Notice>
+                    {count(unclear, 'product')} couldn&apos;t be matched, because several others have the same SKU or
+                    barcode.{' '}
+                    <Link href="/admin/sync/matches/shared" className="underline underline-offset-4">
+                        Choose which is which
                     </Link>
                 </Notice>
             )}

@@ -214,3 +214,16 @@ func takeLevels(ctx context.Context, records []*models.SyncRecord) (counts map[i
 
 	return counts, unclear, nil
 }
+
+// countAgain counts records that moved to another variant.
+func (e *engine) countAgain(ctx context.Context, counts map[int64][]connector.Level, unclear []int64) error {
+	for connectionID, levels := range counts {
+		if _, err := e.count(ctx, connectionID, levels); err != nil {
+			return err
+		}
+	}
+
+	_, err := model.Query[models.SyncConnection]().WhereIn("id", unclear).Update(ctx, afresh(db.Values{"due_at": date.Now(ctx)}))
+
+	return err
+}

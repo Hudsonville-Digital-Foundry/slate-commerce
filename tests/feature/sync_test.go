@@ -653,7 +653,7 @@ func TestSyncDoesNotGuessBetweenProductsWithTheSameSKU(t *testing.T) {
 	s.shopify.add("Mug (old)", "MUG", "11.00", 0)
 	s.connect("shopify")
 	s.run()
-	s.lightspeed.add("Mug", "MUG", "12.00", 5)
+	s.lightspeed.add("Coffee mug", "MUG", "12.00", 5)
 	s.connect("lightspeed")
 	s.run()
 	s.healthy()

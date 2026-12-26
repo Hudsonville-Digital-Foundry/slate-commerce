@@ -192,7 +192,12 @@ func IndexMatches(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Sync/Matches", inertia.Props{"suggestions": suggestions})
+	unclear, err := syncing.CountUnclear(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Sync/Matches", inertia.Props{"suggestions": suggestions, "unclear": unclear})
 }
 
 const pairsAtOnce = 50
@@ -242,4 +247,60 @@ func StoreMatch(r *web.Request) *web.Response {
 	id, err := syncing.Match(r, f.VariantID, f.OtherID)
 
 	return respond.Moved(r, err, "/admin/sync/products/"+strconv.FormatInt(id, 10), "Matched. From now on these are the same.")
+}
+
+// IndexShared lists products that share a code with several others.
+func IndexShared(r *web.Request) *web.Response {
+	codes, err := syncing.SharedCodes(r, r.Page(codesAtOnce))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Sync/Shared", inertia.Props{"codes": codes})
+}
+
+const codesAtOnce = 25
+
+type sharedForm struct {
+	Same      []syncing.Pair `json:"same"`
+	Different []syncing.Pair `json:"different"`
+}
+
+func (f *sharedForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Same, rule.Max(1000)), rule.Field(&f.Different, rule.Max(5000)))
+}
+
+// StoreShared takes in which of the products that share a code are the same.
+func StoreShared(r *web.Request) *web.Response {
+	f, err := r.Validate[sharedForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	matched, err := syncing.Choose(r, f.Same, f.Different)
+
+	message := "Saved."
+	if left := len(f.Same) - matched; left > 0 {
+		message = fmt.Sprintf("%d of %d matched. The others changed since you opened this page, so look at them again.", matched, len(f.Same))
+	}
+
+	return respond.Moved(r, err, "/admin/sync/matches/shared", message)
+}
+
+type separateForm struct {
+	ProductID    int64  `json:"product_id"`
+	ConnectionID int64  `json:"connection_id"`
+	ExternalID   string `json:"external_id"`
+}
+
+// StoreSeparate undoes a match.
+func StoreSeparate(r *web.Request) *web.Response {
+	f, err := r.JSON[separateForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	id, err := syncing.Separate(r, f.ProductID, f.ConnectionID, f.ExternalID)
+
+	return respond.Moved(r, err, "/admin/sync/products/"+strconv.FormatInt(id, 10), "These are two products again.")
 }

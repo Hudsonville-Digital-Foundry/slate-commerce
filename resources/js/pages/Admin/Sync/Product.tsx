@@ -67,6 +67,7 @@ export default function Product(props: Props) {
                 >
                     {product.paused ? 'Sync this product again' : 'Leave this product alone'}
                 </Button>
+                <Separate product={product} records={records} connections={connections} />
             </SyncHeader>
             <Problems records={records} levels={props.levels} connections={connections} />
             <Fields
@@ -288,6 +289,74 @@ function Value({ waiting, children }: { waiting: boolean; children: ReactNode })
     );
 }
 
+/** Undoes a match, for a product that turned out to be another one. */
+function Separate({
+    product,
+    records,
+    connections,
+}: {
+    product: SyncProduct;
+    records: SyncRecord[];
+    connections: SyncConnection[];
+}) {
+    const { errors } = usePage().props;
+    const matched = records.filter((r) => r.variant_id === null && r.external_id !== null && !r.missing);
+    // Slate's own product is the copy of whatever stays.
+    const others = matched.filter((r) => connections.find((c) => c.id === r.connection_id)?.connector !== 'slate');
+
+    if (matched.length < 2 || others.length === 0) {
+        return null;
+    }
+
+    return (
+        <EditDialog title="Undo a match" trigger={<Button variant="outline">Undo a match</Button>}>
+            {(close) => (
+                <div className="space-y-4 text-sm">
+                    <p>
+                        Choose the one that&apos;s a different product. It gets its own place in Sync, and Slate
+                        won&apos;t match the two again. What Slate already changed there stays as it is now, so check
+                        its title, price, and stock afterwards.
+                    </p>
+                    {errors.connection_id && (
+                        <p role="alert" className="text-destructive">
+                            {errors.connection_id}
+                        </p>
+                    )}
+                    <ul className="divide-y">
+                        {others.map((record) => (
+                            <li key={record.id} className="flex items-center justify-between gap-3 py-2">
+                                <span>
+                                    {record.seen.title || 'Untitled'}
+                                    <span className="block text-xs text-muted-foreground">
+                                        In {connections.find((c) => c.id === record.connection_id)?.name}
+                                    </span>
+                                </span>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                        router.post(
+                                            '/admin/sync/matches/separate',
+                                            {
+                                                product_id: product.id,
+                                                connection_id: record.connection_id,
+                                                external_id: record.external_id,
+                                            },
+                                            { onSuccess: close },
+                                        )
+                                    }
+                                >
+                                    It&apos;s different
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </EditDialog>
+    );
+}
+
 function Match({
     variant,
     product,
@@ -323,7 +392,7 @@ function Match({
                 <div className="space-y-4 text-sm">
                     <p>
                         Slate matches by SKU, then by barcode. When it couldn&apos;t, find the same product in the other
-                        system here. This can&apos;t be undone.
+                        system here.
                     </p>
                     <form onSubmit={search} className="flex gap-2">
                         <Input
