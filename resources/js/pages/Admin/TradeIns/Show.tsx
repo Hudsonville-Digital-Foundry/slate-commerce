@@ -430,7 +430,8 @@ interface DecidedProps {
 
 function Decided({ tradeIn, location, lots }: DecidedProps) {
     const { money } = useMoney();
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const { auth, desks } = usePage().props;
+    const manages = auth?.role !== 'fulfillment';
     const paid = tradeIn.payout === 'credit' ? 'credit' : 'cash';
     const accepted = tradeIn.status === 'accepted';
     const ways = { credit: 'in store credit', cash: 'in cash', check: 'by check', '': '' };
@@ -493,7 +494,7 @@ function Decided({ tradeIn, location, lots }: DecidedProps) {
                                 Open customer
                             </Link>
                         )}
-                        {tradeIn.lot && manages && (
+                        {tradeIn.lot && manages && desks?.includes('singles') && (
                             <Link href={`/admin/singles/lots/${tradeIn.lot.id}`} className="w-fit underline">
                                 Cards are in the lot {tradeIn.lot.name}
                             </Link>

@@ -45,14 +45,14 @@ func ShowStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	terms, err := wholesale.LoadSettings(r)
+	terms, open, err := wholesale.Applications(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	// What stands above the application form, or null when there shouldn't be one...
 	var introduction *string
-	if terms.TakesApplications {
+	if open {
 		introduction = &terms.Introduction
 	}
 

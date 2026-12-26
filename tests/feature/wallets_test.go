@@ -74,6 +74,7 @@ func uploadKey(client *laraveltest.Client, path, field string, content []byte, f
 
 func TestTicketsGoInAppleWallet(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "events", nil)
 	now := date.Now(client.Context())
 	apple := newFakeApple(t, now)
 	fake := httpclienttest.New(client).PreventStrayRequests()
@@ -175,6 +176,7 @@ func unzip(t testing.TB, data []byte) map[string][]byte {
 
 func TestTicketsGoInGoogleWallet(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "events", nil)
 	allowed := false
 	fake := httpclienttest.New(client).PreventStrayRequests()
 	fake.Respond("https://oauth2.googleapis.com/token", httpclienttest.AnswerFunc(func(r *httpclienttest.Request) httpclienttest.Answer {

@@ -20,6 +20,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	calendar "github.com/hudsonville-digital-foundry/slate-commerce/modules/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -46,6 +48,20 @@ func (f *filters) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Kind, rule.In(kinds...)))
 }
 
+// checkKind finds nothing for events while their module is off.
+func checkKind(ctx context.Context, kind string) error {
+	if kind != models.ArticleEvent {
+		return nil
+	}
+
+	on, err := module.Enabled(ctx, calendar.ID)
+	if err == nil && !on {
+		return &db.NotFoundError{}
+	}
+
+	return err
+}
+
 type summary struct {
 	ID          int64      `json:"id"`
 	Title       string     `json:"title"`
@@ -61,6 +77,9 @@ type summary struct {
 func Index(r *web.Request) *web.Response {
 	f := filters{Kind: models.ArticlePost}
 	if err := r.QueryInto(&f); err != nil {
+		return web.Fail(err)
+	}
+	if err := checkKind(r, f.Kind); err != nil {
 		return web.Fail(err)
 	}
 
@@ -120,6 +139,9 @@ type article struct {
 func Create(r *web.Request) *web.Response {
 	f := filters{Kind: models.ArticlePost}
 	if err := r.QueryInto(&f); err != nil {
+		return web.Fail(err)
+	}
+	if err := checkKind(r, f.Kind); err != nil {
 		return web.Fail(err)
 	}
 
@@ -190,9 +212,14 @@ func nextDates(ctx context.Context, article models.Article) ([]models.EventDate,
 // find leaves out the articles of other stores, and guides, which aren't for
 // the website.
 func find(r *web.Request) (models.Article, error) {
-	return model.Query[models.Article]().
+	found, err := model.Query[models.Article]().
 		WhereEq("store_id", store.Managed(r).ID).WhereIn("kind", kinds).
 		FromRouteBy(r, "article", "id")
+	if err != nil {
+		return found, err
+	}
+
+	return found, checkKind(r, found.Kind)
 }
 
 type form struct {
@@ -212,6 +239,10 @@ func (f *form) Rules() validation.Rules {
 func Store(r *web.Request) *web.Response {
 	f, err := r.Validate[form]()
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := checkKind(r, f.Kind); err != nil {
 		return web.Fail(err)
 	}
 

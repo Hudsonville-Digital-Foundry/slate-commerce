@@ -476,6 +476,7 @@ func TestEachStoreHasItsOwnRewards(t *testing.T) {
 
 func TestBusinessesApplyToOneStore(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "wholesale", nil)
 	ctx := client.Context()
 	sent := mailtest.New(client)
 	second, _ := secondStore(t, client)

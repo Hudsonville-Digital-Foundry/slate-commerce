@@ -16,9 +16,17 @@ Then add the [tax rates](checkout.md#tax) that apply to you, or switch on [Strip
 
 ## 3. Take payments
 
-Open **Modules** and switch on [Stripe](stripe.md), [PayPal](paypal.md), or both. Start with a test key or the sandbox, and go live as the last step.
+Open **Modules** and, on the **Core** tab, switch on [Stripe](stripe.md), [PayPal](paypal.md), or both. Start with a test key or the sandbox, and go live as the last step.
 
 On a test installation, the module **Test payments** lets you go through the checkout without an account anywhere. It can't be switched on in production.
+
+### While you're in Modules
+
+The other tabs sort the rest by the kind of shop you run: **Game stores**, **Secondhand**, **Repair shops**, **3D printing**, and **Wholesale**. Open yours and pick what you need, or choose **Switch all of these on**. If something needs a key or an address first, Slate tells you and leaves it off.
+
+Some modules are in more than one tab, because a game store and a secondhand shop both take trade-ins. It's one switch, wherever you find it. Every module is on or off for the whole installation, so if you run [several stores](stores.md), they share the choice.
+
+What's off stays out of your menu. Switching something off doesn't delete anything, so it's all still there if you change your mind.
 
 ## 4. Send email
 
@@ -57,18 +65,18 @@ Place an order the way a customer would:
 | Home | See sales, orders to send, low stock, and what needs attention | |
 | Orders | Send, refund, and cancel | [Orders](orders.md) |
 | Products, Collections | Describe what you sell | [Products and collections](products.md) |
-| Singles | Sell trading cards one by one | [Trading card singles](singles.md) |
+| Singles | Sell trading cards one by one, with the module on | [Trading card singles](singles.md) |
 | Inventory | Count stock | [Stock and locations](inventory.md) |
 | Customers | Look someone up | [Customers](customers.md) |
 | Discounts | Make codes | [Discount codes](discounts.md) |
 | Marketing | Send campaigns and plan social posts | [Marketing emails](marketing.md), [Social media](social-media.md) |
-| Wholesale | Add businesses and their prices | [Wholesale](wholesale.md) |
+| Wholesale | Add businesses and their prices, with the module on | [Wholesale](wholesale.md) |
 | Reviews | Publish and answer what customers wrote | [Product reviews](reviews.md) |
 | Settings | Delivery, tax, locations, and boxes | [Checkout, delivery, and tax](checkout.md), [Shipping labels](shipping-labels.md) |
 | Import | Bring a store in | [Planning your move](moving.md) |
 | Sync | Keep other systems in step | [Setting up sync](sync.md) |
 | Redirects | Keep old links working | [Redirects](redirects.md) |
-| Modules | Switch on payments, tax, postage, 3D printing, and channels | [Stripe](stripe.md), [Stripe Tax](stripe-tax.md), [PayPal](paypal.md), [Shippo](shipping-labels.md), [Bambuddy](bambuddy.md), [Square](square.md), [Google Shopping](google-shopping.md) |
+| Modules | Switch on payments, tax, postage, and what your kind of shop needs | [Stripe](stripe.md), [Stripe Tax](stripe-tax.md), [PayPal](paypal.md), [Shippo](shipping-labels.md), [Bambuddy](bambuddy.md), [Square](square.md), [Google Shopping](google-shopping.md) |
 | Site | Deploy your shop | [Hosting your storefront](hosting.md) |
 | API and webhooks | Connect other software | [APIs](api.md) |
 | Staff | Add people and choose their role | [Staff and roles](staff.md) |

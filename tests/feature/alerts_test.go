@@ -29,6 +29,7 @@ func colleague(client *laraveltest.Client, role string, wanted ...string) models
 func TestStaffChooseTheirAlerts(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
+	enable(t, ctx, "wholesale", nil)
 	owner := client.Create(factories.User)
 	client.ActingAs(&owner).Get("/admin/account").AssertInertia("Admin/Account").AssertProp("chosen", []any{"orders"}).AssertPropCount("offered", 3)
 

@@ -48,6 +48,9 @@ type Info struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	Settings    []Setting `json:"settings"`
+	// Industries are the tabs that show the module on the Modules page. Without
+	// any, it is a core module.
+	Industries []Industry `json:"industries"`
 }
 
 type Kind string

@@ -25,6 +25,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/ebay"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/etsy"
+	calendar "github.com/hudsonville-digital-foundry/slate-commerce/modules/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/googlefeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/justtcg"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
@@ -35,6 +36,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/scryfall"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shippo"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/shopify"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/slate"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
@@ -42,6 +44,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/twilio"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
@@ -75,15 +78,18 @@ func Options() laravel.Options {
 				square.New(),
 				googlefeed.New(),
 				shippo.New(),
-				bambuddy.New(),
+				twilio.New(),
+				rewards.New(),
+				calendar.New(),
+				singles.New(),
 				tradeins.New(),
 				consignment.New(),
 				repairs.New(),
-				rewards.New(),
 				scryfall.New(),
 				tcgdex.New(),
 				justtcg.New(),
-				twilio.New(),
+				bambuddy.New(),
+				wholesale.New(),
 
 				slate.New(),
 				shopify.New(),

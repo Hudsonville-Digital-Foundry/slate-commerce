@@ -38,7 +38,8 @@ func (Module) Info() module.Info {
 	return module.Info{
 		ID:          id,
 		Name:        "TCGdex",
-		Description: "Finds Pokémon cards, with their sets, finishes and pictures. Free, and needs no account.",
+		Description: "Finds Pokémon cards, with their sets, finishes, and pictures. Free, and needs no account.",
+		Industries:  []module.Industry{module.Games},
 		Settings:    []module.Setting{},
 	}
 }

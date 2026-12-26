@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -36,7 +38,8 @@ func (l list) after(price int64) int64 { return price - money.MulDiv(price, l.Pe
 
 // For looks up the terms of a customer for some variants, in the store that ctx
 // is about. The customer is nil when nobody is signed in. A business account's
-// own price list goes before the store's.
+// own price list goes before the store's. It only counts while the wholesale
+// module is on.
 func For(ctx context.Context, customerID *int64, variantIDs []int64) (Terms, error) {
 	listID := store.From(ctx).PriceListID
 
@@ -47,7 +50,18 @@ func For(ctx context.Context, customerID *int64, variantIDs []int64) (Terms, err
 			return Terms{}, err
 		}
 
-		if company = customer.Company; company != nil && company.PriceListID != nil {
+		if customer.Company != nil {
+			on, err := module.Enabled(ctx, wholesale.ID)
+			if err != nil {
+				return Terms{}, err
+			}
+
+			if on {
+				company = customer.Company
+			}
+		}
+
+		if company != nil && company.PriceListID != nil {
 			listID = company.PriceListID
 		}
 	}

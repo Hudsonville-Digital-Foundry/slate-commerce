@@ -58,6 +58,7 @@ func newMarket(t testing.TB, client *laraveltest.Client) *market {
 			}}}).WithStatus(m.status)
 		}))
 
+	enable(t, client.Context(), "singles", nil)
 	enable(t, client.Context(), "scryfall", nil)
 	enable(t, client.Context(), "justtcg", module.Settings{"key": "tcg_test"})
 

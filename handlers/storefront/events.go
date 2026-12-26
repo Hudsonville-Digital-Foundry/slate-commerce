@@ -2,6 +2,7 @@ package storefront
 
 import (
 	"context"
+	"net/http"
 	"slices"
 	"time"
 
@@ -14,6 +15,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	calendar "github.com/hudsonville-digital-foundry/slate-commerce/modules/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -54,8 +57,18 @@ func IndexEvents(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	on, err := module.Enabled(r, calendar.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	now := date.Now(r)
-	found, err := articles.Public(r, store.From(r).ID, models.ArticleEvent).
+	query := articles.Public(r, store.From(r).ID, models.ArticleEvent)
+	if !on {
+		query = query.WhereRaw("false")
+	}
+
+	found, err := query.
 		WhereRaw("id in (select e.article_id from events e join event_dates on event_dates.event_id = e.id where "+models.UpcomingDateSQL+")", now).
 		OrderByRaw("(select min(event_dates.starts_at) from events e join event_dates on event_dates.event_id = e.id where e.article_id = articles.id and "+models.UpcomingDateSQL+")", now).
 		OrderBy("id").Paginate(r, r.Page(q.PerPage))
@@ -73,6 +86,14 @@ func IndexEvents(r *web.Request) *web.Response {
 
 // ShowEvent also finds an event that is over, because links to it stay around.
 func ShowEvent(r *web.Request) *web.Response {
+	on, err := module.Enabled(r, calendar.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !on {
+		return web.Abort(http.StatusNotFound)
+	}
+
 	found, err := articles.Public(r, store.From(r).ID, models.ArticleEvent).FromRouteBy(r, "article", "handle")
 	if err != nil {
 		return web.Fail(err)

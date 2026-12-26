@@ -1,4 +1,4 @@
-// Package shippo buys shipping labels from USPS, UPS, FedEx and other
+// Package shippo buys shipping labels from USPS, UPS, FedEx, and other
 // carriers through Shippo.
 package shippo
 

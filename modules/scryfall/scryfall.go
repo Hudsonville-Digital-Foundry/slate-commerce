@@ -34,7 +34,8 @@ func (Module) Info() module.Info {
 	return module.Info{
 		ID:          id,
 		Name:        "Scryfall",
-		Description: "Finds Magic: The Gathering cards, with their sets, finishes and pictures. Free, and needs no account.",
+		Description: "Finds Magic: The Gathering cards, with their sets, finishes, and pictures. Free, and needs no account.",
+		Industries:  []module.Industry{module.Games},
 		Settings:    []module.Setting{},
 	}
 }

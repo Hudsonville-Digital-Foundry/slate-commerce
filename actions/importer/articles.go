@@ -15,6 +15,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	calendar "github.com/hudsonville-digital-foundry/slate-commerce/modules/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -141,7 +143,11 @@ func schedule(ctx context.Context, article *models.Article, r row, starts time.T
 	details.StartsAt, details.EndsAt = &starts, parseTime(r.get(eventEnds...))
 	details.Place = cmp.Or(r.get(eventPlaces...), details.Place)
 
-	return events.Save(ctx, article, details)
+	if err := events.Save(ctx, article, details); err != nil {
+		return err
+	}
+
+	return module.From(ctx).SwitchOn(ctx, calendar.ID)
 }
 
 // eventZone is where the store had its last event. The file only has moments.

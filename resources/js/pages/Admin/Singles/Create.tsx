@@ -93,8 +93,8 @@ export default function Create(props: Props) {
             {problem && <Notice>{problem}</Notice>}
             {games.length === 0 && !problem && (
                 <Notice tone="info">
-                    Switch on a card catalog under <Link href="/admin/modules">Modules</Link> to look cards up instead
-                    of typing them in. Scryfall has Magic, TCGdex has Pokémon, and both are free.
+                    Switch on a card catalog under <Link href="/admin/modules?industry=games">Modules</Link> to look
+                    cards up instead of typing them in. Scryfall has Magic, TCGdex has Pokémon, and both are free.
                 </Notice>
             )}
             {byHand ? (

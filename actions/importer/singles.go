@@ -12,6 +12,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/card"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	cards "github.com/hudsonville-digital-foundry/slate-commerce/modules/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -29,6 +31,8 @@ func (j *job) singles(ctx context.Context, rows []row) error {
 	if err != nil {
 		return err
 	}
+
+	before := j.Created + j.Updated
 
 	for _, r := range rows {
 		// TCGplayer lists its whole catalog, most of which a store doesn't have...
@@ -60,7 +64,11 @@ func (j *job) singles(ctx context.Context, rows []row) error {
 		}
 	}
 
-	return nil
+	if j.Created+j.Updated == before {
+		return nil
+	}
+
+	return module.From(ctx).SwitchOn(ctx, cards.ID)
 }
 
 func (j *job) single(ctx context.Context, r row) (singles.Intake, error) {

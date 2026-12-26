@@ -2,6 +2,7 @@ package modules
 
 import (
 	"net/http"
+	"strings"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -58,10 +59,55 @@ func Index(r *web.Request) *web.Response {
 			}
 		}
 
+		if len(info.Industries) == 0 {
+			info.Industries = []module.Industry{module.Core}
+		}
+
 		rows = append(rows, row{info, enabled, values, stored, issues})
 	}
 
-	return inertia.Render("Admin/Modules", inertia.Props{"modules": rows})
+	industry, known := module.FindIndustry(module.Industry(r.URL.Query().Get("industry")))
+	if !known {
+		industry = module.Industries[0]
+	}
+
+	return inertia.Render("Admin/Modules", inertia.Props{"modules": rows, "industries": module.Industries, "industry": industry.ID})
+}
+
+// StoreIndustry switches on what one kind of store has a use for.
+func StoreIndustry(r *web.Request) *web.Response {
+	industry, known := module.FindIndustry(module.Industry(r.PathValue("industry")))
+	if !known || industry.ID == module.Core {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	switched, waiting, err := module.From(r).SwitchOnIndustry(r, industry.ID)
+
+	var message []string
+	if len(switched) > 0 {
+		message = append(message, "Switched on "+list(switched)+".")
+	}
+	if len(waiting) > 0 {
+		message = append(message, "To switch on "+list(waiting)+", fill in the settings first.")
+	}
+	if len(message) == 0 {
+		message = append(message, "Everything here is on already.")
+	}
+
+	return respond.Saved(r, err, strings.Join(message, " "))
+}
+
+func list(names []string) string {
+	last := len(names) - 1
+
+	switch last {
+	case 0:
+		return names[0]
+	case 1:
+		return names[0] + " and " + names[1]
+	}
+
+	return strings.Join(names[:last], ", ") + ", and " + names[last]
 }
 
 type form struct {
