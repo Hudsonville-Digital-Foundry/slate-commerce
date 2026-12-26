@@ -1,20 +1,22 @@
 package syncs
 
 import (
-	"slices"
+	"encoding/json"
+	"net/http"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
+// EditRules shows the rules. With a draft, the advice is about what would be
+// saved.
 func EditRules(r *web.Request) *web.Response {
-	stored, err := model.Query[models.SyncRule]().Get(r)
+	rules, err := syncing.Rules(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -29,20 +31,19 @@ func EditRules(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	rules := []syncing.Rule{}
-	for _, field := range slices.Concat([]connector.Field{connector.Stock}, connector.VariantFields, connector.ProductFields) {
-		rule := syncing.Rule{Field: field, Mode: models.SyncOff}
-
-		for _, s := range stored {
-			if s.Field == field {
-				rule.Mode, rule.ConnectionID = s.Mode, s.SyncConnectionID
-			}
+	var draft []syncing.Rule
+	if text := r.URL.Query().Get("draft"); text != "" {
+		if err := json.Unmarshal([]byte(text), &draft); err != nil {
+			return web.Abort(http.StatusBadRequest)
 		}
-
-		rules = append(rules, rule)
 	}
 
-	return inertia.Render("Admin/Sync/Rules", inertia.Props{"rules": rules, "connections": rows})
+	advice, err := syncing.Advise(r, draft)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Sync/Rules", inertia.Props{"rules": rules, "connections": rows, "advice": advice})
 }
 
 type rulesForm struct {

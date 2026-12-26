@@ -6,11 +6,32 @@
 
 Each of these has a rule of its own: stock, SKU, barcode, price, compare-at price, cost, title, description, vendor, product type, tags, images, videos, and status.
 
-- **One way**: the source of truth decides. A change anywhere else is put back.
-- **Both ways**: a change anywhere goes everywhere. If two systems change the same field at the same time, the source of truth wins.
-- **Don't sync**: every system keeps its own.
+For each one you choose a **source of truth**, which is the system that's right when two of them differ. Then you choose for every system which way the detail travels:
 
-For example, to manage prices in Lightspeed and everything else in Slate, set **Price** to one way with Lightspeed as the source of truth.
+- **Both ways**: a change there goes everywhere, and it gets everyone else's changes.
+- **Only from it**: a change there goes everywhere, but nothing is sent to it.
+- **Only to it**: it gets everyone else's changes. When someone changes it there, Slate puts it back.
+- **Don't sync**: it keeps its own.
+
+If two systems change the same thing at the same time, the source of truth wins.
+
+For example, say you price things in Lightspeed and write your descriptions in Shopify. Make Lightspeed the source of truth for **Price**, set it to **Only from it**, and set the others to **Only to it**. For **Description**, do the same with Shopify.
+
+A product that's new to a system starts with everything Slate knows about it, including what you don't sync. From then on, your rules decide.
+
+eBay and Etsy aren't in the table. They always get the stock of what you list there, and every sale there counts.
+
+## When rules work against each other
+
+With two or more systems connected, some choices don't go well together. The **Rules** page tells you while you're still choosing, before you save. These are the ones to look out for:
+
+- **Stock goes only to a system that sells.** Its sales don't come off your stock, and Slate puts the old count back.
+- **Stock comes only from a system.** It never hears what sold elsewhere, so it can sell something you don't have anymore.
+- **A system doesn't sync stock** while the others do. It can sell something you've already sold.
+- **A system can change a price or title everywhere, but never gets changes.** It keeps the old one until someone changes it there too.
+- **The price and the compare-at price have different sources of truth.** A sale can show the wrong discount.
+
+Slate can't see whether another service, such as SkuIQ, also keeps two of your systems in step. If one does, and stock comes from both systems, Slate counts every sale twice. Turn the other service off first, or let stock come only from the system where you count.
 
 ## What each system can do
 
@@ -26,7 +47,7 @@ Videos are only copied from Shopify to Slate, including those that Shopify shows
 
 ## Stock
 
-Stock that syncs both ways adds up. If Shopify and Lightspeed each sell one, two come off everywhere. The first counts come from the source of truth.
+Sales add up in every system that stock comes from. If Shopify and Lightspeed each sell one, two come off everywhere. The first counts come from the source of truth.
 
 Shopify only accepts a new count if the old one is still what Slate expects. Lightspeed, WooCommerce, eBay, and Etsy can't do that, so Slate reads the count right before it writes. A sale in the fraction of a second between the two could be lost, so recount busy items from time to time.
 

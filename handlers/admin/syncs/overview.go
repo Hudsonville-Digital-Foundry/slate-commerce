@@ -147,7 +147,19 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	advice, err := syncing.Advise(r, nil)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	warnings := 0
+	for _, a := range advice {
+		if a.Warning {
+			warnings++
+		}
+	}
+
 	return inertia.Render("Admin/Sync/Index", inertia.Props{
-		"connections": rows, "jobs": jobs, "attention": issues, "rules": ruled,
+		"connections": rows, "jobs": jobs, "attention": issues, "rules": ruled, "warnings": warnings,
 	})
 }
