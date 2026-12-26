@@ -154,7 +154,7 @@ function controls( string $search, string $sort ): string {
 	return $html . '</select></label>' . button( __( 'Show', 'slate-commerce' ), 'type="submit"' ) . '</form>';
 }
 
-function pagination( int $last ): string {
+function pagination( int $last, string $label = '' ): string {
 	if ( $last < 2 ) {
 		return '';
 	}
@@ -170,7 +170,7 @@ function pagination( int $last ): string {
 		)
 	);
 
-	return '<nav class="slate-pages" aria-label="' . esc_attr__( 'Pages of products', 'slate-commerce' ) . '">' . $links . '</nav>';
+	return '<nav class="slate-pages" aria-label="' . esc_attr( $label ?: __( 'Pages of products', 'slate-commerce' ) ) . '">' . $links . '</nav>';
 }
 
 /** @param array{columns: int} $options */

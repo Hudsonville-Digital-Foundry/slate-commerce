@@ -14,7 +14,7 @@ const (
 )
 
 // Article is something that staff wrote: a page or a post for the website, or a
-// guide for themselves. What it says is in its revisions.
+// guide for themselves that they can put there too. What it says is in its revisions.
 type Article struct {
 	model.Model
 

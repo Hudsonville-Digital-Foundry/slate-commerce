@@ -72,6 +72,47 @@ function blocks(): array {
 			'render'      => __NAMESPACE__ . '\\render_account_link',
 			'options'     => array(),
 		),
+		'posts'       => array(
+			'title'       => __( 'Slate posts', 'slate-commerce' ),
+			'description' => __( 'The blog posts that you write in Slate, the latest first.', 'slate-commerce' ),
+			'icon'        => 'admin-post',
+			'render'      => __NAMESPACE__ . '\\render_posts',
+			'options'     => array(
+				'tag'      => '',
+				'limit'    => 12,
+				'columns'  => 3,
+				'paginate' => false,
+			),
+		),
+		'events'      => array(
+			'title'       => __( 'Slate events', 'slate-commerce' ),
+			'description' => __( 'What you host, the next event first.', 'slate-commerce' ),
+			'icon'        => 'calendar-alt',
+			'render'      => __NAMESPACE__ . '\\render_events',
+			'options'     => array(
+				'limit'    => 12,
+				'columns'  => 3,
+				'paginate' => false,
+			),
+		),
+		'guides'      => array(
+			'title'       => __( 'Slate guides', 'slate-commerce' ),
+			'description' => __( 'The repair guides that you share with your customers.', 'slate-commerce' ),
+			'icon'        => 'book',
+			'render'      => __NAMESPACE__ . '\\render_guides',
+			'options'     => array(
+				'limit'    => 12,
+				'columns'  => 3,
+				'paginate' => false,
+			),
+		),
+		'article'     => array(
+			'title'       => __( 'Slate post, event, or guide', 'slate-commerce' ),
+			'description' => __( 'Shows the one that the visitor opened. It belongs on the page that shows every post, event, and guide.', 'slate-commerce' ),
+			'icon'        => 'media-document',
+			'render'      => __NAMESPACE__ . '\\render_article',
+			'options'     => array(),
+		),
 	);
 }
 

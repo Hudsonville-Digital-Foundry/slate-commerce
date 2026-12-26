@@ -126,6 +126,8 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
     const listPosts = (params: PostQuery = {}) => call<Page<Article>>('GET', `/posts${query(params)}`);
     const listPages = (params: { page?: number; per_page?: number } = {}) =>
         call<Page<Article>>('GET', `/pages${query(params)}`);
+    const listGuides = (params: { page?: number; per_page?: number } = {}) =>
+        call<Page<Article>>('GET', `/guides${query(params)}`);
     const listEvents = (params: { page?: number; per_page?: number } = {}) =>
         call<Page<Event>>('GET', `/events${query(params)}`);
 
@@ -238,6 +240,12 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
             list: listPages,
             get: (handle: string) => call<Article>('GET', `/pages/${part(handle)}`),
             all: () => every((page) => listPages({ page, per_page: 100 })),
+        },
+        /** How to fix things, from the repair guides that the store shares. */
+        guides: {
+            list: listGuides,
+            get: (handle: string) => call<Article>('GET', `/guides/${part(handle)}`),
+            all: () => every((page) => listGuides({ page, per_page: 100 })),
         },
         /** What the store hosts, the next event first. Those that are over aren't listed. */
         events: {

@@ -13,8 +13,9 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 | `POST /products/{handle}/reviews` | Review it, when signed in |
 | `GET /collections` | Collections, 100 at a time |
 | `GET /collections/{handle}` | One collection |
-| `GET /posts`, `GET /posts/{handle}` | [Blog posts](#posts-and-pages) |
-| `GET /pages`, `GET /pages/{handle}` | [Pages](#posts-and-pages) |
+| `GET /posts`, `GET /posts/{handle}` | [Blog posts](#posts-pages-and-guides) |
+| `GET /pages`, `GET /pages/{handle}` | [Pages](#posts-pages-and-guides) |
+| `GET /guides`, `GET /guides/{handle}` | [Repair guides](#posts-pages-and-guides) that the store shares |
 | `GET /events`, `GET /events/{handle}` | [Events](#events) |
 | `POST /carts` | Start a cart |
 | `GET /carts/{token}` | A cart with current prices |
@@ -57,9 +58,9 @@ Each variant also has `units_left`. It's `null` until the store [chooses to show
 
 Products and collections have `updated_at` for the dates in your sitemap. A product's doesn't change when its stock does.
 
-### Posts and pages
+### Posts, pages, and guides
 
-`GET /posts` and `GET /pages` list what is [published](website.md), the latest first. They take `page` and `per_page`, and posts also take `tag`. Drafts, scheduled posts, and changes that aren't published are never in an answer.
+`GET /posts`, `GET /pages`, and `GET /guides` list what is [published](website.md), the latest first. They take `page` and `per_page`, and posts also take `tag`. Drafts, scheduled posts, and changes that aren't published are never in an answer. Neither is the staff's side of a [repair guide](repair-guides.md#share-a-guide-with-your-customers), such as its note and its costs.
 
 `body_html` is clean HTML without scripts. Its headings start at the second level, because your page shows `title` as the first. Its pictures have a `srcset`. A video is an `iframe` of YouTube or Vimeo, so give `iframe` a width and an aspect ratio in your styles.
 

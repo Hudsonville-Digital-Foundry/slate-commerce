@@ -2,6 +2,7 @@
 
 namespace SlateCommerce;
 
+use WP_Error;
 use WP_Sitemaps_Provider;
 
 defined( 'ABSPATH' ) || exit;
@@ -29,7 +30,7 @@ add_filter(
 	2
 );
 
-/** The address that search engines should show for this product or collection. */
+/** The address that search engines should show for this product, collection, or article. */
 function canonical(): string {
 	$viewed = viewed();
 
@@ -41,7 +42,7 @@ function canonical(): string {
 		return '';
 	}
 
-	$page = $viewed && 'product' === $viewed['kind'] ? 1 : current_page();
+	$page = $viewed && 'collection' !== $viewed['kind'] ? 1 : current_page();
 
 	return $page > 1 ? add_query_arg( 'slate_page', $page, $url ) : $url;
 }
@@ -59,7 +60,8 @@ function meta_description(): string {
 		return '';
 	}
 
-	$text = ( $item['seo_description'] ?? '' ) ?: html_entity_decode( wp_strip_all_tags( $item['description_html'] ?? '', true ), ENT_QUOTES, 'UTF-8' );
+	$text = ( $item['seo_description'] ?? '' ) ?: ( $item['summary'] ?? '' )
+		?: html_entity_decode( wp_strip_all_tags( $item['description_html'] ?? $item['body_html'] ?? '', true ), ENT_QUOTES, 'UTF-8' );
 
 	return wp_html_excerpt( $text, 160, '…' );
 }
@@ -67,7 +69,7 @@ function meta_description(): string {
 function meta_image(): string {
 	$item = viewed_item();
 
-	return (string) ( $item['images'][0]['url'] ?? $item['image_url'] ?? '' );
+	return (string) ( $item['images'][0]['url'] ?? $item['image']['url'] ?? $item['image_url'] ?? '' );
 }
 
 add_filter(
@@ -88,7 +90,7 @@ add_filter(
 		$page  = is_page() ? get_queried_object_id() : 0;
 
 		// The same products are on WooCommerce's pages during a preview...
-		$preview = is_preview_store() && in_array( $page, $pages, true );
+		$preview = is_preview_store() && $page !== $pages['article'] && in_array( $page, $pages, true );
 
 		if ( $page && ( $preview || in_array( $page, personal_pages(), true ) ) ) {
 			$robots['noindex'] = true;
@@ -133,7 +135,7 @@ add_action(
 		if ( ! defined( 'WPSEO_VERSION' ) && ! class_exists( 'RankMath', false ) ) {
 			$tags = array(
 				'description'    => array( 'name', meta_description() ),
-				'og:type'        => array( 'property', viewed_item( 'product' ) ? 'product' : 'website' ),
+				'og:type'        => array( 'property', viewed_item( 'product' ) ? 'product' : ( viewed_article() ? 'article' : 'website' ) ),
 				'og:title'       => array( 'property', meta_title() ),
 				'og:description' => array( 'property', meta_description() ),
 				'og:url'         => array( 'property', canonical() ),
@@ -147,10 +149,12 @@ add_action(
 			}
 		}
 
-		if ( viewed_item( 'product' ) ) {
+		$data = viewed_article() ? article_data( viewed()['kind'], $item ) : ( viewed_item( 'product' ) ? structured_data( $item ) : array() );
+
+		if ( $data ) {
 			printf(
 				"<script type=\"application/ld+json\">%s</script>\n",
-				wp_json_encode( structured_data( $item ), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) // phpcs:ignore WordPress.Security.EscapeOutput
+				wp_json_encode( $data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) // phpcs:ignore WordPress.Security.EscapeOutput
 			);
 		}
 	},
@@ -221,21 +225,28 @@ add_action(
 		wp_register_sitemap_provider(
 			'slate',
 			new class() extends WP_Sitemaps_Provider {
+				private const PATHS = array(
+					'products'    => array( 'product', '/products' ),
+					'collections' => array( 'collection', '/collections' ),
+					'posts'       => array( 'post', ARTICLES['post'] ),
+					'events'      => array( 'event', ARTICLES['event'] ),
+					'guides'      => array( 'guide', ARTICLES['guide'] ),
+				);
+
 				public function __construct() {
 					$this->name        = 'slate';
 					$this->object_type = 'slate';
 				}
 
 				public function get_object_subtypes() {
-					return array(
-						'products'    => (object) array( 'name' => 'products' ),
-						'collections' => (object) array( 'name' => 'collections' ),
-					);
+					$names = array_keys( self::PATHS );
+
+					return array_combine( $names, array_map( static fn( $name ) => (object) array( 'name' => $name ), $names ) );
 				}
 
 				public function get_url_list( $page_num, $object_subtype = '' ) {
 					$answer = $this->page( $object_subtype, (int) $page_num );
-					$kind   = 'collections' === $object_subtype ? 'collection' : 'product';
+					$kind   = self::PATHS[ $object_subtype ][0] ?? '';
 
 					return is_wp_error( $answer ) ? array() : array_map(
 						static fn( $item ) => array( 'loc' => item_url( $kind, $item['handle'] ) ),
@@ -250,9 +261,11 @@ add_action(
 				}
 
 				private function page( string $type, int $page ) {
-					return 'collections' === $type
-						? read( '/collections', array( 'page' => $page ) )
-						: read( '/products', array( 'page' => $page, 'per_page' => 100 ) );
+					if ( ! isset( self::PATHS[ $type ] ) ) {
+						return new WP_Error( MISSING );
+					}
+
+					return read( self::PATHS[ $type ][1], array( 'page' => $page ) + ( 'collections' === $type ? array() : array( 'per_page' => 100 ) ) );
 				}
 			}
 		);

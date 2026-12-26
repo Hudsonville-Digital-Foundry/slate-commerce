@@ -9,8 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Slate's pages are normal WordPress pages, so every theme can show them and
- * merchants can add to them. One page shows every product, and one shows every
- * collection.
+ * merchants can add to them. One page shows every product, one shows every
+ * collection, and one shows every post, event, and guide.
  *
  * @return array<string, array{title: string, slug: string, content: string}>
  */
@@ -41,7 +41,17 @@ function page_kinds(): array {
 			'slug'    => 'slate-collection',
 			'content' => '<!-- wp:slate/products {"controls":true,"align":"wide"} /-->',
 		),
+		'article'    => array(
+			'title'   => __( 'Post, event, or guide', 'slate-commerce' ),
+			'slug'    => 'slate-article',
+			'content' => '<!-- wp:slate/article /-->',
+		),
 	);
+}
+
+/** The page that shows one of these things. */
+function page_for( string $kind ): int {
+	return settings()['pages'][ isset( ARTICLES[ $kind ] ) ? 'article' : $kind ];
 }
 
 function page_exists( int $id ): bool {
@@ -88,12 +98,12 @@ function page_url( string $kind ): string {
 	return page_exists( $id ) ? (string) get_permalink( $id ) : home_url( '/' );
 }
 
-/** The address of a product or collection. */
+/** The address of a product, a collection, or something to read. */
 function item_url( string $kind, string $handle ): string {
 	if ( ! get_option( 'permalink_structure' ) ) {
 		return add_query_arg(
 			array(
-				'page_id'       => settings()['pages'][ $kind ],
+				'page_id'       => page_for( $kind ),
 				"slate_{$kind}" => rawurlencode( $handle ),
 			),
 			home_url( '/' )
@@ -104,7 +114,7 @@ function item_url( string $kind, string $handle ): string {
 }
 
 /**
- * What the visitor looks at: a product, a collection, or neither.
+ * What the visitor looks at, such as a product, or nothing.
  *
  * @return array{kind: string, handle: string, item: array|WP_Error}|null
  */
@@ -115,24 +125,24 @@ function viewed(): ?array {
 		return null;
 	}
 
-	foreach ( array( 'product', 'collection' ) as $kind ) {
+	foreach ( array_keys( BASES ) as $kind ) {
 		$handle = get_query_var( "slate_{$kind}" );
 
-		if ( ! is_string( $handle ) || '' === $handle || get_queried_object_id() !== settings()['pages'][ $kind ] ) {
+		if ( ! is_string( $handle ) || '' === $handle || get_queried_object_id() !== page_for( $kind ) ) {
 			continue;
 		}
 
 		return $viewed[ "$kind $handle" ] ??= array(
 			'kind'   => $kind,
 			'handle' => $handle,
-			'item'   => 'product' === $kind ? product( $handle ) : collection( $handle ),
+			'item'   => isset( ARTICLES[ $kind ] ) ? article( $kind, $handle ) : ( 'product' === $kind ? product( $handle ) : collection( $handle ) ),
 		);
 	}
 
 	return null;
 }
 
-/** The product or collection that the visitor looks at. */
+/** The product, collection, or article that the visitor looks at. */
 function viewed_item( string $kind = '' ): ?array {
 	$viewed = viewed();
 
@@ -143,9 +153,14 @@ function viewed_item( string $kind = '' ): ?array {
 	return $viewed['item'];
 }
 
+/** @return string[] */
+function item_vars(): array {
+	return array_map( static fn( string $kind ): string => "slate_{$kind}", array_keys( BASES ) );
+}
+
 add_filter(
 	'query_vars',
-	static fn( array $vars ): array => array_merge( $vars, array( 'slate_product', 'slate_collection' ) )
+	static fn( array $vars ): array => array_merge( $vars, item_vars() )
 );
 
 add_action(
@@ -158,16 +173,17 @@ add_action(
 		$saved = get_option( 'rewrite_rules' );
 		$stale = false;
 
-		foreach ( array( 'product', 'collection' ) as $kind ) {
-			$page = settings()['pages'][ $kind ];
+		foreach ( array_keys( BASES ) as $kind ) {
+			$page = page_for( $kind );
 
 			if ( ! page_exists( $page ) ) {
 				continue;
 			}
 
 			// WooCommerce's addresses can have categories in between...
-			$from = '^' . preg_quote( base( $kind ), '#' ) . '/(?:.+/)?([^/]+)/?$';
-			$to   = "index.php?page_id={$page}&slate_{$kind}=\$matches[1]";
+			$between = isset( ARTICLES[ $kind ] ) ? '' : '(?:.+/)?';
+			$from    = '^' . preg_quote( base( $kind ), '#' ) . '/' . $between . '([^/]+)/?$';
+			$to      = "index.php?page_id={$page}&slate_{$kind}=\$matches[1]";
 			add_rewrite_rule( $from, $to, 'top' );
 
 			$stale = $stale || is_array( $saved ) && ( $saved[ $from ] ?? '' ) !== $to;
@@ -212,9 +228,9 @@ add_action(
 			return;
 		}
 
-		// These two pages only mean something with a product or collection...
-		if ( in_array( $page, array( $pages['product'], $pages['collection'] ), true ) && ! is_preview() ) {
-			wp_safe_redirect( page_url( 'shop' ) );
+		// These pages only mean something with a product, a collection, or an article...
+		if ( in_array( $page, hidden_pages(), true ) && ! is_preview() ) {
+			wp_safe_redirect( $page === $pages['article'] ? home_url( '/' ) : page_url( 'shop' ) );
 			exit;
 		}
 
@@ -258,9 +274,9 @@ function page_after_woocommerce( int $page ): string {
 }
 
 // WordPress would send visitors from a product to the page that shows it...
-add_filter( 'redirect_canonical', static fn( $to ) => get_query_var( 'slate_product' ) || get_query_var( 'slate_collection' ) ? false : $to );
+add_filter( 'redirect_canonical', static fn( $to ) => array_filter( array_map( 'get_query_var', item_vars() ) ) ? false : $to );
 
-// Nobody should find the pages for products and collections in menus or search...
+// Nobody should find the pages that show one of many things in menus or search...
 add_filter(
 	'get_pages',
 	static function ( $pages ) {
@@ -298,5 +314,5 @@ function personal_pages(): array {
 function hidden_pages(): array {
 	$pages = settings()['pages'];
 
-	return array_values( array_filter( array( $pages['product'], $pages['collection'] ) ) );
+	return array_values( array_filter( array( $pages['product'], $pages['collection'], $pages['article'] ) ) );
 }

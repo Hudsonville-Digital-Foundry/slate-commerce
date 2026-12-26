@@ -153,6 +153,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	bench.Get("/guides/create", guides.Create)
 	bench.Get("/guides/matches", guides.IndexMatches)
 	bench.Post("/guides", guides.Store)
+	bench.Post("/guides/images", products.StoreImage)
 	bench.Get("/guides/{repair_guide}", guides.Show)
 	bench.Get("/guides/{repair_guide}/edit", guides.Edit)
 	bench.Put("/guides/{repair_guide}", guides.Update)
@@ -416,6 +417,8 @@ func managers(route *routing.Router) {
 	route.Put("/website/articles/{article}", articles.Update)
 	route.Delete("/website/articles/{article}", articles.Destroy)
 	route.Delete("/website/articles/{article}/publication", articles.DestroyPublication)
+	route.Post("/website/articles/{article}/campaigns", articles.StoreCampaign)
+	route.Post("/website/articles/{article}/social-posts", articles.StoreSocialPost)
 
 	calendar := route.Middleware(policies.WhileOn("events"))
 	calendar.Put("/events/dates/{date}", adminevents.Update)

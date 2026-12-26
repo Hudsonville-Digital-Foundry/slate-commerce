@@ -82,7 +82,7 @@
             price: 'Price, low to high',
             '-price': 'Price, high to low',
         }),
-        limit: range('Products per page', 1, 100),
+        limit: range('How many to show', 1, 100),
         columns: range('Columns', 1, 6),
         controls: toggle('Let shoppers search and sort', 'Also adds links to more pages.'),
         paginate: toggle('Link to more pages'),

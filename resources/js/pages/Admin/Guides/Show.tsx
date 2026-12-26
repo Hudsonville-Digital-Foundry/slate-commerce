@@ -13,9 +13,10 @@ interface Props {
     history: Revision[];
     /** The repairs that this helped with. */
     repairs: Lesson[];
+    website: { article_id: number; public: boolean; scheduled: boolean; changed: boolean };
 }
 
-export default function Show({ guide, history, repairs }: Props) {
+export default function Show({ guide, history, repairs, website }: Props) {
     const { money } = useMoney();
     const manages = usePage().props.auth?.role !== 'fulfillment';
     const parts = guide.parts ?? [];
@@ -30,7 +31,11 @@ export default function Show({ guide, history, repairs }: Props) {
                 {manages && (
                     <Confirm
                         label="Delete"
-                        question="Delete this guide and its history?"
+                        question={
+                            website.public
+                                ? 'Delete this guide and its history? Your website stops showing it at once.'
+                                : 'Delete this guide and its history?'
+                        }
                         href={`/admin/guides/${guide.id}`}
                     />
                 )}
@@ -104,6 +109,30 @@ export default function Show({ guide, history, repairs }: Props) {
                             <CardContent className="text-sm whitespace-pre-line">{guide.note}</CardContent>
                         </Card>
                     )}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                <h2>On your website</h2>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid justify-items-start gap-3 text-sm">
+                            <p className="text-muted-foreground">
+                                {website.public
+                                    ? 'Your customers can read the title and the steps. The rest stays with your staff.'
+                                    : website.scheduled
+                                      ? 'It has a date to go on your website. Until then, only your staff can read it.'
+                                      : 'Only your staff can read this guide.'}
+                                {website.changed && " The latest changes aren't on it yet."}
+                            </p>
+                            {manages && (
+                                <Button asChild variant="outline" size="sm">
+                                    <Link href={`/admin/website/articles/${website.article_id}`}>
+                                        {website.public || website.scheduled ? 'Manage' : 'Share it on your website'}
+                                    </Link>
+                                </Button>
+                            )}
+                        </CardContent>
+                    </Card>
                     <Card>
                         <CardHeader>
                             <CardTitle>

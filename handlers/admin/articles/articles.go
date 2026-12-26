@@ -4,6 +4,7 @@ package articles
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	calendar "github.com/hudsonville-digital-foundry/slate-commerce/modules/events"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -33,7 +35,11 @@ const (
 	published = "published"
 )
 
-var kinds = []string{models.ArticlePost, models.ArticlePage, models.ArticleEvent}
+var (
+	kinds = []string{models.ArticlePost, models.ArticlePage, models.ArticleEvent, models.ArticleGuide}
+	// written are the kinds that start here. Guides start with the repairs.
+	written = []string{models.ArticlePost, models.ArticlePage, models.ArticleEvent}
+)
 
 func path(article models.Article) string {
 	return listPath + "/articles/" + strconv.FormatInt(article.ID, 10)
@@ -48,13 +54,14 @@ func (f *filters) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Kind, rule.In(kinds...)))
 }
 
-// checkKind finds nothing for events while their module is off.
+// checkKind finds nothing for events and guides while their module is off.
 func checkKind(ctx context.Context, kind string) error {
-	if kind != models.ArticleEvent {
+	needs, ok := map[string]string{models.ArticleEvent: calendar.ID, models.ArticleGuide: repairs.ID}[kind]
+	if !ok {
 		return nil
 	}
 
-	on, err := module.Enabled(ctx, calendar.ID)
+	on, err := module.Enabled(ctx, needs)
 	if err == nil && !on {
 		return &db.NotFoundError{}
 	}
@@ -73,7 +80,16 @@ type summary struct {
 	UpdatedAt   time.Time  `json:"updated_at"`
 }
 
-// Index lists posts or pages, with drafts and what was changed last on top.
+// inStore leaves out the articles of other stores. Staff share their guides, so
+// one that isn't public can still go to any store.
+func inStore(r *web.Request) *model.Builder[models.Article] {
+	return model.Query[models.Article]().WhereRaw(
+		"(store_id = ? or kind = ? and published_revision_id is null)", store.Managed(r).ID, models.ArticleGuide,
+	)
+}
+
+// Index lists one kind, with drafts and what was published last on top. Most
+// guides stay private, so those that are public come first.
 func Index(r *web.Request) *web.Response {
 	f := filters{Kind: models.ArticlePost}
 	if err := r.QueryInto(&f); err != nil {
@@ -83,14 +99,19 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := model.Query[models.Article]().WhereEq("store_id", store.Managed(r).ID).WhereEq("kind", f.Kind).With("current_revision")
+	query := inStore(r).WhereEq("kind", f.Kind).With("current_revision")
 	if f.Search != "" {
 		query = query.WhereRaw(
 			"current_revision_id in (select id from article_revisions where strpos(lower(title), lower(?)) > 0)", f.Search,
 		)
 	}
 
-	found, err := query.OrderByRaw("published_at desc nulls first").OrderByDesc("id").Paginate(r, r.Page(50))
+	order := "published_at desc nulls first"
+	if f.Kind == models.ArticleGuide {
+		order = "published_at desc nulls last"
+	}
+
+	found, err := query.OrderByRaw(order).OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -144,6 +165,9 @@ func Create(r *web.Request) *web.Response {
 	if err := checkKind(r, f.Kind); err != nil {
 		return web.Fail(err)
 	}
+	if f.Kind == models.ArticleGuide {
+		return web.Redirect("/admin/guides/create")
+	}
 
 	fresh := article{Kind: f.Kind, Status: draft, Text: articles.Text{Tags: []string{}}}
 	if user := models.CurrentUser(r); f.Kind == models.ArticlePost && user != nil {
@@ -174,10 +198,7 @@ func Show(r *web.Request) *web.Response {
 
 	shown := article{
 		ID: found.ID, Kind: found.Kind, Status: statusOf(r, found), Changed: found.Changed(), PublishedAt: found.PublishedAt,
-		Text: articles.Text{
-			Title: current.Title, Body: current.Body, Summary: current.Summary, Author: current.Author, Tags: current.Tags.V,
-			ImageURL: current.ImageURL, ImageAlt: current.ImageAlt, SEOTitle: current.SEOTitle, SEODescription: current.SEODescription,
-		},
+		Text: articles.TextOf(current),
 	}
 	if found.Handle != nil {
 		shown.Handle = *found.Handle
@@ -209,12 +230,8 @@ func nextDates(ctx context.Context, article models.Article) ([]models.EventDate,
 		WhereRaw(models.UpcomingDateSQL, date.Now(ctx)).OrderBy("starts_at").OrderBy("id").Limit(20).Get(ctx)
 }
 
-// find leaves out the articles of other stores, and guides, which aren't for
-// the website.
 func find(r *web.Request) (models.Article, error) {
-	found, err := model.Query[models.Article]().
-		WhereEq("store_id", store.Managed(r).ID).WhereIn("kind", kinds).
-		FromRouteBy(r, "article", "id")
+	found, err := inStore(r).WhereIn("kind", kinds).FromRouteBy(r, "article", "id")
 	if err != nil {
 		return found, err
 	}
@@ -242,6 +259,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if !slices.Contains(written, f.Kind) {
+		return web.Invalid("kind", "Write a guide under Repair guides first.")
+	}
 	if err := checkKind(r, f.Kind); err != nil {
 		return web.Fail(err)
 	}
@@ -271,6 +291,12 @@ func Update(r *web.Request) *web.Response {
 // save keeps a draft and publishes it, or does neither.
 func save(r *web.Request, article *models.Article, f form) error {
 	return db.Transaction(store.Managing(r), func(ctx context.Context) error {
+		if article.Kind == models.ArticleGuide {
+			if err := articles.Move(ctx, article, store.From(ctx).ID); err != nil {
+				return err
+			}
+		}
+
 		if err := articles.Write(ctx, article, f.Handle, f.Text); err != nil {
 			return err
 		}
@@ -306,6 +332,11 @@ func Destroy(r *web.Request) *web.Response {
 	found, err := find(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	// Staff may still need the guide, so only their own page about it deletes it...
+	if found.Kind == models.ArticleGuide {
+		return web.Invalid("article", "Delete it under Repair guides.")
 	}
 
 	if err := events.CheckDelete(r, found.ID); err != nil {

@@ -73,8 +73,10 @@ export default function Edit({ guide }: { guide: Guide | null }) {
                             onChange={(title) => form.setData('title', title)}
                         />
                         <RichTextField
+                            media="pictures and videos"
+                            uploadTo="/admin/guides/images"
                             label="Steps"
-                            help="Put costs and anything private in the note for staff, in case you'd like to share these steps with customers one day."
+                            help="Put costs and anything private in the note for staff, because you can share these steps on your website."
                             value={form.data.body}
                             error={errors.body}
                             onChange={(body) => form.setData('body', body)}

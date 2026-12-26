@@ -23,8 +23,8 @@ Slate is open-source commerce for a business that sells online, at the counter, 
 - **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers, orders, blog posts, events, and pages.
 - **Moving from WooCommerce**: imports [products, stock, customers, orders, coupons, and reviews](docs/woocommerce.md) from a running store.
 - **Your own storefront**: a [JavaScript SDK](packages/storefront), an [Astro starter](templates/astro), and a built-in web server for static sites.
-- **WordPress**: a [plugin](docs/wordpress.md) that sells your products on a WordPress site, with your own theme.
-- **Website**: [pages and a blog](docs/website.md) that you write in the admin and show on any site through the API.
+- **WordPress**: a [plugin](docs/wordpress.md) that sells your products on a WordPress site and shows your posts, events, and guides, with your own theme.
+- **Website**: [pages, a blog, and repair guides](docs/website.md) that you write in the admin and show on any site through the API. Slate drafts the email and the social post about them.
 - **Events**: [a calendar with free or paid tickets](docs/events.md), Apple Wallet and Google Wallet, and check-in with a phone that keeps working when the internet drops.
 - **Modules**: payment services, sales channels, shipping, and tax plug in through [one small interface](docs/modules.md).
 

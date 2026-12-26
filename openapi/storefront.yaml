@@ -581,6 +581,36 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Article' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /guides:
+    get:
+      operationId: listGuides
+      summary: Repair guides that the store shares, the latest first
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
+      responses:
+        '200':
+          description: One page of them
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Article' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+  /guides/{handle}:
+    get:
+      operationId: getGuide
+      summary: One guide
+      parameters: [{ $ref: '#/components/parameters/Handle' }]
+      responses:
+        '200':
+          description: The guide
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /events:
     get:
       operationId: listEvents
@@ -872,7 +902,7 @@ components:
               width: { type: integer }
     Article:
       type: object
-      description: A blog post or a page, as it was last published
+      description: A blog post, a page, or a guide, as it was last published
       required: [id, handle, title, body_html, summary, author, tags, image, seo_title, seo_description, published_at]
       properties:
         id: { type: integer }
