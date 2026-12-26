@@ -296,3 +296,28 @@ export interface Review {
     product?: { title: string };
     customer?: { id: number } | null;
 }
+
+/** The 3D prints of one file for a line of an order. */
+export interface PrintJob {
+    id: number;
+    title: string;
+    variant_title: string;
+    properties: Property[];
+    status: 'held' | 'waiting' | 'queued' | 'printed' | 'failed' | 'canceling' | 'canceled';
+    problem: string;
+    file_name: string;
+    plate: number;
+    plate_name: string;
+    printer: string;
+    prints: number;
+    printing: number;
+    printed: number;
+}
+
+export interface PrintsDesk {
+    /** Whether the module that prints is on. */
+    on: boolean;
+    /** Whether something on the order could be printed but isn't. */
+    printable: boolean;
+    jobs: PrintJob[];
+}

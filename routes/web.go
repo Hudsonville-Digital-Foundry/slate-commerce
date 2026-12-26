@@ -37,6 +37,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/parts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pauses"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pricelists"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	adminrepairs "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/repairs"
@@ -180,6 +181,18 @@ func Web(route *routing.Router, cfg *config.Config) {
 	points.Middleware(manager).Post("/rewards", rewards.Store)
 	points.Middleware(manager).Put("/rewards/{reward}", rewards.Update)
 	points.Middleware(manager).Delete("/rewards/{reward}", rewards.Destroy)
+
+	printing := staffOnly.Middleware(policies.WhileOn("bambuddy"))
+	printing.Get("/prints", prints.Index)
+	printing.Post("/orders/{order}/prints", prints.Store)
+	printing.Post("/prints/{print_job}/retries", prints.StoreRetry)
+	printing.Delete("/prints/{print_job}", prints.Destroy)
+	printing.Middleware(manager).Get("/print-files", prints.IndexFiles)
+	printing.Middleware(manager).Post("/print-files", prints.StoreFile)
+	printing.Middleware(manager).Get("/print-files/library", prints.IndexLibrary)
+	printing.Middleware(manager).Get("/print-files/library/{file}", prints.ShowLibraryFile)
+	printing.Middleware(manager).Put("/print-files/{print_file}", prints.UpdateFile)
+	printing.Middleware(manager).Delete("/print-files/{print_file}", prints.DestroyFile)
 
 	owners(staffOnly.Middleware(policies.Require(policies.ManageInstallation())))
 

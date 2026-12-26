@@ -5,6 +5,7 @@ import { type FormEvent, useState } from 'react';
 import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
 import { isOverdue, isOwed, originOf } from '@/components/orders-table';
+import { OrderPrints } from '@/components/print-jobs';
 import { Properties } from '@/components/properties';
 import { LabelForm, Labels, type PackingDesk } from '@/components/shipping-labels';
 import { useStoreName } from '@/components/stores';
@@ -12,9 +13,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, formatDay, useMoney } from '@/lib/money';
 import { fromGrams, usePreferredWeightUnit } from '@/lib/units';
-import type { Address, Order, OrderItem } from '@/types';
+import type { Address, Order, OrderItem, PrintsDesk } from '@/types';
 
-export default function Show({ order, desk }: { order: Order; desk: PackingDesk }) {
+export default function Show({ order, desk, prints }: { order: Order; desk: PackingDesk; prints: PrintsDesk }) {
     const { money } = useMoney();
     const storeName = useStoreName();
     const manages = usePage().props.auth?.role !== 'fulfillment';
@@ -158,6 +159,7 @@ export default function Show({ order, desk }: { order: Order; desk: PackingDesk 
                             </dl>
                         </CardContent>
                     </Card>
+                    <OrderPrints orderId={order.id} desk={prints} />
                     <Labels order={order} />
                     {(order.fulfillments.length > 0 || order.refunds.length > 0) && (
                         <Card>

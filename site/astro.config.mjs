@@ -56,6 +56,7 @@ export default defineConfig({
                         'docs/singles',
                         'docs/orders',
                         'docs/shipping-labels',
+                        'docs/bambuddy',
                         'docs/customers',
                         'docs/store-credit',
                         'docs/rewards',

@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/bambuddy"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/bluesky"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/ebay"
@@ -73,6 +74,7 @@ func Options() laravel.Options {
 				square.New(),
 				googlefeed.New(),
 				shippo.New(),
+				bambuddy.New(),
 				tradeins.New(),
 				consignment.New(),
 				repairs.New(),
