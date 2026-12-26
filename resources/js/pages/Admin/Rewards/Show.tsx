@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { EditDialog, Empty, PageHeader } from '@/components/admin';
@@ -6,6 +6,7 @@ import { SelectField, TextField } from '@/components/field';
 import { CustomerField, type Person } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { formatDate, useMoney } from '@/lib/money';
 import {
     formatBirthday,
@@ -48,7 +49,7 @@ interface Props {
 
 export default function Show({ customer, entries, rewards, standing, referrer, refers }: Props) {
     const { money } = useMoney();
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const can = useCan();
 
     return (
         <>
@@ -57,7 +58,7 @@ export default function Show({ customer, entries, rewards, standing, referrer, r
                 description={[customer.name && customer.email, customer.phone].filter(Boolean).join(', ')}
                 back={{ href: '/admin/rewards', label: 'Rewards' }}
             >
-                {manages && (
+                {can('customers.view') && (
                     <Button asChild variant="outline">
                         <Link href={`/admin/customers/${customer.id}`}>Orders and details</Link>
                     </Button>
@@ -113,7 +114,7 @@ export default function Show({ customer, entries, rewards, standing, referrer, r
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-4 text-sm">
-                        {manages && (
+                        {can('rewards.manage') && (
                             <EditDialog
                                 title="Change points"
                                 trigger={

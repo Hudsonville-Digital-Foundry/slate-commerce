@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
@@ -7,6 +7,7 @@ import { MoneyField, SelectField, TextAreaField, TextField } from '@/components/
 import { CustomerField, type Person, personOf } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { type Consignment, type ConsignmentItem, left, stateOf } from '@/lib/consignment';
 import { formatDate, useMoney } from '@/lib/money';
 import { conditions } from '@/lib/trade-ins';
@@ -328,7 +329,7 @@ function TermFields({ endsOn, waitingDays, note, errors, onChange }: TermFieldsP
 }
 
 function Agreement({ consignment }: { consignment: Consignment }) {
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const manages = useCan()('consignment.manage');
     const form = useForm({
         ends_on: consignment.ends_at.slice(0, 10),
         waiting_days: String(consignment.waiting_days),
@@ -403,6 +404,7 @@ function Agreement({ consignment }: { consignment: Consignment }) {
 
 function Item({ item, manages }: { item: ConsignmentItem; manages: boolean }) {
     const { money } = useMoney();
+    const can = useCan();
     const remaining = left(item);
     const price = item.variant?.price ?? item.price;
 
@@ -410,7 +412,7 @@ function Item({ item, manages }: { item: ConsignmentItem; manages: boolean }) {
         <div className="grid gap-2">
             <div className="flex justify-between gap-4">
                 <div className="min-w-0">
-                    {manages && item.variant ? (
+                    {can('products.view') && item.variant ? (
                         <Link
                             href={`/admin/products/${item.variant.product_id}`}
                             className="font-medium underline-offset-4 hover:underline"
@@ -443,7 +445,7 @@ function Item({ item, manages }: { item: ConsignmentItem; manages: boolean }) {
                 <p className="tabular-nums">{money(price)}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-                {remaining > 0 && (
+                {can('consignment.take') && remaining > 0 && (
                     <>
                         <EditDialog
                             title={`Sold in the store: ${item.title}`}

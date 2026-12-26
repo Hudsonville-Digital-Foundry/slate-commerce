@@ -2,7 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
-import { Confirm, EditDialog, Notice, PageHeader, Status } from '@/components/admin';
+import { ChangedWith, Confirm, EditDialog, Notice, PageHeader, Status } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
 import { isOverdue, isOwed, originOf } from '@/components/orders-table';
 import { OrderPrints } from '@/components/print-jobs';
@@ -11,6 +11,7 @@ import { LabelForm, Labels, type PackingDesk } from '@/components/shipping-label
 import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { formatDate, formatDay, useMoney } from '@/lib/money';
 import { fromGrams, usePreferredWeightUnit } from '@/lib/units';
 import type { Address, Order, OrderItem, PrintsDesk } from '@/types';
@@ -18,8 +19,8 @@ import type { Address, Order, OrderItem, PrintsDesk } from '@/types';
 export default function Show({ order, desk, prints }: { order: Order; desk: PackingDesk; prints: PrintsDesk }) {
     const { money } = useMoney();
     const storeName = useStoreName();
-    const { auth, desks } = usePage().props;
-    const manages = auth?.role !== 'fulfillment';
+    const { desks } = usePage().props;
+    const can = useCan();
     const amount = (value: number) => money(value, order.currency);
     const collected = ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status);
     const owed = isOwed(order);
@@ -43,7 +44,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
     return (
         <>
             <PageHeader title={`Order ${order.number}`} back={{ href: '/admin/orders', label: 'Orders' }}>
-                {(order.status === 'pending' || (open && untouched)) && !order.origin && manages && (
+                {(order.status === 'pending' || (open && untouched)) && !order.origin && can('orders.refund') && (
                     <Confirm
                         label="Cancel order"
                         question={
@@ -59,7 +60,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                         href={`/admin/orders/${order.id}/cancel`}
                     />
                 )}
-                {owed && manages && (
+                {owed && can('orders.create') && (
                     <>
                         <Button variant="outline" asChild>
                             <Link href={`/admin/orders/${order.id}/reminders`} method="post" as="button" preserveScroll>
@@ -74,12 +75,15 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                         </EditDialog>
                     </>
                 )}
-                {collected && order.source === 'online' && order.refunded_total < order.total && manages && (
-                    <EditDialog title="Refund" trigger={<Button variant="outline">Refund</Button>}>
-                        {(close) => <RefundForm order={order} close={close} />}
-                    </EditDialog>
-                )}
-                {sendable && toSend && open && !order.origin && (
+                {collected &&
+                    order.source === 'online' &&
+                    order.refunded_total < order.total &&
+                    can('orders.refund') && (
+                        <EditDialog title="Refund" trigger={<Button variant="outline">Refund</Button>}>
+                            {(close) => <RefundForm order={order} close={close} />}
+                        </EditDialog>
+                    )}
+                {sendable && toSend && open && !order.origin && can('orders.send') && (
                     <EditDialog
                         title="Send items"
                         trigger={<Button variant={sellsLabel ? 'outline' : 'default'}>Send items</Button>}
@@ -87,7 +91,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                         {(close) => <ShipmentForm order={order} close={close} />}
                     </EditDialog>
                 )}
-                {sendable && open && sellsLabel && (
+                {sendable && open && sellsLabel && can('orders.send') && (
                     <EditDialog title="Buy a shipping label" trigger={<Button>Buy shipping label</Button>}>
                         {(close) => <LabelForm order={order} desk={desk} left={left} close={close} />}
                     </EditDialog>
@@ -103,7 +107,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
             {order.subscription_id !== null && (
                 <Notice tone="info">
                     This order came from a{' '}
-                    {manages && desks?.includes('subscriptions') ? (
+                    {can('subscriptions.view') && desks?.includes('subscriptions') ? (
                         <Link href={`/admin/subscriptions/${order.subscription_id}`}>subscription</Link>
                     ) : (
                         'subscription'
@@ -115,15 +119,17 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
             {order.attention && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-danger-soft p-4 text-sm">
                     <p>{order.attention}</p>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                            router.put(`/admin/orders/${order.id}`, { note: order.note, clear_attention: true })
-                        }
-                    >
-                        I have dealt with this
-                    </Button>
+                    {can('orders.send') && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                                router.put(`/admin/orders/${order.id}`, { note: order.note, clear_attention: true })
+                            }
+                        >
+                            I have dealt with this
+                        </Button>
+                    )}
                 </div>
             )}
             <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -248,7 +254,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-3 text-sm">
-                            {order.customer_id && manages ? (
+                            {order.customer_id && can('customers.view') ? (
                                 <Link href={`/admin/customers/${order.customer_id}`} className="break-all underline">
                                     {order.email}
                                 </Link>
@@ -258,7 +264,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                                 </p>
                             )}
                             {order.company &&
-                                (manages && desks?.includes('wholesale') ? (
+                                (can('wholesale.view') && desks?.includes('wholesale') ? (
                                     <Link
                                         href={`/admin/wholesale/accounts/${order.company.id}`}
                                         className="w-fit underline"
@@ -303,7 +309,9 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                             )}
                         </CardContent>
                     </Card>
-                    <Note order={order} />
+                    <ChangedWith permission="orders.send">
+                        <Note order={order} />
+                    </ChangedWith>
                 </div>
             </div>
         </>

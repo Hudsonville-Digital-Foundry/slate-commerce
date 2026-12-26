@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { Gift, Medal } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -8,6 +8,7 @@ import { CustomerField } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { decimalsOf, formatMoney, useMoney } from '@/lib/money';
 import { formatMultiplier, formatPoints, type Level, type Program, type Reward } from '@/lib/rewards';
 
@@ -26,8 +27,7 @@ interface Props {
 }
 
 export default function Index({ program, rewards, levels, channels }: Props) {
-    const { auth } = usePage().props;
-    const manages = auth?.role !== 'fulfillment';
+    const manages = useCan()('rewards.manage');
 
     return (
         <>
@@ -38,7 +38,9 @@ export default function Index({ program, rewards, levels, channels }: Props) {
             {!program && (
                 <Notice tone="info">
                     Nobody earns points yet.{' '}
-                    {manages ? 'Choose how customers earn them, then save.' : 'A manager has to set it up first.'}
+                    {manages
+                        ? 'Choose how customers earn them, then save.'
+                        : 'Someone who can set up rewards has to do that first.'}
                 </Notice>
             )}
             <Card>

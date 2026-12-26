@@ -52,7 +52,7 @@ func (n *numbers) keepTo(may *access.Access) {
 		n.Overdue = 0
 	}
 
-	if !may.CanAny(access.ManageModules, access.ManageAPI) {
+	if !may.Can(access.ManageModules, access.ManageAPI) {
 		n.Problems = 0
 	}
 }

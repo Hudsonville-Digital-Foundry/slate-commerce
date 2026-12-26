@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import {
     ago,
@@ -22,7 +23,8 @@ import {
 import { cn } from '@/lib/utils';
 
 export function SyncHeader({ title, children }: { title: string; children?: ReactNode }) {
-    const { props, url } = usePage();
+    const { url } = usePage();
+    const can = useCan();
     const path = url.split('?')[0] ?? '';
     const tabs: [string, string][] = [
         ['/admin/sync', 'Overview'],
@@ -32,7 +34,7 @@ export function SyncHeader({ title, children }: { title: string; children?: Reac
         ['/admin/sync/jobs', 'Jobs'],
     ];
 
-    if (props.auth?.role === 'owner') {
+    if (can('sync.setup')) {
         tabs.push(['/admin/sync/rules', 'Rules']);
     }
 

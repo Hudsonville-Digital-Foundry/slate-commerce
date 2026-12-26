@@ -8,6 +8,7 @@ import { StockCount } from '@/components/stock';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { formatDate, useMoney } from '@/lib/money';
 import { type Condition, type Game, type Offer, offerText, printing, type Single } from '@/lib/singles';
 import type { Location, Paginated } from '@/types';
@@ -44,6 +45,7 @@ export default function Index({
     pictures,
 }: Props) {
     const { money } = useMoney();
+    const can = useCan();
     const filtered = Object.values(filters).some(Boolean);
     const names = Object.fromEntries(conditions.map(({ code, name }) => [code, name]));
     const none = games.length === 0;
@@ -51,15 +53,19 @@ export default function Index({
     return (
         <>
             <PageHeader title="Singles" description="Trading cards by printing, condition and finish.">
-                {has_prices && singles.total > 0 && filters.show !== 'waiting' && (
+                {can('singles.manage') && has_prices && singles.total > 0 && filters.show !== 'waiting' && (
                     <FollowAll filters={filters} total={singles.total} />
                 )}
-                <Button asChild variant="outline">
-                    <Link href="/admin/singles/lots">Lots</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href="/admin/singles/pricing">Prices and offers</Link>
-                </Button>
+                {can('costs.view') && (
+                    <Button asChild variant="outline">
+                        <Link href="/admin/singles/lots">Lots</Link>
+                    </Button>
+                )}
+                {can('singles.manage') && (
+                    <Button asChild variant="outline">
+                        <Link href="/admin/singles/pricing">Prices and offers</Link>
+                    </Button>
+                )}
                 <Button asChild>
                     <Link href="/admin/singles/create">Add cards</Link>
                 </Button>

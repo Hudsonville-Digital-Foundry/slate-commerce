@@ -1,10 +1,11 @@
-import { Link, router, usePage, usePoll } from '@inertiajs/react';
+import { Link, router, usePoll } from '@inertiajs/react';
 
 import { Empty, Notice } from '@/components/admin';
 import { JobTable, StateBadge, SyncHeader } from '@/components/sync';
 import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { ago, type ConnectionRow, count, type SyncJob } from '@/lib/sync';
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
 }
 
 export default function Index({ connections, jobs, attention, rules, warnings }: Props) {
-    const owner = usePage().props.auth?.role === 'owner';
+    const owner = useCan()('sync.setup');
     usePoll(3000, { only: ['connections', 'jobs', 'attention', 'rules', 'warnings'] });
 
     return (
