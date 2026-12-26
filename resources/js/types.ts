@@ -219,6 +219,7 @@ export interface Order {
     /** The tax is a part of the prices, instead of added to them. */
     taxes_included: boolean;
     total: number;
+    tip_total: number;
     refunded_total: number;
     payment_status: string;
     fulfillment_status: string;

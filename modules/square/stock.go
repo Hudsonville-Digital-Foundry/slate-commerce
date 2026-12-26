@@ -16,7 +16,6 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
-	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -269,75 +268,6 @@ func applyChange(ctx context.Context, ch change, variants, locations map[string]
 	}
 
 	return nil
-}
-
-func (c client) pullSales(ctx context.Context, locations map[string]int64) error {
-	after, err := since(ctx, "sales_since")
-	if err != nil {
-		return err
-	}
-
-	started := date.Now(ctx)
-
-	variants, err := module.Links(ctx, id, variationLink)
-	if err != nil {
-		return err
-	}
-
-	for ids := range slices.Chunk(slices.Sorted(maps.Keys(locations)), 10) {
-		err := c.sales(ctx, ids, after.Add(-overlap), func(s sale) error { return saveSale(ctx, s, variants) })
-		if err != nil {
-			return err
-		}
-	}
-
-	return module.Remember(ctx, id, "sales_since", started.UTC().Format(time.RFC3339))
-}
-
-// saveSale lists a sale among the orders. It doesn't touch stock, because
-// Square reports that separately.
-func saveSale(ctx context.Context, s sale, variants map[string]int64) error {
-	known, err := model.Query[models.Order]().WhereEq("source", id).WhereEq("external_id", s.ID).Exists(ctx)
-	if err != nil || known || s.ClosedAt == nil {
-		return err
-	}
-
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		number, err := checkout.NextNumber(ctx)
-		if err != nil {
-			return err
-		}
-
-		order := models.Order{
-			Number: number, Token: rand.Text(), Source: id, ExternalID: &s.ID, Currency: s.Total.Currency,
-			Subtotal: s.Total.Amount - s.Tax.Amount + s.Discount.Amount, DiscountTotal: s.Discount.Amount, TaxTotal: s.Tax.Amount,
-			Total: s.Total.Amount, Status: models.OrderCompleted, PaymentStatus: models.PaymentPaid, FulfillmentStatus: models.Fulfilled,
-			PlacedAt: *s.ClosedAt, PaidAt: s.ClosedAt,
-		}
-		if err := model.Create(ctx, &order); err != nil {
-			return err
-		}
-
-		items := make([]models.OrderItem, 0, len(s.Items))
-		for _, line := range s.Items {
-			quantity, ok := whole(line.Quantity)
-			if !ok || quantity < 1 {
-				quantity = 1
-			}
-
-			item := models.OrderItem{
-				OrderID: order.ID, Title: line.Name, VariantTitle: line.Variation, Price: line.Price.Amount, Quantity: quantity,
-				Discount: line.Discount.Amount, Tax: line.Tax.Amount, Total: line.Total.Amount, FulfilledQuantity: quantity,
-			}
-			if variantID, ok := variants[line.VariationID]; ok {
-				item.VariantID = &variantID
-			}
-
-			items = append(items, item)
-		}
-
-		return model.InsertMany(ctx, items)
-	})
 }
 
 // Reconcile compares both sides and lists what doesn't match. It never

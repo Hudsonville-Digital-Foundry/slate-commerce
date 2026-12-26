@@ -128,24 +128,34 @@ Someone who ticks the box at checkout is added once they have paid, because anyo
 
 ## Bounces and complaints
 
-Mail providers stop delivering for stores that keep writing to addresses that don't exist, or to people who mark their emails as spam. With [Resend](emails.md#sending-them), Slate can stop by itself:
+Mail providers stop delivering for stores that keep writing to addresses that don't exist, or to people who mark their emails as spam. With SendGrid or Resend, Slate can stop by itself.
+
+With [SendGrid](emails.md#sendgrid):
+
+1. In SendGrid, open **Settings**, **Mail Settings**, **Event Webhooks**, and add one with the address shown under **Marketing**. Choose the events **Dropped**, **Bounced**, and **Spam Reports**.
+2. Turn on **Signed Event Webhook** and save. SendGrid only makes the key then, so open the webhook again to see it.
+3. Copy the verification key to **Bounces and complaints** in Slate.
+
+With [Resend](emails.md#resend):
 
 1. In Resend, add a webhook with the address shown under **Marketing**, for the events `email.bounced`, `email.complained`, and `email.suppressed`.
 2. Copy its signing secret to **Bounces and complaints** in Slate.
 
+Any other [mail server](emails.md#smtp) can't tell Slate. It usually sends a note about a bounce to the address that your emails come from, so look at that inbox now and then, and unsubscribe those customers on [their page](customers.md).
+
 An address that bounced for good gets no more marketing emails, and neither does someone who complained. If a customer tells you that their address works again, choose **Subscribe** on [their page](customers.md). Only the customer can take back a complaint, by choosing marketing emails in [their account](customers.md#accounts).
 
-Slate itself never holds back an email about an order, a repair, or a sign-in code because of any of this, and the same goes for emails to staff. Resend does, though. After a complaint or a bounce for good, it stops *every* email to that address from your account, including receipts and codes. If a customer says they get nothing from you, look for their address under **Suppressions** in Resend and remove it there. If the address didn't work, fix that first, or it lands right back on the list.
+Slate itself never holds back an email about an order, a repair, or a sign-in code because of any of this, and the same goes for emails to staff. SendGrid and Resend do, though. After a complaint or a bounce for good, they stop *every* email to that address from your account, including receipts and codes. If a customer says they get nothing from you, look for their address under **Suppressions** in SendGrid or Resend and remove it there. If the address didn't work, fix that first, or it lands right back on the list.
 
 ### Keeping receipts apart from marketing
 
-If you send a lot of marketing, you can give it a Resend account of its own. Then someone who marks a campaign as spam still gets their receipts, because Resend only stops the emails of the account that got the complaint. It's optional, and everything works with one account too.
+If you send a lot of marketing, you can give it an account of its own at SendGrid or Resend. Then someone who marks a campaign as spam still gets their receipts, because only the account that got the complaint stops writing to them. It's optional, and everything works with one account too.
 
-1. In Resend, make a second [team](https://resend.com/docs/dashboard/settings/team). Each team has its own list of addresses it won't write to, and its own plan and limits.
+1. In SendGrid, make a [subuser](https://www.twilio.com/docs/sendgrid/ui/account-and-settings/subusers), which needs one of their larger plans, or a second account. In Resend, make a second [team](https://resend.com/docs/dashboard/settings/team). Each has its own list of addresses it won't write to.
 2. Confirm a domain there that your first account doesn't use, such as `news.example.com`. Resend allows a domain in one account only.
-3. Make an API key in the second team, and add it to [Slate's settings](configuration.md#email) as `MARKETING_RESEND_API_KEY`. Leave `RESEND_API_KEY` as it is. Then restart Slate with `./slate restart`.
+3. Make an API key there, and add it to [Slate's settings](configuration.md#email) as `MARKETING_SENDGRID_API_KEY` or `MARKETING_RESEND_API_KEY`. Leave your other email settings as they are. The two accounts don't have to be at the same service, and the first one can be a mail server. Then restart Slate with `./slate restart`.
 4. Under **Marketing**, fill in **Marketing comes from** with an address at the new domain, such as `hello@news.example.com`. With [several stores](stores.md), do this for each one. A store without it keeps sending marketing through your first account.
-5. Add the webhook in the second team too. Then enter both signing secrets under **Bounces and complaints**, with a space between them.
+5. Add the webhook in the second account too. Then enter both secrets under **Bounces and complaints**, with a space between them.
 6. Open a campaign and choose **Send me a test**.
 
 Campaigns, automatic emails, stock alerts, and sign-up confirmations then come from the new address. Receipts, repair updates, sign-in codes, and emails to staff stay where they were.

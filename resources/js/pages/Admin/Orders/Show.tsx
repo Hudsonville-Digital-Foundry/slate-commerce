@@ -162,6 +162,9 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                                         value={amount(order.tax_total)}
                                     />
                                 )}
+                                {order.tip_total > 0 && (
+                                    <Line label="Tip, on top of the total" value={amount(order.tip_total)} />
+                                )}
                                 {order.refunded_total > 0 && (
                                     <Line label="Refunded" value={amount(-order.refunded_total)} />
                                 )}
