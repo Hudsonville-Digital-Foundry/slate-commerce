@@ -147,6 +147,10 @@ export default function Show({ token, subscription, total, charging, countries, 
     );
 }
 
+function isDue(next: string): boolean {
+    return new Date(next) <= new Date();
+}
+
 function headline({ status, trouble, next_at: next }: Props['subscription']): string {
     switch (status) {
         case 'canceled':
@@ -158,12 +162,16 @@ function headline({ status, trouble, next_at: next }: Props['subscription']): st
                 return 'Your card needs a look';
             }
 
-            return trouble === 'goods' ? 'Your next order is running late' : `Next order on ${formatDay(next)}`;
+            if (trouble === 'goods') {
+                return 'Your next order is running late';
+            }
+
+            return isDue(next) ? 'Your next order is coming up' : `Next order on ${formatDay(next)}`;
     }
 }
 
 function explain(subscription: Props['subscription'], charging: boolean): string {
-    const { status, trouble, problem, try_at: tryAt, email } = subscription;
+    const { status, trouble, problem, next_at: next, try_at: tryAt, email } = subscription;
 
     if (charging) {
         return status === 'active'
@@ -187,6 +195,10 @@ function explain(subscription: Props['subscription'], charging: boolean): string
 
     if (trouble === 'goods') {
         return `${problem} We haven't charged you, and we check again every day.`;
+    }
+
+    if (isDue(next)) {
+        return `We'll place it soon, charge your card, and send the receipt to ${email}.`;
     }
 
     return `We charge your card that day, and send the receipt to ${email}.`;

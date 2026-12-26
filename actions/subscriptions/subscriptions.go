@@ -407,6 +407,7 @@ func FinishCard(ctx context.Context, s models.Subscription) error {
 		}
 		if s.Trouble == models.TroubleCard && !busy {
 			values["status"], values["try_at"], values["attempts"] = models.SubscriptionActive, date.Now(ctx), 0
+			values["trouble"], values["problem"] = "", ""
 		}
 		if err := model.Update(ctx, &s, values); err != nil {
 			return err

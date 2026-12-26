@@ -262,7 +262,8 @@ func TestADeclinedCardIsTriedAgainAndThenPauses(t *testing.T) {
 	page := client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON("/subscriptions/"+s.Token+"/card", obj{}).
 		AssertStatus(http.StatusConflict).Header.Get("X-Inertia-Location")
 	client.WithoutRedirects().PostJSON(strings.TrimPrefix(page, "http://localhost:8000"), obj{"pay": "yes"}).AssertRedirectContains("/subscriptions/" + s.Token)
-	client.Get("/subscriptions/"+s.Token).AssertProp("subscription.status", "active").AssertProp("subscription.card_label", "Test card")
+	client.Get("/subscriptions/"+s.Token).AssertProp("subscription.status", "active").AssertProp("subscription.card_label", "Test card").
+		AssertProp("subscription.trouble", "")
 	s = renew(t, client, 0)
 	if s.Trouble != "" || s.Attempts != 0 || onlyOrder(t, client.Context()).PaymentStatus != models.PaymentPaid {
 		t.Fatalf("subscription: %+v", s)
