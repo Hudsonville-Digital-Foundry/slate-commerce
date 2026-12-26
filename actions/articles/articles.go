@@ -48,6 +48,14 @@ type Text struct {
 	SEODescription string   `json:"seo_description"`
 }
 
+// TextOf is what a revision says.
+func TextOf(r models.ArticleRevision) Text {
+	return Text{
+		Title: r.Title, Body: r.Body, Summary: r.Summary, Author: r.Author, Tags: r.Tags.V,
+		ImageURL: r.ImageURL, ImageAlt: r.ImageAlt, SEOTitle: r.SEOTitle, SEODescription: r.SEODescription,
+	}
+}
+
 func (t *Text) check(ctx context.Context) error {
 	t.Title, t.Author = strings.TrimSpace(t.Title), strings.TrimSpace(t.Author)
 

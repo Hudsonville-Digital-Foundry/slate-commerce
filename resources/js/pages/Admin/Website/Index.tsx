@@ -1,16 +1,16 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, FileText, Newspaper, SearchX } from 'lucide-react';
+import { BookOpen, CalendarDays, FileText, Newspaper, SearchX } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { type ArticleSummary, kinds, type WebsiteKind } from '@/lib/articles';
+import { type ArticleSummary, desks, kinds, type WebsiteKind } from '@/lib/articles';
 import { formatDate } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types';
 
 const root = '/admin/website';
-const icons = { post: Newspaper, page: FileText, event: CalendarDays };
+const icons = { post: Newspaper, page: FileText, event: CalendarDays, guide: BookOpen };
 
 interface Props {
     articles: Paginated<ArticleSummary>;
@@ -19,7 +19,7 @@ interface Props {
 
 export default function Website({ articles, filters }: Props) {
     const { kind, search } = filters;
-    const { desks } = usePage().props;
+    const { desks: open } = usePage().props;
     const names = kinds[kind];
     const add = (
         <Button asChild>
@@ -34,7 +34,11 @@ export default function Website({ articles, filters }: Props) {
             </PageHeader>
             <nav aria-label="Kinds" className="flex gap-1 border-b">
                 {Object.entries(kinds)
-                    .filter(([each]) => each !== 'event' || desks?.includes('events'))
+                    .filter(([each]) => {
+                        const desk = desks[each as WebsiteKind];
+
+                        return !desk || open?.includes(desk);
+                    })
                     .map(([each, { many }]) => (
                         <Link
                             key={each}
@@ -84,7 +88,7 @@ export default function Website({ articles, filters }: Props) {
                                             {article.title}
                                         </Link>
                                         <span className="block text-xs text-muted-foreground">
-                                            {names.folder + article.handle}
+                                            {article.handle ? names.folder + article.handle : 'Only for your staff'}
                                         </span>
                                     </TableCell>
                                     <TableCell>

@@ -3,6 +3,7 @@ package storefront
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"time"
 
 	"go.laravel.com/validation"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -41,6 +44,32 @@ func IndexPosts(r *web.Request) *web.Response { return indexArticles(r, models.A
 func ShowPost(r *web.Request) *web.Response   { return showArticle(r, models.ArticlePost) }
 func IndexPages(r *web.Request) *web.Response { return indexArticles(r, models.ArticlePage) }
 func ShowPage(r *web.Request) *web.Response   { return showArticle(r, models.ArticlePage) }
+
+// IndexGuides lists the repair guides that staff share, and none while the shop
+// takes in no repairs.
+func IndexGuides(r *web.Request) *web.Response {
+	on, err := module.Enabled(r, repairs.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !on {
+		return cached(web.JSON(page[article]{[]article{}, meta{Page: 1, LastPage: 1, PerPage: 24}}))
+	}
+
+	return indexArticles(r, models.ArticleGuide)
+}
+
+func ShowGuide(r *web.Request) *web.Response {
+	on, err := module.Enabled(r, repairs.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !on {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	return showArticle(r, models.ArticleGuide)
+}
 
 func indexArticles(r *web.Request, kind string) *web.Response {
 	q := articleQuery{PerPage: 24}

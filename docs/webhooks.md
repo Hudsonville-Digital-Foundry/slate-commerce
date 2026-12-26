@@ -16,12 +16,12 @@ Slate can call an address of yours when something happens, so that you don't hav
 | `order.refunded` | Money went back | `order_id`, `number`, `refund_id`, `amount`, `currency` |
 | `repair.received`, `repair.estimated`, `repair.ready` | A [repair](repairs.md) was taken in, has an estimate to approve, or can be picked up. `notify` says whether Slate emails the customer. | `repair_id`, `number`, `status`, `notify` |
 | `collection.created`, `collection.updated`, `collection.deleted` | Staff saved or deleted a [collection](products.md#collections), or picked its products by hand. A product that its rules find or lose is only in the product's own events. | `collection_id`, `store_id`, `handle` |
-| `article.published` | A [page, post](website.md), or [event](events.md) became public, changed for the public, or moved to another address | `article_id`, `store_id`, `kind`, `handle` |
+| `article.published` | A [page, post](website.md), [event](events.md), or [guide](repair-guides.md#share-a-guide-with-your-customers) became public, changed for the public, or moved to another address | `article_id`, `store_id`, `kind`, `handle` |
 | `article.unpublished` | It was taken offline or deleted | The same |
 
 Orders that were imported, or copied from other systems, cause no order events.
 
-For an article, `kind` is `post`, `page`, or `event`. For stock, it says what changed it: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received`, or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
+For an article, `kind` is `post`, `page`, `event`, or `guide`. For stock, it says what changed it: `reserved`, `released`, `sent`, `returned`, `sold`, `counted`, `adjusted`, `received`, or `transferred`. `reason` is what a person or another system wrote with it, and can be empty.
 
 A request looks like this:
 

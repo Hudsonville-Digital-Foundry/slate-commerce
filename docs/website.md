@@ -5,6 +5,7 @@ Write the pages and blog posts of your site in the admin under **Website**. Your
 - **Pages** are texts that stay, such as who you are, how you ship, and how returns work.
 - **Blog posts** have a date, an author, and tags.
 - **Events** have a date and a place, and tickets if you want them. [Events and tickets](events.md) is about those.
+- **Guides** are the [repair guides](repair-guides.md#share-a-guide-with-your-customers) that you share with your customers.
 
 With [several stores](stores.md), each one has its own pages and posts.
 
@@ -27,11 +28,22 @@ When you change something that is public and choose **Save draft**, your site ke
 
 **Take offline** makes it a draft again. **Delete** removes it for good.
 
+## Tell people about it
+
+You wrote it, so now somebody should read it. Once a post, an event, or a guide is published or scheduled, the card **Tell people about it** saves you from typing it all again:
+
+- **Draft an email** makes a [campaign](marketing.md#campaigns) with the title, the picture, the first lines, and a button that leads to your site. You choose who gets it. As with every campaign, only people who agreed to marketing emails do.
+- **Draft a social post** makes a [post](social-media.md) with the text, the link, and the picture, for all of the accounts that you connected. If you scheduled what you wrote, the post suggests the same time.
+
+For an event, both also say when and where it is, and what a ticket costs. For one that repeats, that's the next date.
+
+They're only drafts. Nothing goes out until you send it, so read it over and make it sound like you. The draft uses what you published, and it doesn't change along if you edit the page afterward. Have a look at the link too: it points to `/blog`, `/events`, or `/guides` on your site, and if yours uses other addresses, you'll have to change it.
+
 ## On your site
 
-The [Astro starter](../templates/astro) has a blog at `/blog`, and a link to each page at the bottom. It is a static site, so build it again to show something new. To do that by itself, point a [webhook](webhooks.md) for `article.published` and `article.unpublished` at your build service. Slate also sends it when the time of a scheduled post comes.
+The [Astro starter](../templates/astro) has a blog at `/blog`, guides at `/guides`, and a link to each page at the bottom. It is a static site, so build it again to show something new. To do that by itself, point a [webhook](webhooks.md) for `article.published` and `article.unpublished` at your build service. Slate also sends it when the time of a scheduled post comes.
 
-On a site of your own, use `slate.posts` and `slate.pages` of the [SDK](../packages/storefront), or [the storefront API](storefront-api.md#posts-and-pages). The [WordPress plugin](wordpress.md) doesn't show them, because WordPress has pages and posts of its own.
+On a site of your own, use `slate.posts`, `slate.pages`, and `slate.guides` of the [SDK](../packages/storefront), or [the storefront API](storefront-api.md#posts-pages-and-guides). The [WordPress plugin](wordpress.md#posts-events-and-guides) shows posts, events, and guides. It leaves out pages, because WordPress is good at those itself.
 
 ## Bring your posts and pages
 
