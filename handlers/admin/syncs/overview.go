@@ -114,7 +114,7 @@ func needsAttention(ctx context.Context) ([]attention, error) {
 	return db.Select[attention](ctx, `
 		select product_id, connection_id, coalesce(nullif(p.fields->>'title', ''), 'Untitled') as title, message from (
 			select sync_product_id as product_id, sync_connection_id as connection_id, error as message, updated_at from sync_records where error <> ''
-			union select sync_product_id, sync_connection_id, note, updated_at from sync_records where note <> '' and not missing
+			union select sync_product_id, sync_connection_id, note, updated_at from sync_records where note <> '' and unclear = '' and not missing
 			union select r.sync_product_id, r.sync_connection_id, 'Stock: ' || l.error, l.updated_at
 				from sync_levels l join sync_records r on r.id = l.sync_record_id where l.error <> ''
 		) found join sync_products p on p.id = found.product_id
@@ -159,7 +159,12 @@ func Index(r *web.Request) *web.Response {
 		}
 	}
 
+	unclear, err := syncing.CountUnclear(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Sync/Index", inertia.Props{
-		"connections": rows, "jobs": jobs, "attention": issues, "rules": ruled, "warnings": warnings,
+		"connections": rows, "jobs": jobs, "attention": issues, "rules": ruled, "warnings": warnings, "unclear": unclear,
 	})
 }

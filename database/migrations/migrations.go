@@ -85,6 +85,7 @@ var All = []db.Migration{
 	{Name: "2026_12_26_000800_create_subscription_tables", Run: createSubscriptionTables},
 	{Name: "2026_12_26_000900_create_sync_comparison_tables", Run: createSyncComparisonTables},
 	{Name: "2026_12_26_001000_create_sync_directions_table", Run: createSyncDirectionsTable},
+	{Name: "2026_12_26_001100_add_unclear_to_sync_records", Run: addUnclearToSyncRecords},
 	{Name: "2026_12_26_002000_create_roles_table", Run: createRolesTable},
 	{Name: "2026_12_26_003000_create_report_tables", Run: createReportTables},
 }

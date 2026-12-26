@@ -8,7 +8,7 @@ Slate can be the one place where you run your store, whatever you sell with toda
 ## Connecting your systems
 
 1. Open **Sync** and add the system whose products and stock are right. Slate copies its products, stock, and locations into its own catalog, unless Slate has them already. Its orders follow.
-2. Add your other systems. Slate matches their products by SKU, then by barcode. Under **Matches**, it lists products that only have their title in common, so you can say which ones are the same.
+2. Add your other systems. Slate matches their products by SKU, then by barcode. Under **Matches**, it lists the ones it isn't sure about, so you can say which are the same.
 3. Under **Rules**, check [which system is right about what](sync-rules.md). Everything starts syncing both ways, with Slate as the source of truth.
 4. Check the locations on each connection's page. Stock is shared between locations that stand for the same place.
 5. Look at what would change, then select **Start sending** on each connection that Slate may change.
@@ -29,7 +29,7 @@ Without `read_all_orders`, Shopify only gives the orders of the last 60 days. Sh
 
 Register an API client with Lightspeed. Its redirect URI is your store's address followed by `/admin/sync/authorized`. Add the connection with the client ID and secret, then select **Sign in to Lightspeed R-Series**.
 
-See [Moving from Lightspeed](lightspeed.md) for how to prepare your items. Choose which number holds your SKU: the custom SKU, the manufacturer SKU, or the system ID.
+See [Moving from Lightspeed](lightspeed.md) for how to prepare your items. Choose which number holds your SKU: the custom SKU, the manufacturer SKU, or the system ID. You can change this later. Slate reads everything again, updates the SKUs, keeps the matches it has, and gives products that weren't matched another try.
 
 ### WooCommerce
 
