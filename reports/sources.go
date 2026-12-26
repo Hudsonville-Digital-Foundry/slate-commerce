@@ -2,9 +2,12 @@ package reports
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 )
+
+const productGroup = "Products and stock"
 
 // settled finds the orders o whose money came in and that weren't canceled, in
 // the store's currency.
@@ -76,9 +79,12 @@ var aboutProduct = []Field{
 func productFields(fields ...Field) []Field { return append(fields, aboutProduct...) }
 
 // Sources is everything that a report can be about.
-var Sources = []Source{
+var Sources = slices.Concat(shopSources, sendingSources, customerSources, counterSources, reachSources)
+
+// shopSources are what every store has.
+var shopSources = []Source{
 	{
-		ID: "orders", Name: "Orders", Help: "One row for each order that someone placed, whether it came from your website, a colleague, or another system.",
+		ID: "orders", Name: "Orders", Help: "One row for each order that someone placed, whether it came from your website, a colleague, or another system.", Group: orderGroup,
 		needs: access.ViewOrders, from: "orders o", joins: ofOrder, where: "o.status <> 'pending'", store: "o.store_id", currency: "o.currency", Date: "placed_at",
 		tables: []string{"orders"},
 		Figures: []Figure{
@@ -112,7 +118,7 @@ var Sources = []Source{
 		),
 	},
 	{
-		ID: "items", Name: "Items sold", Help: "One row for each line of an order. This is where you see what sells.",
+		ID: "items", Name: "Items sold", Help: "One row for each line of an order. This is where you see what sells.", Group: orderGroup,
 		needs: access.ViewOrders, from: "order_items i join orders o on o.id = i.order_id", store: "o.store_id", currency: "o.currency", Date: "placed_at",
 		joins:  with(ofOrder, map[string]string{"product": "left join products p on p.id = i.product_id"}),
 		where:  "o.payment_status in ('paid', 'partially_refunded', 'refunded') and o.status <> 'canceled'",
@@ -142,7 +148,7 @@ var Sources = []Source{
 		}, aboutProduct...)...),
 	},
 	{
-		ID: "payments", Name: "Payments", Help: "One row for each payment, with how it was paid.",
+		ID: "payments", Name: "Payments", Help: "One row for each payment, with how it was paid.", Group: orderGroup,
 		needs: access.ViewOrders, from: "payments m join orders o on o.id = m.order_id", joins: ofOrder, store: "o.store_id", currency: "m.currency", Date: "paid_at",
 		where:  "m.status = 'paid'",
 		tables: []string{"payments", "orders"},
@@ -158,7 +164,7 @@ var Sources = []Source{
 		),
 	},
 	{
-		ID: "refunds", Name: "Refunds", Help: "One row for each refund, with the reason that was given.",
+		ID: "refunds", Name: "Refunds", Help: "One row for each refund, with the reason that was given.", Group: orderGroup,
 		needs: access.ViewOrders, from: "refunds r join orders o on o.id = r.order_id", store: "o.store_id", currency: "o.currency", Date: "refunded_at",
 		joins:  with(ofOrder, map[string]string{"refunder": "left join users w on w.id = r.user_id"}),
 		where:  "r.status <> 'failed'",
@@ -176,7 +182,7 @@ var Sources = []Source{
 		),
 	},
 	{
-		ID: "products", Name: "Products", Help: "One row for each variant you have now, with its price and stock.",
+		ID: "products", Name: "Products", Help: "One row for each variant you have now, with its price and stock.", Group: productGroup,
 		needs: access.ViewProducts, from: "variants v join products p on p.id = v.product_id", where: "v.deleted_at is null and p.deleted_at is null",
 		joins: map[string]string{
 			"product": "",
@@ -211,7 +217,7 @@ var Sources = []Source{
 		),
 	},
 	{
-		ID: "stock", Name: "Stock by location", Help: "One row for each variant at each location, as it is now.",
+		ID: "stock", Name: "Stock by location", Help: "One row for each variant at each location, as it is now.", Group: productGroup,
 		needs: access.ViewInventory, from: "stock_levels l join variants v on v.id = l.variant_id join products p on p.id = v.product_id join locations a on a.id = l.location_id",
 		where:  "v.deleted_at is null and p.deleted_at is null and a.deleted_at is null and v.track_inventory",
 		joins:  map[string]string{"product": ""},
@@ -238,7 +244,7 @@ var Sources = []Source{
 		),
 	},
 	{
-		ID: "stock_changes", Name: "Stock changes", Help: "One row each time that stock went up or down, with the reason.",
+		ID: "stock_changes", Name: "Stock changes", Help: "One row each time that stock went up or down, with the reason.", Group: productGroup,
 		needs: access.ViewInventory, from: "inventory_movements g", Date: "changed_at",
 		joins: map[string]string{
 			"product":  "join variants v on v.id = g.variant_id join products p on p.id = v.product_id",
@@ -268,7 +274,7 @@ var Sources = []Source{
 		),
 	},
 	{
-		ID: "customers", Name: "Customers", Help: "One row for each customer, with what they spent.",
+		ID: "customers", Name: "Customers", Help: "One row for each customer, with what they spent.", Group: customerGroup,
 		needs: access.ViewCustomers, from: "customers c", Date: "created_at",
 		joins: map[string]string{
 			"company": "left join companies b on b.id = c.company_id",
@@ -300,7 +306,7 @@ var Sources = []Source{
 		},
 	},
 	{
-		ID: "discounts", Name: "Discounts used", Help: "One row each time that an order got a discount.",
+		ID: "discounts", Name: "Discounts used", Help: "One row each time that an order got a discount.", Group: orderGroup,
 		needs: access.ViewDiscounts, from: "order_discounts e join orders o on o.id = e.order_id", store: "o.store_id", currency: "o.currency", Date: "placed_at",
 		joins:  with(ofOrder, map[string]string{"discount": "left join discounts k on k.id = e.discount_id"}),
 		where:  "o.payment_status in ('paid', 'partially_refunded', 'refunded') and o.status <> 'canceled'",

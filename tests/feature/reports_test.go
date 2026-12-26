@@ -3,6 +3,7 @@ package feature_test
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -373,4 +374,182 @@ func TestSomeonesOwnReportsGoWhenTheyLeave(t *testing.T) {
 	must(t, reports.Prune(ctx))
 
 	client.AssertDatabaseCount("reports", 1)
+}
+
+// one is the only number that a report without groups comes to.
+func one(t testing.TB, ctx context.Context, source, figure string) any {
+	t.Helper()
+
+	return answer(t, ctx, reports.Question{Source: source, Figures: []reports.Ask{{ID: figure}}, Period: reports.Period{ID: "all"}}, "UTC").Rows[0][0]
+}
+
+func TestReportsAddUpWhatHappensAtTheCounter(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	now := date.Now(ctx)
+	place := mainLocation(t, ctx)
+	robin := models.Customer{FirstName: "Robin"}
+	must(t, model.Create(ctx, &robin))
+
+	trade := models.TradeIn{
+		Key: "a", Number: "T1", StoreID: 1, CustomerID: robin.ID, LocationID: place, Status: models.TradeInAccepted, Currency: "USD", Payout: models.PayoutCredit, Total: 3000, DecidedAt: &now,
+	}
+	must(t, model.Create(ctx, &trade))
+	must(t, model.Create(ctx, &models.TradeInItem{TradeInID: trade.ID, Key: "b", Title: "Catan", Quantity: 2, Price: 4000, Cash: 1000, Credit: 1500}))
+	must(t, model.Create(ctx, &models.TradeIn{Key: "c", Number: "T2", StoreID: 1, CustomerID: robin.ID, LocationID: place, Status: models.TradeInDeclined, Currency: "USD", DecidedAt: &now}))
+
+	repair := models.Repair{Key: "a", Number: "R1", Token: "a", StoreID: 1, CustomerID: robin.ID, LocationID: place, Status: models.RepairWorking, Device: "Game Boy", Currency: "USD", TaxTotal: 300}
+	must(t, model.Create(ctx, &repair))
+	must(t, model.Create(ctx, &models.RepairItem{RepairID: repair.ID, Kind: models.RepairLabor, Title: "New screen", Quantity: 1, Price: 4000}))
+	must(t, model.Create(ctx, &models.RepairItem{RepairID: repair.ID, Kind: models.RepairPart, Title: "Screen", Quantity: 2, Price: 500}))
+	must(t, model.Create(ctx, &models.RepairPayment{RepairID: repair.ID, Method: models.PayoutCash, Amount: 1000, Key: "a", PaidAt: now}))
+	must(t, model.Create(ctx, &models.RepairPayment{RepairID: repair.ID, Method: models.PayoutCash, Amount: 500, Key: "b", PaidAt: now}))
+
+	for _, want := range []struct {
+		source, figure string
+		value          float64
+	}{
+		{"trade_ins", "paid", 3000}, {"trade_ins", "accepted_share", 50}, {"trade_in_items", "paid", 3000}, {"trade_in_items", "worth", 8000},
+		{"repairs", "total", 5300}, {"repairs", "to_pay", 3800}, {"repairs", "open", 1}, {"repair_lines", "units", 3}, {"repair_payments", "amount", 1500},
+	} {
+		if got := one(t, ctx, want.source, want.figure); got != want.value {
+			t.Errorf("%s of %s: got %v, want %v", want.figure, want.source, got, want.value)
+		}
+	}
+}
+
+func TestStaffWorkOutFiguresOfTheirOwn(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	soldOn(t, ctx, "1", "Dice", 1, 1000, date.Now(ctx))
+	soldOn(t, ctx, "2", "Dice", 1, 501, date.Now(ctx))
+
+	ask := func(made ...reports.Made) (reports.Answer, error) {
+		return reports.From(ctx).Ask(ctx, everyone, reports.Question{
+			Source: "orders", Figures: []reports.Ask{{ID: "sales"}, {ID: "orders"}, {ID: "refunded"}}, Made: made, Period: reports.Period{ID: "today"},
+		}, reports.Scope{Zone: "UTC"})
+	}
+
+	found, err := ask(
+		reports.Made{Name: "Sales per order", Left: 0, Operator: "each", Right: 1},
+		reports.Made{Name: "Refunded share", Left: 2, Operator: "share", Right: 0},
+		reports.Made{Name: "Kept", Left: 0, Operator: "minus", Right: 2},
+	)
+	must(t, err)
+	if row := found.Rows[0]; row[3] != 751.0 || row[4] != 0.0 || row[5] != 1501.0 {
+		t.Errorf("own figures: %v", row)
+	}
+	if found.Columns[3].Kind != reports.Money || found.Columns[4].Kind != reports.Percent || found.Columns[5].Name != "Kept" {
+		t.Errorf("columns: %+v", found.Columns)
+	}
+
+	// Nothing to divide by isn't an error, and dollars plus orders is...
+	found, err = ask(reports.Made{Name: "Odd", Left: 0, Operator: "each", Right: 2})
+	must(t, err)
+	if found.Rows[0][3] != nil {
+		t.Errorf("divided by zero: %v", found.Rows[0])
+	}
+
+	for _, wrong := range []reports.Made{
+		{Name: "Sum", Left: 0, Operator: "plus", Right: 1}, {Name: "", Left: 0, Operator: "each", Right: 1},
+		{Name: "Far", Left: 0, Operator: "each", Right: 9}, {Name: "SQL", Left: 0, Operator: "; drop", Right: 1},
+	} {
+		if _, err := ask(wrong); err == nil {
+			t.Errorf("%+v was accepted", wrong)
+		}
+	}
+}
+
+func TestReportsOfferWhatIsSwitchedOnAndAllowed(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	offered := func(viewer reports.Viewer, current string) string {
+		sources, err := reports.Offered(ctx, viewer, current)
+		must(t, err)
+
+		ids := ""
+		for _, source := range sources {
+			ids += " " + source.ID
+		}
+
+		return ids + " "
+	}
+
+	if ids := offered(everyone, ""); strings.Contains(ids, " repairs ") {
+		t.Errorf("repairs are offered while they're off: %s", ids)
+	}
+	if ids := offered(everyone, "repairs"); !strings.Contains(ids, " repairs ") {
+		t.Errorf("a report about repairs can't be changed: %s", ids)
+	}
+
+	enable(t, ctx, "repairs", nil)
+	enable(t, ctx, "singles", nil)
+	if ids := offered(everyone, ""); !strings.Contains(ids, " repairs ") || !strings.Contains(ids, " lots ") {
+		t.Errorf("repairs or lots are missing: %s", ids)
+	}
+
+	noCosts := reports.Viewer{Can: func(needs ...access.Permission) bool { return !slices.Contains(needs, access.ViewCosts) }}
+	if ids := offered(noCosts, ""); strings.Contains(ids, " lots ") {
+		t.Errorf("lots are offered without their costs: %s", ids)
+	}
+	if _, err := reports.From(ctx).Ask(ctx, noCosts, reports.Question{Source: "lots", Figures: []reports.Ask{{ID: "lots"}}}, reports.Scope{Zone: "UTC"}); err == nil {
+		t.Error("lots were shown without their costs")
+	}
+}
+
+func TestReportsAddUpWhatCustomersComeBackFor(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	now := date.Now(ctx)
+	robin := models.Customer{FirstName: "Robin"}
+	must(t, model.Create(ctx, &robin))
+
+	plan := models.SubscriptionPlan{Name: "Every 2 weeks", Unit: "week", Count: 2, Active: true}
+	must(t, model.Create(ctx, &plan))
+	subscribe := func(status string) {
+		order := soldOn(t, ctx, status, "Coffee", 1, 1200, now)
+		s := models.Subscription{
+			StoreID: 1, Token: status, CustomerID: robin.ID, OrderID: order.ID, SubscriptionPlanID: plan.ID, Status: status, Unit: "week", Count: 2, Currency: "USD", AnchorAt: now, NextAt: now,
+		}
+		must(t, model.Create(ctx, &s))
+		must(t, model.Create(ctx, &models.SubscriptionItem{SubscriptionID: s.ID, VariantID: sell(t, ctx, "Coffee "+status, 1200, 5).ID, Quantity: 2, Price: 1200}))
+	}
+	subscribe(models.SubscriptionActive)
+	subscribe(models.SubscriptionCanceled)
+
+	for i, points := range []int64{120, 30, -100} {
+		kind := models.PointsOrder
+		if points < 0 {
+			kind = models.PointsRedeemed
+		}
+		must(t, model.Create(ctx, &models.PointsEntry{StoreID: 1, CustomerID: robin.ID, Points: points, Kind: kind, Key: text(int64(i)), HappenedAt: now}))
+	}
+
+	article := models.Article{Kind: "event"}
+	must(t, model.Create(ctx, &article))
+	event := models.Event{ArticleID: article.ID, TimeZone: "UTC", Admission: models.AdmissionTickets, Seats: new(int64(10)), PerBooking: 4, StartsAt: now}
+	must(t, model.Create(ctx, &event))
+	night := models.EventDate{EventID: event.ID, StartsAt: now.Add(-time.Hour)}
+	must(t, model.Create(ctx, &night))
+	must(t, model.Create(ctx, &models.EventDate{EventID: event.ID, StartsAt: now.Add(time.Hour)}))
+	for i, status := range []string{models.BookingConfirmed, models.BookingCanceled} {
+		booking := models.Booking{StoreID: 1, EventDateID: night.ID, Token: status, Name: "Robin", Status: status}
+		must(t, model.Create(ctx, &booking))
+		must(t, model.Create(ctx, &models.Ticket{BookingID: booking.ID, Code: "in" + text(int64(i)), CheckedInAt: &now}))
+		must(t, model.Create(ctx, &models.Ticket{BookingID: booking.ID, Code: "out" + text(int64(i))}))
+	}
+
+	for _, want := range []struct {
+		source, figure string
+		value          float64
+	}{
+		// $24.00 every 2 weeks is 26.09 times a year...
+		{"subscriptions", "monthly", 5218}, {"subscriptions", "active", 1}, {"points", "earned", 150}, {"points", "redeemed", 100},
+		{"event_dates", "seats", 20}, {"event_dates", "tickets", 2}, {"event_dates", "full", 10}, {"tickets", "came", 1}, {"tickets", "missed", 1},
+	} {
+		if got := one(t, ctx, want.source, want.figure); got != want.value {
+			t.Errorf("%s of %s: got %v, want %v", want.figure, want.source, got, want.value)
+		}
+	}
 }

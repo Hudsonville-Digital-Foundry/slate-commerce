@@ -7,9 +7,11 @@
 package reports
 
 import (
+	"context"
 	"slices"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 )
 
 // Kind says how to compare a value and how to show it.
@@ -74,6 +76,8 @@ type Source struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Help string `json:"help"`
+	// Group is the heading that it is listed under.
+	Group string `json:"group"`
 	// Date is the field that a period is about, or empty when a source is only
 	// about now.
 	Date    string   `json:"date"`
@@ -83,6 +87,10 @@ type Source struct {
 	ByStore bool `json:"by_store"`
 
 	needs access.Permission
+	// also is a second permission that it takes.
+	also access.Permission
+	// desk is the module that has to be on for it to be offered, or empty.
+	desk string
 	// from is the table with an alias, and joins what it can be joined with.
 	from  string
 	joins map[string]string
@@ -122,12 +130,21 @@ func source(id string) (Source, bool) {
 	return Sources[at], true
 }
 
-// Offered lists what someone can build a report from.
-func Offered(viewer Viewer) []Source {
+// Offered lists what someone can build a report from. What a module keeps isn't
+// offered while it is off, except to a report that is about it already.
+func Offered(ctx context.Context, viewer Viewer, current string) ([]Source, error) {
+	desks, err := module.From(ctx).Desks(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	offered := []Source{}
 
 	for _, s := range Sources {
-		if !viewer.may(s.needs) {
+		if !viewer.may(s.needs, s.also) {
+			continue
+		}
+		if s.desk != "" && s.ID != current && !slices.Contains(desks, s.desk) {
 			continue
 		}
 
@@ -137,5 +154,5 @@ func Offered(viewer Viewer) []Source {
 		offered = append(offered, s)
 	}
 
-	return offered
+	return offered, nil
 }

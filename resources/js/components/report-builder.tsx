@@ -11,6 +11,7 @@ import {
     type Filter,
     goesOn,
     type Kind,
+    type Made,
     type Option,
     type Period,
     type Question,
@@ -65,18 +66,18 @@ export function startWith(source: Source): Design {
 
 export function ReportBuilder({ sources, periods, currency, chart, question, onChange }: BuilderProps) {
     const source = sources.find(({ id }) => id === question.source) ?? sources[0]!;
-    const { figures, groups, columns, filters } = question;
+    const { figures, made, groups, columns, filters } = question;
     const list = columns.length > 0;
     const field = (id: string) => source.fields.find((each) => each.id === id);
 
     // A chart that can't show the question makes room for one that can...
     const set = (values: Partial<Question>) => {
         const next = { ...question, ...values };
-        const reshaped = values.figures || values.groups || values.columns;
+        const reshaped = values.figures || values.made || values.groups || values.columns;
         if (
             reshaped &&
             next.sort &&
-            next.sort.column >= next.groups.length + next.figures.length + next.columns.length
+            next.sort.column >= next.groups.length + next.figures.length + next.made.length + next.columns.length
         ) {
             next.sort = null;
         }
@@ -87,15 +88,17 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
 
     const first = groups[0];
     const overTime = goesOn(first?.step);
+    const figureNames = figures.map(({ id, by }) => {
+        const name = (by ? field(id)?.name : source.figures.find((figure) => figure.id === id)?.name) ?? id;
+
+        return by ? `${adding.find(([value]) => value === by)?.[1]}: ${name}` : name;
+    });
     const names = list
         ? columns.map((id) => field(id)?.name ?? id)
         : [
               ...groups.map((group) => field(group.field)?.name ?? group.field),
-              ...figures.map(({ id, by }) => {
-                  const name = (by ? field(id)?.name : source.figures.find((figure) => figure.id === id)?.name) ?? id;
-
-                  return by ? `${adding.find(([value]) => value === by)?.[1]}: ${name}` : name;
-              }),
+              ...figureNames,
+              ...made.map(({ name }) => name),
           ];
     const firstFigure = groups.length;
 
@@ -106,7 +109,7 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                     label="Look at"
                     help={source.help}
                     value={source.id}
-                    options={sources.map(({ id, name }) => [id, name])}
+                    options={grouped(sources)}
                     onChange={(id) => onChange(startWith(sources.find((each) => each.id === id)!))}
                 />
                 <SelectField
@@ -121,6 +124,7 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                             ? set({
                                   columns: usualColumns(source),
                                   figures: [],
+                                  made: [],
                                   groups: [],
                                   compare: false,
                                   sort: null,
@@ -215,7 +219,18 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                                         <Tool
                                             label={`Remove figure ${i + 1}`}
                                             icon={X}
-                                            onClick={() => set({ figures: figures.filter((_, j) => j !== i) })}
+                                            onClick={() =>
+                                                set({
+                                                    figures: figures.filter((_, j) => j !== i),
+                                                    made: made
+                                                        .filter(({ left, right }) => left !== i && right !== i)
+                                                        .map((each) => ({
+                                                            ...each,
+                                                            left: each.left - Number(each.left > i),
+                                                            right: each.right - Number(each.right > i),
+                                                        })),
+                                                })
+                                            }
                                         />
                                     )}
                                     {figure.by && (
@@ -240,6 +255,20 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                                 }}
                             >
                                 Add a figure
+                            </Add>
+                        )}
+                        {made.map((each, i) => (
+                            <MadeRow
+                                key={i}
+                                made={each}
+                                names={figureNames}
+                                onChange={(next) => set({ made: made.map((other, j) => (j === i ? next : other)) })}
+                                onRemove={() => set({ made: made.filter((_, j) => j !== i) })}
+                            />
+                        ))}
+                        {figures.length > 1 && made.length < 3 && (
+                            <Add onClick={() => set({ made: [...made, named(figureNames, 0, 'each', 1)] })}>
+                                Work one out from two others
                             </Add>
                         )}
                     </Part>
@@ -573,6 +602,85 @@ function freshFilter(field: Field): Filter {
         operator: isNumeric(field) ? 'at_least' : operators[field.kind][0]![0],
         values: values[field.kind as keyof typeof values] ?? [],
     };
+}
+
+/** The sources under their headings. */
+function grouped(sources: Source[]): { label: string; options: [string, string][] }[] {
+    const labels = [...new Set(sources.map(({ group }) => group))];
+
+    return labels.map((label) => ({
+        label,
+        options: sources.filter(({ group }) => group === label).map(({ id, name }): [string, string] => [id, name]),
+    }));
+}
+
+const workings: [string, string][] = [
+    ['each', 'divided by'],
+    ['share', 'as a percentage of'],
+    ['plus', 'plus'],
+    ['minus', 'minus'],
+    ['times', 'times'],
+];
+
+/** A figure from two others, with a name that says what it is. */
+function named(names: string[], left: number, operator: string, right: number): Made {
+    const words = workings.find(([value]) => value === operator)?.[1];
+
+    return { name: `${names[left]} ${words} ${names[right]?.toLowerCase()}`.slice(0, 60), left, operator, right };
+}
+
+interface MadeRowProps {
+    made: Made;
+    /** What the other figures are called, in their order. */
+    names: string[];
+    onChange: (made: Made) => void;
+    onRemove: () => void;
+}
+
+function MadeRow({ made, names, onChange, onRemove }: MadeRowProps) {
+    const { name, left, operator, right } = made;
+    const options = names.map((each, i): [string, string] => [String(i), each]);
+
+    // A name that someone typed stays, and a suggested one follows along...
+    const change = (values: Partial<Made>) => {
+        const next = { ...made, ...values };
+        const suggested = name === named(names, left, operator, right).name;
+        onChange(suggested ? named(names, next.left, next.operator, next.right) : next);
+    };
+
+    return (
+        <fieldset className="grid gap-1.5 rounded-md border p-2">
+            <legend className="sr-only">Your own figure: {name}</legend>
+            <div className="flex items-center gap-1.5">
+                <Input
+                    aria-label="Name of your own figure"
+                    className="min-w-0 flex-1"
+                    maxLength={60}
+                    value={name}
+                    onChange={({ target }) => onChange({ ...made, name: target.value })}
+                />
+                <Tool label={`Remove ${name || 'your own figure'}`} icon={X} onClick={onRemove} />
+            </div>
+            <Select
+                aria-label="First figure"
+                value={String(left)}
+                options={options}
+                onChange={({ target }) => change({ left: Number(target.value) })}
+            />
+            <Select
+                aria-label="What to do with them"
+                value={operator}
+                options={workings}
+                onChange={({ target }) => change({ operator: target.value })}
+            />
+            <Select
+                aria-label="Second figure"
+                value={String(right)}
+                options={options}
+                onChange={({ target }) => change({ right: Number(target.value) })}
+            />
+        </fieldset>
+    );
 }
 
 function FilterRow({

@@ -21,6 +21,8 @@ export interface Source {
     id: string;
     name: string;
     help: string;
+    /** The heading that it is listed under. */
+    group: string;
     /** The field that a period is about, or empty. */
     date: string;
     fields: Field[];
@@ -40,9 +42,18 @@ export interface Period {
     to: string;
 }
 
+/** A figure worked out from two others, which are places in the list of figures. */
+export interface Made {
+    name: string;
+    left: number;
+    operator: string;
+    right: number;
+}
+
 export interface Question {
     source: string;
     figures: { id: string; by: string }[];
+    made: Made[];
     groups: { field: string; step: string }[];
     columns: string[];
     filters: Filter[];
@@ -124,6 +135,7 @@ export function complete(question: Partial<Question>): Question {
     return {
         source: question.source ?? '',
         figures: question.figures ?? [],
+        made: question.made ?? [],
         groups: question.groups ?? [],
         columns: question.columns ?? [],
         filters: question.filters ?? [],
