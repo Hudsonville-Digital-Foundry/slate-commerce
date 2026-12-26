@@ -6,7 +6,11 @@
 // the moment they look, whoever made the report.
 package reports
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+)
 
 // Kind says how to compare a value and how to show it.
 type Kind string
@@ -44,9 +48,9 @@ type Field struct {
 	// join is the part of the source's joins that sql needs, or empty.
 	join string
 	// needs is what someone must be allowed besides what the source needs.
-	needs Permission
+	needs access.Permission
 	// totals is what someone must be allowed to add it up.
-	totals Permission
+	totals access.Permission
 }
 
 // Figure is a ready-made total of a source.
@@ -59,7 +63,7 @@ type Figure struct {
 
 	sql   string
 	join  string
-	needs Permission
+	needs access.Permission
 }
 
 // Source is a kind of record that a question can be about.
@@ -75,7 +79,7 @@ type Source struct {
 	// ByStore says that its records belong to one store each.
 	ByStore bool `json:"by_store"`
 
-	needs Permission
+	needs access.Permission
 	// from is the table with an alias, and joins what it can be joined with.
 	from  string
 	joins map[string]string

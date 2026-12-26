@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
@@ -130,6 +131,13 @@ func form(r *web.Request, tradeIn *models.TradeIn) *web.Response {
 	hasCards, openLots, err := lotsFor(r, tradeIn)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if !access.From(r).Can(access.ManageSingles, access.ViewCosts) {
+		hasCards, openLots = false, nil
+		if tradeIn != nil {
+			tradeIn.Lot = nil
+		}
 	}
 
 	return inertia.Render("Admin/TradeIns/Show", inertia.Props{

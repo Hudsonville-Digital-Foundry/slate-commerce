@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -110,7 +111,7 @@ func SeenDashboards(viewer Viewer) *model.Builder[models.Dashboard] {
 // Owns reports whether a viewer may change something that userID made. What is
 // shared belongs to everyone who may share.
 func (v Viewer) Owns(userID *int64, shared bool) bool {
-	return userID != nil && *userID == v.UserID || shared && v.Can(Manage)
+	return userID != nil && *userID == v.UserID || shared && v.Can(access.ManageReports)
 }
 
 // Of returns the question that a report asks.
@@ -125,7 +126,7 @@ func Save(ctx context.Context, viewer Viewer, report *models.Report, d Draft) er
 	if err := d.check(ctx, viewer); err != nil {
 		return err
 	}
-	if d.Shared && !report.Shared && !viewer.Can(Manage) {
+	if d.Shared && !report.Shared && !viewer.Can(access.ManageReports) {
 		return &Problem{"shared", "You can't share reports. Ask an owner or a manager."}
 	}
 
@@ -177,7 +178,7 @@ func SaveDashboard(ctx context.Context, viewer Viewer, dashboard *models.Dashboa
 	if len(b.Tiles) > maxTiles {
 		return &Problem{"tiles", "A dashboard can have up to 24 reports."}
 	}
-	if b.Shared && !dashboard.Shared && !viewer.Can(Manage) {
+	if b.Shared && !dashboard.Shared && !viewer.Can(access.ManageReports) {
 		return &Problem{"shared", "You can't share dashboards. Ask an owner or a manager."}
 	}
 
@@ -261,7 +262,7 @@ func shareAll(ctx context.Context, viewer Viewer, seen []models.Report, shared b
 		if report.Shared {
 			continue
 		}
-		if !viewer.Can(Manage) {
+		if !viewer.Can(access.ManageReports) {
 			return &Problem{"tiles", "Others can see this dashboard, so it can only have shared reports."}
 		}
 

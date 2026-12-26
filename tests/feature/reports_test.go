@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
@@ -35,7 +36,7 @@ func soldOn(t testing.TB, ctx context.Context, number, title string, quantity, p
 	return order
 }
 
-var everyone = reports.Viewer{Can: func(reports.Permission) bool { return true }}
+var everyone = reports.Viewer{Can: func(...access.Permission) bool { return true }}
 
 func answer(t testing.TB, ctx context.Context, q reports.Question, zone string) reports.Answer {
 	t.Helper()
@@ -149,7 +150,9 @@ func TestSalesLeaveOutWhatDoesNotCount(t *testing.T) {
 	soldOn(t, ctx, "2", "Dice", 1, 500, now, func(o *models.Order) { o.PaymentStatus, o.RefundedTotal = models.PaymentPartiallyRefunded, 200 })
 	soldOn(t, ctx, "3", "Dice", 1, 500, now, func(o *models.Order) { o.Currency = "EUR" })
 	soldOn(t, ctx, "4", "Dice", 1, 500, now, func(o *models.Order) { o.PaymentStatus, o.PaidAt = models.PaymentPending, nil })
-	soldOn(t, ctx, "5", "Dice", 1, 500, now, func(o *models.Order) { o.Status, o.PaymentStatus, o.PaidAt = models.OrderPending, models.PaymentPending, nil })
+	soldOn(t, ctx, "5", "Dice", 1, 500, now, func(o *models.Order) {
+		o.Status, o.PaymentStatus, o.PaidAt = models.OrderPending, models.PaymentPending, nil
+	})
 
 	found := answer(t, ctx, reports.Question{Source: "orders", Figures: []reports.Ask{{ID: "sales"}, {ID: "orders"}, {ID: "placed"}, {ID: "total", By: "sum"}}}, "UTC")
 	if row := found.Rows[0]; row[0] != 1300.0 || row[1] != 3.0 || row[2] != 4.0 || row[3] != 2000.0 {

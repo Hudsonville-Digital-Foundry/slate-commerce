@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -72,13 +73,13 @@ func Show(r *web.Request) *web.Response {
 
 	return inertia.Render("Admin/Reports/Dashboard", inertia.Props{
 		"dashboard": map[string]any{"id": dashboard.ID, "name": dashboard.Name, "shared": dashboard.Shared},
-		"tiles":     tiles, "choices": choices, "mine": mine, "can_share": viewer.Can(reports.Manage),
+		"tiles":     tiles, "choices": choices, "mine": mine, "can_share": viewer.Can(access.ManageReports),
 		"periods": reports.Periods, "filters": f,
 	})
 }
 
 func find(r *web.Request) (reports.Viewer, models.Dashboard, error) {
-	viewer := reports.ViewerOf(*models.CurrentUser(r))
+	viewer := reports.ViewerOf(*models.CurrentUser(r), access.From(r))
 	dashboard, err := reports.SeenDashboards(viewer).With("tiles.report").FromRouteBy(r, "dashboard", "id")
 
 	return viewer, dashboard, err
@@ -107,7 +108,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	viewer := reports.ViewerOf(*models.CurrentUser(r))
+	viewer := reports.ViewerOf(*models.CurrentUser(r), access.From(r))
 
 	var dashboard models.Dashboard
 	message := "Dashboard made. Now put some reports on it."

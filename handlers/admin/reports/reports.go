@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/str"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
@@ -78,7 +79,9 @@ func by(viewer reports.Viewer, user *models.User) string {
 	return user.Name
 }
 
-func viewerOf(r *web.Request) reports.Viewer { return reports.ViewerOf(*models.CurrentUser(r)) }
+func viewerOf(r *web.Request) reports.Viewer {
+	return reports.ViewerOf(*models.CurrentUser(r), access.From(r))
+}
 
 func find(r *web.Request) (reports.Viewer, models.Report, error) {
 	viewer := viewerOf(r)
@@ -138,7 +141,7 @@ func Create(r *web.Request) *web.Response {
 
 func builder(viewer reports.Viewer, report *models.Report) inertia.Props {
 	return inertia.Props{
-		"report": report, "sources": reports.Offered(viewer), "periods": reports.Periods, "can_share": viewer.Can(reports.Manage),
+		"report": report, "sources": reports.Offered(viewer), "periods": reports.Periods, "can_share": viewer.Can(access.ManageReports),
 	}
 }
 

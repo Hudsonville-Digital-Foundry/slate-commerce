@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -85,10 +86,19 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Customers/Show", inertia.Props{
+	props := inertia.Props{
 		"customer": customer, "orders": orders, "reviews": reviews, "subscriptions": subscriptions, "credit": entries, "points": points,
 		"phones": phones, "texting": service != nil,
-	})
+	}
+
+	if !access.From(r).Can(access.ViewOrders) {
+		props["orders"] = nil
+	}
+	if !access.From(r).Can(access.ViewReviews) {
+		props["reviews"] = []models.Review{}
+	}
+
+	return inertia.Render("Admin/Customers/Show", props)
 }
 
 type creditForm struct {

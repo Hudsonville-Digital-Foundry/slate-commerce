@@ -63,10 +63,14 @@ func sendAlert(ctx context.Context, name string, event outbox.Event) error {
 
 	// They may have left, or changed their mind, since it happened...
 	user, err := model.Find[models.User](ctx, id)
-	if db.IsNotFound(err) || err == nil && !alerts.Wants(user, event.Topic) {
+	if db.IsNotFound(err) {
 		return nil
 	}
 	if err != nil {
+		return err
+	}
+
+	if wants, err := alerts.Wants(ctx, user, event.Topic); err != nil || !wants {
 		return err
 	}
 

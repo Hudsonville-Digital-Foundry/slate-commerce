@@ -1,6 +1,10 @@
 package reports
 
-import "maps"
+import (
+	"maps"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+)
 
 // settled finds the orders o whose money came in and that weren't canceled, in
 // the store's currency.
@@ -42,9 +46,9 @@ var aboutOrder = []Field{
 	{ID: "payment_status", Name: "Payment status", Kind: Choice, Options: payment, sql: "o.payment_status"},
 	{ID: "country", Name: "Delivery country", Kind: Text, sql: "o.shipping_address->>'country'"},
 	{ID: "region", Name: "Delivery state or region", Kind: Text, sql: "o.shipping_address->>'region'"},
-	{ID: "customer", Name: "Customer", Kind: Text, sql: "trim(c.first_name || ' ' || c.last_name)", join: "customer", needs: viewCustomers},
-	{ID: "email", Name: "Customer's email", Kind: Text, sql: "o.email", needs: viewCustomers},
-	{ID: "company", Name: "Business account", Kind: Text, sql: "b.name", join: "company", needs: viewCustomers},
+	{ID: "customer", Name: "Customer", Kind: Text, sql: "trim(c.first_name || ' ' || c.last_name)", join: "customer", needs: access.ViewCustomers},
+	{ID: "email", Name: "Customer's email", Kind: Text, sql: "o.email", needs: access.ViewCustomers},
+	{ID: "company", Name: "Business account", Kind: Text, sql: "b.name", join: "company", needs: access.ViewCustomers},
 	{ID: "staff", Name: "Entered by", Kind: Text, sql: "u.name", join: "staff"},
 }
 
@@ -65,15 +69,15 @@ func productFields(fields ...Field) []Field { return append(fields, aboutProduct
 var Sources = []Source{
 	{
 		ID: "orders", Name: "Orders", Help: "One row for each order that someone placed, whether it came from your website, a colleague, or another system.",
-		needs: viewOrders, from: "orders o", joins: ofOrder, where: "o.status <> 'pending'", store: "o.store_id", currency: "o.currency", Date: "placed_at",
+		needs: access.ViewOrders, from: "orders o", joins: ofOrder, where: "o.status <> 'pending'", store: "o.store_id", currency: "o.currency", Date: "placed_at",
 		tables: []string{"orders"},
 		Figures: []Figure{
-			{ID: "sales", Name: "Sales", Kind: Money, Adds: true, sql: "coalesce(sum(o.total - o.refunded_total) filter (where " + settled + "), 0)", needs: viewSales},
+			{ID: "sales", Name: "Sales", Kind: Money, Adds: true, sql: "coalesce(sum(o.total - o.refunded_total) filter (where " + settled + "), 0)", needs: access.ViewSales},
 			{ID: "orders", Name: "Paid orders", Kind: Number, Adds: true, sql: "count(*) filter (where o.payment_status in ('paid', 'partially_refunded', 'refunded') and o.status <> 'canceled')"},
 			{ID: "placed", Name: "Orders placed", Kind: Number, Adds: true, sql: "count(*)"},
-			{ID: "average", Name: "Average order", Kind: Money, sql: "avg(o.total - o.refunded_total) filter (where " + settled + " and o.status <> 'canceled')", needs: viewSales},
+			{ID: "average", Name: "Average order", Kind: Money, sql: "avg(o.total - o.refunded_total) filter (where " + settled + " and o.status <> 'canceled')", needs: access.ViewSales},
 			{ID: "customers", Name: "Customers who ordered", Kind: Number, sql: "count(distinct coalesce(nullif(lower(o.email), ''), o.customer_id::text))"},
-			{ID: "refunded", Name: "Refunded", Kind: Money, Adds: true, sql: "coalesce(sum(o.refunded_total) filter (where " + settled + "), 0)", needs: viewSales},
+			{ID: "refunded", Name: "Refunded", Kind: Money, Adds: true, sql: "coalesce(sum(o.refunded_total) filter (where " + settled + "), 0)", needs: access.ViewSales},
 			{ID: "to_send", Name: "Orders to send", Kind: Number, Adds: true, sql: "count(*) filter (where o.status = 'open' and o.source = 'online' and o.fulfillment_status <> 'fulfilled' and (o.payment_status in ('paid', 'partially_refunded') or o.payment_status = 'pending' and o.due_at > o.placed_at))"},
 		},
 		Fields: orderFields(
@@ -81,13 +85,13 @@ var Sources = []Source{
 			Field{ID: "paid_at", Name: "Paid on", Kind: Time, sql: "o.paid_at"},
 			Field{ID: "canceled_at", Name: "Canceled on", Kind: Time, sql: "o.canceled_at"},
 			Field{ID: "due_at", Name: "Payment due", Kind: Time, sql: "o.due_at"},
-			Field{ID: "total", Name: "Total", Kind: Money, sql: "o.total", totals: viewSales},
-			Field{ID: "subtotal", Name: "Items before discounts", Kind: Money, sql: "o.subtotal", totals: viewSales},
-			Field{ID: "discount_total", Name: "Discounts", Kind: Money, sql: "o.discount_total", totals: viewSales},
-			Field{ID: "shipping_total", Name: "Delivery", Kind: Money, sql: "o.shipping_total", totals: viewSales},
-			Field{ID: "tax_total", Name: "Tax", Kind: Money, sql: "o.tax_total", totals: viewSales},
-			Field{ID: "tip_total", Name: "Tips", Kind: Money, sql: "o.tip_total", totals: viewSales},
-			Field{ID: "refunded_total", Name: "Refunded", Kind: Money, sql: "o.refunded_total", totals: viewSales},
+			Field{ID: "total", Name: "Total", Kind: Money, sql: "o.total", totals: access.ViewSales},
+			Field{ID: "subtotal", Name: "Items before discounts", Kind: Money, sql: "o.subtotal", totals: access.ViewSales},
+			Field{ID: "discount_total", Name: "Discounts", Kind: Money, sql: "o.discount_total", totals: access.ViewSales},
+			Field{ID: "shipping_total", Name: "Delivery", Kind: Money, sql: "o.shipping_total", totals: access.ViewSales},
+			Field{ID: "tax_total", Name: "Tax", Kind: Money, sql: "o.tax_total", totals: access.ViewSales},
+			Field{ID: "tip_total", Name: "Tips", Kind: Money, sql: "o.tip_total", totals: access.ViewSales},
+			Field{ID: "refunded_total", Name: "Refunded", Kind: Money, sql: "o.refunded_total", totals: access.ViewSales},
 			Field{ID: "fulfillment_status", Name: "Sent or not", Kind: Choice, Options: fulfillment, sql: "o.fulfillment_status"},
 			Field{ID: "shipping_method", Name: "Delivery method", Kind: Text, sql: "o.shipping_method"},
 			Field{ID: "city", Name: "Delivery city", Kind: Text, sql: "o.shipping_address->>'city'"},
@@ -99,16 +103,16 @@ var Sources = []Source{
 	},
 	{
 		ID: "items", Name: "Items sold", Help: "One row for each line of an order. This is where you see what sells.",
-		needs: viewOrders, from: "order_items i join orders o on o.id = i.order_id", store: "o.store_id", currency: "o.currency", Date: "placed_at",
+		needs: access.ViewOrders, from: "order_items i join orders o on o.id = i.order_id", store: "o.store_id", currency: "o.currency", Date: "placed_at",
 		joins:  with(ofOrder, map[string]string{"product": "left join products p on p.id = i.product_id"}),
 		where:  "o.payment_status in ('paid', 'partially_refunded', 'refunded') and o.status <> 'canceled'",
 		tables: []string{"order_items", "orders"},
 		Figures: []Figure{
 			{ID: "units", Name: "Units sold", Kind: Number, Adds: true, sql: "coalesce(sum(i.quantity - i.removed_quantity - i.returned_quantity), 0)"},
-			{ID: "sales", Name: "Item sales", Kind: Money, Adds: true, sql: "coalesce(sum((i.price * i.quantity - i.discount) * (i.quantity - i.removed_quantity - i.returned_quantity)::numeric / nullif(i.quantity, 0)) filter (where o.currency = {currency}), 0)", needs: viewSales},
+			{ID: "sales", Name: "Item sales", Kind: Money, Adds: true, sql: "coalesce(sum((i.price * i.quantity - i.discount) * (i.quantity - i.removed_quantity - i.returned_quantity)::numeric / nullif(i.quantity, 0)) filter (where o.currency = {currency}), 0)", needs: access.ViewSales},
 			{ID: "returned", Name: "Units returned", Kind: Number, Adds: true, sql: "coalesce(sum(i.returned_quantity), 0)"},
 			{ID: "orders", Name: "Orders with it", Kind: Number, sql: "count(distinct i.order_id)"},
-			{ID: "price", Name: "Average price", Kind: Money, sql: "sum((i.price * i.quantity - i.discount)) filter (where o.currency = {currency}) / nullif(sum(i.quantity) filter (where o.currency = {currency}), 0)", needs: viewSales},
+			{ID: "price", Name: "Average price", Kind: Money, sql: "sum((i.price * i.quantity - i.discount)) filter (where o.currency = {currency}) / nullif(sum(i.quantity) filter (where o.currency = {currency}), 0)", needs: access.ViewSales},
 		},
 		Fields: orderFields(append([]Field{
 			{ID: "placed_at", Name: "Ordered", Kind: Time, sql: "o.placed_at"},
@@ -117,48 +121,48 @@ var Sources = []Source{
 			{ID: "sku", Name: "SKU", Kind: Text, sql: "i.sku"},
 			{ID: "quantity", Name: "Quantity", Kind: Number, sql: "i.quantity"},
 			{ID: "unit_price", Name: "Price each", Kind: Money, sql: "i.price"},
-			{ID: "discount", Name: "Discount", Kind: Money, sql: "i.discount", totals: viewSales},
-			{ID: "tax", Name: "Tax", Kind: Money, sql: "i.tax", totals: viewSales},
-			{ID: "total", Name: "Line total with tax", Kind: Money, sql: "i.total", totals: viewSales},
+			{ID: "discount", Name: "Discount", Kind: Money, sql: "i.discount", totals: access.ViewSales},
+			{ID: "tax", Name: "Tax", Kind: Money, sql: "i.tax", totals: access.ViewSales},
+			{ID: "total", Name: "Line total with tax", Kind: Money, sql: "i.total", totals: access.ViewSales},
 		}, aboutProduct...)...),
 	},
 	{
 		ID: "payments", Name: "Payments", Help: "One row for each payment, with how it was paid.",
-		needs: viewOrders, from: "payments m join orders o on o.id = m.order_id", joins: ofOrder, store: "o.store_id", currency: "m.currency", Date: "paid_at",
+		needs: access.ViewOrders, from: "payments m join orders o on o.id = m.order_id", joins: ofOrder, store: "o.store_id", currency: "m.currency", Date: "paid_at",
 		where:  "m.status = 'paid'",
 		tables: []string{"payments", "orders"},
 		Figures: []Figure{
-			{ID: "amount", Name: "Paid", Kind: Money, Adds: true, sql: "coalesce(sum(m.amount) filter (where m.currency = {currency}), 0)", needs: viewSales},
+			{ID: "amount", Name: "Paid", Kind: Money, Adds: true, sql: "coalesce(sum(m.amount) filter (where m.currency = {currency}), 0)", needs: access.ViewSales},
 			{ID: "payments", Name: "Payments", Kind: Number, Adds: true, sql: "count(*)"},
 		},
 		Fields: orderFields(
 			Field{ID: "paid_at", Name: "Paid on", Kind: Time, sql: "coalesce(m.paid_at, m.created_at)"},
 			Field{ID: "provider", Name: "Paid with", Kind: Text, sql: "initcap(replace(m.provider, '_', ' '))"},
-			Field{ID: "amount", Name: "Amount", Kind: Money, sql: "m.amount", totals: viewSales},
+			Field{ID: "amount", Name: "Amount", Kind: Money, sql: "m.amount", totals: access.ViewSales},
 			Field{ID: "note", Name: "Note", Kind: Text, sql: "m.note"},
 		),
 	},
 	{
 		ID: "refunds", Name: "Refunds", Help: "One row for each refund, with the reason that was given.",
-		needs: viewOrders, from: "refunds r join orders o on o.id = r.order_id", store: "o.store_id", currency: "o.currency", Date: "refunded_at",
+		needs: access.ViewOrders, from: "refunds r join orders o on o.id = r.order_id", store: "o.store_id", currency: "o.currency", Date: "refunded_at",
 		joins:  with(ofOrder, map[string]string{"refunder": "left join users w on w.id = r.user_id"}),
 		where:  "r.status <> 'failed'",
 		tables: []string{"refunds", "orders"},
 		Figures: []Figure{
-			{ID: "amount", Name: "Refunded", Kind: Money, Adds: true, sql: "coalesce(sum(r.amount) filter (where o.currency = {currency}), 0)", needs: viewSales},
+			{ID: "amount", Name: "Refunded", Kind: Money, Adds: true, sql: "coalesce(sum(r.amount) filter (where o.currency = {currency}), 0)", needs: access.ViewSales},
 			{ID: "refunds", Name: "Refunds", Kind: Number, Adds: true, sql: "count(*)"},
 		},
 		Fields: orderFields(
 			Field{ID: "refunded_at", Name: "Refunded on", Kind: Time, sql: "r.created_at"},
 			Field{ID: "reason", Name: "Reason", Kind: Text, sql: "r.reason"},
-			Field{ID: "amount", Name: "Amount", Kind: Money, sql: "r.amount", totals: viewSales},
+			Field{ID: "amount", Name: "Amount", Kind: Money, sql: "r.amount", totals: access.ViewSales},
 			Field{ID: "as_credit", Name: "Given as store credit", Kind: YesNo, sql: "r.as_credit"},
 			Field{ID: "refunder", Name: "Refunded by", Kind: Text, sql: "w.name", join: "refunder"},
 		),
 	},
 	{
 		ID: "products", Name: "Products", Help: "One row for each variant you have now, with its price and stock.",
-		needs: viewProducts, from: "variants v join products p on p.id = v.product_id", where: "v.deleted_at is null and p.deleted_at is null",
+		needs: access.ViewProducts, from: "variants v join products p on p.id = v.product_id", where: "v.deleted_at is null and p.deleted_at is null",
 		joins: map[string]string{
 			"product": "",
 			"stock":   "left join (select variant_id, sum(on_hand) as on_hand, sum(committed) as committed from stock_levels group by variant_id) l on l.variant_id = v.id and v.track_inventory",
@@ -168,9 +172,9 @@ var Sources = []Source{
 		Figures: []Figure{
 			{ID: "variants", Name: "Variants", Kind: Number, Adds: true, sql: "count(*)"},
 			{ID: "products", Name: "Products", Kind: Number, sql: "count(distinct p.id)"},
-			{ID: "available", Name: "Units available", Kind: Number, Adds: true, sql: "coalesce(sum(l.on_hand - l.committed), 0)", join: "stock", needs: viewInventory},
-			{ID: "value", Name: "Stock at its selling price", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.on_hand, 0) * v.price), 0)", join: "stock", needs: viewInventory},
-			{ID: "sold_out", Name: "Variants sold out", Kind: Number, Adds: true, sql: "count(*) filter (where v.track_inventory and coalesce(l.on_hand - l.committed, 0) <= 0)", join: "stock", needs: viewInventory},
+			{ID: "available", Name: "Units available", Kind: Number, Adds: true, sql: "coalesce(sum(l.on_hand - l.committed), 0)", join: "stock", needs: access.ViewInventory},
+			{ID: "value", Name: "Stock at its selling price", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.on_hand, 0) * v.price), 0)", join: "stock", needs: access.ViewInventory},
+			{ID: "sold_out", Name: "Variants sold out", Kind: Number, Adds: true, sql: "count(*) filter (where v.track_inventory and coalesce(l.on_hand - l.committed, 0) <= 0)", join: "stock", needs: access.ViewInventory},
 		},
 		Fields: productFields(
 			Field{ID: "product", Name: "Product", Kind: Text, sql: "p.title"},
@@ -180,8 +184,8 @@ var Sources = []Source{
 			Field{ID: "status", Name: "Status", Kind: Choice, Options: productStatuses, sql: "p.status"},
 			Field{ID: "price", Name: "Price", Kind: Money, sql: "v.price"},
 			Field{ID: "compare_at_price", Name: "Compare-at price", Kind: Money, sql: "v.compare_at_price"},
-			Field{ID: "available", Name: "Available", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand - l.committed, 0) end", join: "stock", needs: viewInventory},
-			Field{ID: "on_hand", Name: "On hand", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand, 0) end", join: "stock", needs: viewInventory},
+			Field{ID: "available", Name: "Available", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand - l.committed, 0) end", join: "stock", needs: access.ViewInventory},
+			Field{ID: "on_hand", Name: "On hand", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand, 0) end", join: "stock", needs: access.ViewInventory},
 			Field{ID: "tracked", Name: "Stock is counted", Kind: YesNo, sql: "v.track_inventory"},
 			Field{ID: "last_sold", Name: "Last sold", Kind: Time, sql: "z.at", join: "last"},
 			Field{ID: "created_at", Name: "Added", Kind: Time, sql: "p.created_at"},
@@ -190,7 +194,7 @@ var Sources = []Source{
 	},
 	{
 		ID: "stock", Name: "Stock by location", Help: "One row for each variant at each location, as it is now.",
-		needs: viewInventory, from: "stock_levels l join variants v on v.id = l.variant_id join products p on p.id = v.product_id join locations a on a.id = l.location_id",
+		needs: access.ViewInventory, from: "stock_levels l join variants v on v.id = l.variant_id join products p on p.id = v.product_id join locations a on a.id = l.location_id",
 		where:  "v.deleted_at is null and p.deleted_at is null and a.deleted_at is null and v.track_inventory",
 		joins:  map[string]string{"product": ""},
 		tables: []string{"inventory_levels", "variants", "products", "locations", "bundle_items"},
@@ -215,7 +219,7 @@ var Sources = []Source{
 	},
 	{
 		ID: "stock_changes", Name: "Stock changes", Help: "One row each time that stock went up or down, with the reason.",
-		needs: viewInventory, from: "inventory_movements g", Date: "changed_at",
+		needs: access.ViewInventory, from: "inventory_movements g", Date: "changed_at",
 		joins: map[string]string{
 			"product":  "join variants v on v.id = g.variant_id join products p on p.id = v.product_id",
 			"location": "join locations a on a.id = g.location_id",
@@ -245,7 +249,7 @@ var Sources = []Source{
 	},
 	{
 		ID: "customers", Name: "Customers", Help: "One row for each customer, with what they spent.",
-		needs: viewCustomers, from: "customers c", Date: "created_at",
+		needs: access.ViewCustomers, from: "customers c", Date: "created_at",
 		joins: map[string]string{
 			"company": "left join companies b on b.id = c.company_id",
 			"orders":  "left join (select o.customer_id, sum(o.total - o.refunded_total) filter (where o.currency = {currency}) as spent, count(*) as orders, max(o.placed_at) as last, min(o.placed_at) as first from orders o where o.paid_at is not null and o.status <> 'canceled' and {stores} group by o.customer_id) h on h.customer_id = c.id",
@@ -254,8 +258,8 @@ var Sources = []Source{
 		tables: []string{"customers", "orders", "customer_addresses"},
 		Figures: []Figure{
 			{ID: "customers", Name: "Customers", Kind: Number, Adds: true, sql: "count(*)"},
-			{ID: "spent", Name: "Spent", Kind: Money, Adds: true, sql: "coalesce(sum(h.spent), 0)", join: "orders", needs: viewSales},
-			{ID: "average_spent", Name: "Average spent", Kind: Money, sql: "avg(h.spent)", join: "orders", needs: viewSales},
+			{ID: "spent", Name: "Spent", Kind: Money, Adds: true, sql: "coalesce(sum(h.spent), 0)", join: "orders", needs: access.ViewSales},
+			{ID: "average_spent", Name: "Average spent", Kind: Money, sql: "avg(h.spent)", join: "orders", needs: access.ViewSales},
 			{ID: "store_credit", Name: "Store credit they have", Kind: Money, Adds: true, sql: "coalesce(sum(c.store_credit), 0)"},
 		},
 		Fields: []Field{
@@ -269,7 +273,7 @@ var Sources = []Source{
 			{ID: "city", Name: "City", Kind: Text, sql: "d.city", join: "address"},
 			{ID: "tags", Name: "Tags", Kind: List, sql: "select jsonb_array_elements_text(c.tags)"},
 			{ID: "orders", Name: "Orders", Kind: Number, sql: "coalesce(h.orders, 0)", join: "orders"},
-			{ID: "spent", Name: "Spent", Kind: Money, sql: "coalesce(h.spent, 0)", join: "orders", totals: viewSales},
+			{ID: "spent", Name: "Spent", Kind: Money, sql: "coalesce(h.spent, 0)", join: "orders", totals: access.ViewSales},
 			{ID: "last_order", Name: "Last order", Kind: Time, sql: "h.last", join: "orders"},
 			{ID: "first_order", Name: "First order", Kind: Time, sql: "h.first", join: "orders"},
 			{ID: "store_credit", Name: "Store credit", Kind: Money, sql: "c.store_credit"},
@@ -277,20 +281,20 @@ var Sources = []Source{
 	},
 	{
 		ID: "discounts", Name: "Discounts used", Help: "One row each time that an order got a discount.",
-		needs: viewDiscounts, from: "order_discounts e join orders o on o.id = e.order_id", store: "o.store_id", currency: "o.currency", Date: "placed_at",
+		needs: access.ViewDiscounts, from: "order_discounts e join orders o on o.id = e.order_id", store: "o.store_id", currency: "o.currency", Date: "placed_at",
 		joins:  with(ofOrder, map[string]string{"discount": "left join discounts k on k.id = e.discount_id"}),
 		where:  "o.payment_status in ('paid', 'partially_refunded', 'refunded') and o.status <> 'canceled'",
 		tables: []string{"order_discounts", "orders"},
 		Figures: []Figure{
 			{ID: "uses", Name: "Times used", Kind: Number, Adds: true, sql: "count(*)"},
-			{ID: "amount", Name: "Discount given", Kind: Money, Adds: true, sql: "coalesce(sum(e.amount) filter (where o.currency = {currency}), 0)", needs: viewSales},
+			{ID: "amount", Name: "Discount given", Kind: Money, Adds: true, sql: "coalesce(sum(e.amount) filter (where o.currency = {currency}), 0)", needs: access.ViewSales},
 		},
 		Fields: orderFields(
 			Field{ID: "placed_at", Name: "Used on", Kind: Time, sql: "o.placed_at"},
 			Field{ID: "code", Name: "Code", Kind: Text, sql: "e.code"},
 			Field{ID: "title", Name: "Discount", Kind: Text, sql: "e.title"},
 			Field{ID: "kind", Name: "Kind", Kind: Choice, Options: discountKinds, sql: "k.kind", join: "discount"},
-			Field{ID: "amount", Name: "Amount", Kind: Money, sql: "e.amount", totals: viewSales},
+			Field{ID: "amount", Name: "Amount", Kind: Money, sql: "e.amount", totals: access.ViewSales},
 		),
 	},
 }
