@@ -22,7 +22,7 @@ func members(c models.Collection) (condition, error) {
 		return picked, nil
 	}
 
-	found, err := fits(c.Rules.V, c.AnyRule)
+	found, err := ours.fits(c.Rules.V, c.AnyRule)
 
 	return condition{picked.sql + " union all select p.id from products p where " + found.sql, append(picked.args, found.args...)}, err
 }
@@ -104,7 +104,7 @@ func SaveCollection(ctx context.Context, c models.Collection) (models.Collection
 		return c, &Problem{"sort", "Choose one of the orders."}
 	}
 
-	rules, err := tidy(c.Rules.V)
+	rules, err := ours.tidy(c.Rules.V)
 	if err != nil {
 		return c, err
 	}

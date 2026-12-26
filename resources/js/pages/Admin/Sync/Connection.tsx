@@ -1,13 +1,15 @@
-import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { Link, router, useForm, useHttp, usePage, usePoll } from '@inertiajs/react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
-import { Confirm } from '@/components/admin';
-import { SelectField, TextField } from '@/components/field';
+import { Confirm, Notice } from '@/components/admin';
+import { CollectionRules } from '@/components/collection-rules';
+import { CheckField, SelectField, TextField } from '@/components/field';
 import { type Setting, SettingFields } from '@/components/settings';
 import { StateBadge, SyncHeader } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ago, type ConnectionRow, count, type Place } from '@/lib/sync';
+import type { Rule } from '@/lib/collections';
+import { type Adding, ago, type ConnectionRow, count, type Kinds, type Place } from '@/lib/sync';
 
 interface Location {
     id: number;
@@ -23,6 +25,8 @@ interface Props {
     locations: Location[];
     places: Place[];
     signs_in: boolean;
+    adding: Adding;
+    kinds?: Kinds;
 }
 
 export default function Connection(props: Props) {
@@ -69,6 +73,9 @@ export default function Connection(props: Props) {
                 </Section>
             )}
             {connection.first_read_at && <Sending connection={connection} path={path} />}
+            {connection.traits.creates && connection.state !== 'setup' && (
+                <NewProducts key={JSON.stringify(props.adding)} {...props} path={path} />
+            )}
             {connection.traits.orders && connection.state !== 'setup' && <Orders connection={connection} path={path} />}
             {locations.length > 0 && (
                 <Locations key={locations.map((l) => `${l.id}:${l.place_id}`).join()} {...props} path={path} />
@@ -130,19 +137,29 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Sending({ connection, path }: { connection: ConnectionRow; path: string }) {
     const { errors } = usePage().props;
-    const { waiting, sends, creates } = connection;
-    const flip = (switches: { sends?: boolean; creates?: boolean }) =>
+    const { name, waiting, sends, sends_chosen: tries } = connection;
+    const send = (switches: { sends: boolean; chosen?: boolean }) =>
         router.put(`${path}/switches`, switches, { preserveScroll: true });
+
+    const explain = () => {
+        if (waiting.pending > 0) {
+            return 'Slate is working out what your last change means for your products. This takes a moment.';
+        }
+
+        if (sends) {
+            return `Slate sends changes to ${name} as your rules say.`;
+        }
+
+        if (tries) {
+            return `You're trying this out. Slate only sends the ${count(waiting.chosen, 'product')} you chose for ${name}, and leaves everything else there alone.`;
+        }
+
+        return `Slate only reads from ${name}. With your rules as they are, sending would change ${count(waiting.products, 'product')} and ${count(waiting.levels, 'stock count')} there${waiting.additions > 0 ? `, and add ${count(waiting.additions, 'product')}` : ''}.`;
+    };
 
     return (
         <Section title="Sending changes">
-            <p className="text-sm">
-                {waiting.pending > 0
-                    ? 'Slate is working out what your new rules change. This takes a moment.'
-                    : sends
-                      ? `Slate sends changes to ${connection.name} as your rules say.`
-                      : `Slate only reads from ${connection.name}. With your rules as they are, sending would change ${count(waiting.products, 'product')} and ${count(waiting.levels, 'stock count')} there${creates ? `, and add ${count(waiting.additions, 'product')}` : ''}.`}
-            </p>
+            <p className="max-w-prose text-sm">{explain()}</p>
             {errors.sends && (
                 <p role="alert" className="text-sm text-destructive">
                     {errors.sends}
@@ -154,35 +171,231 @@ function Sending({ connection, path }: { connection: ConnectionRow; path: string
                         disabled={waiting.pending > 0}
                         onClick={() => router.post(`${path}/approvals`, {}, { preserveScroll: true })}
                     >
-                        Approve {count(waiting.products + (creates ? waiting.additions : 0), 'held change')}
+                        Approve {count(waiting.products + waiting.additions, 'held change')}
                     </Button>
                 )}
-                <Button
-                    variant={sends ? 'outline' : 'default'}
-                    disabled={!sends && waiting.pending > 0}
-                    onClick={() => flip({ sends: !sends })}
-                >
-                    {sends ? 'Stop sending' : 'Start sending'}
-                </Button>
+                {!sends && (
+                    <Button disabled={waiting.pending > 0} onClick={() => send({ sends: true })}>
+                        {tries ? 'Send everything' : 'Start sending'}
+                    </Button>
+                )}
+                {!sends && !tries && waiting.chosen > 0 && (
+                    <Button
+                        variant="outline"
+                        disabled={waiting.pending > 0}
+                        onClick={() => send({ sends: true, chosen: true })}
+                    >
+                        Only send the {count(waiting.chosen, 'product')} you chose
+                    </Button>
+                )}
+                {(sends || tries) && (
+                    <Button variant="outline" onClick={() => send({ sends: false })}>
+                        Stop sending
+                    </Button>
+                )}
                 {waiting.products + waiting.levels > 0 && (
                     <Button variant="outline" onClick={() => router.visit('/admin/sync/products?show=waiting')}>
                         See what would change
                     </Button>
                 )}
             </div>
-            {connection.traits.creates && (creates || waiting.additions > 0) && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                    <p className="max-w-prose text-sm">
-                        {creates
-                            ? `Products and variants that ${connection.name} doesn't have are added to it. New products start as drafts where drafts exist.`
-                            : `${count(waiting.additions, 'product')} with a SKU could be added to ${connection.name}. Slate doesn't add any until you say so.`}
+            {!sends &&
+                !tries &&
+                waiting.chosen === 0 &&
+                connection.traits.creates &&
+                connection.connector !== 'slate' && (
+                    <p className="max-w-prose text-sm text-muted-foreground">
+                        Want to try it with a few products first? Choose them under{' '}
+                        <Link
+                            href={`/admin/sync/selling?connection=${connection.id}`}
+                            className="font-medium underline underline-offset-4"
+                        >
+                            Where it&apos;s sold
+                        </Link>
+                        , and you can send just those.
                     </p>
-                    <Button variant="outline" onClick={() => flip({ creates: !creates })}>
-                        {creates ? 'Stop adding products' : 'Add missing products'}
-                    </Button>
-                </div>
-            )}
+                )}
         </Section>
+    );
+}
+
+/** A rule that keeps out what nobody can buy yet. */
+const usualRules: Rule[] = [
+    { field: 'stock', operator: 'more_than', values: ['0'] },
+    { field: 'price', operator: 'more_than', values: ['0'] },
+];
+
+function NewProducts({ connection, adding, kinds, path }: Props & { path: string }) {
+    const { name, traits, connector } = connection;
+    const form = useForm<Adding>(adding);
+    const { data } = form;
+    const slate = connector === 'slate';
+    const drafts = traits.writes?.includes('status') ?? false;
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put(`${path}/additions`, { preserveScroll: true });
+    };
+
+    const modes: [string, string][] = [
+        ['nothing', slate ? 'Nothing' : 'Nothing, we choose each product'],
+        ['new', 'New products that fit our rules'],
+        ['all', "Every product it doesn't have"],
+    ];
+
+    return (
+        <Section title="New products">
+            <form onSubmit={submit} className="grid gap-4">
+                <SelectField
+                    label={`What should ${name} get by itself?`}
+                    error={errors.mode}
+                    value={data.mode}
+                    options={modes.filter(([mode]) => mode !== 'new' || !slate)}
+                    onChange={(mode) =>
+                        form.setData({
+                            ...data,
+                            mode: mode as Adding['mode'],
+                            rules: mode === 'new' && data.rules.length === 0 ? usualRules : data.rules,
+                        })
+                    }
+                />
+                {data.mode === 'new' && (
+                    <div className="grid gap-4 rounded-md border p-4">
+                        <p className="max-w-prose text-sm">
+                            From now on, a product that turns up in another system goes to {name} as soon as it fits.
+                            What you have already stays where it is, and so does anything that {name} seems to have
+                            under the same title.
+                        </p>
+                        <CollectionRules
+                            rules={data.rules}
+                            anyRule={data.any_rule}
+                            tags={kinds?.tags ?? []}
+                            error={errors.rules}
+                            looksAt={['stock', 'price', 'tag', 'product_type', 'vendor', 'title']}
+                            empty={`Without rules, every new product goes to ${name}.`}
+                            stockHelp="All your locations together."
+                            whenLabel="A product fits when"
+                            counts={{
+                                path: `${path}/additions/counts`,
+                                say: ({ fits = 0, absent = 0 }) =>
+                                    `${count(fits, 'product')} you have now would fit. ${name} doesn't have ${absent.toLocaleString()} of them.`,
+                            }}
+                            onChange={(change) => form.setData({ ...data, ...change })}
+                        />
+                    </div>
+                )}
+                {!slate && (
+                    <p className="max-w-prose text-sm text-muted-foreground">
+                        To add products you have already, choose them under{' '}
+                        <Link
+                            href={`/admin/sync/selling?connection=${connection.id}&show=absent`}
+                            className="font-medium underline underline-offset-4"
+                        >
+                            Where it&apos;s sold
+                        </Link>
+                        . You can tick many at once.
+                    </p>
+                )}
+                {drafts && !slate && (
+                    <SelectField
+                        label="How do products start there?"
+                        help="This goes for the ones you choose yourself too."
+                        value={data.live ? 'live' : 'draft'}
+                        options={[
+                            ['live', 'For sale right away'],
+                            ['draft', 'As a draft, until someone looks at it'],
+                        ]}
+                        onChange={(value) => form.setData('live', value === 'live')}
+                    />
+                )}
+                {drafts && !slate && data.live && (
+                    <Channels
+                        name={name}
+                        path={path}
+                        chosen={data.channels}
+                        onChange={(channels) => form.setData('channels', channels)}
+                    />
+                )}
+                <div>
+                    <Button disabled={form.processing || !form.isDirty}>Save</Button>
+                </div>
+            </form>
+        </Section>
+    );
+}
+
+interface Channel {
+    id: string;
+    name: string;
+}
+
+/** The sales channels of a system that has them, such as Shopify. */
+function Channels({
+    name,
+    path,
+    chosen,
+    onChange,
+}: {
+    name: string;
+    path: string;
+    chosen: string[];
+    onChange: (channels: string[]) => void;
+}) {
+    const [channels, setChannels] = useState<Channel[] | null>(null);
+    const [problem, setProblem] = useState('');
+    const http = useHttp<Record<string, never>, { channels: Channel[] | null }>({});
+
+    const load = () => {
+        setProblem('');
+        void http.get(`${path}/channels`, {
+            onSuccess: (answer) => setChannels(answer.channels),
+            onError: (errors) => setProblem(Object.values(errors as Record<string, string>)[0] ?? ''),
+            onHttpException: () => setProblem(`Slate couldn't ask ${name} for its sales channels.`),
+        });
+    };
+
+    // Only the other system knows them, so ask once when this appears...
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(load, [path]);
+
+    if (problem) {
+        return (
+            <div className="grid justify-items-start gap-2">
+                <p role="alert" className="text-sm text-destructive">
+                    {problem}
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={load}>
+                    Try again
+                </Button>
+            </div>
+        );
+    }
+
+    if (!channels) {
+        return null;
+    }
+
+    return (
+        <fieldset className="grid gap-3">
+            <legend className="mb-3 text-sm font-medium">Which sales channels do products go in?</legend>
+            {channels.map((channel) => (
+                <CheckField
+                    key={channel.id}
+                    label={channel.name}
+                    checked={chosen.includes(channel.id)}
+                    onChange={(on) =>
+                        onChange(on ? [...chosen, channel.id] : chosen.filter((other) => other !== channel.id))
+                    }
+                />
+            ))}
+            {!channels.some((channel) => chosen.includes(channel.id)) && (
+                <Notice>
+                    Choose at least one, or shoppers won&apos;t see new products until someone adds them to a sales
+                    channel in {name}.
+                </Notice>
+            )}
+        </fieldset>
     );
 }
 

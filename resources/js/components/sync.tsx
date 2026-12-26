@@ -15,6 +15,8 @@ import {
     type Place,
     show,
     type Side,
+    type Standing,
+    standings,
     type State,
     type SyncChange,
     type SyncConnection,
@@ -28,6 +30,7 @@ export function SyncHeader({ title, children }: { title: string; children?: Reac
     const tabs: [string, string][] = [
         ['/admin/sync', 'Overview'],
         ['/admin/sync/products', 'Products'],
+        ['/admin/sync/selling', "Where it's sold"],
         ['/admin/sync/matches', 'Matches'],
         ['/admin/sync/comparison', 'Comparison'],
         ['/admin/sync/jobs', 'Jobs'],
@@ -90,11 +93,10 @@ const states: Record<State, string> = {
 };
 
 export function StateBadge({ connection }: { connection: ConnectionRow }) {
-    const { state, running, waiting, creates, refused } = connection;
+    const { state, running, waiting, refused } = connection;
     const busy = running !== null && state !== 'reading';
     const stuck = state === 'live' && refused > 0;
-    const behind =
-        state === 'live' && !stuck && waiting.products + waiting.levels + (creates ? waiting.additions : 0) > 0;
+    const behind = state === 'live' && !stuck && waiting.products + waiting.levels + waiting.additions > 0;
     const text = busy ? 'Syncing now' : behind ? 'Sending changes' : stuck ? 'Needs a person' : states[state];
 
     return (
@@ -110,6 +112,22 @@ export function StateBadge({ connection }: { connection: ConnectionRow }) {
         >
             {(running || behind) && <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />}
             {text}
+        </Badge>
+    );
+}
+
+const troubled: Standing[] = ['alike', 'no_sku', 'refused'];
+
+export function StandingBadge({ standing }: { standing: Standing }) {
+    return (
+        <Badge
+            variant="secondary"
+            className={cn(
+                standing === 'there' && 'bg-success-soft text-success',
+                troubled.includes(standing) && 'bg-warning-soft text-warning',
+            )}
+        >
+            {standings[standing]}
         </Badge>
     );
 }

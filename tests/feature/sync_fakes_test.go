@@ -64,6 +64,10 @@ type fakeShopify struct {
 	// says about the rest of one's products.
 	collections     []obj
 	moreCollections obj
+	// published are the products that are in each sales channel. Without access,
+	// the app can't see the channels.
+	published     map[string][]string
+	hidesChannels bool
 	// writes lists the mutations that were sent.
 	writes []string
 	// before runs ahead of a request. What it returns replaces the answer.
@@ -293,6 +297,24 @@ func (f *fakeShopify) run(query string, vars obj) obj {
 		}
 
 		return obj{"result": done}
+	case strings.Contains(query, "publications(first"):
+		return obj{"publications": obj{"nodes": []obj{
+			{"id": "pub-web", "channels": obj{"nodes": []obj{{"name": "Our site"}}}}, {"id": "pub-shop", "channels": obj{"nodes": []obj{{"name": "Shop"}}}},
+		}}}
+	case strings.Contains(query, "publishablePublish("):
+		wrote("publishablePublish")
+		if f.hidesChannels {
+			return obj{"publishablePublish": obj{"userErrors": []obj{{"message": "Access denied."}}}}
+		}
+		if f.published == nil {
+			f.published = map[string][]string{}
+		}
+		for _, input := range vars["input"].([]any) {
+			channel := input.(obj)["publicationId"].(string)
+			f.published[channel] = append(f.published[channel], find(vars["id"]).title)
+		}
+
+		return obj{"publishablePublish": done}
 	case strings.Contains(query, "productSet("):
 		wrote("productSet")
 		input := vars["input"].(obj)

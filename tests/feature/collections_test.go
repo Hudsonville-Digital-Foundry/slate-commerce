@@ -346,7 +346,7 @@ func TestCollectionsAreCopiedFromAConnectedShopify(t *testing.T) {
 	robot.tags = []string{"toys"}
 	slate, theirs := s.connect("slate"), s.connect("shopify")
 	s.rule(theirs, models.SyncOneWay, append(slices.Clone(connector.ProductFields), connector.VariantFields...)...)
-	must(t, syncing.AddProducts(s.ctx, s.reload(slate), true))
+	must(t, syncing.SetAdding(s.ctx, s.reload(slate), syncing.Adding{Mode: syncing.AddsAll}))
 	s.start(slate)
 	s.run()
 	s.run()

@@ -43,4 +43,4 @@ A rate is where an offer starts. Whoever makes the offer can always change the a
 
 ## Beside another system
 
-If another system such as [Lightspeed](lightspeed.md) keeps your stock, set up [sync](sync.md) before you take trade-ins in Slate. The items that you take in raise the stock in Slate, and sync passes that on. For products that are new, turn on [**Add missing products**](sync-rules.md#adding-missing-products) for that system. Until sync sends to it, add the items there by hand.
+If another system such as [Lightspeed](lightspeed.md) keeps your stock, set up [sync](sync.md) before you take trade-ins in Slate. The items that you take in raise the stock in Slate, and sync passes that on. For products that are new, set up [a rule for new products](sync-rules.md#new-products-by-themselves) on that system's page. Until sync sends to it, add the items there by hand.

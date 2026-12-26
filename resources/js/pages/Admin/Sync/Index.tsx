@@ -165,7 +165,7 @@ function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owne
     if (connection.traits.orders) {
         numbers.push(['Orders copied', connection.orders.toLocaleString()]);
     }
-    if (connection.creates) {
+    if (waiting.additions > 0) {
         numbers.push(['Products to add', waiting.additions.toLocaleString()]);
     }
 
@@ -206,8 +206,8 @@ function ConnectionCard({ connection, owner }: { connection: ConnectionRow; owne
                 )}
                 {state === 'held' && (
                     <p role="alert" className="text-sm text-destructive">
-                        {count(waiting.products + (connection.creates ? waiting.additions : 0), 'product')} would change
-                        at once, which is more than usual. Stock still syncs. Look at them before you approve.
+                        {count(waiting.products + waiting.additions, 'product')} would change at once, which is more
+                        than usual. Stock still syncs. Look at them before you approve.
                     </p>
                 )}
                 {connection.unmapped > 0 && (
