@@ -15,6 +15,6 @@ Slate is made by Hudsonville Digital Foundry. It isn't affiliated with, sponsore
 | Apple, Apple Wallet, and iPhone | These are trademarks of Apple Inc., registered in the U.S. and other countries and regions. |
 | Google, Google Shopping, Google Merchant Center, Google Wallet, and YouTube | These are trademarks of Google LLC. |
 
-Every other product and company name in these pages is a trademark of its owner too. That includes Stripe, PayPal, Shippo, Facebook, Instagram, Threads, Bluesky, Vimeo, TCGplayer, Matrixify, Docker, and the names of the card games.
+Every other product and company name in these pages is a trademark of its owner too. That includes Stripe, PayPal, Shippo, Facebook, Instagram, Threads, Bluesky, Vimeo, TCGplayer, Matrixify, Docker, Bambu Lab, Bambuddy, and the names of the card games.
 
 If you own one of these names and something here looks wrong, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues) and we'll fix it.

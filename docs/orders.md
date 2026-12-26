@@ -27,7 +27,7 @@ The customer gets an email, and the page where they follow the order shows the t
 
 Items that are only a [download](products.md#selling-downloads) are marked as sent when the order is paid. The order shows the weight of what is left to send, if your variants have weights.
 
-To buy the postage in Slate too, see [Shipping labels](shipping-labels.md).
+To buy the postage in Slate too, see [Shipping labels](shipping-labels.md). If you 3D print what you sell, Slate can [send orders to your printers](bambuddy.md).
 
 ## Refunding
 

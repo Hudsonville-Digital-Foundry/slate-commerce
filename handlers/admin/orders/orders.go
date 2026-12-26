@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -68,7 +69,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Orders/Show", inertia.Props{"order": order, "desk": desk})
+	printing, err := prints.DeskOf(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Orders/Show", inertia.Props{"order": order, "desk": desk, "prints": printing})
 }
 
 type noteForm struct {

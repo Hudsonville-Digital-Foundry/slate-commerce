@@ -103,6 +103,14 @@ const tones: Record<string, Tone> = {
     ready: 'good',
     selling: 'good',
     ended: 'waiting',
+    needs_you: 'bad',
+    needs_a_look: 'waiting',
+    joining_the_queue: 'waiting',
+    in_the_queue: 'waiting',
+    printing: 'waiting',
+    printed: 'good',
+    not_done_yet: 'waiting',
+    ready_to_pack: 'good',
 };
 
 const toneClasses: Record<Tone, string> = {

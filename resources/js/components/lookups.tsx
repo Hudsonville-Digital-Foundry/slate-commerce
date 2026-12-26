@@ -37,7 +37,7 @@ interface FinderProps<T> {
     onChoose: (found: T) => void;
 }
 
-function Finder<T extends { id: number }>({ path, label, nothing, describe, onChoose }: FinderProps<T>) {
+export function Finder<T extends { id: number }>({ path, label, nothing, describe, onChoose }: FinderProps<T>) {
     const [search, setSearch] = useState('');
     const [found, setFound] = useState<T[] | null>(null);
     const http = useHttp<Record<string, never>, { data: T[] }>({});
@@ -90,14 +90,19 @@ function Finder<T extends { id: number }>({ path, label, nothing, describe, onCh
     );
 }
 
-export function VariantFinder({ onChoose }: { onChoose: (variant: FoundVariant) => void }) {
+interface VariantFinderProps {
+    nothing?: string;
+    onChoose: (variant: FoundVariant) => void;
+}
+
+export function VariantFinder({ nothing = 'No product matches. Add it as a new one.', onChoose }: VariantFinderProps) {
     const { money } = useMoney();
 
     return (
         <Finder<FoundVariant>
             path="/admin/lookups/variants"
             label="Name, SKU, or barcode"
-            nothing="No product matches. Add it as a new one."
+            nothing={nothing}
             onChoose={onChoose}
             describe={(v) => (
                 <>

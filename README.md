@@ -10,6 +10,7 @@ Slate is open-source commerce for a business that sells online, at the counter, 
 - **Products and stock**: variants, collections, images, videos, several locations, and stock that can't be sold twice.
 - **Checkout**: hosted by Slate, with flat shipping rates, fixed tax rates, discount codes, Stripe, and PayPal.
 - **Orders**: fulfillment, [shipping labels](docs/shipping-labels.md), refunds, cancellation, and emails.
+- **3D printing**: paid orders go to the print queue of your Bambu Lab printers, through [Bambuddy](docs/bambuddy.md).
 - **Wholesale**: [business accounts](docs/wholesale.md) with their own prices and case quantities, from the same stock.
 - **Marketing**: [campaigns, segments, and automatic emails](docs/marketing.md), and a [social media calendar](docs/social-media.md).
 - **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate. [Rewards](docs/rewards.md) give them points for what they buy.
@@ -75,6 +76,7 @@ Running your store:
 - [Trading card singles](docs/singles.md)
 - [Orders](docs/orders.md)
 - [Shipping labels](docs/shipping-labels.md)
+- [3D printing with Bambuddy](docs/bambuddy.md)
 - [Customers](docs/customers.md)
 - [Rewards](docs/rewards.md)
 - [Product reviews](docs/reviews.md)
