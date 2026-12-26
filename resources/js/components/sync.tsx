@@ -14,6 +14,7 @@ import {
     listingStates,
     type Place,
     show,
+    type Side,
     type State,
     type SyncChange,
     type SyncConnection,
@@ -232,5 +233,29 @@ export function ChangeTable({ changes, connections, places = [], subject }: Chan
                 ))}
             </TableBody>
         </Table>
+    );
+}
+
+/** One product in a list of matches, with what tells it apart. */
+export function SideCell({ side }: { side: Side }) {
+    const { currency } = useMoney();
+    const { sku, barcode, price } = side.fields;
+
+    return (
+        <TableCell className="align-top whitespace-normal">
+            <Link
+                href={`/admin/sync/products/${side.product_id}`}
+                className="font-medium underline-offset-4 hover:underline"
+            >
+                {side.title}
+            </Link>
+            <p className="text-xs text-muted-foreground">
+                {side.connections}, {price ? show('price', price, currency) : 'no price'},{' '}
+                {side.stock === null ? 'stock not counted' : `${side.stock} in stock`}
+            </p>
+            <p className="text-xs text-muted-foreground">
+                {sku ? `SKU ${sku}` : 'No SKU'}, {barcode ? `barcode ${barcode}` : 'no barcode'}
+            </p>
+        </TableCell>
     );
 }

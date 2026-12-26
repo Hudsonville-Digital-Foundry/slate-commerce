@@ -4,7 +4,7 @@
 
 - **Jobs** lists every time Slate read or sent something, with each value before and after. Jobs are kept for 30 days, and the history of a product for 90.
 - **Products** compares every system side by side, field by field.
-- **Matches** lists products that are probably the same.
+- **Matches** lists products that are probably the same, and products that share a barcode or SKU with several others.
 - **Comparison** shows how often a system had something else than your rules say, and for how long.
 
 ## What a connection's state means
@@ -25,9 +25,25 @@
 
 Slate matches products by SKU, then by barcode, and doesn't mind if one system leaves out the zeros that a barcode starts with. When two products have neither in common but their titles are the same, you'll find them under **Matches**. Capitals and punctuation don't count.
 
-Tick the pairs that really are the same product and select **Match**. Pairs with the same price are ticked for you, so look those over too. For the ones that aren't the same, select **They're different products**, and Slate won't bring them up again. Matching can't be undone.
+Tick the pairs that really are the same product and select **Match**. Pairs with the same price are ticked for you, so look those over too. For the ones that aren't the same, select **They're different products**, and Slate won't bring them up again.
 
 Some products don't show up there, because their title says too little: when three or more products share it, when their barcodes differ, or when a product has several variants. Match those by hand from the product's page.
+
+## Products that share a barcode
+
+Plenty of different products have the same barcode: a new and a used copy of a game, or every issue of a comic. That's fine, and Slate doesn't bother you about products that only share one within the same system.
+
+It does matter when you connect a second system, because Slate has to know which one is which. It looks at the title, and then at the price. If it still can't tell, the products are listed under **Matches**, **Choose which is which**, grouped by barcode. What you have in stock comes first, so you can leave the rest for a quiet afternoon.
+
+For each product, pick the one that's the same, or **None of these**. When one title is clearly the closest, it's picked for you, so check it before you save.
+
+Until you've chosen, Slate leaves such a product alone and doesn't add it to your other systems.
+
+## Undoing a match
+
+Open the product under **Sync**, **Products** and select **Undo a match**, then choose the one that's a different product. Slate won't match the two again.
+
+Slate can't bring back what it already changed. If it sent a title, price, or stock count to the wrong product, correct that in the other system afterwards.
 
 ## Reading the comparison
 
@@ -47,7 +63,7 @@ When a system can't be reached, Slate tries again by itself, first after 30 seco
 Reading a big catalog for the first time can take a while. If you update or restart Slate halfway, or the connection drops, Slate picks up at the page where it stopped. This works for Shopify, WooCommerce, and Lightspeed. **Read everything now** always starts from the beginning.
 
 - **A product was refused.** Open it from the list under **Needs a person**. Correct what the message says, then select **Try again now**.
-- **A product appears twice**, once for each system. The SKUs differ or are missing. Look under **Matches**, or select **Match by hand** on one of its variants and search for the other. This can't be undone.
+- **A product appears twice**, once for each system. The SKUs differ or are missing. Look under **Matches**, or select **Match by hand** on one of its variants and search for the other. If Slate says that one connection has both, Slate itself has two copies. Delete one of them under **Products**, wait for the next full read, and match them then.
 - **One product should be left alone.** Open it and select **Leave this product alone**.
 - **Something looks out of date.** Select **Check now** on the connection, or **Read everything now** in its settings.
 
@@ -71,5 +87,5 @@ Notifications need a store that runs in production at an `https://` address. Eve
 - **Many changes at once are held back.** If more than 25 products and more than a tenth of a connection's products would change, Slate stops and asks. Stock goes on. Filling Slate's own catalog doesn't need approval.
 - **Nothing is deleted.** A product that disappears from one system stays in the others.
 - **A new stock rule or location stops sending** until you have looked at the new counts.
-- **Two products with the same SKU aren't guessed at.** They are listed for a person to match. Matching by hand can't be undone, so check the products first.
+- **Slate doesn't guess between products with the same SKU or barcode.** Unless the title and price say which one it is, they're listed for a person to match.
 - **A connection keeps to one account.** Signing in to another one is refused.

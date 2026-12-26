@@ -187,6 +187,7 @@ var additions = `
 	) o on true
 	where not p.paused and p.reseed = '[]' and coalesce(p.fields->>'title', '') <> '' and coalesce(p.fields->>'status', '') <> 'archived'
 		and o.copies < 2
+		and not exists (select 1 from sync_records r where r.sync_product_id = p.id and r.unclear <> '' and not r.missing)
 		and not exists (
 			select 1 from sync_records r where r.sync_product_id = p.id and r.sync_connection_id = ?
 				and (r.missing or ? and r.retry_at > ?)
