@@ -245,6 +245,7 @@ func exclusively(ctx context.Context, name string, work func(ctx context.Context
 // connection can do.
 type engine struct {
 	rules       map[connector.Field]models.SyncRule
+	directions  map[connector.Field]map[int64]string
 	connections map[int64]models.SyncConnection
 	traits      map[int64]connector.Traits
 	jobID       *int64
@@ -263,6 +264,10 @@ func load(ctx context.Context) (*engine, error) {
 	}
 	for _, rule := range rules {
 		e.rules[rule.Field] = rule
+	}
+
+	if e.directions, err = loadDirections(ctx); err != nil {
+		return nil, err
 	}
 
 	connections, err := model.Query[models.SyncConnection]().Get(ctx)

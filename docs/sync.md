@@ -51,17 +51,17 @@ Slate is added with your first connection. If Slate already has stock, no locati
 
 Let the other service keep doing its work while Slate reads along. Slate can show you whether it would have done the same, before you rely on it.
 
-1. Connect the system that's right about your stock, usually your point of sale. Under **Rules**, set **Stock** to one way from that system. Do this before you connect the next one.
+1. Connect the system that's right about your stock, usually your point of sale. Under **Rules**, make it the source of truth for **Stock** and set it to **Only from it**, with every other system on **Only to it**. Do this before you connect the next one.
 2. Connect your other systems. Don't select **Start sending** yet.
 3. Go through **Sync**, **Matches**, then look under **Sync**, **Products** for anything that's in one system only.
 4. Follow **Sync**, **Comparison** for a week or two. [Reading the comparison](sync-monitoring.md#reading-the-comparison) says what to look for.
 5. When you're happy, turn the other service off, both for products and for orders.
 6. Choose **Read everything now** on each connection's page, and wait until that is done.
-7. If you want stock to sync both ways, change the rule now. Slate then starts over with the counts of the system that's right.
+7. If you want stock to go both ways, change the rule now. Slate then starts over with the counts of the system that's right.
 8. Look at what would change, then select **Start sending**.
 
 > [!WARNING]
-> Don't set stock to both ways while the other service runs, even if Slate only reads. Slate adds up the sales of every system. When the other service copies a sale from one system to the next, Slate would count it twice.
+> Don't let stock come from more than one system while the other service runs, even if Slate only reads. Slate adds up the sales of every system. When the other service copies a sale from one system to the next, Slate would count it twice.
 
 Slate changes no products, stock, or orders in your other systems until you select **Start sending**. It does sign up for notifications with Shopify when your store runs in production, so that it hears about changes right away. That doesn't affect the other service.
 
