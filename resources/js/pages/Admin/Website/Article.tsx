@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Mail, Send } from 'lucide-react';
 import { type FormEvent } from 'react';
 
 import { Confirm, Notice, PageHeader, Status } from '@/components/admin';
@@ -37,15 +37,17 @@ export default function Article({ article, address, dates = [] }: Props) {
                 {!isNew && (
                     <>
                         <Status value={article.status} />
-                        <Confirm
-                            label="Delete"
-                            question={
-                                article.status === 'published'
-                                    ? 'Delete this? Your site stops showing it at once.'
-                                    : 'Delete this?'
-                            }
-                            href={path}
-                        />
+                        {article.kind !== 'guide' && (
+                            <Confirm
+                                label="Delete"
+                                question={
+                                    article.status === 'published'
+                                        ? 'Delete this? Your site stops showing it at once.'
+                                        : 'Delete this?'
+                                }
+                                href={path}
+                            />
+                        )}
                         {article.status !== 'draft' && (
                             <Button
                                 variant="outline"
@@ -68,6 +70,13 @@ export default function Article({ article, address, dates = [] }: Props) {
                     </>
                 )}
             </PageHeader>
+            {article.kind === 'guide' && article.status === 'draft' && (
+                <Notice tone="info">
+                    Only your staff can read this guide. Your customers get what's on this page once you publish it.
+                    They never see its note, costs, parts, or the repairs it helped with, so check that the text itself
+                    doesn't mention any of that.
+                </Notice>
+            )}
             {article.changed && article.status === 'published' && (
                 <Notice>Your site still shows what you published before. Publish to show these changes.</Notice>
             )}
@@ -247,6 +256,7 @@ function Editor({ article }: { article: Written }) {
                         </p>
                     </CardContent>
                 </Card>
+                {article.id !== 0 && article.kind !== 'page' && <Announce article={article} />}
                 <Card>
                     <CardHeader>
                         <CardTitle>Picture</CardTitle>
@@ -284,5 +294,63 @@ function Editor({ article }: { article: Written }) {
                 )}
             </div>
         </form>
+    );
+}
+
+/** Drafts an email or a social post about what is published. */
+function Announce({ article }: { article: Written }) {
+    const form = useForm({});
+    const errors = form.errors as Record<string, string | undefined>;
+    const start = (what: string) => form.post(`${root}/articles/${article.id}/${what}`);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Tell people about it</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4 text-sm">
+                {article.status === 'draft' ? (
+                    <p className="text-muted-foreground">
+                        Once this is published or scheduled, Slate can write the first draft of an email or a social
+                        post about it.
+                    </p>
+                ) : (
+                    <>
+                        <p className="text-muted-foreground">
+                            Slate writes a first draft from what you published. You check it, and decide when it goes
+                            out.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={form.processing}
+                                onClick={() => start('campaigns')}
+                            >
+                                <Mail aria-hidden /> Draft an email
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={form.processing}
+                                onClick={() => start('social-posts')}
+                            >
+                                <Send aria-hidden /> Draft a social post
+                            </Button>
+                        </div>
+                        {article.status === 'scheduled' && (
+                            <p className="text-xs text-muted-foreground">
+                                The link only works once this is public, so don't send the email before that.
+                            </p>
+                        )}
+                        {errors.article && (
+                            <p role="alert" className="text-destructive">
+                                {errors.article}
+                            </p>
+                        )}
+                    </>
+                )}
+            </CardContent>
+        </Card>
     );
 }

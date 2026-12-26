@@ -51,6 +51,7 @@ add_filter(
 			'account'    => __( 'Slate account', 'slate-commerce' ),
 			'product'    => __( 'Slate: shows every product', 'slate-commerce' ),
 			'collection' => __( 'Slate: shows every collection', 'slate-commerce' ),
+			'article'    => __( 'Slate: shows every post, event, and guide', 'slate-commerce' ),
 		);
 
 		return $kind ? array_merge( $states, array( 'slate' => $labels[ $kind ] ) ) : $states;
@@ -59,20 +60,22 @@ add_filter(
 	2
 );
 
-// Sites from before there were accounts get the page with the update...
+// Sites from before there were accounts or articles get their pages with the update...
 add_action(
 	'admin_init',
 	static function () {
 		$saved = get_option( OPTION );
 
-		if ( ! is_connected() || isset( $saved['pages']['account'] ) || ! current_user_can( 'manage_options' ) ) {
+		$missing = array_filter( array( 'account', 'article' ), static fn( $kind ) => ! isset( $saved['pages'][ $kind ] ) );
+
+		if ( ! is_connected() || ! $missing || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 
 		$settings = settings();
-		$account  = create_pages( $settings['pages'], array( 'account' ) );
+		$pages    = create_pages( $settings['pages'], $missing );
 
-		update_option( OPTION, array_merge( $settings, array( 'pages' => $account ) ) );
+		update_option( OPTION, array_merge( $settings, array( 'pages' => $pages ) ) );
 	}
 );
 
@@ -140,14 +143,20 @@ function save( array $form ): ?WP_Error {
 		$settings = array_merge( $settings, woocommerce_bases() );
 	}
 
-	foreach ( array( 'product_base' => 'product', 'collection_base' => 'product-category' ) as $name => $fallback ) {
+	$bases = array();
+
+	foreach ( BASES as $kind => $fallback ) {
+		$name = $kind . '_base';
+
 		if ( isset( $form[ $name ] ) ) {
 			$settings[ $name ] = clean_base( (string) $form[ $name ], $fallback );
 		}
+
+		$bases[] = $settings[ $name ];
 	}
 
-	if ( $settings['product_base'] === $settings['collection_base'] ) {
-		return new WP_Error( 'slate_base', __( 'Products and collections need different addresses.', 'slate-commerce' ) );
+	if ( count( array_unique( $bases ) ) < count( $bases ) ) {
+		return new WP_Error( 'slate_base', __( 'Products, collections, posts, events, and guides each need a different address.', 'slate-commerce' ) );
 	}
 
 	foreach ( array_keys( $settings['pages'] ) as $kind ) {
@@ -183,7 +192,7 @@ add_action(
 			forget_answers();
 			add_settings_error( 'slate_commerce', 'refreshed', __( 'The shop now shows the latest products.', 'slate-commerce' ), 'success' );
 		} else {
-			$form    = array_intersect_key( wp_unslash( $_POST ), array_flip( array( 'url', 'product_base', 'collection_base', 'pages' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$form    = array_intersect_key( wp_unslash( $_POST ), array_flip( array_merge( array( 'url', 'pages' ), array_map( static fn( $kind ) => $kind . '_base', array_keys( BASES ) ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 			$problem = save( $form );
 
 			if ( $problem ) {
@@ -248,6 +257,7 @@ function settings_page(): void {
 						'account'    => __( 'Account page', 'slate-commerce' ),
 						'product'    => __( 'Page that shows a product', 'slate-commerce' ),
 						'collection' => __( 'Page that shows a collection', 'slate-commerce' ),
+						'article'    => __( 'Page that shows a post, event, or guide', 'slate-commerce' ),
 					);
 
 					foreach ( $labels as $kind => $label ) :
@@ -273,7 +283,17 @@ function settings_page(): void {
 							</td>
 						</tr>
 					<?php endforeach; ?>
-					<?php foreach ( array( 'product' => __( 'Product addresses', 'slate-commerce' ), 'collection' => __( 'Collection addresses', 'slate-commerce' ) ) as $kind => $label ) : ?>
+					<?php
+					$labels = array(
+						'product'    => __( 'Product addresses', 'slate-commerce' ),
+						'collection' => __( 'Collection addresses', 'slate-commerce' ),
+						'post'       => __( 'Post addresses', 'slate-commerce' ),
+						'event'      => __( 'Event addresses', 'slate-commerce' ),
+						'guide'      => __( 'Guide addresses', 'slate-commerce' ),
+					);
+
+					foreach ( $labels as $kind => $label ) :
+						?>
 						<tr>
 							<th scope="row"><label for="slate-base-<?php echo esc_attr( $kind ); ?>"><?php echo esc_html( $label ); ?></label></th>
 							<td>
@@ -293,12 +313,13 @@ function settings_page(): void {
 		</form>
 
 		<?php if ( is_connected() ) : ?>
-			<h2><?php esc_html_e( 'Showing products elsewhere', 'slate-commerce' ); ?></h2>
+			<h2><?php esc_html_e( 'Showing things elsewhere', 'slate-commerce' ); ?></h2>
 			<p><?php esc_html_e( 'In the block editor, look for the blocks that start with “Slate”. In other editors, use these shortcodes:', 'slate-commerce' ); ?></p>
 			<ul>
 				<li><code>[slate_products collection="kitchen" limit="4"]</code></li>
 				<li><code>[slate_product handle="stoneware-mug"]</code></li>
 				<li><code>[slate_collections]</code></li>
+				<li><code>[slate_events]</code>, <code>[slate_posts]</code>, <code>[slate_guides]</code></li>
 				<li><code>[slate_cart_link]</code> <?php esc_html_e( 'for your header', 'slate-commerce' ); ?></li>
 				<li><code>[slate_account_link]</code> <?php esc_html_e( 'for your header', 'slate-commerce' ); ?></li>
 			</ul>

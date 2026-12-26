@@ -1,6 +1,6 @@
 # Slate for WordPress
 
-A plugin that sells a Slate store's products on a WordPress site. [Selling on WordPress](../../docs/wordpress.md) says how to use it.
+A plugin that sells a Slate store's products on a WordPress site, and shows its posts, events, and guides. [Selling on WordPress](../../docs/wordpress.md) says how to use it.
 
 - `slate-commerce/` is the plugin. WordPress renders the product pages, so search engines see them.
 - `src/shop.ts` runs in the shopper's browser: it picks variants, keeps the cart, signs customers in and sends reviews, with the [JavaScript SDK](../storefront). `npm run build` puts it in the plugin.

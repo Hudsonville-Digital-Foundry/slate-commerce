@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"net/url"
+	"strings"
 	"time"
 
 	"go.laravel.com/date"
@@ -15,11 +17,24 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // Folders are where the Astro starter has each kind of article. Redirects from
 // an address that changed use them.
-var Folders = map[string]string{models.ArticlePage: "/pages/", models.ArticlePost: "/blog/", models.ArticleEvent: "/events/"}
+var Folders = map[string]string{
+	models.ArticlePage: "/pages/", models.ArticlePost: "/blog/", models.ArticleEvent: "/events/", models.ArticleGuide: "/guides/",
+}
+
+// Address is where an article is on its store's site. The context has to be
+// about that store.
+func Address(ctx context.Context, article models.Article) string {
+	if article.Handle == nil {
+		return store.From(ctx).SiteURL
+	}
+
+	return strings.TrimSuffix(store.From(ctx).SiteURL, "/") + Folders[article.Kind] + url.PathEscape(*article.Handle)
+}
 
 // Public starts a query for what visitors of a store may see now.
 func Public(ctx context.Context, storeID int64, kind string) *model.Builder[models.Article] {
@@ -69,6 +84,20 @@ func Write(ctx context.Context, article *models.Article, handle string, text Tex
 
 		return Announce(ctx, article)
 	})
+	if db.IsUniqueViolation(err) {
+		return &Problem{"handle", "Another one already has this handle."}
+	}
+
+	return err
+}
+
+// Move gives an article that isn't public to another store.
+func Move(ctx context.Context, article *models.Article, storeID int64) error {
+	if article.PublishedRevisionID != nil || article.StoreID == storeID {
+		return nil
+	}
+
+	err := model.Update(ctx, article, db.Values{"store_id": storeID})
 	if db.IsUniqueViolation(err) {
 		return &Problem{"handle", "Another one already has this handle."}
 	}

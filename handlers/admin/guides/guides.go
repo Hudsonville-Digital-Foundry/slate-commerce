@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -62,6 +63,15 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	pictures, err := articles.Pictures(r, history...)
+	if err != nil {
+		return web.Fail(err)
+	}
+	guide.Article.CurrentRevision.Body = articles.Render(r, guide.Article.CurrentRevision.Body, pictures)
+	for i := range history {
+		history[i].Body = articles.Render(r, history[i].Body, pictures)
+	}
+
 	lessons, err := db.Select[guides.Lesson](r, `
 		select id, number, device, problem, findings from repairs
 		where id in (select repair_id from repair_guide_uses where repair_guide_id = ?)
@@ -72,6 +82,10 @@ func Show(r *web.Request) *web.Response {
 
 	return inertia.Render("Admin/Guides/Show", inertia.Props{
 		"guide": guide, "history": history, "repairs": append([]guides.Lesson{}, lessons...),
+		"website": map[string]any{
+			"article_id": guide.ArticleID, "public": guide.Article.Live(date.Now(r)),
+			"scheduled": guide.Article.PublishedRevisionID != nil && !guide.Article.Live(date.Now(r)), "changed": guide.Article.Changed(),
+		},
 	})
 }
 
@@ -81,6 +95,11 @@ func Create(r *web.Request) *web.Response {
 
 func Edit(r *web.Request) *web.Response {
 	guide, err := find(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	*guide.Article.CurrentRevision, err = articles.Editable(r, *guide.Article.CurrentRevision)
 	if err != nil {
 		return web.Fail(err)
 	}

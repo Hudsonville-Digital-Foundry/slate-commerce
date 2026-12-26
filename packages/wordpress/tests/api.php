@@ -97,4 +97,35 @@ $expect( 'an address with a category in it', 'shop', clean_base( '/shop/%product
 $expect( 'an empty address', 'product', clean_base( '/', 'product' ) );
 $expect( 'a script in a description is removed', 0, preg_match( '/<script|onclick/', rich_text( '<p onclick="x()">Hi</p><script>alert(1)</script>', 'x' ) ) );
 
+$in     = static fn( string $when ): string => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $when ) );
+$date   = array( 'id' => 1, 'starts_at' => $in( '+1 day' ), 'ends_at' => null, 'canceled' => false, 'seats_left' => null, 'tickets_url' => null );
+$night  = array(
+	'handle'    => 'game-night',
+	'title'     => 'Game night',
+	'summary'   => '',
+	'image'     => null,
+	'place'     => 'Back <room>',
+	'address'   => '1 Main St',
+	'time_zone' => 'America/Detroit',
+	'admission' => 'tickets',
+	'price'     => 500,
+	'currency'  => 'USD',
+	'dates'     => array(
+		array( 'canceled' => true ) + $date,
+		array( 'starts_at' => '2030-01-09T00:00:00Z', 'ends_at' => '2030-01-09T03:00:00Z', 'seats_left' => 4, 'tickets_url' => 'https://store.example.com/book/1' ) + $date,
+		array( 'starts_at' => $in( '+3 days' ), 'seats_left' => 0 ) + $date,
+	),
+);
+$when   = 'Tuesday, January 8, 2030, 7:00 pm to 10:00 pm';
+$facts  = event_facts( $night );
+$expect( 'an event has the hour of its own place', $when, event_when( $night, $night['dates'][1] ) );
+$expect( 'an event says where it is', 1, substr_count( $facts, 'Back &lt;room&gt;, 1 Main St' ) );
+$expect( 'an event leads to its tickets', 1, preg_match( '#Canceled.*href="https://store.example.com/book/1">Get tickets \(4 left\).*Full#s', $facts ) );
+$expect( 'an event that is over', 1, preg_match( '/This event is over/', event_facts( array( 'dates' => array( array( 'starts_at' => $in( '-4 hours' ) ) + $date ) ) + $night ) ) );
+forget_answers();
+$answers = array( $answer( 200, array( 'data' => array( $night ), 'meta' => array( 'last_page' => 1 ) ) ), $answer( 200, array( 'data' => array(), 'meta' => array( 'last_page' => 1 ) ) ) );
+$options = array( 'limit' => 12, 'columns' => 3, 'paginate' => false );
+$expect( 'a list shows when an event is next', 1, substr_count( render_events( $options ), $when ) );
+$expect( 'a list without guides', 1, substr_count( render_guides( $options ), 'There are no guides yet.' ) );
+
 forget_answers();

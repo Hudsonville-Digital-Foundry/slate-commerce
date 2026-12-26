@@ -1,4 +1,4 @@
-export type WebsiteKind = 'post' | 'page' | 'event';
+export type WebsiteKind = 'post' | 'page' | 'event' | 'guide';
 export type ArticleStatus = 'draft' | 'scheduled' | 'published';
 
 export interface ArticleSummary {
@@ -47,6 +47,9 @@ export interface EventDetails {
     repeats_until: string | null;
 }
 
+/** The module that a kind belongs to. */
+export const desks: Partial<Record<WebsiteKind, string>> = { event: 'events', guide: 'repairs' };
+
 export const kinds = {
     post: {
         one: 'Post',
@@ -71,5 +74,13 @@ export const kinds = {
         none: 'No events yet',
         about: 'Game nights, tournaments, and holiday hangouts. Your site shows when they are, and takes them off when they are over.',
         folder: '/events/',
+    },
+    guide: {
+        one: 'Guide',
+        many: 'Guides',
+        add: 'Write a guide',
+        none: 'No guides yet',
+        about: 'How to fix things, from your repair guides. Pick the ones that your customers can read too.',
+        folder: '/guides/',
     },
 };

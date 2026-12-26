@@ -1,0 +1,44 @@
+---
+import { srcset } from '@slate-commerce/storefront';
+
+import Page from '../../layouts/Page.astro';
+import { guides, store } from '../../lib/build';
+---
+
+<Page title="Guides" description={`How to fix things yourself, from ${store.name}.`} image={guides[0]?.image?.url}>
+    <div class="wrap">
+        <nav class="crumbs" aria-label="You are here">
+            <ol>
+                <li><a href="/">Shop</a></li>
+                <li aria-current="page">Guides</li>
+            </ol>
+        </nav>
+        <div class="heading">
+            <h1>Guides</h1>
+        </div>
+        {guides.length === 0 && <p class="quiet">There are no guides yet.</p>}
+        <ul class="posts">
+            {
+                guides.map((guide) => (
+                    <li>
+                        <a href={`/guides/${guide.handle}`}>
+                            {guide.image && (
+                                <img
+                                    src={guide.image.url}
+                                    srcset={srcset(guide.image)}
+                                    sizes="(min-width: 46rem) 22rem, 100vw"
+                                    alt=""
+                                    loading="lazy"
+                                    width="640"
+                                    height="360"
+                                />
+                            )}
+                            <h2>{guide.title}</h2>
+                            {guide.summary && <p>{guide.summary}</p>}
+                        </a>
+                    </li>
+                ))
+            }
+        </ul>
+    </div>
+</Page>

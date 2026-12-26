@@ -10,6 +10,7 @@ Slate posts on your Facebook pages, Instagram, Threads, and Bluesky at the times
 Choose **New post**, or the plus sign on a day of the calendar.
 
 - **Fill in from a product** takes its link and its first image. It also takes its name, if you haven't written anything yet.
+- To tell people about a blog post, an event, or a guide, open it and choose [**Draft a social post**](website.md#tell-people-about-it).
 - **Where** lists your accounts. With **Write another text**, one account gets a text of its own, such as a shorter one for Bluesky.
 - **Schedule** posts it at the date and time you chose, **Post now** within about 20 seconds. **Save draft** keeps it for later.
 

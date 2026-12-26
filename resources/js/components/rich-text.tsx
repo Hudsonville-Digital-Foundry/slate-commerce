@@ -71,12 +71,23 @@ interface RichTextFieldProps {
     onChange: (html: string) => void;
     /** What it can have besides text. Without 'videos', the editor still keeps those that are there. */
     media?: 'pictures' | 'pictures and videos';
+    /** Where pictures go, for staff who can't manage products. */
+    uploadTo?: string;
     /** Whether staff can write the HTML themselves. The server has to take it as it is. */
     html?: boolean;
 }
 
 /** A text with headings, lists, links and tables. */
-export function RichTextField({ label, help, error, value, onChange, media, html = false }: RichTextFieldProps) {
+export function RichTextField({
+    label,
+    help,
+    error,
+    value,
+    onChange,
+    media,
+    uploadTo = '/admin/products/images',
+    html = false,
+}: RichTextFieldProps) {
     const id = useId();
     const [source, setSource] = useState<string | null>(null);
     const note = error ?? help;
@@ -126,7 +137,12 @@ export function RichTextField({ label, help, error, value, onChange, media, html
             >
                 {source === null ? (
                     <>
-                        <Toolbar editor={editor} media={media} onSource={html ? toggleSource : undefined} />
+                        <Toolbar
+                            editor={editor}
+                            media={media}
+                            uploadTo={uploadTo}
+                            onSource={html ? toggleSource : undefined}
+                        />
                         {html && !isPlain(value) && (
                             <p className="border-b bg-muted px-4 py-2 text-xs text-muted-foreground">
                                 This text has custom HTML or styles that the editor can't show. They're safe unless you
@@ -170,10 +186,11 @@ type Panel = 'link' | 'image' | 'video' | null;
 interface ToolbarProps {
     editor: Editor;
     media: RichTextFieldProps['media'];
+    uploadTo: string;
     onSource?: () => void;
 }
 
-function Toolbar({ editor, media, onSource }: ToolbarProps) {
+function Toolbar({ editor, media, uploadTo, onSource }: ToolbarProps) {
     const [panel, setPanel] = useState<Panel>(null);
     const on = useEditorState({
         editor,
@@ -251,7 +268,7 @@ function Toolbar({ editor, media, onSource }: ToolbarProps) {
                 </div>
             )}
             {panel === 'link' && <LinkPanel editor={editor} close={() => setPanel(null)} />}
-            {panel === 'image' && <ImagePanel editor={editor} close={() => setPanel(null)} />}
+            {panel === 'image' && <ImagePanel editor={editor} uploadTo={uploadTo} close={() => setPanel(null)} />}
             {panel === 'video' && <VideoPanel editor={editor} close={() => setPanel(null)} />}
         </div>
     );
@@ -343,14 +360,14 @@ function LinkPanel({ editor, close }: PanelProps) {
     );
 }
 
-function ImagePanel({ editor, close }: PanelProps) {
+function ImagePanel({ editor, uploadTo, close }: PanelProps & { uploadTo: string }) {
     const [alt, setAlt] = useState('');
     const upload = useHttp<{ image: File | null }, { url: string }>({ image: null });
 
     const send = (file: File | undefined) => {
         if (file) {
             upload.transform(() => ({ image: file }));
-            void upload.post('/admin/products/images', {
+            void upload.post(uploadTo, {
                 onSuccess: ({ url }) => {
                     editor.chain().focus().setImage({ src: url, alt }).run();
                     close();
