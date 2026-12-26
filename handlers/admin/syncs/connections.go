@@ -78,7 +78,7 @@ func EditConnection(r *web.Request) *web.Response {
 
 	return inertia.Render("Admin/Sync/Connection", inertia.Props{
 		"connection": rows[0], "info": info, "values": values, "stored": stored, "locations": locations, "places": places,
-		"signs_in": signsIn(r, c),
+		"signs_in": signsIn(r, c), "adding": syncing.AddingTo(c), "kinds": inertia.Defer(func(ctx context.Context) (any, error) { return syncing.KindsOf(ctx) }),
 	})
 }
 
@@ -121,8 +121,9 @@ func DestroyConnection(r *web.Request) *web.Response {
 type switches struct {
 	Enabled *bool `json:"enabled"`
 	Sends   *bool `json:"sends"`
-	Creates *bool `json:"creates"`
-	Orders  *bool `json:"orders"`
+	// Chosen limits sending to the products that staff chose.
+	Chosen bool  `json:"chosen"`
+	Orders *bool `json:"orders"`
 }
 
 // UpdateSwitches turns parts of a connection on or off.
@@ -150,14 +151,11 @@ func UpdateSwitches(r *web.Request) *web.Response {
 		message = "Slate only reads from " + c.Name + " now."
 		if *f.Sends {
 			message = "Slate has started to send changes to " + c.Name + "."
+			if f.Chosen {
+				message = "Slate has started to send the products you chose to " + c.Name + ". It leaves everything else there alone."
+			}
 		}
-		err = syncing.Send(r, c, *f.Sends)
-	case f.Creates != nil:
-		message = "Slate won't add products to " + c.Name + "."
-		if *f.Creates {
-			message = "Slate adds missing products to " + c.Name + " as drafts."
-		}
-		err = syncing.AddProducts(r, c, *f.Creates)
+		err = syncing.Send(r, c, *f.Sends, f.Chosen)
 	case f.Orders != nil:
 		message = "Slate stops copying orders from " + c.Name + ". The ones it has stay."
 		if *f.Orders {

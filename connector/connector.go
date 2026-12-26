@@ -85,6 +85,17 @@ type Authorizer interface {
 	Authorize(ctx context.Context, code, redirect string) error
 }
 
+// Publisher is a client of a system that shows products in several sales
+// channels, and where each product has to be put in them.
+type Publisher interface {
+	Channels(ctx context.Context) ([]Channel, error)
+}
+
+type Channel struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // SignInVerifier is the name of a secret that the engine makes up for each
 // sign-in. Systems that use PKCE get its hash first, and the secret itself
 // together with the code. It is gone after the sign-in.
@@ -360,6 +371,9 @@ type Product struct {
 	// Ended says that a marketplace doesn't offer this anymore, and that Read
 	// passes it on for the last time.
 	Ended bool
+	// Shortcoming says what Save couldn't do about a product that it did add, so
+	// that a person can.
+	Shortcoming string
 }
 
 type Variant struct {
@@ -400,6 +414,9 @@ type ProductChange struct {
 	// StoreIDs are the stores of the connections that have a new product. They
 	// are for Slate's own catalog. Other systems can ignore them.
 	StoreIDs []int64
+	// Channels are the sales channels to put the product in, by ID. Only a
+	// Publisher gets any.
+	Channels []string
 }
 
 // VariantChange without an ID adds a variant to the product.

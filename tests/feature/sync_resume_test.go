@@ -234,7 +234,7 @@ func TestSyncKeepsWhatItAddedDuringAnInterruption(t *testing.T) {
 	shopify, lightspeed := s.connect("shopify"), s.connect("lightspeed")
 	s.run()
 	s.rule(shopify, models.SyncTwoWays, connector.Title, connector.Price)
-	must(t, syncing.AddProducts(s.ctx, s.reload(shopify), true))
+	must(t, syncing.SetAdding(s.ctx, s.reload(shopify), syncing.Adding{Mode: syncing.AddsAll}))
 	s.start(shopify)
 	s.run()
 	s.healthy()

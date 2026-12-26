@@ -13,7 +13,7 @@ Give everyone their own account under **Staff**. Each account has a role, which 
 | Products, collections, customers, reviews, and discounts | Yes | Yes | |
 | Delivery, tax, and locations | Yes | Yes | |
 | Imports and redirects | Yes | Yes | |
-| Follow sync, retry, and match products | Yes | Yes | |
+| Follow sync, retry, match products, and choose where they're sold | Yes | Yes | |
 | Set up sync | Yes | | |
 | Staff, [stores](stores.md), modules, API keys, webhooks, the site, the [system monitor](monitor.md), and [updates](updating.md#updating-from-the-admin) | Yes | | |
 
@@ -34,7 +34,7 @@ Some things to know:
 
 - **What someone can't see isn't in their menu.** If they can look at a page but not change it, Slate says so at the top.
 - **See sales figures** covers totals, such as the ones on Home. Someone who can see orders still sees what each order came to.
-- **See costs and profit** covers what you paid for a [lot of cards](singles.md#buying-and-selling-lots) and what you made on it. People who work with trade-ins and repairs still see what you paid for a trade-in or a part, because they need it to do the work.
+- **See costs and profit** covers [what your products cost you](products.md#what-a-product-costs-you), your [profit and margin](reports.md#profit-and-margin), and what you paid for a [lot of cards](singles.md#buying-and-selling-lots). People who work with trade-ins and repairs still see what you paid for a trade-in or a part, because they need it to do the work.
 - **Parts of a module you've switched off aren't in the list.** Switch the module on, and they show up.
 - **An update can bring something new to tick.** The three built-in roles get it by themselves. Your own roles don't, so have a look after an update that adds a feature.
 

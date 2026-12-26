@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
@@ -347,6 +348,10 @@ func save(ctx context.Context, order *models.Order, quote Quote) ([]models.Order
 
 	items, err := createItems(ctx, *order, quote)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := catalog.KeepCosts(ctx, order.ID); err != nil {
 		return nil, err
 	}
 

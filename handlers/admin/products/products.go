@@ -137,14 +137,28 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 	listings = slices.DeleteFunc(listings, func(l models.SyncListing) bool {
 		return !slices.ContainsFunc(marketplaces, func(c models.SyncConnection) bool { return c.ID == l.SyncConnectionID })
 	})
+	if !theirs.Can(access.ViewCosts) {
+		product.HideCosts()
+	}
 
 	return inertia.Render("Admin/Products/Edit", inertia.Props{
 		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings, "plans": ways,
 	})
 }
 
-func Store(r *web.Request) *web.Response {
+// read takes what staff filled in. Those who can't see costs can't change them
+// either.
+func read(r *web.Request) (catalog.Product, error) {
 	input, err := r.JSON[catalog.Product]()
+	if !access.From(r).Can(access.ViewCosts) {
+		input.HideCosts()
+	}
+
+	return input, err
+}
+
+func Store(r *web.Request) *web.Response {
+	input, err := read(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -169,7 +183,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	input, err := r.JSON[catalog.Product]()
+	input, err := read(r)
 	if err != nil {
 		return web.Fail(err)
 	}

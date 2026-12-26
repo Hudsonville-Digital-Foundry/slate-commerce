@@ -66,14 +66,21 @@ func TestPeopleOnlySeeTheirStores(t *testing.T) {
 		client.NewBrowser().ActingAs(new(limitedTo(client, models.RoleManager, second.ID))).Get("/admin/" + page).AssertForbidden()
 	}
 
-	sales := reports.Question{Source: "orders", Figures: []reports.Ask{{ID: "sales"}}}
-	for user, want := range map[*models.User]float64{&here: float64(order.Total), &there: 0} {
-		may, err := access.Of(ctx, *user)
-		must(t, err)
-		answer, err := reports.From(ctx).Ask(ctx, reports.ViewerOf(*user, may), sales, reports.Scope{Zone: "UTC", Rows: 10})
-		must(t, err)
-		if got := answer.Rows[0][0]; got != want {
-			t.Errorf("a report about sales says %v, want %v", got, want)
+	_, err := db.Exec(ctx, "update order_items set cost = 400 where order_id = ?", order.ID)
+	must(t, err)
+	for _, about := range []struct {
+		source, figure string
+		here           float64
+	}{{"orders", "sales", float64(order.Total)}, {"items", "profit", 600}, {"items", "cost", 400}} {
+		question := reports.Question{Source: about.source, Figures: []reports.Ask{{ID: about.figure}}}
+		for user, want := range map[*models.User]float64{&here: about.here, &there: 0} {
+			may, err := access.Of(ctx, *user)
+			must(t, err)
+			answer, err := reports.From(ctx).Ask(ctx, reports.ViewerOf(*user, may), question, reports.Scope{Zone: "UTC", Rows: 10})
+			must(t, err)
+			if got := answer.Rows[0][0]; got != want {
+				t.Errorf("a report about %s says %v, want %v", about.figure, got, want)
+			}
 		}
 	}
 

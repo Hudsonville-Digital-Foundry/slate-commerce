@@ -25,6 +25,7 @@ Rows with the same handle are one product, with a variant on each row. The first
 | `Status` | `active`, `draft`, or `archived`. Without it, new products are active. |
 | `Option1 name`, `Option1 value` | Up to `Option3`. Name the options in the first row. |
 | `Price`, `Compare-at price` | Such as `18.00`. The second is the price before a sale. |
+| `Cost per item` | What you pay for one. Shoppers never see it. An empty one clears the cost, and without the column, costs stay as they are. |
 | `Inventory tracker` | Anything here makes Slate count the variant's stock. Leave it empty for things that never run out. |
 | `Inventory quantity` | Stock at your first location |
 | `Collection` | One collection, which is created if it doesn't exist |

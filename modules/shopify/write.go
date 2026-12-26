@@ -26,12 +26,48 @@ func (c *client) Save(ctx context.Context, change connector.ProductChange) (conn
 		return connector.Product{}, err
 	}
 
+	shortcoming := ""
+	if err := c.publish(ctx, id, change.Channels); err != nil {
+		// Trying to add it again would make a second one...
+		if change.ID != "" {
+			return connector.Product{}, err
+		}
+		shortcoming = "This product was added, but not to your sales channels. Add it to them in Shopify. The reason: " + err.Error()
+	}
+
 	saved, err := c.product(ctx, id)
 	if err != nil {
 		return connector.Product{}, err
 	}
 
-	return c.describe(saved), nil
+	described := c.describe(saved)
+	described.Shortcoming = shortcoming
+
+	return described, nil
+}
+
+// publish puts a product in sales channels. Without that, nobody can see it,
+// even when it is active.
+func (c *client) publish(ctx context.Context, id string, channels []string) error {
+	if len(channels) == 0 {
+		return nil
+	}
+
+	input := make([]vars, len(channels))
+	for i, channel := range channels {
+		input[i] = vars{"publicationId": channel}
+	}
+
+	var result struct{ PublishablePublish payload }
+
+	err := c.query(ctx, `
+		mutation ($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { userErrors { field message } } }`,
+		vars{"id": id, "input": input}, &result)
+	if err != nil {
+		return err
+	}
+
+	return result.PublishablePublish.problem()
 }
 
 func productInput(fields connector.Fields) vars {

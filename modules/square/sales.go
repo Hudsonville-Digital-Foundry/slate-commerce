@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -111,7 +112,16 @@ func saveSale(ctx context.Context, s sale, variants map[string]int64) error {
 			items = append(items, item)
 		}
 
-		return model.InsertMany(ctx, items)
+		if err := model.InsertMany(ctx, items); err != nil {
+			return err
+		}
+
+		// Older sales may be from when the items cost something else...
+		if at.Before(date.Now(ctx).AddDate(0, 0, -7)) {
+			return nil
+		}
+
+		return catalog.KeepCosts(ctx, order.ID)
 	})
 }
 

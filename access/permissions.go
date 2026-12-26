@@ -110,7 +110,7 @@ func needs(permissions ...Permission) []Permission { return permissions }
 var Groups = []Group{
 	{"Numbers", []Info{
 		{ID: ViewSales, Name: "See sales figures", Help: "What you sold in total, on Home and in reports.", least: everyone},
-		{ID: ViewCosts, Name: "See costs and profit", Help: "What you paid for things and what you make on them, such as for a lot of cards.", least: managers},
+		{ID: ViewCosts, Name: "See costs and profit", Help: "What you paid for your products or a lot of cards, and what you make on them.", least: managers},
 		{ID: ViewReports, Name: "See reports", Help: "Open reports, and build dashboards of their own. They only show what this role can see.", least: everyone},
 		{ID: ManageReports, Name: "Share and email reports", Needs: needs(ViewReports), least: managers},
 	}},
@@ -170,7 +170,7 @@ var Groups = []Group{
 		{ID: ManageSettings, Name: "Change delivery, tax, and locations", least: managers},
 		{ID: RunImports, Name: "Import products, customers, and orders", least: managers},
 		{ID: ViewSync, Name: "See sync", EveryStore: true, least: managers},
-		{ID: FollowSync, Name: "Match products and retry sync", Needs: needs(ViewSync), EveryStore: true, least: managers},
+		{ID: FollowSync, Name: "Match products and retry sync", Help: "And choose which products each system sells.", Needs: needs(ViewSync), EveryStore: true, least: managers},
 		{ID: SetUpSync, Name: "Set up sync", Help: "Connect other systems, and choose which one is right about what.", Needs: needs(ViewSync), EveryStore: true, least: owners},
 		{ID: ManageModules, Name: "Switch modules on and off", Help: "That includes how you take payments, connected social accounts, and wallet passes.", EveryStore: true, least: owners},
 		{ID: PublishSite, Name: "Publish the storefront", least: owners},

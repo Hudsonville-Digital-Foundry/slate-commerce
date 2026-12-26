@@ -39,11 +39,17 @@ Not every system has every field. The **Rules** page shows where each one is sen
 
 | | Slate | Shopify | Lightspeed | WooCommerce | eBay | Etsy |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
-| Read and written | Everything except cost | Everything except videos | Title, vendor, SKU, barcode, price, cost, stock | Everything except cost and product type | | |
+| Read and written | Everything | Everything except videos | Title, vendor, SKU, barcode, price, cost, stock | Everything except cost and product type | | |
 | Only read | | Videos | Product type, tags, images | Product type | Stock that was sold | Stock that was sold |
 | Only written | | | | | Description, images, price, stock | Description, images, price, stock |
 
 Videos are only copied from Shopify to Slate, including those that Shopify shows from YouTube and Vimeo. Slate copies the files and converts them. Videos that you add in Slate stay there. If you connected Shopify before Slate had videos, choose a rule for them under **Rules**.
+
+## Cost
+
+Lightspeed and Shopify keep what a product costs you, and so does [Slate](products.md#what-a-product-costs-you). If you connected your first system before Slate had costs, there's no rule for them yet. Choose one under **Rules**, usually with the system where you receive your orders as the source of truth.
+
+An empty cost never replaces one that's known. Neither does a cost of 0, because that's what Lightspeed says about an item when nobody has filled it in.
 
 ## Stock
 
@@ -70,6 +76,42 @@ Orders from Shopify, WooCommerce, eBay, and Etsy and sales from Lightspeed are c
 
 If another tool already copies orders between your systems, such as Shopify orders into Lightspeed, each of them would appear in Slate twice. Select **Stop copying orders** on one of the two connections. Orders that were already copied stay.
 
-## Adding missing products
+## Choosing where products are sold
 
-Slate gets every product. Another system only gets new products when you turn on **Add missing products** for it. They start as drafts where the system has drafts. A product needs a SKU that no other product has. In Lightspeed, Slate can add single items, but not a product with variants. Create its matrix there, and Slate matches the items by SKU.
+Slate gets every product. What your other systems get is up to you, and there are two ways to say it. They work well together: let a rule take care of what's new, and pick older products from a list.
+
+### New products by themselves
+
+Open a connection's page under **Sync** and look for **New products**. A system can get:
+
+- **Nothing**, so that you choose each product yourself. This is how every connection starts.
+- **New products that fit your rules.** When you add a game to your register and it has stock and a price, it can be on your website a few minutes later. You can also look at tags, types, vendors, and titles. **Count products** shows how many of the products you have now would fit.
+- **Every product it doesn't have.** This includes everything you have already, so look at the number before you start sending.
+
+"New" means that a product turned up after you switched the rule on. What you had before stays where it is. A new product that doesn't fit yet, because it's still on order for example, goes along as soon as it does. It stays when it stops fitting, so selling out doesn't take anything offline.
+
+Under **How do products start there?** you decide whether products go up for sale right away or wait as drafts. In Shopify, also tick the sales channels they should be in. Without one, a product is active but shoppers can't see it. A system without drafts, such as Lightspeed, simply gets the product.
+
+### Picking many at once
+
+**Sync**, **Where it's sold** lists all your products and where each one is. Say you want everything from one vendor online:
+
+1. Choose **Not there yet** and your online store, then the vendor, and select **Search**.
+2. Tick the products, or tick the whole page and select **Choose all** to include the other pages.
+3. Choose **Sell it there** for each system that should have them, and save.
+
+**Don't sell it there** does the opposite. In Shopify and WooCommerce the product becomes a draft, so shoppers can't buy it, and it keeps its page, pictures, and stock count for when you want it back. Nothing changes in your other systems. Slate can't take a product offline in Lightspeed, so there it only keeps out products that aren't there yet.
+
+What you choose here wins over the rules. **Forget our choice** leaves a product to the rules again. If someone puts a product back up for sale in Shopify itself, Slate goes along with that.
+
+### When a product isn't added
+
+- **Maybe there already.** The other system has a product with the same title, and the two aren't matched. Slate leaves it out, so you don't get doubles. If they're the same, match them under **Sync**, **Matches**. If they aren't, open the product and select **Add it anyway**.
+- **Needs a SKU.** Every version needs a SKU that no other product has.
+- **Deleted there.** Someone deleted it in that system, and Slate doesn't bring it back.
+
+In Lightspeed, Slate can add single items, but not a product with variants. Create its matrix there, and Slate matches the items by SKU.
+
+### Trying it with a few products
+
+You don't have to let Slate loose on your whole store at once. Choose a few products under **Where it's sold**, then select **Only send the products you chose** on the connection's page. Slate sends the details and stock of those products, adds the ones that are missing, and leaves everything else in that system alone. When you like what you see, select **Send everything**.

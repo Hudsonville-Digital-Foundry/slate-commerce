@@ -52,7 +52,7 @@ func state(c models.SyncConnection) string {
 		return stateFailing
 	case c.FirstReadAt == nil:
 		return stateReading
-	case !c.Sends:
+	case !c.Writes():
 		return stateWatching
 	case c.Held:
 		return stateHeld

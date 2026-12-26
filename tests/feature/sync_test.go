@@ -119,7 +119,7 @@ func (s *syncTest) start(connections ...models.SyncConnection) {
 	s.t.Helper()
 
 	for _, c := range connections {
-		must(s.t, syncing.Send(s.ctx, s.reload(c), true))
+		must(s.t, syncing.Send(s.ctx, s.reload(c), true, false))
 	}
 }
 
@@ -434,7 +434,7 @@ func TestSyncReadsMatricesFromLightspeed(t *testing.T) {
 	}
 	slate, lightspeed := s.connect("slate"), s.connect("lightspeed")
 	s.run()
-	must(t, syncing.AddProducts(s.ctx, s.reload(slate), true))
+	must(t, syncing.SetAdding(s.ctx, s.reload(slate), syncing.Adding{Mode: syncing.AddsAll}))
 	s.rule(lightspeed, models.SyncOneWay, connector.Title, connector.Stock)
 	s.place(slate)
 	s.start(slate)
@@ -471,7 +471,7 @@ func TestSyncAddsProductsEverywhere(t *testing.T) {
 	s.rule(slate, models.SyncOneWay, connector.Title, connector.Price, connector.CompareAtPrice, connector.Images)
 
 	for _, c := range []models.SyncConnection{shopify, woo, lightspeed} {
-		must(t, syncing.AddProducts(s.ctx, s.reload(c), true))
+		must(t, syncing.SetAdding(s.ctx, s.reload(c), syncing.Adding{Mode: syncing.AddsAll}))
 	}
 	s.start(shopify, woo, lightspeed)
 	s.run()

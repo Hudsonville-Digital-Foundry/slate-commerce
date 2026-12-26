@@ -317,8 +317,8 @@ func waitingLevels(ctx context.Context, c models.SyncConnection, limit int) ([]w
 		join sync_records r on r.id = l.sync_record_id
 		join sync_locations o on o.id = l.sync_location_id
 		join sync_stocks s on s.sync_variant_id = r.sync_variant_id and s.sync_place_id = o.sync_place_id
-		where l.waiting and l.sending is null and r.sync_connection_id = ? and (l.retry_at is null or l.retry_at <= ?)
-		order by l.updated_at, l.id limit ?`, c.ID, date.Now(ctx), limit)
+		where l.waiting and l.sending is null and r.sync_connection_id = ? and (l.retry_at is null or l.retry_at <= ?) and `+onlyChosen+`
+		order by l.updated_at, l.id limit ?`, c.ID, date.Now(ctx), c.SendsChosen, limit)
 }
 
 // sendStock sends one batch of counts, and reports whether there was one.
