@@ -1,4 +1,5 @@
 import { useHttp } from '@inertiajs/react';
+import { Heading } from '@tiptap/extension-heading';
 import { Image } from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
 import { type Editor, EditorContent, Node, useEditor, useEditorState } from '@tiptap/react';
@@ -6,6 +7,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import {
     Bold,
     Code,
+    CodeXml,
     Heading2,
     Heading3,
     ImagePlus,
@@ -24,7 +26,9 @@ import { type KeyboardEvent, useId, useState } from 'react';
 
 import { TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { playerOf } from '@/lib/embeds';
+import { inLines, isPlain, tidy } from '@/lib/html';
 import { cn } from '@/lib/utils';
 
 /** A video of YouTube or Vimeo. */
@@ -46,6 +50,18 @@ const Embed = Node.create({
     renderHTML: ({ node }) => ['iframe', { src: node.attrs.src, title: 'Video' }],
 });
 
+/** Pages already have a title at the first level, and texts from elsewhere often have another. */
+const Headings = Heading.extend({
+    parseHTML: () => [
+        { tag: 'h1', attrs: { level: 2 } },
+        { tag: 'h2', attrs: { level: 2 } },
+        { tag: 'h3', attrs: { level: 3 } },
+        { tag: 'h4', attrs: { level: 4 } },
+        { tag: 'h5', attrs: { level: 4 } },
+        { tag: 'h6', attrs: { level: 4 } },
+    ],
+}).configure({ levels: [2, 3, 4] });
+
 interface RichTextFieldProps {
     label: string;
     help?: string;
@@ -53,20 +69,24 @@ interface RichTextFieldProps {
     /** HTML. The editor starts with it, and doesn't follow later changes. */
     value: string;
     onChange: (html: string) => void;
-    /** Whether it can have pictures and videos. */
-    media?: boolean;
+    /** What it can have besides text. Without 'videos', the editor still keeps those that are there. */
+    media?: 'pictures' | 'pictures and videos';
+    /** Whether staff can write the HTML themselves. The server has to take it as it is. */
+    html?: boolean;
 }
 
-/** A text with headings, lists, links and tables. The server cleans its HTML. */
-export function RichTextField({ label, help, error, value, onChange, media = false }: RichTextFieldProps) {
+/** A text with headings, lists, links and tables. */
+export function RichTextField({ label, help, error, value, onChange, media, html = false }: RichTextFieldProps) {
     const id = useId();
+    const [source, setSource] = useState<string | null>(null);
     const note = error ?? help;
     const editor = useEditor({
         extensions: [
             StarterKit.configure({
-                heading: { levels: [2, 3, 4] },
+                heading: false,
                 link: { openOnClick: false, HTMLAttributes: { target: null, rel: null } },
             }),
+            Headings,
             TableKit.configure({ table: { resizable: false } }),
             ...(media ? [Image, Embed] : []),
         ],
@@ -77,11 +97,21 @@ export function RichTextField({ label, help, error, value, onChange, media = fal
                 'aria-multiline': 'true',
                 'aria-labelledby': `${id}-label`,
                 ...(note ? { 'aria-describedby': `${id}-note` } : {}),
-                class: 'written min-h-64 px-4 py-3 outline-none',
+                class: cn('written px-4 py-3 outline-none', html ? 'min-h-40' : 'min-h-64'),
             },
         },
-        onUpdate: ({ editor: changed }) => onChange(changed.isEmpty ? '' : changed.getHTML()),
+        onUpdate: ({ editor: changed }) => onChange(changed.isEmpty ? '' : tidy(changed.getHTML())),
     });
+
+    const toggleSource = () => {
+        if (source === null) {
+            setSource(inLines(value));
+        } else {
+            // The form keeps the HTML as it was written, until someone changes the text here...
+            editor.commands.setContent(value, { emitUpdate: false });
+            setSource(null);
+        }
+    };
 
     return (
         <div className="grid min-w-0 gap-1.5">
@@ -94,8 +124,37 @@ export function RichTextField({ label, help, error, value, onChange, media = fal
                     error && 'border-destructive',
                 )}
             >
-                <Toolbar editor={editor} media={media} />
-                <EditorContent editor={editor} />
+                {source === null ? (
+                    <>
+                        <Toolbar editor={editor} media={media} onSource={html ? toggleSource : undefined} />
+                        {html && !isPlain(value) && (
+                            <p className="border-b bg-muted px-4 py-2 text-xs text-muted-foreground">
+                                This text has custom HTML or styles that the editor can't show. They're safe unless you
+                                change the text here. To keep them, use the HTML button instead.
+                            </p>
+                        )}
+                        <EditorContent editor={editor} />
+                    </>
+                ) : (
+                    <>
+                        <div className="flex justify-end border-b p-1">
+                            <Button type="button" variant="ghost" size="sm" onClick={toggleSource}>
+                                Back to the editor
+                            </Button>
+                        </div>
+                        <Textarea
+                            aria-labelledby={`${id}-label`}
+                            aria-describedby={note ? `${id}-note` : undefined}
+                            spellCheck={false}
+                            className="min-h-40 rounded-t-none border-0 px-4 py-3 font-mono shadow-none focus-visible:ring-0"
+                            value={source}
+                            onChange={(event) => {
+                                setSource(event.target.value);
+                                onChange(event.target.value);
+                            }}
+                        />
+                    </>
+                )}
             </div>
             {note && (
                 <p id={`${id}-note`} className={cn('text-xs text-muted-foreground', error && 'text-destructive')}>
@@ -108,7 +167,13 @@ export function RichTextField({ label, help, error, value, onChange, media = fal
 
 type Panel = 'link' | 'image' | 'video' | null;
 
-function Toolbar({ editor, media }: { editor: Editor; media: boolean }) {
+interface ToolbarProps {
+    editor: Editor;
+    media: RichTextFieldProps['media'];
+    onSource?: () => void;
+}
+
+function Toolbar({ editor, media, onSource }: ToolbarProps) {
     const [panel, setPanel] = useState<Panel>(null);
     const on = useEditorState({
         editor,
@@ -167,11 +232,14 @@ function Toolbar({ editor, media }: { editor: Editor; media: boolean }) {
                 {media && (
                     <>
                         <Tool icon={ImagePlus} label="Picture" on={panel === 'image'} run={() => toggle('image')} />
-                        <Tool icon={Video} label="Video" on={panel === 'video'} run={() => toggle('video')} />
+                        {media === 'pictures and videos' && (
+                            <Tool icon={Video} label="Video" on={panel === 'video'} run={() => toggle('video')} />
+                        )}
                     </>
                 )}
                 <Tool icon={Undo2} label="Undo" disabled={!on.canUndo} run={() => chain().undo().run()} />
                 <Tool icon={Redo2} label="Redo" disabled={!on.canRedo} run={() => chain().redo().run()} />
+                {onSource && <Tool icon={CodeXml} label="HTML" run={onSource} />}
             </div>
             {on.table && (
                 <div className="flex flex-wrap gap-1 border-t p-1">

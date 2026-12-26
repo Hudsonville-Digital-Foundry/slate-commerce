@@ -49,7 +49,7 @@ A product has everything its page needs: images, videos, options, metafields, va
 
 Each variant also has `units_left`. It's `null` until the store [chooses to show it](inventory.md#showing-shoppers-how-many-are-left), and also when there are more left than the store wants to mention, or when Slate doesn't count that variant. So show the number when there is one, and go by `available` for everything else.
 
-`description_html` is HTML that your staff wrote.
+`description_html` is HTML that your staff wrote. It can have headings from the second level down, lists, tables, and pictures. Pictures that were added in Slate have a `srcset`.
 
 ### Collections
 

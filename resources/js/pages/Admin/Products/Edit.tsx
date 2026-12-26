@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useId, useRef } from 'react';
 import { Confirm, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { FileButton, Gallery } from '@/components/gallery';
+import { RichTextField } from '@/components/rich-text';
 import { useStoreName } from '@/components/stores';
 import { ListingBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
@@ -124,10 +125,10 @@ export default function Edit({ product, collections, has_tax_codes: hasTaxCodes,
                                 error={errors.title}
                                 onChange={(title) => form.setData('title', title)}
                             />
-                            <TextAreaField
+                            <RichTextField
+                                media="pictures"
+                                html
                                 label="Description"
-                                help="HTML is allowed."
-                                rows={6}
                                 value={data.description}
                                 onChange={(description) => form.setData('description', description)}
                             />

@@ -157,7 +157,7 @@ function Editor({ article }: { article: Written }) {
                             onChange={(title) => form.setData('title', title)}
                         />
                         <RichTextField
-                            media
+                            media="pictures and videos"
                             label="Text"
                             value={data.body}
                             error={errors.body}

@@ -110,6 +110,7 @@ func SaveCollection(ctx context.Context, c models.Collection) (models.Collection
 	}
 	c.Rules = db.NewJSON(rules)
 
+	c.Description = images.ShortIn(ctx, c.Description)
 	c.ImageURL, c.StoredImageID, c.StoredImage = store.Relative(ctx, strings.TrimSpace(c.ImageURL)), nil, nil
 	stored, err := images.Find(ctx, c.ImageURL)
 	if err != nil {
