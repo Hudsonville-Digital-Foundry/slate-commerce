@@ -127,6 +127,7 @@ type Variant struct {
 	Barcode          string   `json:"barcode"`
 	Price            int64    `json:"price"`
 	CompareAtPrice   *int64   `json:"compare_at_price"`
+	Cost             Cost     `json:"cost,omitzero"`
 	OptionValues     []string `json:"option_values"`
 	TrackInventory   bool     `json:"track_inventory"`
 	RequiresShipping bool     `json:"requires_shipping"`
@@ -187,6 +188,10 @@ func check(input *Product) error {
 
 		if v.Price < 0 || v.CompareAtPrice != nil && *v.CompareAtPrice < 0 {
 			return &Problem{field + ".price", "A price can't be negative."}
+		}
+
+		if v.Cost.Amount != nil && *v.Cost.Amount < 0 {
+			return &Problem{field + ".cost", "A cost can't be negative."}
 		}
 
 		if len(v.OptionValues) != len(input.Options) || slices.Contains(v.OptionValues, "") {
@@ -459,6 +464,9 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 		variant.Barcode = strings.TrimSpace(input.Barcode)
 		variant.Price = input.Price
 		variant.CompareAtPrice = input.CompareAtPrice
+		if input.Cost.Set {
+			variant.Cost = input.Cost.Amount
+		}
 		variant.OptionValues = db.NewJSON(input.OptionValues)
 		variant.Position = i
 		if variant.TrackInventory != input.TrackInventory {
@@ -682,7 +690,7 @@ func Describe(p models.Product) Product {
 
 	for _, v := range p.Variants {
 		described := Variant{
-			ID: v.ID, SKU: v.SKU, Barcode: v.Barcode, Price: v.Price, CompareAtPrice: v.CompareAtPrice,
+			ID: v.ID, SKU: v.SKU, Barcode: v.Barcode, Price: v.Price, CompareAtPrice: v.CompareAtPrice, Cost: Cost{true, v.Cost},
 			OptionValues: v.OptionValues.V, TrackInventory: v.TrackInventory, RequiresShipping: v.RequiresShipping, Taxable: v.Taxable,
 			WeightGrams: v.WeightGrams,
 		}

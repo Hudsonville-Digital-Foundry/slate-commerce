@@ -1,6 +1,8 @@
 package reports
 
 import (
+	"slices"
+
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
@@ -13,7 +15,9 @@ type Viewer struct {
 	Stores []int64
 }
 
-func (v Viewer) may(needs access.Permission) bool { return needs == "" || v.Can(needs) }
+func (v Viewer) may(needs ...access.Permission) bool {
+	return !slices.ContainsFunc(needs, func(p access.Permission) bool { return p != "" && !v.Can(p) })
+}
 
 // ViewerOf says what a member of staff may see.
 func ViewerOf(user models.User, may *access.Access) Viewer {

@@ -53,7 +53,7 @@ Then copy the images of your products and collections. Until you do, Shopify sti
 
 | In Shopify | In Slate |
 | :-- | :-- |
-| Products and variants | The same, with their handles, tags, prices, barcodes, weights, images per variant, and search titles |
+| Products and variants | The same, with their handles, tags, prices, costs, barcodes, weights, images per variant, and search titles |
 | Active, draft, and archived | The same |
 | Collections | With their rules, picture, order, and the products you picked by hand, but not from Shopify's own export. See [below](#collections). |
 | Product metafields | Text on the product, which your storefront can read |

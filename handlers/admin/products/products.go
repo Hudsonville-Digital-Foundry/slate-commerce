@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
@@ -130,13 +131,28 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 		return web.Fail(err)
 	}
 
+	if !access.From(r).Can(access.ViewCosts) {
+		product.HideCosts()
+	}
+
 	return inertia.Render("Admin/Products/Edit", inertia.Props{
 		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings, "plans": ways,
 	})
 }
 
-func Store(r *web.Request) *web.Response {
+// read takes what staff filled in. Those who can't see costs can't change them
+// either.
+func read(r *web.Request) (catalog.Product, error) {
 	input, err := r.JSON[catalog.Product]()
+	if !access.From(r).Can(access.ViewCosts) {
+		input.HideCosts()
+	}
+
+	return input, err
+}
+
+func Store(r *web.Request) *web.Response {
+	input, err := read(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -157,7 +173,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	input, err := r.JSON[catalog.Product]()
+	input, err := read(r)
 	if err != nil {
 		return web.Fail(err)
 	}

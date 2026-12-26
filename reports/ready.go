@@ -54,6 +54,19 @@ var ReadyMade = []Ready{
 		{"Busiest days of the week", ChartBars, 2, Question{Source: "orders", Figures: figures("placed"), Groups: every("weekday", "placed_at"), Period: Period{ID: "last_90_days"}}},
 		{"Sales by product type", ChartBars, 2, Question{Source: "items", Figures: figures("sales", "units"), Groups: by("type"), Period: month}},
 	}},
+	{ID: "profit", Name: "What you're making", Help: "Your profit and margin, what earns the most, and which products still need a cost.", tiles: []readyTile{
+		{"Profit, last 30 days", ChartNumber, 1, Question{Source: "items", Figures: figures("profit"), Period: month, Compare: true}},
+		{"Margin, last 30 days", ChartNumber, 1, Question{Source: "items", Figures: figures("margin"), Period: month, Compare: true}},
+		{"Sales with a known cost", ChartNumber, 1, Question{Source: "items", Figures: figures("costed"), Period: month}},
+		{"Stock at what it cost you", ChartNumber, 1, Question{Source: "products", Figures: figures("cost"), Filters: []Filter{open}}},
+		{"Profit by week", ChartLine, 4, Question{Source: "items", Figures: figures("profit", "cost"), Groups: every("week", "placed_at"), Period: Period{ID: "last_12_months"}}},
+		{"What earns the most", ChartBars, 2, Question{Source: "items", Figures: figures("profit", "units"), Groups: by("product"), Period: month}},
+		{"Profit by product type", ChartTable, 2, Question{Source: "items", Figures: figures("profit", "margin", "costed"), Groups: by("type"), Period: month}},
+		{"In stock without a cost", ChartTable, 4, Question{
+			Source: "products", Columns: []string{"product", "variant", "sku", "price", "available"}, Sort: &Sort{Column: 4, Descending: true}, Rows: 25,
+			Filters: []Filter{open, {"cost", "empty", nil}, {"available", "at_least", []string{"1"}}},
+		}},
+	}},
 	{ID: "stock", Name: "What's on the shelf", Help: "What your stock would sell for, what's running out, and what isn't moving.", tiles: []readyTile{
 		{"Units available", ChartNumber, 1, Question{Source: "products", Figures: figures("available"), Filters: []Filter{open}}},
 		{"Stock at its selling price", ChartNumber, 1, Question{Source: "products", Figures: figures("value"), Filters: []Filter{open}}},

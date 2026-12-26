@@ -273,7 +273,7 @@ func (b *builder) find(id, problem string) (Field, error) {
 	if !ok {
 		return f, &Problem{problem, "Choose a field."}
 	}
-	if !b.viewer.may(f.needs) {
+	if !b.viewer.may(f.needs, f.also) {
 		return f, &Hidden{"this: " + strings.ToLower(f.Name)}
 	}
 
@@ -397,7 +397,7 @@ func (b *builder) figure(ask Ask) (string, Column, error) {
 		if !ok {
 			return "", Column{}, &Problem{"figures", "Choose a figure."}
 		}
-		if !b.viewer.may(f.needs) {
+		if !b.viewer.may(f.needs, f.also) {
 			return "", Column{}, &Hidden{"this: " + strings.ToLower(f.Name)}
 		}
 

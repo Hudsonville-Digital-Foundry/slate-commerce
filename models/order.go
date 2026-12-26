@@ -342,6 +342,9 @@ type OrderItem struct {
 	FulfilledQuantity int64               `json:"fulfilled_quantity"`
 	RemovedQuantity   int64               `json:"removed_quantity"`
 	ReturnedQuantity  int64               `json:"returned_quantity"`
+	// Cost is what one of these cost the store when it was sold, or nil when
+	// that isn't known.
+	Cost *int64 `json:"-"`
 	// ExternalID and ExternalVariantID are what another system calls this line
 	// and what was sold on it.
 	ExternalID        string    `json:"-"`

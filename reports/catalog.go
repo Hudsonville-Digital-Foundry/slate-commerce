@@ -49,6 +49,8 @@ type Field struct {
 	join string
 	// needs is what someone must be allowed besides what the source needs.
 	needs access.Permission
+	// also is a second permission that it takes.
+	also access.Permission
 	// totals is what someone must be allowed to add it up.
 	totals access.Permission
 }
@@ -64,6 +66,7 @@ type Figure struct {
 	sql   string
 	join  string
 	needs access.Permission
+	also  access.Permission
 }
 
 // Source is a kind of record that a question can be about.
@@ -129,8 +132,8 @@ func Offered(viewer Viewer) []Source {
 		}
 
 		s.ByStore = s.store != ""
-		s.Fields = slices.DeleteFunc(slices.Clone(s.Fields), func(f Field) bool { return !viewer.may(f.needs) })
-		s.Figures = slices.DeleteFunc(slices.Clone(s.Figures), func(f Figure) bool { return !viewer.may(f.needs) })
+		s.Fields = slices.DeleteFunc(slices.Clone(s.Fields), func(f Field) bool { return !viewer.may(f.needs, f.also) })
+		s.Figures = slices.DeleteFunc(slices.Clone(s.Figures), func(f Figure) bool { return !viewer.may(f.needs, f.also) })
 		offered = append(offered, s)
 	}
 

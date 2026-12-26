@@ -142,13 +142,16 @@ type StoredImage struct {
 type Variant struct {
 	model.Model
 
-	ID               int64             `json:"id"`
-	ProductID        int64             `json:"product_id"`
-	Title            string            `json:"title"`
-	SKU              string            `json:"sku"`
-	Barcode          string            `json:"barcode"`
-	Price            int64             `json:"price"`
-	CompareAtPrice   *int64            `json:"compare_at_price"`
+	ID             int64  `json:"id"`
+	ProductID      int64  `json:"product_id"`
+	Title          string `json:"title"`
+	SKU            string `json:"sku"`
+	Barcode        string `json:"barcode"`
+	Price          int64  `json:"price"`
+	CompareAtPrice *int64 `json:"compare_at_price"`
+	// Cost is what the store pays for one, or nil while nobody has said. It is
+	// for staff who may see costs, so it is never part of an answer by itself.
+	Cost             *int64            `json:"-"`
 	OptionValues     db.JSON[[]string] `json:"option_values"`
 	Position         int               `json:"position"`
 	ImageID          *int64            `json:"image_id"`

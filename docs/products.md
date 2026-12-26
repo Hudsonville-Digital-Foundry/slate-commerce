@@ -43,6 +43,7 @@ A gallery mixes these in any order. Shoppers see the first one first. Describe w
 A product can have up to three options, such as size and color. Each combination you sell is a variant with its own price, SKU, barcode, and stock.
 
 - **Price before a sale** is shown as the old price. Set the price itself to what shoppers pay now.
+- **What it costs you** is for [reports about your profit](reports.md#profit-and-margin). See [below](#what-a-product-costs-you).
 - **Count stock** keeps a count and stops sales at zero. Turn it off for things that never run out.
 - **Needs delivery** asks the shopper for a delivery option. Turn it off for a service or a download.
 - **Weight** is for [delivery rates](checkout.md#delivery) that depend on it. Enter it in grams, kilograms, ounces, or pounds. Slate rounds it to whole grams.
@@ -52,6 +53,15 @@ A product can have up to three options, such as size and color. Each combination
 Give every variant a SKU. Imports, [Square](square.md), and [sync](sync.md) match products by it.
 
 To sell several products together as one, make a [bundle](bundles.md).
+
+### What a product costs you
+
+Fill in what you pay your supplier for one, and Slate can tell you what you make on it. Shoppers never see it, and neither do staff without the permission **See costs and profit**.
+
+- You don't have to type them all. Costs come along in a [CSV file](csv-files.md#products), and [sync](sync-rules.md#cost) can keep them up to date from Lightspeed or Shopify.
+- Leave it empty when you don't know. Zero means that you got it for free.
+- A [bundle](bundles.md) costs as much as everything in it. If the box and the ribbon cost you something too, fill in a cost for the bundle itself.
+- A new cost counts from the next sale on. Orders you already have keep the cost from the day they were placed.
 
 ## Selling downloads
 

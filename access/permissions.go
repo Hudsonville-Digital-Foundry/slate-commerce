@@ -107,7 +107,7 @@ func needs(permissions ...Permission) []Permission { return permissions }
 var Groups = []Group{
 	{"Numbers", []Info{
 		{ID: ViewSales, Name: "See sales figures", Help: "What you sold in total, on Home and in reports.", least: everyone},
-		{ID: ViewCosts, Name: "See costs and profit", Help: "What you paid for things and what you make on them, such as for a lot of cards.", least: managers},
+		{ID: ViewCosts, Name: "See costs and profit", Help: "What you paid for your products or a lot of cards, and what you make on them.", least: managers},
 		{ID: ViewReports, Name: "See reports", Help: "Open reports, and build dashboards of their own. They only show what this role can see.", least: everyone},
 		{ID: ManageReports, Name: "Share and email reports", Needs: needs(ViewReports), least: managers},
 	}},

@@ -258,6 +258,19 @@ func variantRow(ctx context.Context, v *catalog.Variant, r row, j *job) (count *
 		}
 	}
 
+	if text, ok := r.find("cost per item"); ok {
+		v.Cost = catalog.Cost{Set: true}
+
+		if text != "" {
+			amount, err := money.Parse(text, currency)
+			if err != nil {
+				return nil, &rowProblem{r, "cost per item: " + err.Error() + "."}
+			}
+
+			v.Cost.Amount = &amount
+		}
+	}
+
 	if sku, ok := r.find("sku", "variant sku"); ok {
 		v.SKU = strings.TrimPrefix(sku, "'")
 	}

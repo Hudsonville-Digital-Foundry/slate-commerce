@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -95,6 +96,10 @@ func (r *run) copyOrders(ctx context.Context) error {
 	}
 
 	if err := linkItems(ctx, c.ID); err != nil {
+		return err
+	}
+
+	if err := catalog.KeepSyncedCosts(ctx, c.ID); err != nil {
 		return err
 	}
 
@@ -291,7 +296,7 @@ func saveItems(ctx context.Context, orderID int64, items []models.OrderItem) err
 			"requires_shipping": item.RequiresShipping, "fulfilled_quantity": item.FulfilledQuantity, "removed_quantity": item.RemovedQuantity,
 		}
 		if item.ExternalVariantID != before.ExternalVariantID {
-			values["external_variant_id"], values["product_id"], values["variant_id"] = item.ExternalVariantID, nil, nil
+			values["external_variant_id"], values["product_id"], values["variant_id"], values["cost"] = item.ExternalVariantID, nil, nil, nil
 		}
 
 		if err := model.Update(ctx, &before, values); err != nil {
