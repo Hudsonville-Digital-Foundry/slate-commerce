@@ -37,7 +37,7 @@ If you marked the order as paid with a check, a transfer, or cash, return the mo
 
 If the payment provider doesn't answer, the refund shows as still sending. Slate finishes it by itself and never sends it twice.
 
-Orders that came from another system, such as Square or one you sync with, are sent and refunded there.
+Orders that came from another system, such as Square or one you sync with, are sent and refunded there. The refund shows up in Slate too.
 
 ## Canceling
 
