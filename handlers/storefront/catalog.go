@@ -56,8 +56,13 @@ func ShowStore(r *web.Request) *web.Response {
 		introduction = &terms.Introduction
 	}
 
+	included, err := store.PricesIncludeTax(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return web.JSON(map[string]any{
-		"name": s.Name, "currency": s.Currency, "signup_text": signup, "stock_alerts": alerts, "wholesale_text": introduction,
+		"name": s.Name, "currency": s.Currency, "prices_include_tax": included, "signup_text": signup, "stock_alerts": alerts, "wholesale_text": introduction,
 	})
 }
 

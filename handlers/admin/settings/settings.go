@@ -82,6 +82,27 @@ func UpdateStorefront(r *web.Request) *web.Response {
 	return respond.Saved(r, err, "Saved.")
 }
 
+type taxesForm struct {
+	PricesIncludeTax bool `json:"prices_include_tax"`
+}
+
+// UpdateTaxes says whether the prices of a store have the tax in them.
+func UpdateTaxes(r *web.Request) *web.Response {
+	f, err := r.Bind[taxesForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	settings, err := store.StorefrontSettings(store.Managing(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	settings.PricesIncludeTax = f.PricesIncludeTax
+
+	return respond.Saved(r, models.Save(r, settings.ID, &settings), "Saved.")
+}
+
 type locationForm struct {
 	Name        string `json:"name"`
 	SellsOnline bool   `json:"sells_online"`

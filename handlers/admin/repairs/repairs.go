@@ -126,9 +126,15 @@ func form(r *web.Request, repair *models.Repair) *web.Response {
 		guides = append(guides, helped...)
 	}
 
+	included, err := store.PricesIncludeTax(store.Managing(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Repairs/Show", inertia.Props{
 		"repair": repair, "url": url, "locations": locations, "staff": staff, "supplies": supplies, "guides": guides,
-		"taxable": map[string]bool{models.RepairPart: usual.On("tax_parts"), models.RepairLabor: usual.On("tax_labor")},
+		"taxable":        map[string]bool{models.RepairPart: usual.On("tax_parts"), models.RepairLabor: usual.On("tax_labor")},
+		"taxes_included": included,
 	})
 }
 

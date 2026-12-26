@@ -69,7 +69,7 @@ func describe(repair models.Repair) map[string]any {
 	return map[string]any{
 		"number": repair.Number, "status": repair.Status, "device": repair.Device, "problem": repair.Problem, "belongings": repair.Belongings,
 		"due_at": repair.DueAt, "currency": repair.Currency, "deposit": repair.Deposit, "items": items, "subtotal": repair.Subtotal(),
-		"tax_total": repair.TaxTotal, "tax_pending": repair.TaxPending, "total": repair.Total(), "paid": repair.Paid(), "created_at": repair.CreatedAt,
+		"tax_total": repair.TaxTotal, "tax_pending": repair.TaxPending, "taxes_included": repair.TaxesIncluded, "total": repair.Total(), "paid": repair.Paid(), "created_at": repair.CreatedAt,
 	}
 }
 

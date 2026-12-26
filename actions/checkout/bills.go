@@ -22,7 +22,9 @@ import (
 type Taxes struct {
 	Lines []([]tax.Tax)
 	// Pending says that nobody knows the tax, and Lines is empty then.
-	Pending   bool
+	Pending bool
+	// Included says that the prices already have the tax in them.
+	Included  bool
 	Provider  string
 	Reference string
 	Estimated bool
@@ -34,10 +36,10 @@ func TaxOn(ctx context.Context, sale tax.Sale) (Taxes, error) {
 
 	result, err := q.taxesOn(ctx, sale)
 	if err != nil || result == nil {
-		return Taxes{Pending: true}, err
+		return Taxes{Pending: true, Included: sale.Included}, err
 	}
 
-	return Taxes{Lines: result.Lines, Provider: q.taxProvider, Reference: q.taxReference, Estimated: q.taxEstimated}, nil
+	return Taxes{Lines: result.Lines, Included: sale.Included, Provider: q.taxProvider, Reference: q.taxReference, Estimated: q.taxEstimated}, nil
 }
 
 // Bill is something that a customer pays for without a cart, such as a repair.
@@ -106,7 +108,8 @@ func placeBill(ctx context.Context, bill Bill) (models.Order, []models.OrderItem
 	order := models.Order{
 		StoreID: store.From(ctx).ID, Number: number, Token: rand.Text(), Source: models.SourceOnline, CustomerID: &bill.Customer.ID, Currency: store.From(ctx).Currency,
 		DiscountTotal: bill.Paid, TaxProvider: bill.Taxes.Provider, TaxReference: bill.Taxes.Reference, TaxEstimated: bill.Taxes.Estimated,
-		Status: models.OrderPending, PaymentStatus: models.PaymentPending, FulfillmentStatus: models.Fulfilled,
+		TaxesIncluded: bill.Taxes.Included,
+		Status:        models.OrderPending, PaymentStatus: models.PaymentPending, FulfillmentStatus: models.Fulfilled,
 		PlacedAt: now, ExpiresAt: new(now.Add(paymentWindow)),
 	}
 
@@ -126,7 +129,7 @@ func placeBill(ctx context.Context, bill Bill) (models.Order, []models.OrderItem
 		order.Subtotal += amounts[i]
 		order.TaxTotal += tax.Sum(line.Taxes)
 	}
-	order.Total = order.Subtotal - order.DiscountTotal + order.TaxTotal
+	order.Total = tax.Total(order.Subtotal-order.DiscountTotal, order.TaxTotal, order.TaxesIncluded)
 
 	if err := model.Create(ctx, &order); err != nil {
 		return order, nil, err
@@ -144,7 +147,7 @@ func placeBill(ctx context.Context, bill Bill) (models.Order, []models.OrderItem
 		due := tax.Sum(line.Taxes)
 		items[i] = models.OrderItem{
 			OrderID: order.ID, Title: line.Title, Price: line.Price, Quantity: line.Quantity, Discount: paid[i], Tax: due,
-			Total: amounts[i] - paid[i] + due, FulfilledQuantity: line.Quantity,
+			Total: tax.Total(amounts[i]-paid[i], due, order.TaxesIncluded), FulfilledQuantity: line.Quantity,
 		}
 
 		if err := model.Create(ctx, &items[i]); err != nil {

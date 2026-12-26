@@ -234,7 +234,7 @@ function start(settings: Settings) {
                     textContent: `${messages.subtotal} ${money(current.subtotal - current.discount_total, currency)}`,
                 }),
             ),
-            paragraph(messages.atCheckout),
+            paragraph(current.taxes_included ? messages.taxIncluded : messages.atCheckout),
             element('a', {
                 href: current.checkout_url,
                 className: 'button wp-element-button',

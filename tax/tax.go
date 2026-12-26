@@ -47,6 +47,9 @@ type Sale struct {
 	// Lines holds the price of each line after discounts.
 	Lines    []Line
 	Shipping int64
+	// Included says that the tax is already in the amounts and in Shipping. The
+	// result says how much of them it is.
+	Included bool
 	// Exempt is true for a buyer who doesn't pay tax, such as a shop that sells
 	// the goods on. The result has no taxes then, but a provider can still keep
 	// a record of the sale.
@@ -94,4 +97,13 @@ func Sum(taxes []Tax) (total int64) {
 	}
 
 	return total
+}
+
+// Total is what an amount comes to with its tax, which may be in it already.
+func Total(amount, due int64, included bool) int64 {
+	if included {
+		return amount
+	}
+
+	return amount + due
 }

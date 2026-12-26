@@ -5,6 +5,8 @@ The Stripe Tax module works out the sales tax on every order from the full addre
 > [!WARNING]
 > Slate has only been tested against a simulated Stripe Tax. Go through [Trying it](#trying-it) before you rely on it.
 
+If [your prices include tax](checkout.md#prices-that-include-tax), Stripe works out how much of each price is tax, and the price stays what it is.
+
 ## What it costs
 
 Stripe charges for each paid order that Slate reports, and for calculations beyond the ten that come with each. In December 2026 that was $0.50 for an order and $0.05 for an extra calculation. An order costs the same when no tax is due on it. See [the Stripe Tax prices](https://stripe.com/tax/pricing) for today's.

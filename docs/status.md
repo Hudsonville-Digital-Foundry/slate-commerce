@@ -66,7 +66,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 
 ## Not there yet
 
-- Prices that include tax, which stores in Europe need
+- Showing prices with tax to some shoppers and without tax to others, checking VAT numbers, and VAT invoices
 - Filing sales tax
 - Invoices as a PDF, orders that are paid in parts, and orders that repeat
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form

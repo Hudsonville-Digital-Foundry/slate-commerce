@@ -34,6 +34,7 @@ interface TaxRate {
 interface Storefront {
     stock_counts: 'never' | 'low' | 'always';
     low_stock: number;
+    prices_include_tax: boolean;
 }
 
 interface Props {
@@ -90,8 +91,9 @@ export default function Settings({
                 help={
                     taxService
                         ? `${taxService} works out the tax. Slate only uses these rates when it doesn't answer, so add one for each place where you collect tax.`
-                        : "Slate adds these on top of your prices. It doesn't know tax law, so check the rates with an accountant. For exact rates, switch on Stripe Tax under Modules."
+                        : "The rates for the places where you collect tax. Slate doesn't know tax law, so check them with an accountant. For exact rates, switch on Stripe Tax under Modules."
                 }
+                top={<TaxesForm key={store.id} included={storefront.prices_include_tax} />}
                 add={(close) => <TaxForm close={close} />}
             >
                 {tax_rates.map((rate) => (
@@ -153,7 +155,7 @@ export default function Settings({
 function StorefrontForm({ settings }: { settings: Storefront }) {
     const { store } = usePage().props;
     const storeName = useStoreName();
-    const form = useForm({ ...settings });
+    const form = useForm({ stock_counts: settings.stock_counts, low_stock: settings.low_stock });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -205,6 +207,45 @@ function StorefrontForm({ settings }: { settings: Storefront }) {
     );
 }
 
+function TaxesForm({ included }: { included: boolean }) {
+    const { store } = usePage().props;
+    const storeName = useStoreName();
+    const form = useForm({ prices_include_tax: included });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put('/admin/settings/taxes', { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid max-w-md gap-4">
+            <SelectField
+                label={storeName(store.id) ? `Prices of ${store.name}` : 'Your prices'}
+                help={
+                    form.data.prices_include_tax
+                        ? 'Shoppers pay the price they see, and Slate works out how much of it is tax. That goes for products, delivery, tickets, and new repairs.'
+                        : 'Shoppers see the tax at checkout, on top of the price. This is how most shops in the US do it.'
+                }
+                value={form.data.prices_include_tax ? 'included' : 'added'}
+                options={[
+                    ['added', "Don't include tax"],
+                    ['included', 'Include tax'],
+                ]}
+                onChange={(value) => form.setData('prices_include_tax', value === 'included')}
+            />
+            {form.data.prices_include_tax !== included && (
+                <p className="text-sm text-muted-foreground">
+                    Saving this doesn't change the prices themselves, so check them afterwards. Orders you already have
+                    stay as they are.
+                </p>
+            )}
+            <Button disabled={form.processing} className="w-fit">
+                Save
+            </Button>
+        </form>
+    );
+}
+
 function place({ countries, regions }: ShippingRate) {
     if (regions.length > 0) {
         return `${regions.join(', ')} in ${countries.join(', ')}`;
@@ -233,11 +274,14 @@ type FormSlot = (close: () => void) => ReactNode;
 function Section({
     title,
     help,
+    top,
     add,
     children,
 }: {
     title: string;
     help: string;
+    /** Goes above the list. */
+    top?: ReactNode;
     add: FormSlot;
     children: ReactNode[];
 }) {
@@ -250,6 +294,7 @@ function Section({
                 <p className="text-sm text-muted-foreground">{help}</p>
             </CardHeader>
             <CardContent className="grid gap-4">
+                {top}
                 {children.length > 0 && <ul className="divide-y text-sm">{children}</ul>}
                 <EditDialog
                     title={`Add to ${title.toLowerCase()}`}

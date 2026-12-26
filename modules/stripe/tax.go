@@ -218,10 +218,16 @@ func question(sale tax.Sale) (url.Values, map[string]int) {
 		form.Set("customer_details[taxability_override]", "customer_exempt")
 	}
 
+	behavior := "exclusive"
+	if sale.Included {
+		behavior = "inclusive"
+	}
+
 	if sale.Delivered {
 		form.Set("customer_details[address_source]", "shipping")
 		// Some states charge a fee for each delivery, also when it is free...
 		form.Set("shipping_cost[amount]", strconv.FormatInt(sale.Shipping, 10))
+		form.Set("shipping_cost[tax_behavior]", behavior)
 	}
 
 	asked := map[string]int{}
@@ -237,7 +243,7 @@ func question(sale tax.Sale) (url.Values, map[string]int) {
 		form.Set(prefix+"[reference]", reference)
 		form.Set(prefix+"[amount]", strconv.FormatInt(line.Amount, 10))
 		form.Set(prefix+"[quantity]", strconv.FormatInt(line.Quantity, 10))
-		form.Set(prefix+"[tax_behavior]", "exclusive")
+		form.Set(prefix+"[tax_behavior]", behavior)
 
 		switch {
 		case !line.Taxable:
