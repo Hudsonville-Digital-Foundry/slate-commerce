@@ -8,6 +8,8 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/mail"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
@@ -17,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/apikeys"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -491,4 +494,27 @@ func TestStoresShareTheStockOfABundle(t *testing.T) {
 	if variant["available"] != true || variant["bundle"].([]any)[0].(obj)["handle"] != nil {
 		t.Fatalf("the second store says %v", variant)
 	}
+}
+
+func TestEmailsListWhatIsInABundle(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	mug := sell(t, ctx, "Mug", 1200, 6)
+	pair := bundleOf(t, ctx, "Pair of mugs", 2000, in(mug, 2))
+
+	order := buyBundle(t, client, pair, 2, 4000)
+	must(t, client.Tick("deliver-events"))
+	sent.AssertSent(func(_ mails.Order, email *mail.Email) bool {
+		return strings.Contains(email.HTML, "In each one: 2 × Mug")
+	})
+
+	signIn(client, models.RoleManager).WithoutRedirects().
+		PostJSON("/admin/orders/"+text(order.ID)+"/fulfillments", obj{"quantities": obj{text(order.Items[0].ID): 1}, "notify": true}).AssertFound()
+	must(t, client.Tick("deliver-events"))
+	sent.AssertSent(func(m mails.Order, email *mail.Email) bool {
+		return m.Fulfillment != nil && strings.Contains(email.HTML, "2 × Mug") && !strings.Contains(email.HTML, "In each one")
+	})
 }

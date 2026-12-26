@@ -9,6 +9,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Collections](products.md#collections) that fill themselves by rules, such as a tag or a price
 - [Smaller versions of images](images.md) for phones
 - Selling downloads, such as e-books and patterns
+- [Bundles](bundles.md) of several products, with the stock taken from each
 - Stock at several locations, held while a shopper pays
 - Checkout with delivery rates by order size, country, state, and weight, fixed tax rates, discount codes, and a separate billing address
 - Personalized items, such as a name to engrave, for storefronts that ask for one
@@ -72,6 +73,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
 - Paying consignment owners by bank transfer
 - Gift cards and subscriptions
+- Bundles that shoppers put together themselves
 - Discounts without a code, or for some products or customers only
 - Marketplaces other than eBay and Etsy, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.

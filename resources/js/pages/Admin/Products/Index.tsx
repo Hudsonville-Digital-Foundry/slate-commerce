@@ -111,7 +111,14 @@ export default function Index({ products, available, filters }: Props) {
                                                 ) : (
                                                     <span className="size-10 rounded border bg-muted" />
                                                 )}
-                                                {product.title}
+                                                <span>
+                                                    {product.title}
+                                                    {product.variants.some((variant) => variant.bundle?.length) && (
+                                                        <span className="block font-normal text-muted-foreground">
+                                                            Bundle
+                                                        </span>
+                                                    )}
+                                                </span>
                                             </Link>
                                         </TableCell>
                                         <TableCell>

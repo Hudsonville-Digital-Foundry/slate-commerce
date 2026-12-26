@@ -17,6 +17,7 @@ export interface Person {
 
 export interface FoundVariant {
     id: number;
+    product_id: number;
     title: string;
     /** Empty for a product without options. */
     variant: string;

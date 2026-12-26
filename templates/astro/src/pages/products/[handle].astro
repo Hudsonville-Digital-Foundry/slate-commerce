@@ -113,6 +113,24 @@ const facts = {
                     )
                 }
                 {
+                    product.variants.map(
+                        (variant) =>
+                            variant.bundle.length > 0 && (
+                                <section class="contents" data-variant={variant.id} hidden={variant !== product.variants[0]}>
+                                    <h2>What's inside</h2>
+                                    <ul>
+                                        {variant.bundle.map(({ quantity, title, variant_title, handle }) => (
+                                            <li>
+                                                {quantity} &times; {handle ? <a href={`/products/${handle}`}>{title}</a> : title}
+                                                {variant_title && `, ${variant_title}`}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            ),
+                    )
+                }
+                {
                     product.description_html && (
                         <div class="prose">
                             <Fragment set:html={product.description_html} />
@@ -221,6 +239,9 @@ const facts = {
             const variant = chosen();
             const now = choice();
             showTerms(prices.find((price) => price.variant_id === variant?.id));
+            document.querySelectorAll<HTMLElement>('.contents').forEach((list) => {
+                list.hidden = list.dataset.variant !== String(variant?.id);
+            });
             button.disabled = !variant?.available;
             button.textContent = !variant ? 'Not available' : variant.available ? 'Add to cart' : 'Sold out';
 

@@ -33,7 +33,7 @@ The file's own settings decide which printer model it goes to. If you change a f
 
 ## Products you print to order
 
-Slate only prints to order what it doesn't keep a count of. When you count a product's stock, an order takes one from your shelf, so there's nothing to print. New products start out with **Count stock** on. To print a product for every order, open it and switch that off.
+Slate only prints to order what it doesn't keep a count of, also when it's sold in a [bundle](bundles.md). When you count a product's stock, an order takes one from your shelf, so there's nothing to print. New products start out with **Count stock** on. To print a product for every order, open it and switch that off.
 
 ## Following the prints
 

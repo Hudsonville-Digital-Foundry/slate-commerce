@@ -966,6 +966,21 @@ legend,
     color: var(--danger);
 }
 
+.contents h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.contents ul {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    color: var(--quiet);
+    font-size: 0.9375rem;
+    list-style: none;
+}
+
 .promises {
     display: grid;
     gap: 0.5rem;

@@ -64,7 +64,22 @@ export interface VariantInput {
     /** One of the product's images, or empty. */
     image_url: string;
     downloads: Download[] | null;
+    /** What one of these is made of. Usual variants have nothing here. */
+    bundle: BundleItem[] | null;
 }
+
+export interface BundleItem {
+    variant_id: number;
+    quantity: number;
+    product_id: number;
+    title: string;
+    variant_title: string;
+    sku: string;
+    price: number;
+}
+
+/** What was in one unit of a bundle when it was ordered. */
+export type BundleContent = Pick<BundleItem, 'variant_id' | 'quantity' | 'title' | 'variant_title' | 'sku'>;
 
 export interface Download {
     id: number;
@@ -170,6 +185,8 @@ export interface OrderItem {
     fulfilled_quantity: number;
     removed_quantity: number;
     returned_quantity: number;
+    /** Left out for anything that isn't a bundle. */
+    bundle?: BundleContent[];
 }
 
 export interface Fulfillment {

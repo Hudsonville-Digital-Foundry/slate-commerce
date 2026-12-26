@@ -26,7 +26,7 @@ The page lists what Slate skipped or couldn't copy exactly, and why.
 
 | In WooCommerce | In Slate |
 | :-- | :-- |
-| Simple and variable products | Products with variants. Other types, such as grouped products, bundles, and subscriptions, are skipped. |
+| Simple and variable products | Products with variants. Other types, such as grouped products, bundles, and subscriptions, are skipped. You can make the [bundles](bundles.md) again in Slate. |
 | Categories and brands | Collections and vendors. A product is also in the collections of the categories above its own. |
 | Slugs | Handles, so with the [WordPress plugin](wordpress.md) addresses stay the same. Underscores become hyphens, and Slate adds [redirects](redirects.md) for those addresses. |
 | Sale prices | The price, with the regular price as the compare-at price. End dates aren't kept. |

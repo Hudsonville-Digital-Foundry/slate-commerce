@@ -32,6 +32,8 @@ Shopify only accepts a new count if the old one is still what Slate expects. Lig
 
 In WooCommerce, variations can share one count that is kept on their product. That stock isn't synced. Switch on **Manage stock** for each variation to sync it.
 
+[Bundles](bundles.md) are the exception. Their count depends on what's in them, so it always comes from Slate, whatever the rule says.
+
 ## Orders
 
 Orders from Shopify, WooCommerce, eBay, and Etsy and sales from Lightspeed are copied into Slate, old ones included. A long history arrives in parts. Every order says which system it came from, its number there and, where the system tells, the shop or app that took it. In **Orders** you can filter by system, search by either number, and open an order in the system it came from.

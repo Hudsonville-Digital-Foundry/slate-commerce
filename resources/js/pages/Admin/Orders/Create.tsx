@@ -6,6 +6,7 @@ import { AddressFields, emptyAddress, type Regions } from '@/components/address'
 import { Empty, PageHeader, Search } from '@/components/admin';
 import type { Quote } from '@/components/checkout';
 import { MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
+import { Contents } from '@/components/properties';
 import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -274,6 +275,7 @@ function Entry({ customer, regions, sold }: EntryProps) {
                                                     <div>
                                                         <p className="font-medium">{choice?.title}</p>
                                                         <p className="text-muted-foreground">{detailsOf(choice)}</p>
+                                                        <Contents of={priced?.bundle} quantity={line.quantity} />
                                                     </div>
                                                     <Button
                                                         type="button"

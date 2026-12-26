@@ -107,6 +107,7 @@ func StoreCustomer(r *web.Request) *web.Response {
 
 type variant struct {
 	ID          int64  `json:"id"`
+	ProductID   int64  `json:"product_id"`
 	Title       string `json:"title"`
 	Variant     string `json:"variant"`
 	SKU         string `json:"sku"`
@@ -133,7 +134,7 @@ func IndexVariants(r *web.Request) *web.Response {
 
 	text := strings.TrimSpace(q.Search)
 	found, err := db.Select[variant](r, `
-		select v.id, p.title, case when p.options = '[]'::jsonb then '' else v.title end as variant, v.sku, p.product_type, p.status, v.price,
+		select v.id, v.product_id, p.title, case when p.options = '[]'::jsonb then '' else v.title end as variant, v.sku, p.product_type, p.status, v.price,
 			(select coalesce(sum(on_hand), 0)::bigint from inventory_levels where variant_id = v.id) as on_hand
 		from variants v join products p on p.id = v.product_id
 		where v.deleted_at is null and p.deleted_at is null and p.status <> 'archived' and v.id not in (select bundle_id from bundle_items)
