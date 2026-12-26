@@ -17,6 +17,9 @@ import (
 
 // Access is what one person may do.
 type Access struct {
+	// Role is the name of their role.
+	Role string
+
 	granted map[Permission]bool
 }
 
@@ -120,6 +123,10 @@ func BuiltIn(role string) *Access {
 	rank := []string{models.RoleFulfillment, models.RoleManager, models.RoleOwner}
 
 	a := &Access{granted: map[Permission]bool{}}
+	if at := slices.IndexFunc(BuiltIns, func(b BuiltInRole) bool { return b.ID == role }); at >= 0 {
+		a.Role = BuiltIns[at].Name
+	}
+
 	for info := range All() {
 		a.granted[info.ID] = slices.Index(rank, info.least) <= slices.Index(rank, role)
 	}
@@ -134,7 +141,10 @@ func OfRole(role models.Role) *Access {
 		permissions[i] = Permission(id)
 	}
 
-	return Grant(permissions...)
+	a := Grant(permissions...)
+	a.Role = role.Name
+
+	return a
 }
 
 // Of returns what a member of staff may do right now. Work in the background

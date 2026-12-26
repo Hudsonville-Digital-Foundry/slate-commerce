@@ -1,13 +1,14 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
+import { ChangedWith, EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { StoreCredit } from '@/components/store-credit';
 import { TextAreaField } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
 import { Stars } from '@/components/stars';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { formatDate } from '@/lib/money';
 import { formatPoints } from '@/lib/rewards';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
@@ -22,7 +23,8 @@ interface Phone {
 
 interface Props {
     customer: Customer;
-    orders: Paginated<Order>;
+    /** Null for people who can't see orders. */
+    orders: Paginated<Order> | null;
     reviews: Review[];
     /** Whether they get the marketing emails of each store. */
     subscriptions: Subscription[];
@@ -52,7 +54,8 @@ const suppressions: Record<string, string> = {
 
 export default function Show({ customer, orders, reviews, subscriptions, credit, points, phones, texting }: Props) {
     const { stores = [], desks } = usePage().props;
-    const rewards = desks?.includes('rewards');
+    const can = useCan();
+    const rewards = can('rewards.view') && desks?.includes('rewards');
     const form = useForm({ note: customer.note });
 
     const submit = (event: FormEvent) => {
@@ -66,25 +69,29 @@ export default function Show({ customer, orders, reviews, subscriptions, credit,
                 title={`${customer.first_name} ${customer.last_name}`.trim() || (customer.email ?? 'Customer')}
                 back={{ href: '/admin/customers', label: 'Customers' }}
             >
-                {customer.email && (
+                {customer.email && can('orders.create') && (
                     <Button asChild variant="outline">
                         <Link href={`/admin/orders/create?customer=${customer.id}`}>Enter an order</Link>
                     </Button>
                 )}
             </PageHeader>
             <div className="grid items-start gap-6 lg:grid-cols-3">
-                <Card className="lg:col-span-2">
-                    <CardContent className="grid gap-4">
-                        {orders.data.length > 0 ? (
-                            <OrdersTable orders={orders.data} compact />
-                        ) : (
-                            <Empty>No orders yet.</Empty>
-                        )}
-                        <Pager page={orders} />
-                    </CardContent>
-                </Card>
+                {orders && (
+                    <Card className="lg:col-span-2">
+                        <CardContent className="grid gap-4">
+                            {orders.data.length > 0 ? (
+                                <OrdersTable orders={orders.data} compact />
+                            ) : (
+                                <Empty>No orders yet.</Empty>
+                            )}
+                            <Pager page={orders} />
+                        </CardContent>
+                    </Card>
+                )}
                 <div className="grid gap-6">
-                    <StoreCredit customer={customer} entries={credit} />
+                    <ChangedWith permission="credit.change">
+                        <StoreCredit customer={customer} entries={credit} />
+                    </ChangedWith>
                     {rewards && (
                         <Card>
                             <CardContent className="flex flex-wrap items-center justify-between gap-3">
@@ -102,7 +109,7 @@ export default function Show({ customer, orders, reviews, subscriptions, credit,
                             {customer.company && (
                                 <p>
                                     Buys for{' '}
-                                    {desks?.includes('wholesale') ? (
+                                    {can('wholesale.view') && desks?.includes('wholesale') ? (
                                         <Link
                                             href={`/admin/wholesale/accounts/${customer.company.id}`}
                                             className="underline"
@@ -110,7 +117,7 @@ export default function Show({ customer, orders, reviews, subscriptions, credit,
                                             {customer.company.name}
                                         </Link>
                                     ) : (
-                                        `${customer.company.name}, at the usual prices while Wholesale is off`
+                                        `${customer.company.name}${desks?.includes('wholesale') ? '' : ', at the usual prices while Wholesale is off'}`
                                     )}
                                 </p>
                             )}
@@ -163,17 +170,19 @@ export default function Show({ customer, orders, reviews, subscriptions, credit,
                                     ))}
                                 </div>
                             )}
-                            <form onSubmit={submit} className="grid gap-3">
-                                <TextAreaField
-                                    label="Note for staff"
-                                    value={form.data.note}
-                                    error={form.errors.note}
-                                    onChange={(note) => form.setData('note', note)}
-                                />
-                                <Button variant="outline" size="sm" disabled={form.processing || !form.isDirty}>
-                                    Save note
-                                </Button>
-                            </form>
+                            <ChangedWith permission="customers.edit">
+                                <form onSubmit={submit} className="grid gap-3">
+                                    <TextAreaField
+                                        label="Note for staff"
+                                        value={form.data.note}
+                                        error={form.errors.note}
+                                        onChange={(note) => form.setData('note', note)}
+                                    />
+                                    <Button variant="outline" size="sm" disabled={form.processing || !form.isDirty}>
+                                        Save note
+                                    </Button>
+                                </form>
+                            </ChangedWith>
                         </CardContent>
                     </Card>
                 </div>
@@ -211,6 +220,7 @@ interface MarketingEmailsProps {
 
 function MarketingEmails({ customer, subscription, named }: MarketingEmailsProps) {
     const { subscribed, suppression } = subscription;
+    const changes = useCan()('customers.edit');
     const path = `/admin/customers/${customer.id}/subscription`;
 
     return (
@@ -222,7 +232,7 @@ function MarketingEmails({ customer, subscription, named }: MarketingEmailsProps
                       ? suppressions[suppression]
                       : 'Has not agreed to marketing emails'}
             </p>
-            {subscribed && (
+            {subscribed && changes && (
                 <Button
                     variant="outline"
                     size="sm"
@@ -237,7 +247,7 @@ function MarketingEmails({ customer, subscription, named }: MarketingEmailsProps
                     Unsubscribe
                 </Button>
             )}
-            {!subscribed && suppression !== 'complained' && (
+            {!subscribed && changes && suppression !== 'complained' && (
                 <EditDialog
                     title={named ? `Subscribe this customer to ${subscription.store}?` : 'Subscribe this customer?'}
                     trigger={

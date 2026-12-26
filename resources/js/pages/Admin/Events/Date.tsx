@@ -1,4 +1,4 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { ScanLine, Ticket as TicketIcon } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -7,6 +7,7 @@ import { DateForm } from '@/components/events';
 import { TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { type CalendarDate, span, when } from '@/lib/events';
 import { useMoney } from '@/lib/money';
 
@@ -32,8 +33,8 @@ interface Props {
 }
 
 export default function EventDate({ date, seats, event_seats: usual, bookings }: Props) {
-    const role = usePage().props.auth?.role;
-    const manages = role === 'owner' || role === 'manager';
+    const can = useCan();
+    const manages = can('events.manage');
     const path = `/admin/events/dates/${date.id}`;
     const ticketed = date.admission === 'tickets';
     const owed = bookings.filter(({ paid }) => paid > 0).length;

@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"encoding/json"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -232,5 +233,20 @@ func TestAlertsFollowPermissions(t *testing.T) {
 		if got, err := alerts.Wants(ctx, user, topic); err != nil || got != want {
 			t.Errorf("wants %s: %v, %v", topic, got, err)
 		}
+	}
+}
+
+func TestTheAdminKnowsEveryPermission(t *testing.T) {
+	text, err := os.ReadFile("../../resources/js/lib/access.ts")
+	must(t, err)
+
+	union, _, _ := strings.Cut(string(text), ";\n\nexport type Can")
+	var known []string
+	for _, match := range regexp.MustCompile(`\| '([a-z.]+)'`).FindAllStringSubmatch(union, -1) {
+		known = append(known, match[1])
+	}
+
+	if want := access.BuiltIn(models.RoleOwner).IDs(); !slices.Equal(slices.Sorted(slices.Values(known)), slices.Sorted(slices.Values(want))) {
+		t.Fatalf("access.ts has %v, want %v", known, want)
 	}
 }

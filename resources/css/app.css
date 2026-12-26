@@ -228,3 +228,18 @@
         border-color: var(--border);
     }
 }
+
+/* For people whose role can look at something but not change it. The server
+   refuses their changes, and this takes away what would only disappoint them. */
+.read-only {
+    form:not([role='search']) button,
+    a[href*='/create'],
+    a[href$='/edit'] {
+        display: none;
+    }
+
+    form:not([role='search']) :is(input, textarea, select, [contenteditable]) {
+        pointer-events: none;
+        opacity: 0.7;
+    }
+}

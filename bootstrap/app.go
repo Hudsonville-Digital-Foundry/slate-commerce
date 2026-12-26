@@ -158,7 +158,7 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	if user := models.CurrentUser(r); user != nil {
 		props["paused"] = pause.On(r)
-		props["auth"] = map[string]any{"name": user.Name, "email": user.Email, "id": user.ID, "can": access.From(r).List()}
+		props["auth"] = map[string]any{"name": user.Name, "email": user.Email, "id": user.ID, "role": access.From(r).Role, "can": access.From(r).List()}
 
 		stores, err := store.All(r)
 		if err != nil {

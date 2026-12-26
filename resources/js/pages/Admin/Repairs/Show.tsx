@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { CustomerField, type FoundVariant, type Person, personOf, VariantFinder 
 import { RepairHelp } from '@/components/repair-guides';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { type Guide, titleOf } from '@/lib/guides';
 import { formatDate, useMoney } from '@/lib/money';
 import { nameOf } from '@/lib/parts';
@@ -649,7 +650,7 @@ function Payments({ repair }: { repair: Repair }) {
 
 function PaymentForm({ repair, close }: { repair: Repair; close: () => void }) {
     const { currency } = useMoney();
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const manages = useCan()('repairs.manage');
     const paid = paidOf(repair);
     const [key] = useState(newKey);
     const form = useForm({

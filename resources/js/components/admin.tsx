@@ -1,11 +1,12 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, Info, type LucideIcon, Search as SearchIcon, TriangleAlert } from 'lucide-react';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, use, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { type Permission, ReadOnly, useCan } from '@/lib/access';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types';
 
@@ -203,7 +204,7 @@ export function Search({ path, placeholder, filters, children }: SearchProps) {
     };
 
     return (
-        <form onSubmit={submit} className="flex flex-wrap gap-2">
+        <form role="search" onSubmit={submit} className="flex flex-wrap gap-2">
             <div className="relative w-full sm:w-72">
                 <SearchIcon
                     aria-hidden
@@ -247,6 +248,18 @@ export function Empty({ icon: Icon, title, action, children }: EmptyProps) {
     );
 }
 
+/** A part of a page that people without a permission can look at but not change. */
+export function ChangedWith({ permission, children }: { permission: Permission; children: ReactNode }) {
+    const allowed = useCan()(permission);
+    const readOnly = use(ReadOnly) || !allowed;
+
+    return (
+        <ReadOnly value={readOnly}>
+            <div className={cn('contents', readOnly && 'read-only')}>{children}</div>
+        </ReadOnly>
+    );
+}
+
 interface EditDialogProps {
     title: string;
     trigger: ReactNode;
@@ -255,6 +268,10 @@ interface EditDialogProps {
 
 export function EditDialog({ title, trigger, children }: EditDialogProps) {
     const [open, setOpen] = useState(false);
+
+    if (use(ReadOnly)) {
+        return null;
+    }
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
