@@ -318,37 +318,14 @@ func groupBody(listing connector.Listing, images []string) values {
 	}
 
 	varies := values{"specifications": specifications}
-	if option := pictured(listing); option != "" {
-		varies["aspectsImageVariesBy"] = []string{option}
+	if at := listing.Pictured(); at >= 0 {
+		varies["aspectsImageVariesBy"] = []string{listing.Options[at]}
 	}
 
 	return values{
 		"title": listing.Details.Title, "description": cmp.Or(listing.Description, listing.Details.Title), "imageUrls": images[:min(len(images), groupImages)],
 		"aspects": aspects(connector.Listing{Details: listing.Details, Options: listing.Options}, nil), "variantSKUs": skus, "variesBy": varies,
 	}
-}
-
-// pictured finds the option that the variants' pictures show, such as the
-// color.
-func pictured(listing connector.Listing) string {
-	if !slices.ContainsFunc(listing.Variants, func(v connector.ListingVariant) bool { return v.Image != "" }) {
-		return ""
-	}
-
-	for i, option := range listing.Options {
-		shows := map[string]string{}
-
-		if !slices.ContainsFunc(listing.Variants, func(v connector.ListingVariant) bool {
-			before, seen := shows[v.OptionValues[i]]
-			shows[v.OptionValues[i]] = v.Image
-
-			return seen && before != v.Image
-		}) {
-			return option
-		}
-	}
-
-	return ""
 }
 
 func (c *client) saveOffer(ctx context.Context, existing offer, listing connector.Listing, v connector.ListingVariant, quantity int64, location string) (string, error) {

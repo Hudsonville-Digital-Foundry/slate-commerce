@@ -128,7 +128,7 @@ const usedGoodsLaw =
 const ownersPortal =
     'A page where consignment owners can follow their sales, bank transfers to them, and printed agreements.';
 const untested =
-    "A track record with real accounts. eBay, Square, Lightspeed, and the payment services are new, and so far we've only tried them against stand-ins. You can help us test them.";
+    "A track record with real accounts. eBay, Etsy, Square, Lightspeed, and the payment services are new, and so far we've only tried them against stand-ins. You can help us test them.";
 
 export const useCases: UseCase[] = [
     {
@@ -218,7 +218,7 @@ export const useCases: UseCase[] = [
         ],
         missing: [
             noRegister,
-            'Marketplaces other than eBay, such as ones made for instruments.',
+            'Marketplaces other than eBay and Etsy, such as ones made for instruments.',
             'Parts taken out of stock by a repair. You lower the count yourself.',
             'Rentals and lessons.',
             ownersPortal,

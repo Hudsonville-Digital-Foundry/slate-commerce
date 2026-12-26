@@ -75,4 +75,5 @@ var All = []db.Migration{
 	{Name: "2026_12_25_000300_create_storefront_settings_table", Run: createStorefrontSettingsTable},
 	{Name: "2026_12_25_000400_add_rules_to_collections", Run: addRulesToCollections},
 	{Name: "2026_12_26_000000_create_print_tables", Run: createPrintTables},
+	{Name: "2026_12_26_000100_create_etsy_listings_table", Run: createEtsyListingsTable},
 }

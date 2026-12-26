@@ -7,7 +7,6 @@ package ebay
 
 import (
 	"context"
-	"math/big"
 	"slices"
 	"strings"
 	"sync"
@@ -93,7 +92,7 @@ func (Module) Traits() connector.Traits {
 		Reads:  []connector.Field{},
 		Writes: []connector.Field{connector.Description, connector.Images, connector.Price, connector.Stock},
 		Orders: true,
-		Lists:  true,
+		Lists:  true, Conditions: true, TitleLength: titleLength,
 		// A sale has to reach the other systems before they sell the same item...
 		Every: 30 * time.Second,
 		Batch: 10,
@@ -117,7 +116,7 @@ func (c *client) marketplace() marketplace {
 func (c *client) testing() bool { return c.account.Settings["environment"] == sandbox }
 
 func (c *client) Check(ctx context.Context) (connector.Profile, error) {
-	if _, err := c.markup(); err != nil {
+	if _, err := connector.MarkUp("0", c.account.Settings["markup"]); err != nil {
 		return connector.Profile{}, err
 	}
 
@@ -144,21 +143,6 @@ func (c *client) Locations(context.Context) ([]connector.Location, error) {
 	return []connector.Location{{ID: onlyLocation, Name: "eBay"}}, nil
 }
 
-// markup is what prices are multiplied with.
-func (c *client) markup() (*big.Rat, error) {
-	text := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(c.account.Settings["markup"]), "%"))
-	if text == "" {
-		text = "0"
-	}
-
-	percent, ok := new(big.Rat).SetString(text)
-	if !ok || percent.Cmp(big.NewRat(-90, 1)) < 0 || percent.Cmp(big.NewRat(1000, 1)) > 0 {
-		return nil, &connector.Problem{Message: "Enter what to add to prices as a percentage, such as 10."}
-	}
-
-	return percent.Add(percent, big.NewRat(100, 1)).Quo(percent, big.NewRat(100, 1)), nil
-}
-
 type amount struct {
 	Value    string `json:"value"`
 	Currency string `json:"currency"`
@@ -166,12 +150,10 @@ type amount struct {
 
 // price is what something costs on eBay.
 func (c *client) price(ours string) (amount, error) {
-	factor, err := c.markup()
+	raised, err := connector.MarkUp(ours, c.account.Settings["markup"])
 	if err != nil {
 		return amount{}, err
 	}
 
-	raised := new(big.Rat).Mul(new(big.Rat).SetInt64(connector.ParseAmount(ours)), factor)
-
-	return amount{connector.Decimal(raised.FloatString(0), c.account.Currency), c.account.Currency}, nil
+	return amount{connector.Decimal(raised, c.account.Currency), c.account.Currency}, nil
 }

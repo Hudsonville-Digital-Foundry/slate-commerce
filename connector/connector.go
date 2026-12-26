@@ -33,6 +33,10 @@ type Traits struct {
 	// Lists says that this is a marketplace, where only what staff choose is for
 	// sale. Its client is a Lister.
 	Lists bool `json:"lists"`
+	// Conditions says that a marketplace wants to know what state an item is in.
+	Conditions bool `json:"-"`
+	// TitleLength is how many characters fit in a title on a marketplace.
+	TitleLength int `json:"-"`
 	// Single connectors can only be connected once.
 	Single bool `json:"single"`
 	// Every is how often to look for changes.
@@ -71,6 +75,11 @@ type Authorizer interface {
 	// Authorize trades the code that the other system sent back for tokens.
 	Authorize(ctx context.Context, code, redirect string) error
 }
+
+// SignInVerifier is the name of a secret that the engine makes up for each
+// sign-in. Systems that use PKCE get its hash first, and the secret itself
+// together with the code. It is gone after the sign-in.
+const SignInVerifier = "sign_in_verifier"
 
 // Notifier is a client that can be told about changes, instead of only
 // looking for them.

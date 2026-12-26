@@ -50,6 +50,7 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **Square.** Start with a Square sandbox.
 - **Sync** with Shopify, Lightspeed R-Series, and WooCommerce. Start with a development store or a few products.
 - **eBay.** Slate has never listed anything on eBay itself. [Try the sandbox first](ebay.md).
+- **Etsy.** Slate has never listed anything on Etsy itself. Etsy has no test site, so [start with one product](etsy.md).
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2, or a real CDN.
 - **YouTube and Vimeo.** Links, their covers, and their players were tried without reaching the real sites.
 - **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG, and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
@@ -72,7 +73,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Paying consignment owners by bank transfer
 - Gift cards and subscriptions
 - Discounts without a code, or for some products or customers only
-- Marketplaces other than eBay, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
+- Marketplaces other than eBay and Etsy, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Videos in social media posts, and networks other than Facebook, Instagram, Threads, and Bluesky
 - Admin screens added by modules

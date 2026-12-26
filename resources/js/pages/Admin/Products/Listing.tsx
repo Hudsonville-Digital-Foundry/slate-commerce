@@ -164,7 +164,7 @@ function DetailsForm({
                 <CardContent className="grid gap-4">
                     <TextField
                         label="Title"
-                        help={`${chosen.title.length} of ${needed?.title_length ?? 80} characters. Only ${connection.name} shows this title. The price, stock, description and pictures come from the product.`}
+                        help={`${chosen.title.length} of ${needed?.title_length ?? 80} characters. Only ${connection.name} shows this title. The price, stock, description, and pictures come from the product.`}
                         required
                         maxLength={needed?.title_length ?? 80}
                         value={chosen.title}
@@ -191,41 +191,43 @@ function DetailsForm({
             </Card>
             {needed && (
                 <>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                <h2>Condition</h2>
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 sm:grid-cols-2">
-                            <SelectField
-                                label="Condition"
-                                className="sm:col-span-2"
-                                value={chosen.condition}
-                                error={errors.condition}
-                                options={[
-                                    ['', 'Choose one'],
-                                    ...needed.conditions.map(({ id, name }): [string, string] => [id, name]),
-                                ]}
-                                onChange={(id) => set({ condition: id })}
-                            />
-                            <Specifics
-                                fields={condition?.details ?? []}
-                                values={chosen.condition_details}
-                                onChange={(values) => set({ condition_details: values })}
-                            />
-                            {chosen.condition !== '' && chosen.condition !== 'NEW' && (
-                                <TextAreaField
-                                    label="About its condition"
-                                    help="Optional. Say what a buyer should know, such as a scratch."
+                    {needed.conditions.length > 0 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <h2>Condition</h2>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="grid gap-4 sm:grid-cols-2">
+                                <SelectField
+                                    label="Condition"
                                     className="sm:col-span-2"
-                                    rows={2}
-                                    value={chosen.condition_note}
-                                    onChange={(note) => set({ condition_note: note })}
+                                    value={chosen.condition}
+                                    error={errors.condition}
+                                    options={[
+                                        ['', 'Choose one'],
+                                        ...needed.conditions.map(({ id, name }): [string, string] => [id, name]),
+                                    ]}
+                                    onChange={(id) => set({ condition: id })}
                                 />
-                            )}
-                        </CardContent>
-                    </Card>
+                                <Specifics
+                                    fields={condition?.details ?? []}
+                                    values={chosen.condition_details}
+                                    onChange={(values) => set({ condition_details: values })}
+                                />
+                                {chosen.condition !== '' && chosen.condition !== 'NEW' && (
+                                    <TextAreaField
+                                        label="About its condition"
+                                        help="Optional. Say what a buyer should know, such as a scratch."
+                                        className="sm:col-span-2"
+                                        rows={2}
+                                        value={chosen.condition_note}
+                                        onChange={(note) => set({ condition_note: note })}
+                                    />
+                                )}
+                            </CardContent>
+                        </Card>
+                    )}
                     {specifics.length > 0 && (
                         <Card>
                             <CardHeader>
@@ -261,7 +263,7 @@ function DetailsForm({
                     <Card>
                         <CardHeader>
                             <CardTitle>
-                                <h2>Shipping, payment and returns</h2>
+                                <h2>Shipping, returns, and other choices</h2>
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-4 sm:grid-cols-2">

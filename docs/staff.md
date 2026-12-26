@@ -47,7 +47,7 @@ Everyone chooses their own. Owners start with **New orders**, and everyone else 
 
 - Slate doesn't email you about an order you entered or a repair you took in yourself. You were there.
 - Low stock waits about 15 minutes, so ten things that run low in a busy moment come in one email. Something you only ever had 3 or fewer of, such as a single card, never sets it off.
-- Orders from Square, eBay, and other systems you sync with don't set off an alert for new orders. Those systems have their own.
+- Orders from Square, eBay, Etsy, and other systems you sync with don't set off an alert for new orders. Those systems have their own.
 - You get alerts about all of your [stores](stores.md), and each says which store it's about.
 
 These emails are part of your work, so unsubscribing from the store's marketing doesn't stop them, even if you shop there with the same address.

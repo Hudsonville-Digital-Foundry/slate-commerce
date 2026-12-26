@@ -18,6 +18,7 @@ Slate is open-source commerce for a business that sells online, at the counter, 
 - **Selling in person**: products, stock, and sales stay in step with [Square](docs/square.md) and [Lightspeed R-Series](docs/sync.md). Slate has no register of its own.
 - **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series, or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
 - **eBay**: [list products](docs/ebay.md) there, with price and stock kept in step and orders copied in.
+- **Etsy**: [list products](docs/etsy.md) there too, in the same way.
 - **Google Shopping**: a product feed that Google Merchant Center fetches.
 - **Moving from Shopify**: imports [CSV exports](docs/shopify.md) of products, stock, customers, orders, blog posts, events, and pages.
 - **Moving from WooCommerce**: imports [products, stock, customers, orders, coupons, and reviews](docs/woocommerce.md) from a running store.
@@ -104,6 +105,7 @@ Selling in more places:
 - [Selling with Square](docs/square.md)
 - [Listing products on Google](docs/google-shopping.md)
 - [Selling on eBay](docs/ebay.md)
+- [Selling on Etsy](docs/etsy.md)
 - [Setting up sync](docs/sync.md)
 - [Rules, stock, and orders](docs/sync-rules.md)
 - [Following your syncs](docs/sync-monitoring.md)

@@ -194,6 +194,16 @@ func redirect(ctx context.Context) string { return store.First(ctx).URL + "/admi
 
 // StartSignIn returns the address where the owner lets Slate into an account.
 func StartSignIn(ctx context.Context, c models.SyncConnection) (string, error) {
+	state, verifier := rand.Text(), rand.Text()+rand.Text()
+
+	// The address holds a hash of the verifier...
+	secrets := maps.Clone(c.Secrets.Value)
+	if secrets == nil {
+		secrets = map[string]string{}
+	}
+	secrets[connector.SignInVerifier] = verifier
+	c.Secrets = crypt.NewEncrypted(secrets)
+
 	client, err := Open(ctx, c)
 	if err != nil {
 		return "", err
@@ -204,10 +214,8 @@ func StartSignIn(ctx context.Context, c models.SyncConnection) (string, error) {
 		return "", &Problem{"settings", c.Name + " needs no sign-in."}
 	}
 
-	state := rand.Text()
-
 	err = changeSecrets(ctx, c.ID, func(_ context.Context, secrets map[string]string) error {
-		secrets[signInState] = state
+		secrets[signInState], secrets[connector.SignInVerifier] = state, verifier
 
 		return nil
 	})
@@ -254,6 +262,7 @@ func FinishSignIn(ctx context.Context, query url.Values) (models.SyncConnection,
 	if err := authorizer.Authorize(ctx, query.Get("code"), redirect(ctx)); err != nil {
 		return c, &Problem{"settings", "The sign-in didn't work: " + explain(err)}
 	}
+	delete(secrets, connector.SignInVerifier)
 
 	if err := verify(ctx, &c, client); err != nil {
 		return c, err

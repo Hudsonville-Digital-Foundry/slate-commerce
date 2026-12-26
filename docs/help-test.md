@@ -22,6 +22,7 @@ One of these is plenty. Pick the one closest to how you really sell.
 | Buy and print a shipping label | A Shippo test token | [Shipping labels](shipping-labels.md#trying-it) |
 | Print an order on your 3D printer | A Bambu Lab printer and Bambuddy | [3D printing with Bambuddy](bambuddy.md#trying-it) |
 | List a product on eBay | An eBay developer sandbox | [eBay](ebay.md) |
+| List a product on Etsy | An Etsy shop of your own, since Etsy has no test site, and a product you don't mind experimenting with | [Etsy](etsy.md) |
 | Keep stock in step with Square | A Square sandbox | [Square](square.md) |
 | Sync with Shopify, Lightspeed R-Series, or WooCommerce | A development store, or a few products you can spare | [Sync](sync.md) |
 | Move a store over | An export from Shopify, or a WooCommerce site | [Moving to Slate](moving.md) |
