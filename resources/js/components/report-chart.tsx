@@ -10,7 +10,7 @@ const strokes = ['stroke-chart', 'stroke-chart-2', 'stroke-chart-3', 'stroke-cha
 const fills = ['bg-chart', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5'];
 
 /** Shows an answer, or says why there is none. */
-export function AskedChart({ asked, chart }: { asked: Asked; chart: Chart }) {
+export function AskedChart({ asked, chart, whole }: { asked: Asked; chart: Chart; whole?: boolean }) {
     const { answer, refused, loading } = asked;
 
     if (refused) {
@@ -32,12 +32,12 @@ export function AskedChart({ asked, chart }: { asked: Asked; chart: Chart }) {
 
     return (
         <div className={cn('transition-opacity', loading && 'opacity-60')}>
-            <ReportChart answer={answer} chart={chart} />
+            <ReportChart {...{ answer, chart, whole }} />
         </div>
     );
 }
 
-export function ReportChart({ answer, chart }: { answer: Answer; chart: Chart }) {
+export function ReportChart({ answer, chart, whole }: { answer: Answer; chart: Chart; whole?: boolean }) {
     if (chart === 'number') {
         return <Numbers answer={answer} />;
     }
@@ -45,7 +45,7 @@ export function ReportChart({ answer, chart }: { answer: Answer; chart: Chart })
         return <p className="py-6 text-sm text-muted-foreground">Nothing to show for this period.</p>;
     }
     if (chart === 'table') {
-        return <ReportTable answer={answer} className="max-h-80" />;
+        return <ReportTable answer={answer} className={whole ? undefined : 'max-h-80'} />;
     }
 
     return chart === 'line' || answer.columns[0]?.step ? (
@@ -282,7 +282,14 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
                                 </text>
                             ),
                     )}
-                    {before && <path d={trace(before, x, y)} className={cn(lineClass, 'stroke-muted-foreground/60')} strokeDasharray="5 4" strokeWidth={1.5} />}
+                    {before && (
+                        <path
+                            d={trace(before, x, y)}
+                            className={cn(lineClass, 'stroke-muted-foreground/60')}
+                            strokeDasharray="5 4"
+                            strokeWidth={1.5}
+                        />
+                    )}
                     {bars
                         ? series[0]!.values.map((value, i) =>
                               value ? (
@@ -329,9 +336,7 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
                         <div
                             aria-hidden
                             className="pointer-events-none absolute top-0 z-10 grid gap-1 rounded-md border bg-popover px-2.5 py-1.5 text-xs whitespace-nowrap text-popover-foreground shadow-sm"
-                            style={
-                                x(shown) > width / 2 ? { right: width - x(shown) + 10 } : { left: x(shown) + 10 }
-                            }
+                            style={x(shown) > width / 2 ? { right: width - x(shown) + 10 } : { left: x(shown) + 10 }}
                         >
                             <span className="text-muted-foreground">{formatStep(names[shown]!, step)}</span>
                             {series.map(({ name, values, column }, i) => (

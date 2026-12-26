@@ -405,3 +405,80 @@ export function useAnswer(path: string, marks: Record<string, string>): Asked {
 
     return asked;
 }
+
+/** Asks a question that isn't saved, a moment after its last change. */
+export function usePreview(draft: { chart: Chart; question: Question; time_zone: string }): Asked {
+    const [asked, setAsked] = useState<Asked>({ answer: null, refused: '', loading: true });
+    const body = JSON.stringify(draft);
+
+    useEffect(() => {
+        const stop = new AbortController();
+        setAsked((before) => ({ ...before, loading: true }));
+
+        const timer = setTimeout(async () => {
+            const token = /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1] ?? '';
+
+            try {
+                const response = await fetch('/admin/reports/previews', {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-XSRF-TOKEN': decodeURIComponent(token),
+                    },
+                    body,
+                    signal: stop.signal,
+                });
+                if (!response.ok) {
+                    throw new Error(`Slate answered with ${response.status}`);
+                }
+
+                const reply = (await response.json()) as Reply;
+                setAsked(
+                    'refused' in reply
+                        ? { answer: null, refused: reply.refused, loading: false }
+                        : { answer: reply, refused: '', loading: false },
+                );
+            } catch {
+                if (!stop.signal.aborted) {
+                    setAsked({
+                        answer: null,
+                        refused: 'The preview didn’t load. Check your connection, then change something to try again.',
+                        loading: false,
+                    });
+                }
+            }
+        }, 400);
+
+        return () => {
+            clearTimeout(timer);
+            stop.abort();
+        };
+    }, [body]);
+
+    return asked;
+}
+
+/** The address of an answer or a file, for what someone chose above it. */
+export function answerPath(
+    id: number,
+    file: 'answer' | 'rows.csv',
+    chosen: { period?: Period | null; store?: string },
+) {
+    const query = new URLSearchParams();
+
+    if (chosen.period?.id) {
+        query.set('period', chosen.period.id);
+        if (chosen.period.id === 'custom') {
+            query.set('from', chosen.period.from);
+            query.set('to', chosen.period.to);
+        }
+    }
+    if (chosen.store) {
+        query.set('store_id', chosen.store);
+    }
+
+    const text = query.toString();
+
+    return `/admin/reports/${id}/${file}${text && `?${text}`}`;
+}
