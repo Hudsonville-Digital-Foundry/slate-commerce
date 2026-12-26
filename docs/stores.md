@@ -12,7 +12,7 @@ They do have to belong to the same company. Payments go to one account, and ever
 | The products it sells | Stock, locations, and boxes |
 | [Prices](#prices), if you want | The products themselves |
 | Collections and discount codes | [Price lists and business accounts](wholesale.md) |
-| Delivery rates | Tax rates |
+| Delivery rates, and whether [prices include tax](checkout.md#prices-that-include-tax) | Tax rates |
 | Orders and carts | Customers, their sign-in, and their [store credit](store-credit.md) |
 | [Applications](wholesale.md#applications) for a business account, and their form | Staff |
 | Site, pages, blog, and redirects | |

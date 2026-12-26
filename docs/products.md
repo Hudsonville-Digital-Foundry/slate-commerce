@@ -95,7 +95,7 @@ Deleting a collection keeps its products.
 
 ## Prices
 
-Enter prices without tax. Every price is in the store's one currency.
+Enter prices without tax, unless you chose that [your prices include it](checkout.md#prices-that-include-tax). Every price is in the store's one currency.
 
 ## Seeing changes in your shop
 

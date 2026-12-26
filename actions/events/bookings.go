@@ -209,7 +209,12 @@ func Title(event models.Event) string {
 // taxesOn works out the tax where the store is. It asks a tax service, so it
 // runs outside transactions.
 func taxesOn(ctx context.Context, event models.Event, customerID, quantity int64) (checkout.Taxes, error) {
-	none := checkout.Taxes{Lines: make([][]tax.Tax, 1)}
+	included, err := store.PricesIncludeTax(ctx)
+	none := checkout.Taxes{Lines: make([][]tax.Tax, 1), Included: included}
+	if err != nil {
+		return none, err
+	}
+
 	if !event.Taxable {
 		return none, nil
 	}
@@ -224,11 +229,11 @@ func taxesOn(ctx context.Context, event models.Event, customerID, quantity int64
 		return none, err
 	}
 	if location.Address == nil || location.Address.V.Country == "" {
-		return checkout.Taxes{Pending: true}, nil
+		return checkout.Taxes{Pending: true, Included: included}, nil
 	}
 
 	return checkout.TaxOn(ctx, tax.Sale{
-		Address: location.Address.V, Currency: store.From(ctx).Currency,
+		Address: location.Address.V, Currency: store.From(ctx).Currency, Included: included,
 		Lines: []tax.Line{{ID: 1, Amount: event.Price * quantity, Quantity: quantity, Taxable: true}},
 	})
 }

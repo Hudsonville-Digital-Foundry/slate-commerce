@@ -84,7 +84,7 @@ func (r ShippingRate) Suits(subtotal, grams int64) bool {
 		(r.MaximumWeightGrams == nil || grams <= *r.MaximumWeightGrams)
 }
 
-// TaxRate is added on top of prices. RatePPM is in millionths, so 6% is 60000.
+// TaxRate is added on top of prices, or worked out from prices that include it. RatePPM is in millionths, so 6% is 60000.
 type TaxRate struct {
 	model.Model
 

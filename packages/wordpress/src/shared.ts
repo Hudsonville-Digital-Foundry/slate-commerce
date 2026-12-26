@@ -23,6 +23,7 @@ export interface Settings {
         | 'apply'
         | 'subtotal'
         | 'atCheckout'
+        | 'taxIncluded'
         | 'checkOut'
         | 'unreachable'
         | 'stars'

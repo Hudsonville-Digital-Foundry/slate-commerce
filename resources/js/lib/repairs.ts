@@ -52,6 +52,8 @@ export interface Repair {
     currency: string;
     deposit: number;
     tax_total: number;
+    /** The tax is a part of the prices, instead of added to them. */
+    taxes_included: boolean;
     tax_pending: boolean;
     approved_total: number | null;
     approved_at: string | null;
@@ -67,7 +69,7 @@ export interface Repair {
 export const subtotal = (items: Pick<RepairItem, 'price' | 'quantity'>[]) =>
     items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-export const totalOf = (repair: Repair) => subtotal(repair.items) + repair.tax_total;
+export const totalOf = (repair: Repair) => subtotal(repair.items) + (repair.taxes_included ? 0 : repair.tax_total);
 
 export const paidOf = (repair: Repair) => repair.payments.reduce((sum, payment) => sum + payment.amount, 0);
 
