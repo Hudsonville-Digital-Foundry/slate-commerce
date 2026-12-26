@@ -50,17 +50,19 @@ func (s *syncTest) connect(name string) models.SyncConnection {
 			"client_id": "app-1", "client_secret": "secret", "redirect_name": "Slate-RuName", "deletion_token": deletionToken, "country": "US",
 			"postal_code": "49426", "markup": "10",
 		},
+		"etsy": {"client_id": "keystring", "client_secret": "shared", "markup": "10"},
 	}[name]
 
 	c, err := syncing.Configure(s.ctx, models.SyncConnection{Connector: name}, "", settings)
 	must(s.t, err)
 
-	if name == "lightspeed" || name == "ebay" {
+	if name == "lightspeed" || name == "ebay" || name == "etsy" {
 		address, err := syncing.StartSignIn(s.ctx, c)
 		must(s.t, err)
 
 		parsed, err := url.Parse(address)
 		must(s.t, err)
+		s.etsy.challenge = parsed.Query().Get("code_challenge")
 
 		c, err = syncing.FinishSignIn(s.ctx, url.Values{"code": {"abc"}, "state": {parsed.Query().Get("state")}})
 		must(s.t, err)

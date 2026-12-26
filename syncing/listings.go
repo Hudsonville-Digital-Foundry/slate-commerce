@@ -81,11 +81,17 @@ func Requirements(ctx context.Context, c models.SyncConnection, categoryID strin
 func SaveListing(ctx context.Context, c models.SyncConnection, productID int64, variantID *int64, details connector.ListingDetails) (models.SyncListing, error) {
 	var listing models.SyncListing
 
+	_, found, _ := module.From(ctx).Connector(c.Connector)
+
 	for _, required := range []struct{ field, value, message string }{
 		{"title", details.Title, "Enter a title."},
 		{"category_id", details.CategoryID, "Choose a category."},
 		{"condition", details.Condition, "Choose a condition."},
 	} {
+		if required.field == "condition" && (found == nil || !found.Traits().Conditions) {
+			continue
+		}
+
 		if strings.TrimSpace(required.value) == "" {
 			return listing, &Problem{required.field, required.message}
 		}

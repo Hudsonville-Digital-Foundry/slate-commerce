@@ -185,7 +185,7 @@ paths:
         - { name: payment_status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
         - { name: fulfillment_status, in: query, schema: { $ref: '#/components/schemas/FulfillmentStatus' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
-        - { name: source, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce, ebay] } }
+        - { name: source, in: query, schema: { type: string, examples: [online, square, import, shopify, lightspeed, woocommerce, ebay, etsy] } }
         - { name: store_id, in: query, schema: { type: integer } }
       responses:
         '200':

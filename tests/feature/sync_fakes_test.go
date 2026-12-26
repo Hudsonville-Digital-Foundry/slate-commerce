@@ -23,6 +23,7 @@ type systems struct {
 	lightspeed *fakeLightspeed
 	woo        *fakeWoo
 	ebay       *fakeEbay
+	etsy       *fakeEtsy
 }
 
 func newSystems(client *laraveltest.Client) *systems {
@@ -32,6 +33,7 @@ func newSystems(client *laraveltest.Client) *systems {
 		lightspeed: &fakeLightspeed{refreshToken: "refresh-1", changed: map[string]bool{}},
 		woo:        &fakeWoo{},
 		ebay:       newFakeEbay(client),
+		etsy:       newFakeEtsy(client),
 	}
 
 	s.Respond("my-shop.myshopify.com/*", httpclienttest.AnswerFunc(s.shopify.answer))
@@ -39,6 +41,7 @@ func newSystems(client *laraveltest.Client) *systems {
 	s.Respond("woo.example.com/*", httpclienttest.AnswerFunc(s.woo.answer))
 
 	s.Respond("*.ebay.com/*", httpclienttest.AnswerFunc(s.ebay.answer))
+	s.Respond("api.etsy.com/*", httpclienttest.AnswerFunc(s.etsy.answer))
 
 	return s
 }

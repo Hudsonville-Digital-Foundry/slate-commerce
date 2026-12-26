@@ -12,6 +12,7 @@ Slate is made by Hudsonville Digital Foundry. It isn't affiliated with, sponsore
 | Lightspeed | Lightspeed is a trademark of Lightspeed Commerce Inc. or its affiliates. |
 | Square | Square is a trademark of Block, Inc. |
 | eBay | eBay is a trademark of eBay Inc. |
+| Etsy | The term 'Etsy' is a trademark of Etsy, Inc. This Application uses Etsy's API, but is not endorsed or certified by Etsy. |
 | Apple, Apple Wallet, and iPhone | These are trademarks of Apple Inc., registered in the U.S. and other countries and regions. |
 | Google, Google Shopping, Google Merchant Center, Google Wallet, and YouTube | These are trademarks of Google LLC. |
 

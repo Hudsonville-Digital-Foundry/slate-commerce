@@ -76,7 +76,7 @@ Two things count everywhere. When an email bounces for good, or someone marks on
 
 ## Syncing with other systems
 
-Each [connection](sync.md) belongs to one store. Slate only sends it the products that store sells, and the orders it copies belong to that store. Products that come in from it are sold there too. So your game shop can follow Lightspeed while the soda shop isn't connected to anything. The same goes for [eBay](ebay.md): you can list what the connection's store sells.
+Each [connection](sync.md) belongs to one store. Slate only sends it the products that store sells, and the orders it copies belong to that store. Products that come in from it are sold there too. So your game shop can follow Lightspeed while the soda shop isn't connected to anything. The same goes for [eBay](ebay.md) and [Etsy](etsy.md): you can list what the connection's store sells.
 
 To connect an account for another store, choose that store in the menu before you add the connection.
 

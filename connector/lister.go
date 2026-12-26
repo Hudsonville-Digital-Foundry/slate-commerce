@@ -2,6 +2,9 @@ package connector
 
 import (
 	"context"
+	"math/big"
+	"slices"
+	"strings"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/card"
 )
@@ -103,6 +106,46 @@ type ListingVariant struct {
 	OptionValues []string
 	// Image is empty when the variant has none of its own.
 	Image string
+}
+
+// Pictured finds the option that the variants' pictures show, such as the
+// color. It is -1 when there is none.
+func (l Listing) Pictured() int {
+	if !slices.ContainsFunc(l.Variants, func(v ListingVariant) bool { return v.Image != "" }) {
+		return -1
+	}
+
+	for i := range l.Options {
+		shows := map[string]string{}
+
+		if !slices.ContainsFunc(l.Variants, func(v ListingVariant) bool {
+			before, seen := shows[v.OptionValues[i]]
+			shows[v.OptionValues[i]] = v.Image
+
+			return seen && before != v.Image
+		}) {
+			return i
+		}
+	}
+
+	return -1
+}
+
+// MarkUp adds a percentage to an amount, for the fees of a marketplace.
+func MarkUp(ours, percentage string) (string, error) {
+	text := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(percentage), "%"))
+	if text == "" {
+		text = "0"
+	}
+
+	percent, ok := new(big.Rat).SetString(text)
+	if !ok || percent.Cmp(big.NewRat(-90, 1)) < 0 || percent.Cmp(big.NewRat(1000, 1)) > 0 {
+		return "", &Problem{Message: "Enter what to add to prices as a percentage, such as 10."}
+	}
+
+	factor := percent.Add(percent, big.NewRat(100, 1)).Quo(percent, big.NewRat(100, 1))
+
+	return factor.Mul(factor, new(big.Rat).SetInt64(ParseAmount(ours))).FloatString(0), nil
 }
 
 type Listed struct {

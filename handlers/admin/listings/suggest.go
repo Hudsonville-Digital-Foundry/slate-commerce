@@ -14,8 +14,6 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 )
 
-const maxTitle = 80
-
 // suggest fills in what Slate knows already, and says whether the marketplace
 // recognized a trading card.
 func suggest(ctx context.Context, c models.SyncConnection, product models.Product, variantID int64) (connector.ListingDetails, bool, error) {
@@ -27,6 +25,11 @@ func suggest(ctx context.Context, c models.SyncConnection, product models.Produc
 	}
 
 	_, provider, _ := module.From(ctx).Connector(c.Connector)
+	maxTitle := len(product.Title)
+	if provider != nil {
+		maxTitle = provider.Traits().TitleLength
+	}
+
 	if lister, ok := provider.(connector.CardLister); ok && found {
 		state := cardState(held)
 		details = lister.DescribeCard(held)
