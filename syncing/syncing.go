@@ -52,6 +52,9 @@ const (
 	fullEvery = 6 * time.Hour
 	// sendFor limits how long sending can keep a connection from reading.
 	sendFor = time.Minute
+	// A read of everything pauses this often for what can't wait, and sends
+	// for no longer than that, so that it still gets there.
+	interludeEvery = 15 * time.Second
 	// ordersFor limits how long copying orders can do that.
 	ordersFor = 30 * time.Second
 	lease     = 2 * time.Minute
@@ -85,6 +88,14 @@ func (Package) Register(app *laravel.Registrar) error {
 		Jitter: 5 * time.Second,
 		When:   func(host laravel.Host) bool { return host.IsServer() },
 		Run:    Compare,
+	})...)
+
+	app.Ticks(pause.Quiet(laravel.Tick{
+		Name:   "sync-outages",
+		Every:  time.Minute,
+		Jitter: 5 * time.Second,
+		When:   func(host laravel.Host) bool { return host.IsServer() },
+		Run:    WatchOutages,
 	})...)
 
 	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{

@@ -74,7 +74,8 @@ type Client interface {
 type Resumer interface {
 	// ReadFrom passes on everything that comes after a bookmark, or everything
 	// there is when the bookmark is empty. Nothing may be skipped, even if
-	// products were added or removed since the bookmark was made.
+	// products were added or removed since the bookmark was made. Slate may use
+	// Read and SetStock inside yield, so ask for the next batch only after it.
 	ReadFrom(ctx context.Context, bookmark string, yield func(Batch) error) error
 }
 

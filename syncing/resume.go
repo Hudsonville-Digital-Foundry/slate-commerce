@@ -24,7 +24,8 @@ type fullRead struct {
 	products, variants []string
 	// The first of each are stored already.
 	storedProducts, storedVariants int
-	// earlier are the variants that were read before the interruption.
+	// earlier are the variants that may have been read before a count was sent
+	// to them that nobody confirmed.
 	earlier []string
 }
 
@@ -128,7 +129,8 @@ func (r *run) passed(ctx context.Context, f *fullRead, batch connector.Batch) er
 			}
 		}
 
-		return r.update(ctx, db.Values{"full_read_bookmark": batch.Bookmark})
+		// It works again, even if it takes hours until everything is read...
+		return r.update(ctx, db.Values{"full_read_bookmark": batch.Bookmark, "failures": 0, "last_error": ""})
 	})
 	if err != nil {
 		return err
