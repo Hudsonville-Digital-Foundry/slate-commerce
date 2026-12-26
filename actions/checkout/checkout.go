@@ -315,6 +315,7 @@ func newOrder(ctx context.Context, quote Quote, customer models.Customer, detail
 		TaxProvider:       quote.taxProvider,
 		TaxReference:      quote.taxReference,
 		TaxEstimated:      quote.taxEstimated,
+		TaxesIncluded:     quote.TaxesIncluded,
 		Total:             quote.Total,
 		ShippingAddress:   new(db.NewJSON(details.Address)),
 		Status:            models.OrderPending,
@@ -588,14 +589,19 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 	}
 
 	for _, item := range items {
-		if amount := item.Total - item.Tax; amount > 0 {
+		amount := item.Total
+		if !order.TaxesIncluded {
+			amount -= item.Tax
+		}
+
+		if amount > 0 {
 			req.Items = append(req.Items, payment.Item{Name: fmt.Sprintf("%s × %d", item.Title, item.Quantity), Amount: amount})
 		}
 	}
 	if order.ShippingTotal > 0 {
 		req.Items = append(req.Items, payment.Item{Name: "Delivery: " + order.ShippingMethod, Amount: order.ShippingTotal})
 	}
-	if order.TaxTotal > 0 {
+	if order.TaxTotal > 0 && !order.TaxesIncluded {
 		req.Items = append(req.Items, payment.Item{Name: "Tax", Amount: order.TaxTotal})
 	}
 

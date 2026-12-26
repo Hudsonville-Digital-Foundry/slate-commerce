@@ -231,6 +231,8 @@ export interface Order {
     shipping_total: number;
     shipping_method: string;
     tax_total: number;
+    /** The tax is a part of the prices, instead of added to them. */
+    taxes_included: boolean;
     total: number;
     tip_total: number;
     refunded_total: number;

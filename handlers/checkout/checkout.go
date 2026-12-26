@@ -454,7 +454,7 @@ func describe(order models.Order) map[string]any {
 	return map[string]any{
 		"store_credit": credit, "number": order.Number, "email": order.Email, "currency": order.Currency, "subtotal": order.Subtotal,
 		"discount_total": order.DiscountTotal, "discounts": discounts, "shipping_total": order.ShippingTotal,
-		"shipping_method": order.ShippingMethod, "tax_total": order.TaxTotal, "total": order.Total,
+		"shipping_method": order.ShippingMethod, "tax_total": order.TaxTotal, "taxes_included": order.TaxesIncluded, "total": order.Total,
 		"refunded_total": order.RefundedTotal, "status": order.Status, "payment_status": order.PaymentStatus,
 		"due_at": order.DueAt, "owed": order.Owed(), "placed_at": order.PlacedAt, "po_number": order.PONumber,
 		"fulfillment_status": order.FulfillmentStatus, "items": order.Items, "fulfillments": parcels,

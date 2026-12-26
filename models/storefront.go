@@ -21,9 +21,12 @@ type StorefrontSettings struct {
 	StoreID     int64  `json:"-"`
 	StockCounts string `json:"stock_counts"`
 	// LowStock is the most units that StockCountsLow shows.
-	LowStock  int64     `json:"low_stock"`
-	CreatedAt time.Time `json:"-"`
-	UpdatedAt time.Time `json:"-"`
+	LowStock int64 `json:"low_stock"`
+	// PricesIncludeTax says that the tax is already in every price of the store,
+	// also those for delivery, instead of being added at checkout.
+	PricesIncludeTax bool      `json:"prices_include_tax"`
+	CreatedAt        time.Time `json:"-"`
+	UpdatedAt        time.Time `json:"-"`
 }
 
 // UnitsLeft is what shoppers may know about a stock of left units, or nil.

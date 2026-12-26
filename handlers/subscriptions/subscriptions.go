@@ -87,7 +87,7 @@ func describe(s models.Subscription) map[string]any {
 	return map[string]any{
 		"status": s.Status, "every": s.Interval().String(), "email": s.Email, "currency": s.Currency, "address": s.Address.V,
 		"card_label": s.CardLabel, "next_at": s.NextAt, "try_at": s.TryAt, "trouble": trouble, "problem": problem,
-		"subtotal": s.Subtotal(), "items": subscriptions.Lines(s),
+		"subtotal": s.Subtotal(), "taxes_included": s.TaxesIncluded, "items": subscriptions.Lines(s),
 	}
 }
 

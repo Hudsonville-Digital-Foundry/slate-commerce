@@ -39,7 +39,7 @@ The link is in every email about the subscription. Customers with an [account](c
 
 On the day, Slate places the order and charges the card. It shows up under **Orders** like any other, and you send it the same way.
 
-- **The price** of the products stays what the customer agreed to, even if you change it in your shop. Delivery and tax are worked out again each time, because those can change.
+- **The price** of the products stays what the customer agreed to, even if you change it in your shop. Delivery and tax are worked out again each time, because those can change. If your prices include tax when they sign up, they still do on every order that follows.
 - **The date** counts from the first order. Someone who starts on January 31 gets the next ones on February 28 and March 31.
 - **A reminder** goes out a few days before, with the price and how to cancel. Choose how many days under **Modules**, then **Subscriptions**. For a yearly plan it's at least 20 days. Plans that repeat within two weeks don't get one, so that nobody hears from you all the time.
 

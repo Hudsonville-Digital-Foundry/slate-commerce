@@ -72,7 +72,7 @@ Products and collections have `updated_at` for the dates in your sitemap. A prod
 | `place`, `address` | Where it is. Either can be empty, and an address can have several lines. |
 | `time_zone` | Show its dates in this time zone, such as `America/Detroit` |
 | `admission` | `open` when anyone can walk in, or `tickets` |
-| `price`, `currency` | What a ticket costs in cents, before tax. 0 is free. |
+| `price`, `currency` | What a ticket costs in cents. 0 is free. Any tax is added at checkout, unless the store's `prices_include_tax` is true. |
 | `repeats` | `weekly`, `fortnightly`, `monthly`, or `null` |
 | `dates` | The dates that aren't over, or only the last one when all of them are |
 

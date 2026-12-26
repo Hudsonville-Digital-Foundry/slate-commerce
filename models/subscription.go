@@ -116,6 +116,9 @@ type Subscription struct {
 	Unit               string `json:"unit"`
 	Count              int    `json:"count"`
 	Currency           string `json:"currency"`
+	// TaxesIncluded says that the prices that the customer agreed to already have
+	// the tax in them, whatever the store does by now.
+	TaxesIncluded bool `json:"taxes_included"`
 
 	Address        db.JSON[Address] `json:"address"`
 	ShippingRateID string           `json:"-"`

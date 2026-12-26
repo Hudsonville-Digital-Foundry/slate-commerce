@@ -9,9 +9,9 @@
             <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7; text-align: right;">{{$.Money .Total}}</td>
         </tr>
         {{end}}
-        {{if .Total}}<tr><td style="padding: 8px 0;"><strong>Total with delivery and tax</strong></td><td style="text-align: right;"><strong>{{.Total}}</strong></td></tr>{{end}}
+        {{if .Total}}<tr><td style="padding: 8px 0;"><strong>Total with delivery{{if not .Subscription.TaxesIncluded}} and tax{{end}}</strong></td><td style="text-align: right;"><strong>{{.Total}}</strong></td></tr>{{end}}
     </table>
-    {{if .Total}}<p style="color: #71717a;">Delivery and tax can change a little by the day we charge your card.</p>{{else}}<p style="color: #71717a;">Delivery and tax come on top.</p>{{end}}
+    {{if .Total}}<p style="color: #71717a;">Delivery{{if not .Subscription.TaxesIncluded}} and tax{{end}} can change a little by the day we charge your card.</p>{{else}}<p style="color: #71717a;">{{if .Subscription.TaxesIncluded}}Delivery comes{{else}}Delivery and tax come{{end}} on top.</p>{{end}}
     {{end}}
     <p><a href="{{.URL}}">{{.Action}}</a></p>
     <p style="color: #71717a;">{{if ne .Subscription.Status "canceled"}}You can change, skip, pause, or cancel on that page whenever you like.<br>{{end}}{{.Store}}</p>

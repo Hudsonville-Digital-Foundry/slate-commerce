@@ -12,7 +12,7 @@ If you keep stock in more than one place, name your [locations](inventory.md#loc
 
 Under **Settings**, add at least one [delivery rate](checkout.md#delivery) for every country you sell to. A shopper without a rate for their address can't order.
 
-Then add the [tax rates](checkout.md#tax) that apply to you, or switch on [Stripe Tax](stripe-tax.md) to have the tax worked out for every address. It is added on top of your prices.
+Then add the [tax rates](checkout.md#tax) that apply to you, or switch on [Stripe Tax](stripe-tax.md) to have the tax worked out for every address. It is added on top of your prices, unless you choose that [your prices include it](checkout.md#prices-that-include-tax).
 
 ## 3. Take payments
 

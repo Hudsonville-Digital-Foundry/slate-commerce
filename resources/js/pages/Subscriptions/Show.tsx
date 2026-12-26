@@ -24,6 +24,7 @@ interface Props {
         | 'trouble'
         | 'problem'
         | 'subtotal'
+        | 'taxes_included'
     > & { items: SubscriptionLine[] };
     /** What the next order comes to with delivery and tax, or null while nobody can tell. */
     total: number | null;
@@ -63,7 +64,7 @@ export default function Show({ token, subscription, total, charging, countries, 
                             rows={[
                                 ['Subtotal', money(subscription.subtotal)],
                                 [
-                                    'Delivery and tax',
+                                    subscription.taxes_included ? 'Delivery' : 'Delivery and tax',
                                     total === null ? 'Comes on top' : money(total - subscription.subtotal),
                                 ],
                             ]}

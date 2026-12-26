@@ -43,6 +43,8 @@ export interface Quote {
     shipping_rate: ShippingRate | null;
     shipping_total: number;
     tax_total: number;
+    /** The tax is a part of the prices, instead of added to them. */
+    taxes_included: boolean;
     /** The address isn't complete enough to know the tax. */
     tax_pending: boolean;
     total: number;
@@ -118,11 +120,13 @@ export function Lines({ currency, lines }: LinesProps) {
 interface TotalsProps {
     rows: [label: string, value: string][];
     total: string;
+    /** The tax that is already in the total. */
+    includedTax?: string;
     /** Store credit that pays for a part, and what is left. */
     credit?: { used: string; due: string };
 }
 
-export function Totals({ rows, total, credit }: TotalsProps) {
+export function Totals({ rows, total, includedTax, credit }: TotalsProps) {
     return (
         <dl className="grid grid-cols-[1fr_auto] gap-2 border-t pt-4 tabular-nums">
             {rows.map(([label, value]) => (
@@ -133,6 +137,12 @@ export function Totals({ rows, total, credit }: TotalsProps) {
             ))}
             <dt className="mt-2 text-base font-semibold">Total</dt>
             <dd className="mt-2 text-right text-base font-semibold">{total}</dd>
+            {includedTax && (
+                <>
+                    <dt className="text-muted-foreground">Tax included in the total</dt>
+                    <dd className="text-right text-muted-foreground">{includedTax}</dd>
+                </>
+            )}
             {credit && (
                 <>
                     <dt className="text-muted-foreground">Store credit</dt>

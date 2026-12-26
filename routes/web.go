@@ -456,6 +456,7 @@ func managers(route *routing.Router) {
 
 	route.Get("/settings", settings.Index)
 	route.Put("/settings/storefront", settings.UpdateStorefront)
+	route.Put("/settings/taxes", settings.UpdateTaxes)
 	route.Post("/settings/locations", settings.SaveLocation)
 	route.Put("/settings/locations/{location}", settings.SaveLocation)
 	route.Delete("/settings/locations/{location}", settings.DestroyLocation)

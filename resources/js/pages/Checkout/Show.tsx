@@ -155,7 +155,7 @@ export default function Show({
     const covered = data.use_store_credit && known && quote.amount_due === 0;
     const offered = data.use_store_credit ? payments : choices;
     const subscribes = quote.renewals.length > 0;
-    const extras = quote.needs_shipping ? 'plus delivery and tax' : 'plus tax';
+    const extras = [quote.needs_shipping && 'delivery', !quote.taxes_included && 'tax'].filter(Boolean).join(' and ');
     const useCredit = (use: boolean) =>
         form.setData((now) => ({
             ...now,
@@ -362,9 +362,17 @@ export default function Show({
                             ...(quote.needs_shipping
                                 ? [['Delivery', known ? money(quote.shipping_total) : 'Next'] as [string, string]]
                                 : []),
-                            ['Tax', known && !quote.tax_pending ? money(quote.tax_total) : 'Next'],
+                            ...(quote.taxes_included
+                                ? []
+                                : [
+                                      ['Tax', known && !quote.tax_pending ? money(quote.tax_total) : 'Next'] as [
+                                          string,
+                                          string,
+                                      ],
+                                  ]),
                         ]}
                         total={money(quote.total)}
+                        includedTax={quote.taxes_included && quote.tax_total > 0 ? money(quote.tax_total) : undefined}
                         credit={
                             quote.store_credit > 0
                                 ? { used: money(-quote.store_credit), due: money(quote.amount_due) }
@@ -376,7 +384,8 @@ export default function Show({
                             <p className="font-semibold">Your subscription</p>
                             {quote.renewals.map((renewal) => (
                                 <p key={renewal.plan.id}>
-                                    {money(renewal.subtotal)} {extras}, {renewal.plan.every}, starting{' '}
+                                    {money(renewal.subtotal)}
+                                    {extras && ` plus ${extras}`}, {renewal.plan.every}, starting{' '}
                                     {formatDay(renewal.next_at)}.
                                 </p>
                             ))}

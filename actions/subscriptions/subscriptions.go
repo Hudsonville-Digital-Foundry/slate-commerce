@@ -135,7 +135,7 @@ func start(ctx context.Context, order models.Order, items []models.OrderItem, pr
 
 	s := models.Subscription{
 		StoreID: order.StoreID, Token: rand.Text(), CustomerID: *order.CustomerID, OrderID: order.ID, SubscriptionPlanID: plan.ID,
-		Email: order.Email, Status: models.SubscriptionActive, Unit: plan.Unit, Count: plan.Count, Currency: order.Currency,
+		Email: order.Email, Status: models.SubscriptionActive, Unit: plan.Unit, Count: plan.Count, Currency: order.Currency, TaxesIncluded: order.TaxesIncluded,
 		ShippingRateID: order.ShippingRateID, Provider: provider, Card: card.Ref, CardLabel: card.Label,
 		AnchorAt: *order.PaidAt, NextAt: plan.Next(*order.PaidAt, *order.PaidAt),
 	}

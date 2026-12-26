@@ -47,6 +47,7 @@ func createSubscriptionTables(ctx context.Context) error {
 		table.String("unit")
 		table.Integer("count")
 		table.Char("currency").Length(3)
+		table.Boolean("taxes_included").Default(false)
 		table.JSONB("address")
 		table.String("shipping_rate_id").Default("")
 		table.String("provider")

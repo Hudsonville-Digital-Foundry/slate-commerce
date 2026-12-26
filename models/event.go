@@ -41,7 +41,7 @@ type Event struct {
 	// TimeZone is where the event is, so that it keeps its hour when clocks change.
 	TimeZone  string `json:"time_zone"`
 	Admission string `json:"admission"`
-	// Price is for one ticket, before tax. Most tickets are free.
+	// Price is for one ticket. Most tickets are free.
 	Price   int64 `json:"price"`
 	Taxable bool  `json:"taxable"`
 	// Seats is how many people fit on each date, or nil for no limit.

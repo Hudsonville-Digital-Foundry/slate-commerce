@@ -21,6 +21,7 @@ interface Props {
         | 'deposit'
         | 'items'
         | 'tax_pending'
+        | 'taxes_included'
     > & { subtotal: number; tax_total: number; total: number; paid: number };
     /** What the customer can pay now. */
     due: number;
@@ -81,8 +82,15 @@ export default function Show({ token, repair, due, due_is_deposit: isDeposit, pa
                             ))}
                         </ul>
                         <Totals
-                            rows={[['Tax', repair.tax_pending ? 'To be added' : money(repair.tax_total)]]}
+                            rows={
+                                repair.taxes_included
+                                    ? []
+                                    : [['Tax', repair.tax_pending ? 'To be added' : money(repair.tax_total)]]
+                            }
                             total={money(repair.total)}
+                            includedTax={
+                                repair.taxes_included && repair.tax_total > 0 ? money(repair.tax_total) : undefined
+                            }
                         />
                         {repair.paid > 0 && (
                             <p className="flex justify-between tabular-nums">

@@ -31,8 +31,7 @@ import (
 // The pictures of what is in the cart are small, also on a sharp screen.
 const cartImageWidth = 400
 
-// Quote is what a cart costs, delivered to an address. Prices don't include
-// tax; it is added on top.
+// Quote is what a cart costs, delivered to an address.
 type Quote struct {
 	Currency      string          `json:"currency"`
 	Lines         []Line          `json:"lines"`
@@ -44,6 +43,9 @@ type Quote struct {
 	ShippingRate  *shipping.Rate  `json:"shipping_rate"`
 	ShippingTotal int64           `json:"shipping_total"`
 	TaxTotal      int64           `json:"tax_total"`
+	// TaxesIncluded says that the prices already have the tax in them, so TaxTotal
+	// is a part of the other amounts. Otherwise it is added to them.
+	TaxesIncluded bool `json:"taxes_included"`
 	// TaxPending says that the address isn't complete enough to know the tax.
 	TaxPending bool  `json:"tax_pending"`
 	Total      int64 `json:"total"`
@@ -136,8 +138,9 @@ type basket struct {
 	shipping int64
 
 	// renews is for the next order of a subscription, at the prices that the
-	// customer agreed to when it started.
-	renews bool
+	// customer agreed to when it started, which had the tax in them or not.
+	renews        bool
+	taxesIncluded bool
 }
 
 // Price works out what a cart costs now.
@@ -161,6 +164,13 @@ func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
 		storeID:       b.storeID,
 	}
 
+	var err error
+	if b.renews {
+		q.TaxesIncluded = b.taxesIncluded
+	} else if q.TaxesIncluded, err = store.PricesIncludeTax(ctx); err != nil {
+		return q, err
+	}
+
 	if err := q.addLines(ctx, b); err != nil {
 		return q, err
 	}
@@ -181,10 +191,10 @@ func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
 
 	for i := range q.Lines {
 		line := &q.Lines[i]
-		line.Total = line.amount() + line.Tax
+		line.Total = tax.Total(line.amount(), line.Tax, q.TaxesIncluded)
 	}
 
-	q.Total = q.Subtotal - q.DiscountTotal + q.ShippingTotal + q.TaxTotal
+	q.Total = tax.Total(q.Subtotal-q.DiscountTotal+q.ShippingTotal, q.TaxTotal, q.TaxesIncluded)
 
 	return q, q.useCredit(ctx, b.cart, to.UseStoreCredit)
 }
@@ -554,7 +564,9 @@ func (q *Quote) addTax(ctx context.Context, address models.Address) error {
 		return nil
 	}
 
-	sale := tax.Sale{Address: address, Currency: q.Currency, Shipping: q.ShippingTotal, Delivered: q.NeedsShipping, Exempt: q.terms.TaxExempt()}
+	sale := tax.Sale{
+		Address: address, Currency: q.Currency, Shipping: q.ShippingTotal, Included: q.TaxesIncluded, Delivered: q.NeedsShipping, Exempt: q.terms.TaxExempt(),
+	}
 	for _, line := range q.Lines {
 		sale.Lines = append(sale.Lines, tax.Line{
 			ID: line.ID, VariantID: line.VariantID, SKU: line.SKU, Code: line.taxCode,
@@ -643,26 +655,50 @@ func (fixedRates) Calculate(ctx context.Context, sale tax.Sale) (tax.Result, err
 		return result, nil
 	}
 
+	var onShipping []models.TaxRate
 	for _, rate := range rates {
-		on := func(amount int64) tax.Tax {
-			place := rate.Country
-			if rate.Region != "" {
-				place += "-" + rate.Region
-			}
-
-			return tax.Tax{Name: rate.Name, Jurisdiction: place, RatePPM: &rate.RatePPM, Amount: money.MulDiv(amount, rate.RatePPM, 1_000_000)}
-		}
-
-		for i, line := range sale.Lines {
-			if line.Taxable {
-				result.Lines[i] = append(result.Lines[i], on(line.Amount))
-			}
-		}
-
-		if rate.AppliesToShipping && sale.Shipping > 0 {
-			result.Shipping = append(result.Shipping, on(sale.Shipping))
+		if rate.AppliesToShipping {
+			onShipping = append(onShipping, rate)
 		}
 	}
 
+	for i, line := range sale.Lines {
+		if line.Taxable {
+			result.Lines[i] = taxAt(rates, line.Amount, sale.Included)
+		}
+	}
+
+	if sale.Shipping > 0 {
+		result.Shipping = taxAt(onShipping, sale.Shipping, sale.Included)
+	}
+
 	return result, nil
+}
+
+// taxAt works out the tax on an amount, or the tax that is in it already.
+func taxAt(rates []models.TaxRate, amount int64, included bool) []tax.Tax {
+	ppms, sum := make([]int64, len(rates)), int64(0)
+	for i, rate := range rates {
+		ppms[i] = rate.RatePPM
+		sum += rate.RatePPM
+	}
+
+	inside := money.Share(money.MulDiv(amount, sum, 1_000_000+sum), ppms)
+
+	var taxes []tax.Tax
+	for i, rate := range rates {
+		place := rate.Country
+		if rate.Region != "" {
+			place += "-" + rate.Region
+		}
+
+		due := inside[i]
+		if !included {
+			due = money.MulDiv(amount, rate.RatePPM, 1_000_000)
+		}
+
+		taxes = append(taxes, tax.Tax{Name: rate.Name, Jurisdiction: place, RatePPM: &rate.RatePPM, Amount: due})
+	}
+
+	return taxes
 }

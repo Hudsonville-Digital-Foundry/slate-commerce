@@ -19,8 +19,9 @@ export interface Subscription {
     /** Such as "every 2 weeks". */
     every: string;
     currency: string;
-    /** What each order costs before delivery and tax. */
+    /** What each order costs before delivery, and before tax unless it's included. */
     subtotal: number;
+    taxes_included: boolean;
     lines: SubscriptionLine[];
     address: Address;
     card_label: string;

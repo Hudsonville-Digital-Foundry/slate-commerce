@@ -766,6 +766,8 @@ export interface components {
             name: string;
             /** @example USD */
             currency: string;
+            /** @description Whether the tax is already in the prices, also those for delivery. Otherwise it is added at checkout */
+            prices_include_tax: boolean;
             /** @description What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups. */
             signup_text: string | null;
             /** @description Whether shoppers can ask for an email when a variant is back in stock */
@@ -1137,7 +1139,7 @@ export interface components {
             /** @description Such as every 2 weeks */
             every: string;
             currency: string;
-            /** @description What each order costs before delivery and tax */
+            /** @description What each order costs before delivery, and before tax unless the store's prices included it when it started */
             subtotal: number;
             /**
              * Format: date-time
@@ -1302,7 +1304,10 @@ export interface components {
             shipping_rates: components["schemas"]["ShippingRate"][];
             shipping_rate: components["schemas"]["ShippingRate"] | null;
             shipping_total: number;
+            /** @description The tax in the total */
             tax_total: number;
+            /** @description True when the prices already have the tax in them, so that tax_total isn't added to them */
+            taxes_included: boolean;
             /** @description True while the address isn't complete enough to know the tax, such as one in the US without a postal code */
             tax_pending: boolean;
             total: number;
@@ -1315,7 +1320,7 @@ export interface components {
             /** @description The orders that follow by themselves, one for each plan in the cart */
             renewals: {
                 plan: components["schemas"]["LinePlan"];
-                /** @description What each order costs before delivery and tax */
+                /** @description What each order costs before delivery */
                 subtotal: number;
                 /**
                  * Format: date-time

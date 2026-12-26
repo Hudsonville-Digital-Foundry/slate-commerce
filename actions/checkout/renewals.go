@@ -27,7 +27,7 @@ func PriceRenewal(ctx context.Context, s models.Subscription) (Quote, error) {
 		return Quote{}, err
 	}
 
-	b := basket{customerID: &s.CustomerID, storeID: s.StoreID, renews: true, agreed: map[int64]int64{}}
+	b := basket{customerID: &s.CustomerID, storeID: s.StoreID, renews: true, taxesIncluded: s.TaxesIncluded, agreed: map[int64]int64{}}
 	for _, item := range items {
 		b.agreed[item.ID] = item.Price
 		b.items = append(b.items, models.CartItem{

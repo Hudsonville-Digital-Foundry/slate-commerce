@@ -93,7 +93,9 @@ export default function Order({
     if (ships) {
         rows.push([order.shipping_method || 'Delivery', money(order.shipping_total)]);
     }
-    rows.push(['Tax', money(order.tax_total)]);
+    if (!order.taxes_included) {
+        rows.push(['Tax', money(order.tax_total)]);
+    }
 
     if (order.refunded_total > 0) {
         rows.push(['Refunded', money(order.refunded_total)]);
@@ -193,6 +195,7 @@ export default function Order({
                     <Totals
                         rows={rows}
                         total={money(order.total)}
+                        includedTax={order.taxes_included && order.tax_total > 0 ? money(order.tax_total) : undefined}
                         credit={
                             order.store_credit > 0
                                 ? {

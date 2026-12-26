@@ -271,6 +271,23 @@ func TestADeclinedCardIsTriedAgainAndThenPauses(t *testing.T) {
 	told(sent, "Your subscription has a new card")
 }
 
+func TestAnAgreedPriceKeepsTheTaxInIt(t *testing.T) {
+	client := tests.New(t).Freeze()
+	ctx := client.Context()
+	taxRate(t, ctx, "VAT", "", 200_000)
+	includeTax(t, client)
+	_, s := subscribe(t, client, 10, "yes")
+
+	signIn(client, models.RoleOwner).WithoutRedirects().PutJSON("/admin/settings/taxes", obj{"prices_include_tax": false}).AssertFound()
+	client.Get("/subscriptions/"+s.Token).AssertProp("total", 2300).AssertProp("subscription.taxes_included", true)
+	renew(t, client, untilNext(client, s))
+
+	order := onlyOrder(t, client.Context())
+	if order.SubscriptionID == nil || order.PaymentStatus != models.PaymentPaid || !order.TaxesIncluded || order.Total != 2300 || order.TaxTotal != 383 {
+		t.Fatalf("order: %+v", order)
+	}
+}
+
 func TestAnOrderWaitsForItsGoods(t *testing.T) {
 	client := tests.New(t).Freeze()
 	ctx := client.Context()

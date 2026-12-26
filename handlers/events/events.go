@@ -73,8 +73,13 @@ func Create(r *web.Request) *web.Response {
 		}
 	}
 
+	included, err := store.PricesIncludeTax(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Tickets/Create", inertia.Props{
-		"id": d.ID, "event": describe(r, d), "price": d.Event.Price, "taxed": d.Event.Taxable, "currency": store.From(r).Currency,
+		"id": d.ID, "event": describe(r, d), "price": d.Event.Price, "taxed": d.Event.Taxable && !included, "currency": store.From(r).Currency,
 		"per_booking": d.Event.PerBooking, "seats_left": events.SeatsLeft(d, taken[d.ID]), "payments": providers, "store": storeProps(r),
 	})
 }

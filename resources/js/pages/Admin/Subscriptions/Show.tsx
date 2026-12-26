@@ -89,8 +89,8 @@ export default function Show({ subscription: s, orders }: Props) {
                             ))}
                         </ul>
                         <p className="border-t pt-4 text-muted-foreground">
-                            {amount(s.subtotal)} each time, plus delivery and tax. These prices stay the same when you
-                            change the product's price.
+                            {amount(s.subtotal)} each time, plus {s.taxes_included ? 'delivery' : 'delivery and tax'}.
+                            These prices stay the same when you change the product's price.
                         </p>
                     </Section>
                     <Section title="Orders">

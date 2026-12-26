@@ -166,8 +166,16 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                                     label={order.shipping_method || 'Delivery'}
                                     value={amount(order.shipping_total)}
                                 />
-                                <Line label={taxLabel(order)} value={amount(order.tax_total)} />
+                                {!order.taxes_included && (
+                                    <Line label={taxLabel(order)} value={amount(order.tax_total)} />
+                                )}
                                 <Line label="Total" value={amount(order.total)} strong />
+                                {order.taxes_included && (
+                                    <Line
+                                        label={`${taxLabel(order)}, included in the total`}
+                                        value={amount(order.tax_total)}
+                                    />
+                                )}
                                 {order.tip_total > 0 && (
                                     <Line label="Tip, on top of the total" value={amount(order.tip_total)} />
                                 )}
