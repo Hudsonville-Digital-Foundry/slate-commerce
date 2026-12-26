@@ -41,7 +41,7 @@ type CardQuery struct {
 
 // sellable is true for a variant v that a shopper can buy now.
 const sellable = `(v.deleted_at is null and (not v.track_inventory or exists (
-	select 1 from inventory_levels l join locations o on o.id = l.location_id
+	select 1 from stock_levels l join locations o on o.id = l.location_id
 	where l.variant_id = v.id and o.sells_online and o.deleted_at is null and l.on_hand > l.committed)))`
 
 func (q CardQuery) narrow(query *model.Builder[models.Product]) *model.Builder[models.Product] {

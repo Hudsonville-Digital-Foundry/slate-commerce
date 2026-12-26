@@ -6,6 +6,8 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"maps"
+	"slices"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -57,7 +59,8 @@ func Explain(err error) string {
 // store counts was printed before, so an order takes it from the shelf.
 const madeToOrder = `
 	order_id = ? and quantity > fulfilled_quantity + removed_quantity
-	and exists (select 1 from variants v join print_files f on f.variant_id = v.id where v.id = order_items.variant_id and not v.track_inventory)
+	and exists (select 1 from variants v join print_files f on f.variant_id = v.id where not v.track_inventory and (
+		v.id = order_items.variant_id or v.id in (select c.variant_id from order_item_components c where c.order_item_id = order_items.id)))
 	and not exists (select 1 from print_jobs j where j.order_item_id = order_items.id)`
 
 // Plan decides what to print for an order that may be sent. What was planned
@@ -72,13 +75,16 @@ func Plan(ctx context.Context, orderID int64) error {
 			return nil
 		}
 
-		items, err := model.Query[models.OrderItem]().WhereRaw(madeToOrder, orderID).OrderBy("id").Get(ctx)
+		items, err := model.Query[models.OrderItem]().WhereRaw(madeToOrder, orderID).With("components").OrderBy("id").Get(ctx)
 		if err != nil {
 			return err
 		}
 
 		for _, item := range items {
-			files, err := model.Query[models.PrintFile]().WhereEq("variant_id", *item.VariantID).OrderBy("id").Get(ctx)
+			each := unitsOf(item)
+
+			files, err := model.Query[models.PrintFile]().WhereIn("variant_id", slices.Collect(maps.Keys(each))).
+				WhereRaw("variant_id in (select id from variants where not track_inventory)").OrderBy("id").Get(ctx)
 			if err != nil {
 				return err
 			}
@@ -100,11 +106,26 @@ func Plan(ctx context.Context, orderID int64) error {
 	})
 }
 
+// unitsOf is how many of each variant one unit of an order item is made of. A
+// bundle is made of what is in it.
+func unitsOf(item models.OrderItem) map[int64]int64 {
+	units := map[int64]int64{}
+	if item.VariantID != nil {
+		units[*item.VariantID] = 1
+	}
+
+	for _, c := range item.Components {
+		units[c.VariantID] = c.Quantity
+	}
+
+	return units
+}
+
 // use starts a job over with a print file as it is now.
 func use(job *models.PrintJob, file models.PrintFile, item models.OrderItem) {
 	job.PrintFileID, job.Ref, job.BatchID = &file.ID, rand.Text(), nil
 	job.FileID, job.FileName, job.Plate, job.PlateName, job.Printer = file.FileID, file.FileName, file.Plate, file.PlateName, file.Printer
-	job.Prints, job.Earlier, job.Printing, job.Printed = file.Prints(max(item.Unfulfilled(), 1)), 0, 0, 0
+	job.Prints, job.Earlier, job.Printing, job.Printed = file.Prints(max(item.Unfulfilled(), 1)*max(unitsOf(item)[file.VariantID], 1)), 0, 0, 0
 }
 
 // CanPlan reports whether an order has lines that could be printed but aren't,
@@ -120,7 +141,7 @@ func CanPlan(ctx context.Context, order models.Order) (bool, error) {
 // Retry prints a job after all, or again. Prints that came out well count.
 func Retry(ctx context.Context, jobID int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		job, err := model.Query[models.PrintJob]().With("order", "order_item").WhereEq("id", jobID).LockForUpdate().First(ctx)
+		job, err := model.Query[models.PrintJob]().With("order", "order_item.components").WhereEq("id", jobID).LockForUpdate().First(ctx)
 		if err != nil {
 			return err
 		}

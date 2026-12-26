@@ -101,6 +101,7 @@ func Low(ctx context.Context, variantIDs []int64) ([]LowVariant, error) {
 		from variants v join products p on p.id = v.product_id
 		left join inventory_levels l on l.variant_id = v.id
 		where v.id in (?) and v.track_inventory and v.deleted_at is null and p.status = 'active'
+			and v.id not in (select bundle_id from bundle_items)
 		group by p.id, v.id having coalesce(sum(l.on_hand - l.committed), 0) <= ?
 		order by "left", p.title, v.position, v.id`, db.In(variantIDs), models.LowStock)
 }

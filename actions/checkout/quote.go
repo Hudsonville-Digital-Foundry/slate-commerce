@@ -15,7 +15,9 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -84,11 +86,36 @@ type Line struct {
 	Discount        int64 `json:"discount"`
 	Tax             int64 `json:"tax"`
 	Total           int64 `json:"total"`
+	// Contents is what is in one of these when it is a bundle.
+	Contents []Content `json:"bundle"`
 
 	variant models.Variant
 	options models.Properties
 	taxCode string
 	taxes   []tax.Tax
+}
+
+// Content is something in a bundle. Quantity is how many are in one bundle.
+type Content struct {
+	VariantID    int64  `json:"variant_id"`
+	Title        string `json:"title"`
+	VariantTitle string `json:"variant_title"`
+	SKU          string `json:"sku"`
+	Quantity     int64  `json:"quantity"`
+}
+
+// parts is what one unit of the line takes from the shelves.
+func (l Line) parts() []inventory.Part {
+	if len(l.Contents) == 0 {
+		return []inventory.Part{{VariantID: l.VariantID, Quantity: 1}}
+	}
+
+	parts := make([]inventory.Part, len(l.Contents))
+	for i, c := range l.Contents {
+		parts[i] = inventory.Part{VariantID: c.VariantID, Quantity: c.Quantity}
+	}
+
+	return parts
 }
 
 type Problem struct {
@@ -225,7 +252,19 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		return err
 	}
 
-	available, err := availableTo(ctx, b.cart, ids)
+	contents, err := inventory.Contents(ctx, ids)
+	if err != nil {
+		return err
+	}
+
+	stocked := slices.Clone(ids)
+	for _, bundle := range contents {
+		for _, c := range bundle {
+			stocked = append(stocked, c.VariantID)
+		}
+	}
+
+	shelves, err := shelvesFor(ctx, b.cart, stocked)
 	if err != nil {
 		return err
 	}
@@ -256,6 +295,12 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 			Properties: item.Properties.V,
 			variant:    variant,
 			taxCode:    product.TaxCode,
+			Contents:   []Content{},
+		}
+		for _, c := range contents[variant.ID] {
+			line.Contents = append(line.Contents, Content{
+				VariantID: c.VariantID, Title: c.Variant.Product.Title, VariantTitle: catalog.TitleIn(*c.Variant), SKU: c.Variant.SKU, Quantity: c.Quantity,
+			})
 		}
 		if price, ok := b.agreed[item.ID]; ok {
 			line.Price = price
@@ -280,21 +325,18 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 			line.ImageURL = images.AtLeast(ctx, *own, cartImageWidth)
 		}
 
-		left, tracked := available[variant.ID]
+		left, tracked := shelves.Most(line.parts())
 		// Two lines can ask for the same variant, but one message is enough...
-		delete(available, variant.ID)
+		tracked = tracked && !told[variant.ID]
 
 		if !told[variant.ID] && !b.byStaff {
-			told[variant.ID] = true
 			if refused := q.terms.Check(variant.ID, wanted[variant.ID]); refused != "" {
 				q.problem("cart", product.Title+" "+refused)
 			}
 		}
 
-		field := "cart"
-		if b.byStaff {
-			field = "lines." + strconv.Itoa(i) + ".quantity"
-		}
+		told[variant.ID] = true
+		field := b.field(i)
 
 		switch {
 		case !b.byStaff && !slices.Contains(onSale, product.ID) || variant.DeletedAt != nil:
@@ -310,11 +352,52 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		q.Lines = append(q.Lines, line)
 	}
 
+	if len(q.Problems) == 0 && len(contents) > 0 {
+		q.share(b, shelves)
+	}
+
 	if minimum := q.terms.MinimumOrder(); len(items) > 0 && !b.byStaff && q.Subtotal < minimum {
 		q.problem("cart", "Your account orders for at least "+money.Format(minimum, q.Currency)+" at a time.")
 	}
 
 	return nil
+}
+
+// field is what a problem with an item is about.
+func (b basket) field(i int) string {
+	if b.byStaff {
+		return "lines." + strconv.Itoa(i) + ".quantity"
+	}
+
+	return "cart"
+}
+
+// share checks that there is enough for all lines together, because a bundle can
+// need the same things as another line. It takes them in the order that
+// inventory.Reserve does.
+func (q *Quote) share(b basket, shelves *inventory.Shelves) {
+	order := make([]int, len(q.Lines))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(x, y int) int { return inventory.First(q.Lines[x].parts(), q.Lines[y].parts()) })
+
+	for _, i := range order {
+		line := q.Lines[i]
+		if _, short := shelves.Take(line.parts(), line.Quantity); short > 0 {
+			q.problem(b.field(i), "Something else in "+b.whose()+" uses the same stock as "+line.Title+", and there isn't enough for both. Order fewer to continue.")
+
+			return
+		}
+	}
+}
+
+func (b basket) whose() string {
+	if b.byStaff {
+		return "this order"
+	}
+
+	return "your cart"
 }
 
 func (q *Quote) applyDiscount(ctx context.Context, code string) error {

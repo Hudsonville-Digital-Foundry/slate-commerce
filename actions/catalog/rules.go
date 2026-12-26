@@ -41,7 +41,7 @@ var (
 		models.RuleWeight: "v.weight_grams",
 		// What isn't counted never runs out...
 		models.RuleStock: `(case when v.track_inventory then coalesce((
-			select sum(l.on_hand - l.committed) from inventory_levels l join locations o on o.id = l.location_id
+			select sum(l.on_hand - l.committed) from stock_levels l join locations o on o.id = l.location_id
 			where l.variant_id = v.id and o.sells_online and o.deleted_at is null), 0) else 1000000000 end)`,
 	}
 )

@@ -11,6 +11,10 @@ Add a shop, a back room, or a warehouse under **Settings**, then **Locations**.
 
 You can delete a location once it is empty and nothing there is promised to an order. The history of its stock stays. What comes back later from an order that left from there is added to your first location.
 
+## Bundles
+
+A [bundle](bundles.md) isn't on the **Inventory** page, because it has no stock of its own. Selling one takes the stock of everything that's in it.
+
 ## Changing a count
 
 Open **Inventory**, find the product by name or SKU, and select the number at a location. Enter the units on the shelf, including any that are promised to an order or a [repair](repair-parts.md), and a reason if you like, such as Damaged.

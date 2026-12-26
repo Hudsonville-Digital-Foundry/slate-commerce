@@ -6,7 +6,7 @@ import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
 import { isOverdue, isOwed, originOf } from '@/components/orders-table';
 import { OrderPrints } from '@/components/print-jobs';
-import { Properties } from '@/components/properties';
+import { Contents, Properties } from '@/components/properties';
 import { LabelForm, Labels, type PackingDesk } from '@/components/shipping-labels';
 import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
@@ -132,6 +132,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                                             <p className="text-muted-foreground">
                                                 {[item.variant_title, item.sku].filter(Boolean).join(', ')}
                                             </p>
+                                            <Contents of={item.bundle} quantity={item.quantity} />
                                             <Properties of={item.properties} />
                                             <p className="text-muted-foreground">{progress(item)}</p>
                                         </div>

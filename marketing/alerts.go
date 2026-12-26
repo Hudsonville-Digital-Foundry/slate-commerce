@@ -27,7 +27,7 @@ const (
 
 	// inStock is the condition that a variant v can be bought online now.
 	inStock = `(not v.track_inventory or exists (
-		select 1 from inventory_levels l join locations o on o.id = l.location_id
+		select 1 from stock_levels l join locations o on o.id = l.location_id
 		where l.variant_id = v.id and l.on_hand > l.committed and o.sells_online and o.deleted_at is null
 	))`
 )

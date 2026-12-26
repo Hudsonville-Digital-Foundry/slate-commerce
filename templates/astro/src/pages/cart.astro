@@ -105,6 +105,10 @@ import Page from '../layouts/Page.astro';
                 .filter((part) => part && part !== 'Default')
                 .join(', ');
             row.querySelector('.variant')!.append(
+                ...(line.bundle.length > 0 && line.quantity > 1 ? [make('div', '', 'In each one:')] : []),
+                ...line.bundle.map((item) =>
+                    make('div', '', `${item.quantity} × ${[item.title, item.variant_title].filter(Boolean).join(', ')}`),
+                ),
                 ...line.properties.map(({ name, value }) => make('div', '', `${name}: ${value}`)),
             );
             row.querySelector('.amount')!.textContent = formatMoney(line.price * line.quantity, current.currency);

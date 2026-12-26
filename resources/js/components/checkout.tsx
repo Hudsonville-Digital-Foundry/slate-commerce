@@ -2,9 +2,9 @@ import { Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { PoweredBy } from '@/components/mark';
-import { Properties } from '@/components/properties';
+import { Contents, Properties } from '@/components/properties';
 import { formatMoney } from '@/lib/money';
-import type { Property } from '@/types';
+import type { BundleContent, Property } from '@/types';
 
 export interface ShippingRate {
     id: string;
@@ -21,6 +21,7 @@ export interface QuoteLine {
     image_url: string;
     price: number;
     quantity: number;
+    bundle?: BundleContent[];
 }
 
 export interface Quote {
@@ -73,7 +74,7 @@ export function CheckoutPage({ store, children }: { store: { name: string; url: 
 
 interface LinesProps {
     currency: string;
-    lines: (Pick<QuoteLine, 'id' | 'properties' | 'title' | 'variant_title' | 'price' | 'quantity'> & {
+    lines: (Pick<QuoteLine, 'id' | 'properties' | 'title' | 'variant_title' | 'price' | 'quantity' | 'bundle'> & {
         image_url?: string;
     })[];
 }
@@ -95,6 +96,7 @@ export function Lines({ currency, lines }: LinesProps) {
                         <p className="text-muted-foreground">
                             {[line.variant_title, `Quantity ${line.quantity}`].filter(Boolean).join(', ')}
                         </p>
+                        <Contents of={line.bundle} quantity={line.quantity} />
                         <Properties of={line.properties} />
                     </div>
                     <p className="tabular-nums">{formatMoney(line.price * line.quantity, currency)}</p>

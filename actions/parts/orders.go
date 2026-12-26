@@ -68,6 +68,10 @@ func checkOrder(ctx context.Context, o Order) error {
 		} else if !known {
 			return &Problem{field + ".variant_id", "Choose this part again."}
 		}
+
+		if err := refuseBundle(ctx, item.VariantID, field+".variant_id"); err != nil {
+			return err
+		}
 	}
 
 	return nil

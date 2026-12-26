@@ -2,7 +2,7 @@
     <h1 style="font-size: 20px;">Your order is on its way</h1>
     <p>We have sent these items from order {{.Order.Number}}:</p>
     <ul>
-        {{range .Sent}}<li>{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}{{range .Properties.V}}<br>{{.Name}}: {{.Value}}{{end}}</li>{{end}}
+        {{range .Sent}}<li>{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}{{if .Components}}<br>{{if gt .Quantity 1}}In each one: {{end}}{{range $i, $c := .Components}}{{if $i}}<br>{{end}}{{$c.Quantity}} × {{$c.Title}}{{with $c.VariantTitle}} ({{.}}){{end}}{{end}}{{end}}{{range .Properties.V}}<br>{{.Name}}: {{.Value}}{{end}}</li>{{end}}
     </ul>
     {{with .Fulfillment.TrackingNumber}}<p>{{$.Fulfillment.TrackingCompany}}{{with $.Fulfillment.Service}} {{.}}{{end}} tracking number: {{.}}</p>{{end}}
     {{with .Fulfillment.TrackingURL}}<p><a href="{{.}}">Track your parcel</a></p>{{end}}

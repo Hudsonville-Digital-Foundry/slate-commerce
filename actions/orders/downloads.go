@@ -12,10 +12,12 @@ import (
 )
 
 // bought finds the files of order items: those a variant has now, and those
-// it had when it was ordered. An item that was returned gives no access.
+// it had when it was ordered. A bundle has the files of what is in it too. An
+// item that was returned gives no access.
 const bought = `
 	from order_items i join downloads d on d.path <> '' and (
 		d.variant_id = i.variant_id
+		or exists (select 1 from order_item_components c where c.order_item_id = i.id and c.variant_id = d.variant_id)
 		or exists (select 1 from order_item_downloads o where o.order_item_id = i.id and o.download_id = d.id)
 	)
 	where i.order_id = ? and i.quantity > i.removed_quantity + i.returned_quantity`
@@ -35,6 +37,7 @@ func RememberDownloads(ctx context.Context, orderID int64) error {
 	_, err := db.Exec(ctx, `
 		insert into order_item_downloads (order_item_id, download_id)
 		select i.id, d.id from order_items i join downloads d on d.variant_id = i.variant_id
+			or exists (select 1 from order_item_components c where c.order_item_id = i.id and c.variant_id = d.variant_id)
 		where i.order_id = ?`, orderID)
 
 	return err

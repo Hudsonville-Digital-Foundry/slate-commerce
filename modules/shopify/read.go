@@ -48,7 +48,9 @@ type variant struct {
 	CompareAtPrice  *string
 	Barcode         *string
 	SelectedOptions []struct{ Name, Value string }
-	InventoryItem   struct {
+	// RequiresComponents is true for a bundle.
+	RequiresComponents bool
+	InventoryItem      struct {
 		ID       string
 		Tracked  bool
 		UnitCost *struct{ Amount string }
@@ -67,7 +69,7 @@ const (
 		id mediaContentType status ... on MediaImage { image { url } }
 		... on Video { sources { url mimeType height } originalSource { url mimeType height } } ... on ExternalVideo { originUrl }`
 	variantFields = `
-		id sku price compareAtPrice barcode selectedOptions { name value } inventoryItem { id tracked unitCost { amount } }`
+		id sku price compareAtPrice barcode requiresComponents selectedOptions { name value } inventoryItem { id tracked unitCost { amount } }`
 )
 
 func (c *client) Read(ctx context.Context, since time.Time, yield func(connector.Batch) error) error {
@@ -302,7 +304,9 @@ func (c *client) describe(p product) connector.Product {
 			fields[connector.Cost] = connector.Money(cost.Amount, c.account.Currency)
 		}
 
-		found := connector.Variant{ID: v.ID, StockID: v.InventoryItem.ID, Fields: fields, Untracked: !v.InventoryItem.Tracked}
+		// Shopify works out the stock of its own bundles, and takes no counts for them...
+		untracked := !v.InventoryItem.Tracked || v.RequiresComponents
+		found := connector.Variant{ID: v.ID, StockID: v.InventoryItem.ID, Fields: fields, Untracked: untracked}
 		if !plain {
 			for _, option := range v.SelectedOptions {
 				found.OptionValues = append(found.OptionValues, option.Value)

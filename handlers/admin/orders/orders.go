@@ -59,7 +59,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	order, err := model.Query[models.Order]().With("items", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments.user", "placed_by", "tax_lines", "discounts", "customer", "company", "labels.user").FromRoute(r)
+	order, err := model.Query[models.Order]().With("items.components", "fulfillments.items", "fulfillments.user", "refunds.items", "refunds.user", "payments.user", "placed_by", "tax_lines", "discounts", "customer", "company", "labels.user").FromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
