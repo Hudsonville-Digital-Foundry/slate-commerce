@@ -206,6 +206,7 @@ add_action(
 				'apply'         => __( 'Apply', 'slate-commerce' ),
 				'subtotal'      => __( 'Subtotal', 'slate-commerce' ),
 				'atCheckout'    => __( 'Delivery and tax are added at checkout.', 'slate-commerce' ),
+				'taxIncluded'   => __( 'Any tax is included. Delivery is added at checkout.', 'slate-commerce' ),
 				'checkOut'      => __( 'Check out', 'slate-commerce' ),
 				'unreachable'   => __( 'We can’t reach the shop right now. Try again in a moment.', 'slate-commerce' ),
 				/* translators: %s: a number from 1 to 5 */

@@ -38,7 +38,14 @@ func (w *wooImport) products(ctx context.Context) error {
 	}
 	// Only a remark depends on this, and older versions may not answer...
 	if _, err := w.client.Do(ctx, http.MethodGet, "/settings/tax/woocommerce_prices_include_tax", nil, nil, &inclusive); err == nil && inclusive.Value == "yes" {
-		w.note("Prices in WooCommerce include tax, and Slate adds tax to its prices at the checkout. Lower your prices, or don't set tax rates in Slate.", "")
+		included, err := store.PricesIncludeTax(ctx)
+		if err != nil {
+			return err
+		}
+
+		if !included {
+			w.note("Prices in WooCommerce include tax, but this store adds tax at checkout. Under Settings, then Tax, choose that your prices include it, or your customers pay it twice.", "")
+		}
 	}
 
 	if err := w.readWeightUnit(ctx); err != nil {

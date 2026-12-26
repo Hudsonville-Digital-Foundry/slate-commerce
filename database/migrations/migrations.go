@@ -80,5 +80,6 @@ var All = []db.Migration{
 	{Name: "2026_12_26_000300_add_full_read_progress", Run: addFullReadProgress},
 	{Name: "2026_12_26_000400_add_regions_to_shipping_rates", Run: addRegionsToShippingRates},
 	{Name: "2026_12_26_000500_add_tips_to_orders", Run: addTipsToOrders},
+	{Name: "2026_12_26_000600_add_tax_included_prices", Run: addTaxIncludedPrices},
 	{Name: "2026_12_26_000700_create_bundle_tables", Run: createBundleTables},
 }

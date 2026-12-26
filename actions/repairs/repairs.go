@@ -152,7 +152,12 @@ func check(ctx context.Context, t Ticket) error {
 
 // Create takes a device in.
 func Create(ctx context.Context, t Ticket) (models.Repair, error) {
-	taxes, err := taxesOn(ctx, t)
+	included, err := store.PricesIncludeTax(ctx)
+	if err != nil {
+		return models.Repair{}, err
+	}
+
+	taxes, err := taxesOn(ctx, t, included)
 	if err != nil {
 		return models.Repair{}, err
 	}
@@ -200,7 +205,13 @@ func Create(ctx context.Context, t Ticket) (models.Repair, error) {
 
 // Update changes a repair that isn't over.
 func Update(ctx context.Context, id int64, t Ticket) error {
-	taxes, err := taxesOn(ctx, t)
+	repair, err := model.Find[models.Repair](ctx, id)
+	if err != nil {
+		return err
+	}
+
+	// The customer may have agreed to these prices, so what they mean stays...
+	taxes, err := taxesOn(ctx, t, repair.TaxesIncluded)
 	if err != nil {
 		return err
 	}
@@ -272,14 +283,14 @@ func fill(ctx context.Context, repair *models.Repair, t Ticket, taxes checkout.T
 		"customer_id": t.CustomerID, "location_id": t.LocationID, "technician_id": t.TechnicianID, "device": strings.TrimSpace(t.Device),
 		"serial": strings.TrimSpace(t.Serial), "belongings": strings.TrimSpace(t.Belongings), "problem": strings.TrimSpace(t.Problem),
 		"note": strings.TrimSpace(t.Note), "findings": strings.TrimSpace(t.Findings), "due_at": t.DueAt, "deposit": t.Deposit, "tax_total": total, "tax_pending": taxes.Pending,
-		"tax_provider": taxes.Provider, "tax_reference": taxes.Reference, "tax_estimated": taxes.Estimated,
+		"tax_provider": taxes.Provider, "tax_reference": taxes.Reference, "tax_estimated": taxes.Estimated, "taxes_included": taxes.Included,
 	})
 }
 
 // taxesOn works out the tax where the store is, because that is where customers
 // pick up their device. It asks a tax service, so it runs outside transactions.
-func taxesOn(ctx context.Context, t Ticket) (checkout.Taxes, error) {
-	none := checkout.Taxes{Lines: make([][]tax.Tax, len(t.Items))}
+func taxesOn(ctx context.Context, t Ticket, included bool) (checkout.Taxes, error) {
+	none := checkout.Taxes{Lines: make([][]tax.Tax, len(t.Items)), Included: included}
 
 	if !slices.ContainsFunc(t.Items, func(i Item) bool { return i.Taxable && i.Price > 0 }) {
 		return none, nil
@@ -299,10 +310,10 @@ func taxesOn(ctx context.Context, t Ticket) (checkout.Taxes, error) {
 	}
 
 	if location.Address == nil || location.Address.V.Country == "" {
-		return checkout.Taxes{Pending: true}, nil
+		return checkout.Taxes{Pending: true, Included: included}, nil
 	}
 
-	sale := tax.Sale{Address: location.Address.V, Currency: store.From(ctx).Currency}
+	sale := tax.Sale{Address: location.Address.V, Currency: store.From(ctx).Currency, Included: included}
 	for i, item := range t.Items {
 		sale.Lines = append(sale.Lines, tax.Line{ID: int64(i + 1), Amount: item.Price * item.Quantity, Quantity: item.Quantity, Taxable: item.Taxable})
 	}

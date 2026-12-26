@@ -142,7 +142,7 @@ import Page from '../layouts/Page.astro';
         checkout.href = current.checkout_url;
         const more = make('a', 'more quiet', 'Keep shopping');
         more.href = '/';
-        summary.append(total, make('p', 'quiet', 'Delivery and tax are added at checkout.'), checkout, more);
+        summary.append(total, make('p', 'quiet', current.taxes_included ? 'Any tax is included. Delivery is added at checkout.' : 'Delivery and tax are added at checkout.'), checkout, more);
         root.append(left, summary);
     };
 

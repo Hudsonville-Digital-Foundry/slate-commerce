@@ -56,6 +56,8 @@ type Repair struct {
 	// Deposit is what the customer is asked to pay before the work starts.
 	Deposit  int64 `json:"deposit"`
 	TaxTotal int64 `json:"tax_total"`
+	// TaxesIncluded says that the prices already have the tax in them.
+	TaxesIncluded bool `json:"taxes_included"`
 	// TaxPending says that the tax couldn't be worked out.
 	TaxPending   bool   `json:"tax_pending"`
 	TaxProvider  string `json:"-"`
@@ -85,7 +87,13 @@ func (r Repair) Subtotal() (sum int64) {
 	return sum
 }
 
-func (r Repair) Total() int64 { return r.Subtotal() + r.TaxTotal }
+func (r Repair) Total() int64 {
+	if r.TaxesIncluded {
+		return r.Subtotal()
+	}
+
+	return r.Subtotal() + r.TaxTotal
+}
 
 // Paid needs the payments.
 func (r Repair) Paid() (sum int64) {

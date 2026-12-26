@@ -27,6 +27,8 @@ interface Props {
     guides: { id: number; title: string }[];
     /** Whether a new line is taxed. */
     taxable: Record<RepairItem['kind'], boolean>;
+    /** Whether the prices of a new repair have the tax in them. */
+    taxes_included: boolean;
 }
 
 const back = { href: '/admin/repairs', label: 'Repairs' };
@@ -77,7 +79,7 @@ export default function Show(props: Props) {
 
 type DraftItem = Omit<RepairItem, 'id' | 'tax'> & { key: string };
 
-function TicketForm({ repair, locations, staff, supplies, guides, taxable }: Props) {
+function TicketForm({ repair, locations, staff, supplies, guides, taxable, taxes_included: taxesIncluded }: Props) {
     const { currency } = useMoney();
     const [person, setPerson] = useState<Person | null>(repair?.customer ? personOf(repair.customer) : null);
     const [key] = useState(newKey);
@@ -353,7 +355,7 @@ function TicketForm({ repair, locations, staff, supplies, guides, taxable }: Pro
                                 onChange={(notify) => form.setData('notify', notify)}
                             />
                         )}
-                        <Sums repair={repair} items={items} />
+                        <Sums repair={repair} items={items} taxesIncluded={taxesIncluded} />
                         {!locked && (
                             <Button
                                 form="ticket"
@@ -476,30 +478,48 @@ function Stand({ supply }: { supply: Supply }) {
     return held > 0 ? `${start}Held for this repair.` : `${start}${on_hand} on hand.`;
 }
 
-function Sums({ repair, items }: { repair: Repair | null; items: DraftItem[] }) {
+interface SumsProps {
+    repair: Repair | null;
+    items: DraftItem[];
+    /** For a repair that isn't saved yet. */
+    taxesIncluded: boolean;
+}
+
+function Sums({ repair, items, taxesIncluded }: SumsProps) {
     const { money } = useMoney();
     const sum = subtotal(items);
 
     if (!repair) {
         return (
             <p className="flex justify-between">
-                Before tax <strong className="tabular-nums">{money(sum)}</strong>
+                {taxesIncluded ? 'Total with tax' : 'Before tax'} <strong className="tabular-nums">{money(sum)}</strong>
             </p>
         );
     }
 
     const total = totalOf(repair);
     const paid = paidOf(repair);
+    const tax = repair.tax_pending ? 'Not known' : money(repair.tax_total);
 
     return (
         <>
             <dl className="grid grid-cols-[1fr_auto] gap-2 tabular-nums">
-                <dt className="text-muted-foreground">Before tax</dt>
-                <dd className="text-right">{money(subtotal(repair.items))}</dd>
-                <dt className="text-muted-foreground">Tax</dt>
-                <dd className="text-right">{repair.tax_pending ? 'Not known' : money(repair.tax_total)}</dd>
+                {!repair.taxes_included && (
+                    <>
+                        <dt className="text-muted-foreground">Before tax</dt>
+                        <dd className="text-right">{money(subtotal(repair.items))}</dd>
+                        <dt className="text-muted-foreground">Tax</dt>
+                        <dd className="text-right">{tax}</dd>
+                    </>
+                )}
                 <dt className="font-medium">Total</dt>
                 <dd className="text-right font-medium">{money(total)}</dd>
+                {repair.taxes_included && (
+                    <>
+                        <dt className="text-muted-foreground">Tax included in the total</dt>
+                        <dd className="text-right">{tax}</dd>
+                    </>
+                )}
                 <dt className="text-muted-foreground">Paid</dt>
                 <dd className="text-right">{money(paid)}</dd>
                 <dt className="font-medium">{total < paid ? 'To give back' : 'Left to pay'}</dt>

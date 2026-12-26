@@ -151,13 +151,14 @@ func Pay(ctx context.Context, repair models.Repair, provider string, expected in
 
 	if deposit {
 		// The tax is on the order for the rest, once the work is done...
+		bill.Taxes.Included = repair.TaxesIncluded
 		bill.Lines = []checkout.BillLine{{Title: "Deposit for repair " + repair.Number, Quantity: 1, Price: due}}
 
 		return checkout.PayBill(ctx, bill)
 	}
 
 	bill.Paid, bill.PaidTitle = repair.Paid(), "Paid before"
-	bill.Taxes = checkout.Taxes{Provider: repair.TaxProvider, Reference: repair.TaxReference, Estimated: repair.TaxEstimated}
+	bill.Taxes = checkout.Taxes{Provider: repair.TaxProvider, Reference: repair.TaxReference, Estimated: repair.TaxEstimated, Included: repair.TaxesIncluded}
 
 	slices.SortFunc(repair.Items, func(a, b models.RepairItem) int { return a.Position - b.Position })
 	for _, item := range repair.Items {

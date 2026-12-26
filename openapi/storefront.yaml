@@ -9,7 +9,8 @@ info:
     browser.
 
     Amounts are whole numbers in the currency's smallest unit, so 1250 with USD
-    is $12.50. Prices don't include tax.
+    is $12.50. Prices don't include tax, unless `prices_include_tax`
+    of the store says so.
 
     The token of a cart is a secret: whoever has it can change that cart, and
     its checkout shows the email and addresses of a customer who is signed in.
@@ -842,10 +843,11 @@ components:
         total: { type: integer }
     Store:
       type: object
-      required: [name, currency, signup_text, stock_alerts, wholesale_text]
+      required: [name, currency, prices_include_tax, signup_text, stock_alerts, wholesale_text]
       properties:
         name: { type: string }
         currency: { type: string, examples: [USD] }
+        prices_include_tax: { type: boolean, description: "Whether the tax is already in the prices, also those for delivery. Otherwise it is added at checkout" }
         signup_text:
           type: [string, 'null']
           description: What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups.
@@ -1362,7 +1364,7 @@ components:
     Quote:
       type: object
       required:
-        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, store_credit_available, store_credit, amount_due, problems]
+        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, taxes_included, tax_pending, total, store_credit_available, store_credit, amount_due, problems]
       properties:
         currency: { type: string }
         lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
@@ -1373,7 +1375,8 @@ components:
         shipping_rates: { type: array, items: { $ref: '#/components/schemas/ShippingRate' } }
         shipping_rate: { oneOf: [{ $ref: '#/components/schemas/ShippingRate' }, { type: 'null' }] }
         shipping_total: { type: integer }
-        tax_total: { type: integer }
+        tax_total: { type: integer, description: The tax in the total }
+        taxes_included: { type: boolean, description: "True when the prices already have the tax in them, so that tax_total isn't added to them" }
         tax_pending: { type: boolean, description: "True while the address isn't complete enough to know the tax, such as one in the US without a postal code" }
         total: { type: integer }
         store_credit_available: { type: integer, description: What the cart's signed-in customer can use at checkout }

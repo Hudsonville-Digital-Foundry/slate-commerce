@@ -20,3 +20,11 @@ func StorefrontSettings(ctx context.Context) (models.StorefrontSettings, error) 
 
 	return settings, err
 }
+
+// PricesIncludeTax reports whether the tax is already in the prices of the store
+// that ctx is about.
+func PricesIncludeTax(ctx context.Context) (bool, error) {
+	settings, err := StorefrontSettings(ctx)
+
+	return settings.PricesIncludeTax, err
+}

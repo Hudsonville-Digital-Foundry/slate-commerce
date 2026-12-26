@@ -199,6 +199,18 @@ func worth(ctx context.Context, order models.Order, rateMilli int64) (int64, err
 
 	kept := order.Total - c.Paid - (order.RefundedTotal - c.Refunded)
 	goods := order.Total - order.TaxTotal - order.ShippingTotal
+
+	// The price of the delivery has tax in it too, which is taken off twice then...
+	if order.TaxesIncluded {
+		onDelivery, err := db.SelectOne[int64](ctx,
+			"select coalesce(sum(amount), 0)::bigint from tax_lines where order_id = ? and order_item_id is null", order.ID)
+		if err != nil {
+			return 0, err
+		}
+
+		goods += onDelivery
+	}
+
 	counted := int64(math.Round(float64(goods) * (float64(kept) / float64(order.Total))))
 
 	return counted * rateMilli / int64(1000*math.Pow10(money.Decimals(order.Currency))), nil

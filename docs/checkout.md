@@ -33,7 +33,7 @@ A shopper whose address has no rate can't order, so check that every country you
 
 ## Tax
 
-Prices don't include tax. It is added at the checkout, in one of two ways:
+Slate can work out the tax in one of two ways:
 
 - **[Stripe Tax](stripe-tax.md)** works out the exact tax for each address, down to the city and the district, and knows which goods are exempt. Stripe charges for it.
 - **Your own rates**, which are free. Add them under **Settings**, then **Tax**, each for a country or for one state or province. They suit you if you collect tax in a few places with one rate each.
@@ -47,6 +47,21 @@ With your own rates:
 
 > [!NOTE]
 > Slate doesn't know tax law. Check with an accountant where you have to collect tax, and your rates if you enter them yourself.
+
+### Prices that include tax
+
+In the US, shoppers expect tax to be added at checkout, and that's how Slate starts out. In most of Europe, and in the UK and Australia, the price on the shelf already has the tax in it. If that's your shop, open **Settings**, then **Tax**, and set **Your prices** to **Include tax**.
+
+From then on, shoppers pay the price they see. With a rate of 20%, a mug for 12.00 stays 12.00, and Slate works out that 2.00 of it is tax. The checkout and the order both show that part.
+
+- It goes for everything the store sells: products, delivery, event tickets, and repairs. Price lists and prices you agree on with a business include tax too.
+- Slate doesn't change your prices when you switch. If you entered them without tax, raise them first.
+- The price is the same for everyone. Someone in a country with another rate pays the same, and a different part of it is tax. Where you have no rate, none of it is.
+- A business that [doesn't pay tax](wholesale.md#sales-tax) pays the full price too, with no tax in it. Give it a price list with lower prices if it should pay less.
+- Orders you already have keep their tax as it was, and so do repairs you've already taken in.
+- Each [store](stores.md) has its own setting. They share the tax rates.
+
+If you [go back to an older version](updating.md) of Slate that doesn't know this setting, it adds the tax on top again.
 
 ## Discount codes
 

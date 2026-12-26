@@ -72,6 +72,7 @@ const facts = {
                     }
                 </div>
                 <p id="price" class="price">{formatMoney(product.price_min, product.currency)}</p>
+                {store.prices_include_tax && <p class="quiet">Any tax is included.</p>}
                 <p id="terms" class="quiet" hidden></p>
                 <form id="buy" data-handle={product.handle}>
                     {

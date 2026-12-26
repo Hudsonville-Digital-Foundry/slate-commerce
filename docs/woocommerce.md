@@ -44,7 +44,7 @@ Not imported: passwords, shipping rates, and tax rates. Customers [sign in with 
 
 Add the [usual redirects for WooCommerce](redirects.md) too, unless your storefront keeps WooCommerce's addresses.
 
-If your prices include tax, change them first: Slate adds tax at the checkout.
+If your prices include tax, open **Settings**, then **Tax**, and choose that [your prices include it](checkout.md#prices-that-include-tax). Do it before you open the shop, or Slate adds the tax a second time at checkout.
 
 ## Your shop and its addresses
 

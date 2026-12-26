@@ -110,6 +110,8 @@ interface EntryProps {
 
 function Entry({ customer, regions, sold }: EntryProps) {
     const { money, currency } = useMoney();
+    const tax = (quote: Quote) =>
+        quote.tax_pending || country.length !== 2 ? 'Needs the address' : money(quote.tax_total);
     const { store } = usePage().props;
     const storeName = useStoreName()(sold?.lot.store_id ?? store.id);
     const { company } = customer;
@@ -366,7 +368,11 @@ function Entry({ customer, regions, sold }: EntryProps) {
                     <CardContent className="grid gap-4 text-sm">
                         <MoneyField
                             label="Delivery"
-                            help="What you charge for it. Tax is added when it applies."
+                            help={
+                                quote?.taxes_included
+                                    ? 'What you charge for it, with any tax included.'
+                                    : 'What you charge for it. Tax is added when it applies.'
+                            }
                             currency={currency}
                             value={data.shipping_total}
                             error={errors.shipping_total}
@@ -391,15 +397,9 @@ function Entry({ customer, regions, sold }: EntryProps) {
                             <dl className="grid grid-cols-[1fr_auto] gap-2 border-t pt-4 tabular-nums">
                                 <Line label="Subtotal" value={money(quote.subtotal)} />
                                 <Line label="Delivery" value={money(quote.shipping_total)} />
-                                <Line
-                                    label="Tax"
-                                    value={
-                                        quote.tax_pending || country.length !== 2
-                                            ? 'Needs the address'
-                                            : money(quote.tax_total)
-                                    }
-                                />
+                                {!quote.taxes_included && <Line label="Tax" value={tax(quote)} />}
                                 <Line label="Total" value={money(quote.total)} strong />
+                                {quote.taxes_included && <Line label="Tax included in the total" value={tax(quote)} />}
                             </dl>
                         )}
                         {general.map((message) => (

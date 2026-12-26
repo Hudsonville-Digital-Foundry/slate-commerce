@@ -426,7 +426,6 @@ export const useCases: UseCase[] = [
             'Subscriptions, such as a box every month.',
             'Age checks at checkout, and the shipping rules for alcohol.',
             'Batch numbers, best-before dates, and recalls.',
-            'Prices that include tax, which stores in Europe need.',
             untested,
         ],
     },

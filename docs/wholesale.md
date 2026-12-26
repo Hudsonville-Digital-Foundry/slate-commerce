@@ -59,7 +59,7 @@ A list can follow another list, but not one that already follows a third.
 
 ## Sales tax
 
-Turn on **Doesn't pay sales tax** for a business that gave you a valid certificate, such as a resale certificate, and enter its number. Their orders have no tax, and each order keeps the number. With [Stripe Tax](stripe-tax.md), the sale is still in your reports, as exempt.
+Turn on **Doesn't pay sales tax** for a business that gave you a valid certificate, such as a resale certificate, and enter its number. Their orders have no tax, and each order keeps the number. If [your prices include tax](checkout.md#prices-that-include-tax), they still pay the full price, so give them a price list with what they should pay. With [Stripe Tax](stripe-tax.md), the sale is still in your reports, as exempt.
 
 The exemption counts for every state that you deliver to. If a certificate is only valid in some, don't use it for a business with addresses elsewhere. Ask your accountant when you aren't sure.
 

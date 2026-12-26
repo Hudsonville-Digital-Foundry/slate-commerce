@@ -196,7 +196,7 @@ function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
         [
             setup.delivery,
             'Set delivery and tax',
-            'Shoppers choose a delivery rate at checkout. Tax rates are added on top of your prices.',
+            'Shoppers choose a delivery rate at checkout. Tax is added on top of your prices, unless you choose that they include it.',
             '/admin/settings',
             'Open settings',
             true,
