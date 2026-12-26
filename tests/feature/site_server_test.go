@@ -47,6 +47,7 @@ func TestAStorefrontWithItsOwnServer(t *testing.T) {
 		t.Errorf("query: %q", asked.URL.RawQuery)
 	}
 
+	visitor.Get("/favicon.ico").AssertNotFound().AssertSee("No loot here")
 	visitor.Get("/nothing").AssertNotFound().AssertSee("No loot here")
 	visitor.Get("/old-mug").AssertStatus(http.StatusMovedPermanently).AssertHeader("Location", "/product/mug").AssertDontSee("No loot here")
 
