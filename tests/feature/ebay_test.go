@@ -123,7 +123,7 @@ func TestEbayOnlySellsWhatStaffList(t *testing.T) {
 
 	_, err := model.Query[models.Variant]().WhereEq("id", card.ID).Update(s.ctx, db.Values{"price": 3000})
 	must(t, err)
-	_, err = model.Query[models.Product]().WhereEq("id", card.ProductID).Update(s.ctx, db.Values{"title": "Zard", "description": "<p>Mint &amp; shiny</p>"})
+	_, err = model.Query[models.Product]().WhereEq("id", card.ProductID).Update(s.ctx, db.Values{"title": "Zard", "description": `<p>Mint &amp; shiny</p><img src="/storage/products/back.jpg" alt="Back">`})
 	must(t, err)
 	must(t, syncing.CheckNow(s.ctx, s.slateConnection(), true))
 	s.run()
@@ -131,7 +131,7 @@ func TestEbayOnlySellsWhatStaffList(t *testing.T) {
 
 	product = s.ebay.items[card.SKU]["product"].(obj)
 	s.want("new price", s.ebay.price(card.SKU), "33.00")
-	s.want("new description", fmt.Sprint(product["description"], s.ebay.offer(card.SKU).body["listingDescription"]), "Mint & shiny<p>Mint &amp; shiny</p>")
+	s.want("new description", fmt.Sprint(product["description"], s.ebay.offer(card.SKU).body["listingDescription"]), `Mint & shiny<p>Mint &amp; shiny</p><img src="http://localhost:8000/storage/products/back.jpg" alt="Back">`)
 	s.want("the title that was made for eBay", product["title"], "Charizard Base Set Holo 4/102")
 	s.want("still for sale", s.ebay.left(card.SKU), int64(3))
 }

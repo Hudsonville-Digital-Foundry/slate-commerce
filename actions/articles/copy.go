@@ -50,7 +50,7 @@ func CopyImages(ctx context.Context, report func(copied int, address string, fai
 			return copied, err
 		}
 
-		body := eachImage(revision.Body, func(attributes map[string]string) {
+		body := images.Each(revision.Body, func(attributes map[string]string) {
 			if err == nil {
 				attributes["src"], err = bring(attributes["src"])
 			}

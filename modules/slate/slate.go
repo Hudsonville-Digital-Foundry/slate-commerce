@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
@@ -121,14 +122,14 @@ func (client) Read(ctx context.Context, since time.Time, yield func(connector.Ba
 func describe(ctx context.Context, p models.Product) connector.Product {
 	d := catalog.Describe(p)
 
-	images := []string{}
+	pictures := []string{}
 	for _, image := range d.Pictures() {
-		images = append(images, store.First(ctx).Absolute(image.URL))
+		pictures = append(pictures, store.First(ctx).Absolute(image.URL))
 	}
 
 	described := connector.Product{ID: text(p.ID), Options: d.Options, Fields: connector.Fields{
-		connector.Title: d.Title, connector.Description: d.Description, connector.Vendor: d.Vendor, connector.ProductType: d.ProductType,
-		connector.Tags: connector.TagList(d.Tags), connector.Images: connector.List(images), connector.Videos: connector.List(origins(ctx, p.Media)), connector.Status: d.Status,
+		connector.Title: d.Title, connector.Description: images.AbsoluteIn(ctx, d.Description), connector.Vendor: d.Vendor, connector.ProductType: d.ProductType,
+		connector.Tags: connector.TagList(d.Tags), connector.Images: connector.List(pictures), connector.Videos: connector.List(origins(ctx, p.Media)), connector.Status: d.Status,
 	}}
 
 	for _, v := range d.Variants {

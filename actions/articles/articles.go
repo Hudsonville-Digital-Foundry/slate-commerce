@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -61,10 +62,8 @@ func (t *Text) check(ctx context.Context) error {
 		return &Problem{"body", "This is too long. Split it into several."}
 	}
 
-	t.Body = eachImage(Clean(t.Body), func(attributes map[string]string) {
-		attributes["src"] = shorten(ctx, attributes["src"])
-	})
-	t.ImageURL = shorten(ctx, t.ImageURL)
+	t.Body = images.ShortIn(ctx, Clean(t.Body))
+	t.ImageURL = images.Short(ctx, t.ImageURL)
 
 	tags := []string{}
 	for _, tag := range t.Tags {

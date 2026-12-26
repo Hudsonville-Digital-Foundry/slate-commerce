@@ -7,11 +7,21 @@ Add products in the admin under **Products**, bring them in from [the system you
 | Field | What it does |
 | :-- | :-- |
 | Status | Shoppers only see **Active** products. **Draft** is for products you are still working on, and **Archived** for ones you have stopped selling. |
-| Description | Shown on the product's page. HTML is allowed. |
+| [Description](#descriptions) | Shown on the product's page. |
 | Images and videos | The product's [gallery](#images-and-videos) |
 | Vendor, type, and tags | For your storefront to sort and filter by. Google Shopping uses the vendor as the brand. |
 | Handle | The last part of the product's address. |
 | Search title and description | What a search engine shows, when it should differ from the product's own. |
+
+## Descriptions
+
+Write a product's description the way you'd write a document. The buttons above the text give you headings, bold, lists, links, tables, and pictures, and the usual shortcuts work too, like Ctrl+B (or ⌘B on a Mac) for bold. You can also paste from Word, Google Docs, or another website. Your headings and lists come along, and the fonts and colors stay behind so the text matches your shop.
+
+If you'd rather write HTML, choose the **HTML** button. It's also the way to edit a description that you brought from another system with styles or code of its own. The editor can't show those, and it tells you when a description has some. They stay as they are until you change the text in the editor.
+
+Pictures are handy for things like a size chart. Photos and videos of the product itself belong in the gallery below, where shoppers look for them first.
+
+The descriptions of collections work the same way.
 
 ## Images and videos
 

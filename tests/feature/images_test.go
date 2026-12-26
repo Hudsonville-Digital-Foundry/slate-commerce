@@ -354,3 +354,33 @@ func TestImagesFromBeforeMoveToTheBucket(t *testing.T) {
 	client.Command("images:process").AssertSuccessful().AssertErrorOutputContains("Processed 0 images.")
 	client.AssertDatabaseHas("product_media", db.Values{"product_id": product.ID, "url": "https://example.com/a.jpg"})
 }
+
+func TestPicturesInDescriptions(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	address := upload(signIn(client, models.RoleManager), photo(t, 1200, 600, 0)).AssertCreated().JSON[obj]()["url"].(string)
+
+	const elsewhere = `<div class="tabs"><IMG style="float:left" src='https://elsewhere.example/a.png'></div>`
+	written := `<h2>Sizes</h2><img src="http://localhost:8000` + address + `" alt="Size chart">` + elsewhere
+	short := `<h2>Sizes</h2><img src="` + address + `" alt="Size chart">` + elsewhere
+
+	product, err := catalog.Save(ctx, catalog.Product{
+		Title: "Tee", Description: written, Status: models.ProductActive, Variants: []catalog.Variant{{SKU: "TEE", Price: 1000}},
+	})
+	must(t, err)
+	collection, err := catalog.SaveCollection(ctx, models.Collection{Title: "Tees", Description: written})
+	must(t, err)
+
+	if product.Description != short || collection.Description != short {
+		t.Errorf("the descriptions are kept as %s and %s", product.Description, collection.Description)
+	}
+
+	for _, path := range []string{"/products/tee", "/collections/tees"} {
+		shown := client.Get("/api/storefront" + path).AssertOK().JSON[obj]()["description_html"].(string)
+		for _, part := range []string{`src="http://localhost:8000` + address, `srcset="`, `width="1200"`, `alt="Size chart"`, elsewhere} {
+			if !strings.Contains(shown, part) {
+				t.Errorf("%s: %s isn't in %s", path, part, shown)
+			}
+		}
+	}
+}

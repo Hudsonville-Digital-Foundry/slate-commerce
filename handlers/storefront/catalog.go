@@ -298,9 +298,19 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	descriptions := make([]string, len(products))
+	for i, p := range products {
+		descriptions[i] = p.Description
+	}
+	pictures, err := images.FindAll(ctx, images.Shown(descriptions...))
+	if err != nil {
+		return nil, err
+	}
+
 	described := make([]product, len(products))
 	for i, p := range products {
 		described[i] = describeProduct(ctx, p, stock, terms, settings)
+		described[i].Description = images.ShowIn(ctx, p.Description, pictures)
 		described[i].Rating = ratings[p.ID]
 		described[i].Card = cards[p.ID]
 		for j, v := range described[i].Variants {
@@ -313,7 +323,7 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 
 func describeProduct(ctx context.Context, p models.Product, stock map[int64]int64, terms pricing.Terms, settings models.StorefrontSettings) product {
 	d := product{
-		ID: p.ID, Handle: p.Handle, Title: p.Title, Description: p.Description, Vendor: p.Vendor, ProductType: p.ProductType,
+		ID: p.ID, Handle: p.Handle, Title: p.Title, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
 		UpdatedAt: p.UpdatedAt,
 		Images:    []image{}, Media: []medium{}, Variants: []variant{}, Currency: store.From(ctx).Currency,
@@ -382,10 +392,19 @@ func describeCollections(ctx context.Context, found []models.Collection) ([]coll
 		return nil, err
 	}
 
+	descriptions := make([]string, len(found))
+	for i, c := range found {
+		descriptions[i] = c.Description
+	}
+	pictures, err := images.FindAll(ctx, images.Shown(descriptions...))
+	if err != nil {
+		return nil, err
+	}
+
 	described := make([]collection, len(found))
 	for i, c := range found {
 		described[i] = collection{
-			ID: c.ID, Handle: c.Handle, Title: c.Title, Description: c.Description, ProductsCount: counts[c.ID], Sort: c.Sort,
+			ID: c.ID, Handle: c.Handle, Title: c.Title, Description: images.ShowIn(ctx, c.Description, pictures), ProductsCount: counts[c.ID], Sort: c.Sort,
 			SEOTitle: c.SEOTitle, SEODescription: c.SEODescription, UpdatedAt: c.UpdatedAt,
 		}
 		if picture := c.Picture(); picture != nil {

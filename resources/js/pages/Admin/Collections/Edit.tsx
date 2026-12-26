@@ -6,6 +6,7 @@ import { CollectionRules } from '@/components/collection-rules';
 import { SelectField, TextAreaField, TextField } from '@/components/field';
 import { ProductPicker } from '@/components/marketing';
 import { Picture } from '@/components/picture';
+import { RichTextField } from '@/components/rich-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -79,9 +80,11 @@ export default function Edit({ collection, products, tags }: Props) {
                                     error={errors.title}
                                     onChange={(title) => form.setData('title', title)}
                                 />
-                                <TextAreaField
+                                <RichTextField
+                                    media="pictures"
+                                    html
                                     label="Description"
-                                    help="Your site shows it above the products. It can have HTML."
+                                    help="Your site shows it above the products."
                                     value={data.description}
                                     error={errors.description}
                                     onChange={(description) => form.setData('description', description)}
