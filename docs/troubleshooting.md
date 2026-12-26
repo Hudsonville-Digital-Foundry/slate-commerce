@@ -10,11 +10,11 @@ Start with **Home** in the admin. It says when an order or a connection needs so
 | An error about the certificate | It can take a minute the first time. The domain has to point at the server before Slate can get one. |
 | An error from Slate, though it runs | Slate only answers to the address in `APP_URL`, and to those of your [other stores](stores.md). Behind another web server, pass on the `Host` header. |
 | A placeholder instead of your shop | No [site](hosting.md) is live yet |
-| "Back in a moment" | A [new major version](updating.md#new-major-versions) is being installed, or Slate isn't running. See `./slate status` and `./slate logs`. |
+| "Back in a moment" | A [new major version](updating.md#new-major-versions), or an update of a [test version](updating.md#test-versions), is being installed, or Slate isn't running. See `./slate status` and `./slate logs`. |
 
 ## An update didn't work
 
-The store keeps running on the version it had. `./slate status` names the version that automatic updates skip, and `updates.log` says why. Try again with `./slate update`, or wait for the next version. If the new version runs but something in it is broken, [go back](updating.md#going-back) with `./slate rollback`.
+The store keeps running on the version it had. `./slate status` names the version that automatic updates skip, and `updates.log` says why. Try again with `./slate update`, or wait for the next version. If **Updates** in the admin says the server hasn't started, check that cron runs there. If the new version runs but something in it is broken, [go back](updating.md#going-back) with `./slate rollback`.
 
 ## The store is slow or stops
 

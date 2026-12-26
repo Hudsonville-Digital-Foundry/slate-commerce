@@ -4,6 +4,7 @@ import {
     BookOpen,
     Boxes,
     CalendarDays,
+    CircleArrowUp,
     CircleCheck,
     Cog,
     ExternalLink,
@@ -89,6 +90,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/stores', 'Stores', Store, 'owner'],
             ['/admin/staff', 'Staff', UserCog, 'owner'],
             ['/admin/monitor', 'System monitor', Activity, 'owner'],
+            ['/admin/updates', 'Updates', CircleArrowUp, 'owner'],
         ],
     },
 ];

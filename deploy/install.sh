@@ -86,6 +86,7 @@ END
 
     docker compose pull
     ./slate start
+    ./slate admin-updates on || true
     case $updates in [Yy]*) ./slate updates on || true ;; esac
 
     cat <<END

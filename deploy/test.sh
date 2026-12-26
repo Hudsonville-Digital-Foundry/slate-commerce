@@ -30,6 +30,10 @@ sql() { (cd "$work/store" && docker compose exec -T db psql -qAtU slate -c "$1")
 files() { (cd "$work/store" && ./slate exec sh -c "$1"); }
 answers() { curl -sS -o /dev/null -w '%{http_code}' -H 'Host: shop.example.com' http://127.0.0.1:8123/login 2>&1 || true; }
 paused() { files 'if [ -e storage/app/private/paused ]; then echo yes; else echo no; fi'; }
+# What Slate does when an owner asks for something, and what cron does every minute.
+asks() { files "echo '$*' > updater/requests/request.new && mv updater/requests/request.new updater/requests/request"; }
+cron() { sh -c "$(sed -n 's/^\* \* \* \* \* //p' "$work/crontab")"; }
+says() { files "sed -n 's/^$1=//p' updater/status/status"; }
 # running VERSION: it is the only one, and visitors reach it.
 running() {
     expect "Version" "$(grep ^SLATE_VERSION= .env)" "SLATE_VERSION=$1"
@@ -62,7 +66,7 @@ mkdir -p "$work/bin" "$work/releases/download"
 # Leaves the real crontab alone.
 cat > "$work/bin/crontab" <<END
 #!/bin/sh
-if [ "\$1" = -l ]; then cat "$work/crontab"; else cat > "$work/crontab"; fi
+if [ "\$1" = -l ]; then cat "$work/crontab"; else cat > "$work/crontab.new" && mv "$work/crontab.new" "$work/crontab"; fi
 END
 chmod 755 "$work/bin/crontab"
 PATH=$work/bin:$PATH
@@ -106,6 +110,8 @@ cd "$work/store"
 running v0.0.1-beta.1
 expect "Permissions of .env" "$(stat -c %a .env)" 600
 expect "Automatic updates" "$(grep -c "'$work/store/slate' update --auto" "$work/crontab")" 1
+expect "Automatic updates and updates in the admin" "$(says AUTOMATIC) $(says ADMIN)" "on on"
+files 'echo changed > updater/status/status' && { echo "Slate can change what the server says."; exit 1; }
 SLATE_VERSION=v0.0.1 sh "$here/install.sh" < /dev/null && { echo "It installed twice."; exit 1; }
 
 step Go from a test version to the release
@@ -203,6 +209,46 @@ publish v0.0.2
 running v0.0.1
 ./slate update
 running v0.0.2
+
+step Update from the admin while visitors keep coming
+./slate rollback
+running v0.0.1
+cron && { echo "It did something without a request."; exit 1; }
+visit
+asks update v0.0.2
+cron
+visited
+running v0.0.2
+expect "State" "$(says STATE)" "done"
+expect "Version to go back to" "$(says PREVIOUS)" v0.0.1
+asks update v0.0.4
+cron && { echo "A broken version was installed."; exit 1; }
+running v0.0.2
+expect "State" "$(says STATE)" failed
+expect "Reason" "$(says MESSAGE | cut -c 1-28)" "The update to v0.0.4 failed,"
+asks updates off
+cron
+expect "Automatic updates" "$(grep -c 'update --auto' "$work/crontab" || true) $(says AUTOMATIC)" "0 off"
+asks updates on
+cron
+expect "Automatic updates" "$(grep -c 'update --auto' "$work/crontab") $(says AUTOMATIC)" "1 on"
+
+step Refuse what the admin never asks for
+for what in 'update v0.0.1' 'update ../v0.0.2' 'update v0.0.9/../v0.0.4' 'update v0.0.9;touch broken' 'restore backups' 'rollback'; do
+    asks "$what"
+    cron && { echo "It did: $what"; exit 1; }
+    expect "Requests that are left" "$(ls updater/requests)" ""
+done
+files 'ln -s /etc/hostname updater/requests/request'
+cron && { echo "It followed a link."; exit 1; }
+running v0.0.2
+
+step Take over folders that Docker made
+docker run --rm -v "$work/store:/store" caddy:2.11.9-alpine sh -c 'rm -rf /store/updater && mkdir -p /store/updater/status /store/updater/requests'
+./slate restart
+asks update v0.0.2
+cron
+expect "Requests that are left" "$(ls updater/requests)" ""
 
 step Leave a new major version to the owner
 publish v1.0.0
@@ -329,8 +375,10 @@ printf 'services:\n  https:\n    ports: !override ["127.0.0.1:8443:443"]\n' > co
 expect "Sign-in page" "$(curl -ksS --retry 10 --retry-all-errors --connect-to shop.localhost:443:127.0.0.1:8443 -o /dev/null -w '%{http_code}' https://shop.localhost/login)" 200
 expect "Proxies" "$(docker compose --profile '*' ps --services | grep -E '^https?$')" https
 
-step Turn automatic updates off
+step Turn updates by themselves and in the admin off
 ./slate updates off
+./slate admin-updates off
+expect "Updates in the admin" "$(says ADMIN)" off
 expect "Automatic updates" "$(cat "$work/crontab")" ""
 
 step Keep the newest backup

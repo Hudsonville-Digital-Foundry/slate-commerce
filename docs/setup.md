@@ -81,5 +81,6 @@ Place an order the way a customer would:
 | API and webhooks | Connect other software | [APIs](api.md) |
 | Staff | Add people and choose their role | [Staff and roles](staff.md) |
 | System monitor | See how busy the server is | [Watching your server](monitor.md) |
+| Updates | Install new versions of Slate | [Updating from the admin](updating.md#updating-from-the-admin) |
 
 You only see the pages that your role allows.

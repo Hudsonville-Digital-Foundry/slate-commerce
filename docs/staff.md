@@ -15,7 +15,7 @@ Give everyone their own account under **Staff**. Each account has one of three r
 | Imports and redirects | Yes | Yes | |
 | Follow sync, retry, and match products | Yes | Yes | |
 | Set up sync | Yes | | |
-| Staff, [stores](stores.md), modules, API keys, webhooks, the site, and the [system monitor](monitor.md) | Yes | | |
+| Staff, [stores](stores.md), modules, API keys, webhooks, the site, the [system monitor](monitor.md), and [updates](updating.md#updating-from-the-admin) | Yes | | |
 
 ## Inviting someone
 

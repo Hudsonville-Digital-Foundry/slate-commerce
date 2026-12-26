@@ -54,6 +54,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
@@ -481,6 +482,12 @@ func owners(route *routing.Router) {
 	tickets.Delete("/events/wallets/google", adminevents.DestroyGoogle)
 
 	route.Get("/monitor", monitor.Show)
+
+	route.Get("/updates", updates.Show)
+	route.Post("/updates", updates.Store)
+	route.Put("/updates", updates.Update)
+	route.Get("/updates/progress", updates.ShowProgress)
+	route.Post("/updates/looks", updates.StoreLook)
 
 	route.Get("/stores", stores.Index)
 	route.Post("/stores", stores.Store)

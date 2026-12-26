@@ -11,6 +11,7 @@ require (
 	github.com/smallstep/pkcs7 v0.3.0
 	go.laravel.com v0.4.0
 	go.yaml.in/yaml/v3 v3.0.6
+	golang.org/x/mod v0.44.0
 	golang.org/x/net v0.62.0
 	rsc.io/qr v0.2.0
 )

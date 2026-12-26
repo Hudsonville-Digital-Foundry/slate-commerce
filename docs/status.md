@@ -34,7 +34,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - Staff roles, [invitations by email](staff.md#inviting-someone), and [alerts](staff.md#alerts) that each person chooses
 - Modules that you switch on in the admin
 - A [system monitor](monitor.md) for the server and the background work
-- Updating without closing the store, by hand or [every night by itself](updating.md#automatic-updates), and going back, backing up, and restoring with one command each. Installing takes one command too, once the first release is out.
+- Updating without closing the store, from [the admin](updating.md#updating-from-the-admin), by hand, or [every night by itself](updating.md#automatic-updates), and going back, backing up, and restoring with one command each. Installing takes one command too, once the first release is out.
 
 ## New, and you can help test it
 
