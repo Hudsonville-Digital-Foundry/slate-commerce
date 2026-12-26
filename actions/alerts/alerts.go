@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -30,19 +31,19 @@ type Kind struct {
 	topics []string
 	// desk is the module that has to be on, or empty.
 	desk string
-	// managers is true for what fulfillment staff can't open.
-	managers bool
+	// needs is what someone has to be allowed to see.
+	needs access.Permission
 }
 
 // Kinds lists everything that staff can choose.
 var Kinds = []Kind{
-	{ID: Orders, Name: "New orders", Help: "When someone orders online, or a colleague enters an order for them.", topics: []string{outbox.OrderPaid, outbox.OrderOwed}},
+	{ID: Orders, Name: "New orders", Help: "When someone orders online, or a colleague enters an order for them.", topics: []string{outbox.OrderPaid, outbox.OrderOwed}, needs: access.ViewOrders},
 	{
 		ID: LowStock, Name: "Low stock", Help: "When something drops to " + strconv.Itoa(models.LowStock) + " or fewer. Slate waits a little, so a busy moment is one email instead of twenty.",
-		topics: []string{outbox.StockLow},
+		topics: []string{outbox.StockLow}, needs: access.ViewInventory,
 	},
-	{ID: Repairs, Name: "Repairs", Help: "When a colleague takes one in, and when a customer answers an estimate.", topics: []string{outbox.RepairReceived, outbox.RepairAnswered}, desk: "repairs"},
-	{ID: Applications, Name: "Wholesale applications", Help: "When a business asks for an account.", topics: []string{outbox.ApplicationReceived}, desk: "wholesale", managers: true},
+	{ID: Repairs, Name: "Repairs", Help: "When a colleague takes one in, and when a customer answers an estimate.", topics: []string{outbox.RepairReceived, outbox.RepairAnswered}, desk: "repairs", needs: access.ViewRepairs},
+	{ID: Applications, Name: "Wholesale applications", Help: "When a business asks for an account.", topics: []string{outbox.ApplicationReceived}, desk: "wholesale", needs: access.ViewWholesale},
 }
 
 // Topics are the events that alerts are about.
@@ -65,6 +66,11 @@ func about(topic string) (Kind, bool) {
 
 // Offered lists what someone can choose from.
 func Offered(ctx context.Context, user models.User) ([]Kind, error) {
+	may, err := access.Of(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+
 	var offered []Kind
 
 	for _, kind := range Kinds {
@@ -78,15 +84,13 @@ func Offered(ctx context.Context, user models.User) ([]Kind, error) {
 			}
 		}
 
-		if kind.suits(user) {
+		if may.Can(kind.needs) {
 			offered = append(offered, kind)
 		}
 	}
 
 	return offered, nil
 }
-
-func (k Kind) suits(user models.User) bool { return !k.managers || user.Role != models.RoleFulfillment }
 
 // Chosen lists the kinds that someone wants. Until they choose, owners hear
 // about new orders and nobody else gets anything.
@@ -103,10 +107,15 @@ func Chosen(user models.User) []string {
 
 // Wants reports whether someone gets an email about an event. Those who haven't
 // accepted their invitation yet don't.
-func Wants(user models.User, topic string) bool {
+func Wants(ctx context.Context, user models.User, topic string) (bool, error) {
 	kind, known := about(topic)
+	if !known || user.InvitedAt != nil || !slices.Contains(Chosen(user), kind.ID) {
+		return false, nil
+	}
 
-	return known && user.InvitedAt == nil && kind.suits(user) && slices.Contains(Chosen(user), kind.ID)
+	may, err := access.Of(ctx, user)
+
+	return err == nil && may.Can(kind.needs), err
 }
 
 // Choose saves which alerts someone wants. What they weren't offered, because its
@@ -146,7 +155,11 @@ func Listening(ctx context.Context, topic string) ([]string, error) {
 
 	var names []string
 	for _, user := range users {
-		if Wants(user, topic) {
+		wants, err := Wants(ctx, user, topic)
+		if err != nil {
+			return nil, err
+		}
+		if wants {
 			names = append(names, strconv.FormatInt(user.ID, 10))
 		}
 	}

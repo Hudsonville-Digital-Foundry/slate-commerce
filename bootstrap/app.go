@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/commands"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
@@ -119,7 +120,7 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Web.Append(auth.Session[models.User]{}, store.Choose{})
+			m.Web.Append(auth.Session[models.User]{}, access.Load{}, store.Choose{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -157,9 +158,7 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	if user := models.CurrentUser(r); user != nil {
 		props["paused"] = pause.On(r)
-		props["auth"] = map[string]any{
-			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
-		}
+		props["auth"] = map[string]any{"name": user.Name, "email": user.Email, "id": user.ID, "role": access.From(r).Role, "can": access.From(r).List()}
 
 		stores, err := store.All(r)
 		if err != nil {

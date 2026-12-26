@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Handshake, SearchX } from 'lucide-react';
 
 import { Empty, Notice, PageHeader, Pager, Search, Status } from '@/components/admin';
@@ -8,6 +8,7 @@ import { StoreFilter } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { type Consignment, endDay, left, stateOf } from '@/lib/consignment';
 import type { Paginated } from '@/types';
 
@@ -19,7 +20,8 @@ interface Props {
 }
 
 export default function Index({ consignments, filters, ended }: Props) {
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const can = useCan();
+    const manages = can('consignment.manage');
     const filtered = Object.values(filters).some(Boolean);
 
     return (
@@ -30,9 +32,11 @@ export default function Index({ consignments, filters, ended }: Props) {
                         <Link href="/admin/consignors">Pay owners</Link>
                     </Button>
                 )}
-                <Button asChild>
-                    <Link href="/admin/consignments/create">New agreement</Link>
-                </Button>
+                {can('consignment.take') && (
+                    <Button asChild>
+                        <Link href="/admin/consignments/create">New agreement</Link>
+                    </Button>
+                )}
             </PageHeader>
             {ended > 0 && filters.state !== 'ended' && (
                 <Notice>

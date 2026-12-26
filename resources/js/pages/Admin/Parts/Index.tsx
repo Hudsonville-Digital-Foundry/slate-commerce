@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { Cog, SearchX } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { type FoundVariant, VariantFinder } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import { nameOf, type Part, type Supplier } from '@/lib/parts';
 import type { Paginated } from '@/types';
@@ -22,7 +23,7 @@ interface Props {
 
 export default function Index({ parts, suppliers, needed, filters }: Props) {
     const { money } = useMoney();
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const manages = useCan()('repairs.manage');
 
     return (
         <>

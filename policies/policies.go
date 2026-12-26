@@ -1,38 +1,30 @@
-// Package policies says what each role may do. Owners may do everything,
-// managers run the store, and fulfillment staff send orders and count stock.
+// Package policies guards routes by what staff may do and by the modules that are
+// switched on.
 package policies
 
 import (
-	"context"
 	"net/http"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 )
 
-// ManageStore covers products, prices, discounts, customers, refunds and
-// store settings.
-func ManageStore() auth.Ability[models.User] {
-	return func(_ context.Context, user *models.User) error {
-		return auth.Allow(user.Role == models.RoleOwner || user.Role == models.RoleManager)
-	}
+// Require only lets staff with every one of the permissions through.
+func Require(permissions ...access.Permission) web.Middleware {
+	return allow(func(a *access.Access) bool { return a.Can(permissions...) })
 }
 
-// ManageInstallation covers what could take over the store: staff, modules,
-// API keys, webhooks and the hosted site.
-func ManageInstallation() auth.Ability[models.User] {
-	return func(_ context.Context, user *models.User) error {
-		return auth.Allow(user.Role == models.RoleOwner)
-	}
+// RequireAny only lets staff with at least one of the permissions through.
+func RequireAny(permissions ...access.Permission) web.Middleware {
+	return allow(func(a *access.Access) bool { return a.CanAny(permissions...) })
 }
 
-// Require only lets staff with an ability through to a group of routes.
-func Require(ability auth.Ability[models.User]) web.Middleware {
+func allow(may func(*access.Access) bool) web.Middleware {
 	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-		if err := auth.Authorize(r, ability); err != nil {
+		if err := auth.Allow(may(access.From(r))); err != nil {
 			return web.Fail(err)
 		}
 

@@ -1,9 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 
 import { Confirm, PageHeader } from '@/components/admin';
 import { Lessons } from '@/components/repair-guides';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { duration, type Guide, type Lesson, type Revision, titleOf } from '@/lib/guides';
 import { formatDate, useMoney } from '@/lib/money';
 import { nameOf } from '@/lib/parts';
@@ -18,7 +19,7 @@ interface Props {
 
 export default function Show({ guide, history, repairs, website }: Props) {
     const { money } = useMoney();
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const can = useCan();
     const parts = guide.parts ?? [];
 
     return (
@@ -28,7 +29,7 @@ export default function Show({ guide, history, repairs, website }: Props) {
                 description={[guide.device, guide.fault].filter(Boolean).join(', ')}
                 back={{ href: '/admin/guides', label: 'Repair guides' }}
             >
-                {manages && (
+                {can('repairs.manage') && (
                     <Confirm
                         label="Delete"
                         question={
@@ -39,9 +40,11 @@ export default function Show({ guide, history, repairs, website }: Props) {
                         href={`/admin/guides/${guide.id}`}
                     />
                 )}
-                <Button asChild>
-                    <Link href={`/admin/guides/${guide.id}/edit`}>Edit</Link>
-                </Button>
+                {can('repairs.work') && (
+                    <Button asChild>
+                        <Link href={`/admin/guides/${guide.id}/edit`}>Edit</Link>
+                    </Button>
+                )}
             </PageHeader>
             <div className="grid items-start gap-6 lg:grid-cols-3">
                 <div className="grid min-w-0 gap-6 lg:col-span-2">
@@ -124,7 +127,7 @@ export default function Show({ guide, history, repairs, website }: Props) {
                                       : 'Only your staff can read this guide.'}
                                 {website.changed && " The latest changes aren't on it yet."}
                             </p>
-                            {manages && (
+                            {can('website.manage') && (
                                 <Button asChild variant="outline" size="sm">
                                     <Link href={`/admin/website/articles/${website.article_id}`}>
                                         {website.public || website.scheduled ? 'Manage' : 'Share it on your website'}

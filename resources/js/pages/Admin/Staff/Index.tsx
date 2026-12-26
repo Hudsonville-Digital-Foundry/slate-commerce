@@ -1,8 +1,9 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
-import { Confirm, EditDialog, Notice, PageHeader } from '@/components/admin';
+import { Confirm, EditDialog, Notice } from '@/components/admin';
 import { SelectField, TextField } from '@/components/field';
+import { StaffHeader } from '@/components/staff';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,32 +14,39 @@ interface User {
     id: number;
     name: string;
     email: string;
-    role: string;
+    /** The ID of their role. */
+    has: string;
+    /** Whether you may change their account. */
+    mine: boolean;
     invited_at: string | null;
 }
 
 const emailGuide = 'https://slate.hudsonvilledigital.com/docs/emails/';
 
-const roles: [string, string][] = [
-    ['owner', 'Owner'],
-    ['manager', 'Manager'],
-    ['fulfillment', 'Fulfillment'],
-];
+interface Role {
+    id: string;
+    name: string;
+    /** Whether you may hand it out. */
+    mine: boolean;
+}
 
-export default function Staff({ users, only_logged }: { users: User[]; only_logged: boolean }) {
-    const { auth } = usePage().props;
+interface Props {
+    users: User[];
+    roles: Role[];
+    only_logged: boolean;
+}
+
+export default function Staff({ users, roles, only_logged }: Props) {
+    const { auth, errors } = usePage().props;
 
     return (
         <>
-            <PageHeader title="Staff">
+            <StaffHeader>
                 <EditDialog title="Add staff" trigger={<Button>Add staff</Button>}>
-                    {(close) => <StaffForm emails={!only_logged} close={close} />}
+                    {(close) => <StaffForm roles={roles} emails={!only_logged} close={close} />}
                 </EditDialog>
-            </PageHeader>
-            <p className="text-sm text-muted-foreground">
-                Owners can do everything. Managers run the store but can't change staff, modules, API keys, or the site.
-                Fulfillment staff send orders and count stock.
-            </p>
+            </StaffHeader>
+            {errors?.user && <Notice tone="danger">{errors.user}</Notice>}
             {only_logged && (
                 <Notice tone="info">
                     Slate can't send emails yet, so you'll have to choose a password for each person you add.{' '}
@@ -73,9 +81,9 @@ export default function Staff({ users, only_logged }: { users: User[]; only_logg
                                         )}
                                     </TableCell>
                                     <TableCell>{user.email}</TableCell>
-                                    <TableCell>{roles.find(([role]) => role === user.role)?.[1]}</TableCell>
+                                    <TableCell>{roles.find(({ id }) => id === user.has)?.name}</TableCell>
                                     <TableCell className="text-right">
-                                        {user.invited_at && !only_logged && (
+                                        {user.mine && user.invited_at && !only_logged && (
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
@@ -84,17 +92,26 @@ export default function Staff({ users, only_logged }: { users: User[]; only_logg
                                                 Invite again
                                             </Button>
                                         )}
-                                        <EditDialog
-                                            title={user.name}
-                                            trigger={
-                                                <Button variant="ghost" size="sm">
-                                                    Edit
-                                                </Button>
-                                            }
-                                        >
-                                            {(close) => <StaffForm user={user} emails={!only_logged} close={close} />}
-                                        </EditDialog>
-                                        {user.id !== auth?.id && (
+                                        {user.mine && (
+                                            <EditDialog
+                                                title={user.name}
+                                                trigger={
+                                                    <Button variant="ghost" size="sm">
+                                                        Edit
+                                                    </Button>
+                                                }
+                                            >
+                                                {(close) => (
+                                                    <StaffForm
+                                                        user={user}
+                                                        roles={roles}
+                                                        emails={!only_logged}
+                                                        close={close}
+                                                    />
+                                                )}
+                                            </EditDialog>
+                                        )}
+                                        {user.mine && user.id !== auth?.id && (
                                             <Confirm
                                                 label="Remove"
                                                 question={`Remove ${user.name}?`}
@@ -112,12 +129,20 @@ export default function Staff({ users, only_logged }: { users: User[]; only_logg
     );
 }
 
-function StaffForm({ user, emails, close }: { user?: User; emails: boolean; close: () => void }) {
+interface StaffFormProps {
+    user?: User;
+    roles: Role[];
+    emails: boolean;
+    close: () => void;
+}
+
+function StaffForm({ user, roles, emails, close }: StaffFormProps) {
+    const offered = roles.filter(({ id, mine }) => mine || id === user?.has);
     const [typing, setTyping] = useState(!!user || !emails);
     const form = useForm({
         name: user?.name ?? '',
         email: user?.email ?? '',
-        role: user?.role ?? 'fulfillment',
+        role: user?.has ?? (offered.find(({ id }) => id === 'fulfillment') ?? offered[0])?.id ?? '',
         password: '',
     });
 
@@ -146,9 +171,10 @@ function StaffForm({ user, emails, close }: { user?: User; emails: boolean; clos
             />
             <SelectField
                 label="Role"
+                help="What they can see and do. You can make your own under Roles."
                 value={form.data.role}
                 error={form.errors.role}
-                options={roles}
+                options={offered.map(({ id, name }): [string, string] => [id, name])}
                 onChange={(role) => form.setData('role', role)}
             />
             {typing ? (

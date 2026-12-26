@@ -1,9 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { CalendarDays, ScanLine } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Status } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { type CalendarDate, span } from '@/lib/events';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types';
@@ -11,8 +12,8 @@ import type { Paginated } from '@/types';
 const root = '/admin/events';
 
 export default function Events({ dates, past }: { dates: Paginated<CalendarDate>; past: boolean }) {
-    const role = usePage().props.auth?.role;
-    const manages = role === 'owner' || role === 'manager';
+    const can = useCan();
+    const manages = can('website.manage');
     const add = manages && (
         <Button asChild>
             <Link href="/admin/website/articles/create?kind=event">Add an event</Link>
@@ -22,7 +23,7 @@ export default function Events({ dates, past }: { dates: Paginated<CalendarDate>
     return (
         <>
             <PageHeader ofStore title="Events" description="What you host, and who's coming.">
-                {role === 'owner' && (
+                {can('modules.manage') && (
                     <Button asChild variant="outline">
                         <Link href={`${root}/wallets`}>Apple and Google Wallet</Link>
                     </Button>

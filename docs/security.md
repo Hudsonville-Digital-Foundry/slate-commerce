@@ -10,7 +10,7 @@ When you host your own store, you're the one holding your customers' details. No
 | HTTPS | The installed release gets a certificate for your domain and renews it by itself |
 | The database | Isn't reachable from outside the server |
 | Keys of your modules and connections | Are encrypted in the database with `APP_KEY` |
-| Staff | Have accounts of their own with [one of three roles](staff.md). They choose their own password, with a link that works once. Passwords need 12 characters, and Slate stops accepting sign-ins for a moment after five wrong ones. |
+| Staff | Have accounts of their own with [a role](staff.md) that says what they can see and do. They choose their own password, with a link that works once. Passwords need 12 characters, and Slate stops accepting sign-ins for a moment after five wrong ones. |
 | Customers | [Sign in with a code by email](customers.md#accounts), so there are no customer passwords to leak |
 | Other software | Uses [API keys](admin-api.md#keys) with only the scopes you pick. A key is shown once. |
 | Webhooks | Are [signed](webhooks.md#checking-the-signature), so the receiver can check that they came from your store |
@@ -42,7 +42,7 @@ Slate hasn't had a security review by an outside party.
 
 ## People
 
-- Give everyone an account of their own, with the lowest [role](staff.md) that lets them do their work. People who only pack orders need **Fulfillment**.
+- Give everyone an account of their own, with the lowest [role](staff.md) that lets them do their work. People who only pack orders need **Fulfillment**, and you can [make a role](staff.md#making-your-own-roles) that allows even less.
 - Keep the number of owners small. Owners can add staff, create API keys, and deploy a site.
 - Use a password manager, and a password that isn't used anywhere else.
 - Remove the account on the day someone leaves.

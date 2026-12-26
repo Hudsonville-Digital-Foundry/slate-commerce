@@ -1,3 +1,5 @@
+import type { Permission } from '@/lib/access';
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
@@ -7,12 +9,11 @@ declare module '@inertiajs/core' {
             stores?: { id: number; name: string }[];
             /** Whether nothing leaves this copy of the store. Only staff get to know. */
             paused?: boolean;
-            auth?: { id: number; name: string; email: string; role: 'owner' | 'manager' | 'fulfillment' };
+            /** Who is signed in, the name of their role, and what they may do. */
+            auth?: { id: number; name: string; email: string; role: string; can: Permission[] };
             /** The modules with pages in the admin that are switched on. */
             desks?: string[];
         };
         flashDataType: { success?: string; secret?: string; problem?: string };
     }
 }
-
-export {};

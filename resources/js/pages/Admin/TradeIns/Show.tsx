@@ -7,6 +7,7 @@ import { MoneyField, SelectField, TextAreaField, TextField } from '@/components/
 import { CustomerField, type FoundVariant, type Person, personOf, VariantFinder } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { formatDate, useMoney } from '@/lib/money';
 import type { Lot } from '@/lib/singles';
 import { conditions, type Rates, statuses, suggest, type TradeIn, type TradeInItem, worth } from '@/lib/trade-ins';
@@ -430,8 +431,8 @@ interface DecidedProps {
 
 function Decided({ tradeIn, location, lots }: DecidedProps) {
     const { money } = useMoney();
-    const { auth, desks } = usePage().props;
-    const manages = auth?.role !== 'fulfillment';
+    const { desks } = usePage().props;
+    const can = useCan();
     const paid = tradeIn.payout === 'credit' ? 'credit' : 'cash';
     const accepted = tradeIn.status === 'accepted';
     const ways = { credit: 'in store credit', cash: 'in cash', check: 'by check', '': '' };
@@ -456,7 +457,7 @@ function Decided({ tradeIn, location, lots }: DecidedProps) {
                             {tradeIn.items.map((item) => (
                                 <li key={item.key} className="flex justify-between gap-4 py-3 first:pt-0 last:pb-0">
                                     <div>
-                                        {item.variant && manages ? (
+                                        {item.variant && can('products.view') ? (
                                             <Link
                                                 href={`/admin/products/${item.variant.product_id}`}
                                                 className="font-medium underline-offset-4 hover:underline"
@@ -489,17 +490,17 @@ function Decided({ tradeIn, location, lots }: DecidedProps) {
                 <Card>
                     <CardContent className="grid gap-4 text-sm">
                         {tradeIn.customer && <CustomerField person={personOf(tradeIn.customer)} />}
-                        {tradeIn.customer && manages && (
+                        {tradeIn.customer && can('customers.view') && (
                             <Link href={`/admin/customers/${tradeIn.customer.id}`} className="w-fit underline">
                                 Open customer
                             </Link>
                         )}
-                        {tradeIn.lot && manages && desks?.includes('singles') && (
+                        {tradeIn.lot && desks?.includes('singles') && (
                             <Link href={`/admin/singles/lots/${tradeIn.lot.id}`} className="w-fit underline">
                                 Cards are in the lot {tradeIn.lot.name}
                             </Link>
                         )}
-                        {lots && manages && <PutInLot tradeIn={tradeIn} lots={lots} />}
+                        {lots && <PutInLot tradeIn={tradeIn} lots={lots} />}
                         {tradeIn.note && <p className="break-words whitespace-pre-line">{tradeIn.note}</p>}
                     </CardContent>
                 </Card>

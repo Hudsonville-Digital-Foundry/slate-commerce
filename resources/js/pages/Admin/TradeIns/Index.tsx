@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { HandCoins, SearchX } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -9,6 +9,7 @@ import { StoreFilter } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { formatDate, useMoney } from '@/lib/money';
 import { conditions, type Rate, type Rates, statuses, type TradeIn, worth } from '@/lib/trade-ins';
 import type { Paginated } from '@/types';
@@ -21,15 +22,18 @@ interface Props {
 
 export default function Index({ trade_ins: tradeIns, filters, rates }: Props) {
     const { money } = useMoney();
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const can = useCan();
+    const manages = can('tradeins.manage');
     const filtered = Object.values(filters).some(Boolean);
 
     return (
         <>
             <PageHeader title="Trade-ins" description="What customers sell to you, for money or store credit.">
-                <Button asChild>
-                    <Link href="/admin/trade-ins/create">New offer</Link>
-                </Button>
+                {can('tradeins.take') && (
+                    <Button asChild>
+                        <Link href="/admin/trade-ins/create">New offer</Link>
+                    </Button>
+                )}
             </PageHeader>
             <Search path="/admin/trade-ins" placeholder="Number, customer or item" filters={filters}>
                 <StoreFilter value={filters.store_id} />

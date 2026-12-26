@@ -44,65 +44,73 @@ import { Notice } from '@/components/admin';
 import { Select } from '@/components/field';
 import { Mark } from '@/components/mark';
 import { Button } from '@/components/ui/button';
+import { isReadOnly, type Permission, ReadOnly, useCan } from '@/lib/access';
 import { forget } from '@/lib/check-in';
 import { cn } from '@/lib/utils';
 
-type Role = 'owner' | 'manager' | 'fulfillment';
-type Entry = [path: string, label: string, icon: LucideIcon, least: Role, desk?: string];
-
-const rank: Record<Role, number> = { fulfillment: 0, manager: 1, owner: 2 };
+type Entry = [path: string, label: string, icon: LucideIcon, needs: Permission | null, desk?: string];
 
 const groups: { name: string; entries: Entry[] }[] = [
     {
         name: 'Store',
         entries: [
-            ['/admin', 'Home', House, 'fulfillment'],
-            ['/admin/orders', 'Orders', ShoppingBag, 'fulfillment'],
-            ['/admin/products', 'Products', Package, 'manager'],
-            ['/admin/singles', 'Singles', SquareStack, 'manager', 'singles'],
-            ['/admin/collections', 'Collections', Layers, 'manager'],
-            ['/admin/inventory', 'Inventory', Boxes, 'fulfillment'],
-            ['/admin/trade-ins', 'Trade-ins', HandCoins, 'fulfillment', 'trade_ins'],
-            ['/admin/consignments', 'Consignment', Handshake, 'fulfillment', 'consignment'],
-            ['/admin/repairs', 'Repairs', Wrench, 'fulfillment', 'repairs'],
-            ['/admin/parts', 'Parts', Cog, 'fulfillment', 'repairs'],
-            ['/admin/guides', 'Repair guides', BookOpen, 'fulfillment', 'repairs'],
-            ['/admin/prints', 'Prints', Printer, 'fulfillment', 'bambuddy'],
-            ['/admin/rewards', 'Rewards', Gift, 'fulfillment', 'rewards'],
-            ['/admin/subscriptions', 'Subscriptions', Repeat, 'manager', 'subscriptions'],
-            ['/admin/events', 'Events', CalendarDays, 'fulfillment', 'events'],
-            ['/admin/customers', 'Customers', Users, 'manager'],
-            ['/admin/wholesale', 'Wholesale', Store, 'manager', 'wholesale'],
-            ['/admin/reviews', 'Reviews', Star, 'manager'],
-            ['/admin/discounts', 'Discounts', TicketPercent, 'manager'],
-            ['/admin/marketing', 'Marketing', Megaphone, 'manager'],
-            ['/admin/website', 'Website', Newspaper, 'manager'],
+            ['/admin', 'Home', House, null],
+            ['/admin/orders', 'Orders', ShoppingBag, 'orders.view'],
+            ['/admin/products', 'Products', Package, 'products.view'],
+            ['/admin/singles', 'Singles', SquareStack, 'singles.view', 'singles'],
+            ['/admin/collections', 'Collections', Layers, 'products.view'],
+            ['/admin/inventory', 'Inventory', Boxes, 'inventory.view'],
+            ['/admin/trade-ins', 'Trade-ins', HandCoins, 'tradeins.view', 'trade_ins'],
+            ['/admin/consignments', 'Consignment', Handshake, 'consignment.view', 'consignment'],
+            ['/admin/repairs', 'Repairs', Wrench, 'repairs.view', 'repairs'],
+            ['/admin/parts', 'Parts', Cog, 'repairs.view', 'repairs'],
+            ['/admin/guides', 'Repair guides', BookOpen, 'repairs.view', 'repairs'],
+            ['/admin/prints', 'Prints', Printer, 'prints.view', 'bambuddy'],
+            ['/admin/rewards', 'Rewards', Gift, 'rewards.view', 'rewards'],
+            ['/admin/subscriptions', 'Subscriptions', Repeat, 'subscriptions.view', 'subscriptions'],
+            ['/admin/events', 'Events', CalendarDays, 'events.view', 'events'],
+            ['/admin/customers', 'Customers', Users, 'customers.view'],
+            ['/admin/wholesale', 'Wholesale', Store, 'wholesale.view', 'wholesale'],
+            ['/admin/reviews', 'Reviews', Star, 'reviews.view'],
+            ['/admin/discounts', 'Discounts', TicketPercent, 'discounts.view'],
+            ['/admin/marketing', 'Marketing', Megaphone, 'marketing.view'],
+            ['/admin/website', 'Website', Newspaper, 'website.manage'],
         ],
     },
     {
         name: 'Setup',
         entries: [
-            ['/admin/settings', 'Settings', Settings, 'manager'],
-            ['/admin/import', 'Import', Upload, 'manager'],
-            ['/admin/sync', 'Sync', RefreshCw, 'manager'],
-            ['/admin/redirects', 'Redirects', Signpost, 'manager'],
-            ['/admin/modules', 'Modules', Puzzle, 'owner'],
-            ['/admin/site', 'Site', Globe, 'owner'],
-            ['/admin/integrations', 'API and webhooks', KeyRound, 'owner'],
-            ['/admin/stores', 'Stores', Store, 'owner'],
-            ['/admin/staff', 'Staff', UserCog, 'owner'],
-            ['/admin/monitor', 'System monitor', Activity, 'owner'],
-            ['/admin/updates', 'Updates', CircleArrowUp, 'owner'],
+            ['/admin/settings', 'Settings', Settings, 'settings.manage'],
+            ['/admin/import', 'Import', Upload, 'imports.run'],
+            ['/admin/sync', 'Sync', RefreshCw, 'sync.view'],
+            ['/admin/redirects', 'Redirects', Signpost, 'website.manage'],
+            ['/admin/modules', 'Modules', Puzzle, 'modules.manage'],
+            ['/admin/site', 'Site', Globe, 'site.publish'],
+            ['/admin/integrations', 'API and webhooks', KeyRound, 'api.manage'],
+            ['/admin/stores', 'Stores', Store, 'stores.manage'],
+            ['/admin/staff', 'Staff', UserCog, 'staff.manage'],
+            ['/admin/monitor', 'System monitor', Activity, 'monitor.view'],
+            ['/admin/updates', 'Updates', CircleArrowUp, 'system.manage'],
         ],
     },
 ];
 
-const roles: Record<Role, string> = { owner: 'Owner', manager: 'Manager', fulfillment: 'Fulfillment' };
+// These parts of the admin are about one store at a time.
+const perStore: Permission[] = [
+    'discounts.view',
+    'marketing.view',
+    'website.manage',
+    'settings.manage',
+    'site.publish',
+    'wholesale.view',
+    'rewards.manage',
+];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
     const { props, url, flash } = usePage();
-    const role = props.auth?.role ?? 'fulfillment';
+    const can = useCan();
     const path = (url.split('?')[0] ?? '').replace(/(.)\/$/, '$1');
+    const readOnly = isReadOnly(path, can);
     const [open, setOpen] = useState(false);
     const [dismissed, setDismissed] = useState<unknown>(null);
 
@@ -114,11 +122,15 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     useEffect(
         () =>
             router.on('before', ({ detail: { visit } }) => {
-                if (visit.method !== 'get') {
-                    visit.headers['X-Store'] = String(managed);
+                if (visit.method === 'get') {
+                    return;
                 }
+                if (readOnly && visit.url.pathname !== '/admin/logout') {
+                    return false;
+                }
+                visit.headers['X-Store'] = String(managed);
             }),
-        [managed],
+        [managed, readOnly],
     );
 
     return (
@@ -152,12 +164,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         open ? 'flex max-h-[calc(100vh-3.5rem)]' : 'hidden',
                     )}
                 >
-                    {rank[role] >= rank.manager && <StoreSwitcher path={path} />}
+                    {perStore.some((permission) => can(permission)) && <StoreSwitcher path={path} />}
                     <nav aria-label="Admin" className="flex-1">
                         {groups.map(({ name, entries }) => {
                             const allowed = entries.filter(
-                                ([, , , least, desk]) =>
-                                    rank[role] >= rank[least] && (!desk || props.desks?.includes(desk)),
+                                ([, , , needs, desk]) =>
+                                    (!needs || can(needs)) && (!desk || props.desks?.includes(desk)),
                             );
 
                             if (allowed.length === 0) {
@@ -217,7 +229,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                             </span>
                             <div className="min-w-0 flex-1 text-sm leading-tight">
                                 <p className="truncate font-medium">{props.auth?.name}</p>
-                                <p className="text-xs text-muted-foreground">{roles[role]}</p>
+                                <p className="text-xs text-muted-foreground">{props.auth?.role}</p>
                             </div>
                         </Link>
                         <Button
@@ -243,14 +255,19 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     <Notice>
                         This copy of your store is paused. It doesn't sync, send emails or texts, publish posts, or take
                         payments.{' '}
-                        {role === 'owner' ? (
+                        {can('system.manage') ? (
                             <Link href="/admin/pause">Switch everything on</Link>
                         ) : (
                             'The owner can switch everything on.'
                         )}
                     </Notice>
                 )}
-                {children}
+                {readOnly && (
+                    <Notice tone="info">You can look around here, but your role can&apos;t change anything.</Notice>
+                )}
+                <ReadOnly value={readOnly}>
+                    <div className={cn('space-y-6', readOnly && 'read-only')}>{children}</div>
+                </ReadOnly>
             </main>
         </div>
     );
