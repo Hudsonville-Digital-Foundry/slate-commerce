@@ -6,8 +6,9 @@ import { Confirm, Empty, PageHeader } from '@/components/admin';
 import { CheckField, Select, TextField } from '@/components/field';
 import { Picker } from '@/components/report-builder';
 import { AskedChart } from '@/components/report-chart';
+import { type Mailing, ReportEmails } from '@/components/report-emails';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { answerPath, type Chart, type Option, type Question, useAnswer, useMarks } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ interface Props {
     mine: boolean;
     can_share: boolean;
     periods: Option[];
+    mailing: Mailing;
     filters: { period: string; store_id: number };
 }
 
@@ -103,9 +105,12 @@ export default function Dashboard(props: Props) {
             ) : (
                 <Grid>
                     {tiles.map((tile) => (
-                        <LiveTile key={tile.report_id} {...{ tile, marks, filters }} />
+                        <LiveTile key={tile.report_id} {...{ tile, marks, filters, periods }} />
                     ))}
                 </Grid>
+            )}
+            {tiles.length > 0 && (
+                <ReportEmails path={`/admin/dashboards/${dashboard.id}`} mailing={props.mailing} periods={periods} />
             )}
         </>
     );
@@ -115,10 +120,23 @@ function Grid({ children }: { children: ReactNode }) {
     return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>;
 }
 
-function LiveTile({ tile, marks, filters }: { tile: Tile; marks: Record<string, string>; filters: Props['filters'] }) {
+interface LiveTileProps extends Pick<Props, 'filters' | 'periods'> {
+    tile: Tile;
+    marks: Record<string, string>;
+}
+
+function LiveTile({ tile, marks, filters, periods }: LiveTileProps) {
+    const saved = tile.question.period;
+    // What is about all time, such as the orders to send, stays that way...
+    const chosen = !saved || saved.id === 'all' ? '' : filters.period;
+    const days =
+        !chosen && saved?.id === 'custom'
+            ? `${saved.from} to ${saved.to}`
+            : periods.find(({ value }) => value !== 'all' && value === (chosen || saved?.id))?.name;
+
     const asked = useAnswer(
         answerPath(tile.report_id, 'answer', {
-            period: { id: filters.period, from: '', to: '' },
+            period: { id: chosen, from: '', to: '' },
             store: filters.store_id ? String(filters.store_id) : '',
         }),
         marks,
@@ -135,6 +153,7 @@ function LiveTile({ tile, marks, filters }: { tile: Tile; marks: Record<string, 
                         {tile.name}
                     </Link>
                 </CardTitle>
+                {days && <CardDescription className="text-xs">{days}</CardDescription>}
             </CardHeader>
             <CardContent>
                 <AskedChart asked={asked} chart={tile.chart} />

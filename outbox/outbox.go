@@ -60,6 +60,9 @@ const (
 	// SubscriptionNotice emails a customer about their subscription.
 	SubscriptionNotice = "subscription.notice"
 
+	// ReportDue emails a report to one person.
+	ReportDue = "report.due"
+
 	StaffInvited       = "staff.invited"
 	StaffPasswordAsked = "staff.password_asked"
 

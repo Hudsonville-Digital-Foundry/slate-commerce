@@ -39,6 +39,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	adminrepairs "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reportemails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
@@ -139,6 +140,11 @@ func reportRoutes(route *routing.Router) {
 	see.Get("/dashboards/{dashboard}", dashboards.Show)
 	see.Put("/dashboards/{dashboard}", dashboards.Update)
 	see.Delete("/dashboards/{dashboard}", dashboards.Destroy)
+	see.Post("/reports/{report}/emails", reportemails.StoreForReport)
+	see.Post("/dashboards/{dashboard}/emails", reportemails.StoreForDashboard)
+	see.Put("/report-emails/{email}", reportemails.Update)
+	see.Delete("/report-emails/{email}", reportemails.Destroy)
+	see.Post("/report-emails/{email}/tests", reportemails.StoreTest)
 }
 
 func orderRoutes(route *routing.Router) {

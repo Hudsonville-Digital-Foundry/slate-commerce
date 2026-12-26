@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"cmp"
 	"slices"
 	"time"
 )
@@ -16,7 +17,7 @@ type Period struct {
 // Periods are the ones to choose from, besides custom ones.
 var Periods = []Option{
 	{"today", "Today"}, {"yesterday", "Yesterday"}, {"last_7_days", "Last 7 days"}, {"last_30_days", "Last 30 days"}, {"last_90_days", "Last 90 days"},
-	{"last_12_months", "Last 12 months"}, {"this_week", "This week"}, {"this_month", "This month"}, {"last_month", "Last month"},
+	{"last_12_months", "Last 12 months"}, {"this_week", "This week"}, {"last_week", "Last week"}, {"this_month", "This month"}, {"last_month", "Last month"},
 	{"this_quarter", "This quarter"}, {"this_year", "This year"}, {"last_year", "Last year"}, {"all", "All time"},
 }
 
@@ -66,6 +67,10 @@ func (p Period) span(now time.Time, zone *time.Location) (current, before span, 
 		monday := today.AddDate(0, 0, -(int(today.Weekday())+6)%7)
 
 		return soFar(monday, monday.AddDate(0, 0, -7))
+	case "last_week":
+		monday := today.AddDate(0, 0, -(int(today.Weekday())+6)%7)
+
+		return span{monday.AddDate(0, 0, -7), monday}, span{monday.AddDate(0, 0, -14), monday.AddDate(0, 0, -7)}, nil
 	case "this_month":
 		return soFar(month, month.AddDate(0, -1, 0))
 	case "last_month":
@@ -154,4 +159,27 @@ func (s span) buckets(step string, now time.Time) []string {
 	}
 
 	return names
+}
+
+// describe names a period with its first and last day, or is empty for all time.
+func (p Period) describe(at span) string {
+	if at.from.IsZero() {
+		return ""
+	}
+
+	name := ""
+	if i := slices.IndexFunc(Periods, func(o Option) bool { return o.Value == cmp.Or(p.ID, "last_30_days") }); i >= 0 {
+		name = Periods[i].Name
+	}
+
+	const day = "Jan 2, 2006"
+	from, to := at.from.Format(day), at.to.AddDate(0, 0, -1).Format(day)
+	if from != to {
+		from += " to " + to
+	}
+	if name == "" {
+		return from
+	}
+
+	return name + ", " + from
 }
