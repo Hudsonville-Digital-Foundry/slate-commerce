@@ -31,22 +31,62 @@ Slate emails people an [invitation](staff.md#inviting-someone) when you add them
 
 ## Sending them
 
-A new store only writes its emails to the log. Until you change that, customers get no receipts and can't sign in, and your staff get no invitations or alerts. Slate can send through [Resend](https://resend.com). Create an account there, confirm the domain you send from, and make an API key. Then set these in [Slate's settings](configuration.md):
+A new store only writes its emails to the log. Until you change that, customers get no receipts and can't sign in, and your staff get no invitations or alerts. Slate can send through [SendGrid](#sendgrid), [Resend](#resend), or [any mail server](#smtp). Pick the one you already use, and add its lines to [Slate's settings](configuration.md), together with who your emails are from:
 
 ```ini
-MAIL_MAILER=resend
-RESEND_API_KEY=re_...
 MAIL_FROM_ADDRESS=orders@example.com
 MAIL_FROM_NAME="Your store"
 ```
 
-Restart Slate with `./slate restart`, then place a test order with your own email address.
+Then restart Slate with `./slate restart`, and place a test order with your own email address.
+
+### SendGrid
+
+1. In [SendGrid](https://sendgrid.com), open **Settings**, **Sender Authentication**, and authenticate the domain you send from.
+2. Under **Settings**, **API Keys**, make a key. With restricted access, it only needs **Mail Send**.
+3. Set these:
+
+   ```ini
+   MAIL_MAILER=sendgrid
+   SENDGRID_API_KEY=SG....
+   ```
+
+Slate turns off SendGrid's own tracking of opens and clicks and its unsubscribe link for these emails, because marketing emails already have a link to unsubscribe. Slate uses SendGrid's global service, so a subuser in the EU region doesn't work yet.
+
+### Resend
+
+Create an account at [Resend](https://resend.com), confirm the domain you send from, and make an API key. Then set these:
+
+```ini
+MAIL_MAILER=resend
+RESEND_API_KEY=re_...
+```
+
+### SMTP
+
+Use this for the mail server of your host or your office, or for a service that isn't listed here. You'll find the server's name, your username, and your password in its settings, usually under SMTP:
+
+```ini
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=orders@example.com
+MAIL_PASSWORD='your password'
+```
+
+Keep the single quotes, so that characters such as `$` and `#` in the password stay as they are. Leave the username and password out if your server doesn't ask for them.
+
+The connection is always encrypted. Slate does that right away on port 465, and with STARTTLS on any other. If your mail server is on your own network and can't encrypt, set `MAIL_ENCRYPTION=none`.
+
+Many hosting companies block ports 25, 465, and 587 on new servers. If Slate can't connect, ask yours to open one, or see if your mail service also listens on port 2525. SendGrid and Resend don't need any of that with an API key.
+
+A mail server can't tell Slate about [bounces and complaints](marketing.md#bounces-and-complaints), so SendGrid or Resend is the better choice if you send marketing.
 
 ## If an email can't be sent
 
 Slate tries again, seven more times over about 35 hours. Each alert goes to each person separately, so one wrong address doesn't hold up everyone else's. Only a code to sign in isn't sent again: the shopper sees that it didn't work and can ask for another. Emails that still wait or have failed are listed under **API and webhooks**, in **Events that haven't arrived**, with the reason. After you fix the cause, choose **Try now**.
 
-Someone who unsubscribes from your [marketing emails](marketing.md#unsubscribing) still gets all of these. Resend is stricter: after a spam complaint, or when an address doesn't exist, it stops every email to that address. See [Bounces and complaints](marketing.md#bounces-and-complaints) for how to lift that.
+Someone who unsubscribes from your [marketing emails](marketing.md#unsubscribing) still gets all of these. SendGrid and Resend are stricter: after a spam complaint, or when an address doesn't exist, they stop every email to that address. See [Bounces and complaints](marketing.md#bounces-and-complaints) for how to lift that.
 
 ## Changing the text
 
