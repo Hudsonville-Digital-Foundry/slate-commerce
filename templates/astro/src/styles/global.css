@@ -1448,6 +1448,31 @@ legend,
     font-weight: 400;
 }
 
+/* Browsers each put a select's arrow somewhere else, so this draws one that is
+   as far from the right edge as from the top and the bottom. */
+.fields select,
+.card-filters select {
+    --height: 2.75rem;
+    --arrow-gap: calc((var(--height) - 6px) / 2 - 1px);
+    height: var(--height);
+    padding-block: 0;
+    padding-right: calc(var(--arrow-gap) + 19px);
+    appearance: none;
+    background-image:
+        linear-gradient(45deg, transparent 42%, var(--quiet) 42% 58%, transparent 58%),
+        linear-gradient(135deg, transparent 42%, var(--quiet) 42% 58%, transparent 58%);
+    background-position:
+        right calc(var(--arrow-gap) + 5px) center,
+        right var(--arrow-gap) center;
+    background-repeat: no-repeat;
+    background-size: 6px 6px;
+}
+
+/* As tall as the inputs next to it. */
+.fields select {
+    --height: calc(2.75rem + 2px);
+}
+
 .singles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));

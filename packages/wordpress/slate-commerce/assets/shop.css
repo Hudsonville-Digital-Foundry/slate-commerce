@@ -86,6 +86,33 @@
     font: inherit;
 }
 
+/* Browsers and themes each put a select's arrow somewhere else, so this draws one that is as far
+   from the side as from the top and the bottom. */
+.slate-controls select,
+.slate-buy select {
+    --slate-height: max(2.75rem, 2.5em);
+    --slate-arrow-gap: calc((var(--slate-height) - 6px) / 2 - 1px);
+    height: var(--slate-height);
+    padding-block: 0;
+    padding-inline-end: calc(var(--slate-arrow-gap) + 19px);
+    appearance: none;
+    background-image:
+        linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%),
+        linear-gradient(135deg, transparent 42%, currentColor 42% 58%, transparent 58%);
+    background-position:
+        right calc(var(--slate-arrow-gap) + 5px) center,
+        right var(--slate-arrow-gap) center;
+    background-repeat: no-repeat;
+    background-size: 6px 6px;
+}
+
+.slate-controls select:dir(rtl),
+.slate-buy select:dir(rtl) {
+    background-position:
+        left var(--slate-arrow-gap) center,
+        left calc(var(--slate-arrow-gap) + 5px) center;
+}
+
 /* Browsers draw the list of a select themselves. */
 .slate-controls option,
 .slate-buy option {

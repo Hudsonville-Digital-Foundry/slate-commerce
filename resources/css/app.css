@@ -127,6 +127,22 @@
     }
 }
 
+/* Browsers each put a select's arrow somewhere else, so we draw our own. The 11 by 6 pixel arrow is
+   as far from the right edge as from the top and the bottom of a field that is 2.25rem (h-9) tall. */
+@utility field-arrow {
+    --arrow-gap: calc((2.25rem - 6px) / 2 - 1px);
+    appearance: none;
+    padding-right: calc(var(--arrow-gap) + 19px);
+    background-image:
+        linear-gradient(45deg, transparent 42%, var(--muted-foreground) 42% 58%, transparent 58%),
+        linear-gradient(135deg, transparent 42%, var(--muted-foreground) 42% 58%, transparent 58%);
+    background-position:
+        right calc(var(--arrow-gap) + 5px) center,
+        right var(--arrow-gap) center;
+    background-repeat: no-repeat;
+    background-size: 6px 6px;
+}
+
 /* What staff write in the rich text field, as it looks in the admin. */
 .written {
     > * + * {
