@@ -3,6 +3,7 @@ package site
 
 import (
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,6 +43,10 @@ func Show(r *web.Request) *web.Response {
 
 	if !found {
 		if r.URL.Path == "/" {
+			if address, elsewhere := shopElsewhere(r); elsewhere {
+				return web.Redirect(address).WithHeader("Cache-Control", cacheRedirect)
+			}
+
 			return web.View("welcome", map[string]string{"Store": store.From(r).Name})
 		}
 
@@ -59,6 +64,21 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return web.File(file.Path).WithHeader("Cache-Control", cacheFor(r.URL.Path, file.Path))
+}
+
+// shopElsewhere finds the address of a shop that Slate doesn't host. A shop at
+// the address that was asked for isn't elsewhere, or it would redirect to
+// itself forever.
+func shopElsewhere(r *web.Request) (string, bool) {
+	shop := store.From(r)
+	if shop.SiteURL == shop.URL {
+		return "", false
+	}
+
+	site, err := url.Parse(shop.SiteURL)
+	asked := &url.URL{Host: r.Host}
+
+	return shop.SiteURL, err == nil && site.Host != "" && !strings.EqualFold(site.Hostname(), asked.Hostname())
 }
 
 func cacheFor(urlPath, file string) string {

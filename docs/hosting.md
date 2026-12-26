@@ -91,7 +91,7 @@ With [several stores](stores.md), only the first one can have a server like this
 
 ## Hosting it somewhere else
 
-1. Set `STOREFRONT_URL` in [Slate's settings](configuration.md) to the site's address, so that the checkout, emails, and the Google feed link there.
+1. Set `STOREFRONT_URL` in [Slate's settings](configuration.md) to the site's address, so that the checkout, emails, and the Google feed link there. Anyone who opens the front page at Slate's own address is sent there too.
 2. Give the site Slate's address. With the SDK:
 
    ```ts
