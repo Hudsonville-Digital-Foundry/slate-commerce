@@ -3,6 +3,7 @@ package orders
 import (
 	"strconv"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -10,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
@@ -38,6 +40,10 @@ func Create(r *web.Request) *web.Response {
 	props := inertia.Props{"search": f.Search, "customers": []models.Customer{}, "regions": regions.ByCountry}
 
 	if f.Lot != 0 {
+		if err := auth.Allow(access.From(r).Can(access.ManageSingles, access.ViewCosts)); err != nil {
+			return web.Fail(err)
+		}
+
 		lot, err := lots.Open(r, f.Lot)
 		if err != nil {
 			return problems.Fail(err)

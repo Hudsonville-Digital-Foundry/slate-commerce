@@ -1,9 +1,10 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, ImageIcon, Mail, Plus, Share2 } from 'lucide-react';
 
 import { Empty, Notice, PageHeader, Status } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { dayOf, monthFrom, type NetworkNames, type SocialAccount, type SocialPost, weeksOf } from '@/lib/social';
 import { cn } from '@/lib/utils';
 
@@ -43,7 +44,7 @@ export default function Index({ month, posts, unplanned, campaigns, accounts, ne
     const networkName = (id: string) => networks[id] ?? id;
     const networksOf = (post: SocialPost) =>
         [...new Set(post.deliveries.map(({ network }) => networkName(network)))].join(', ') || 'No account yet';
-    const owner = usePage().props.auth?.role === 'owner';
+    const owner = useCan()('modules.manage');
     const connected = accounts.length > 0;
     const entries: Entry[] = [
         ...posts.map((post) => ({
@@ -106,7 +107,7 @@ export default function Index({ month, posts, unplanned, campaigns, accounts, ne
                 >
                     {owner
                         ? 'Connect Facebook, Instagram, Threads or Bluesky, and Slate posts there at the times you choose.'
-                        : 'An owner of the store has to connect an account first.'}
+                        : 'Someone who can manage modules has to connect an account first.'}
                 </Empty>
             )}
             {connected && (

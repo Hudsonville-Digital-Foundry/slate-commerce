@@ -22,6 +22,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
+	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
@@ -85,6 +86,10 @@ func prune(ctx context.Context) error {
 	}
 
 	if err := staff.Prune(ctx); err != nil {
+		return err
+	}
+
+	if err := reports.Prune(ctx); err != nil {
 		return err
 	}
 

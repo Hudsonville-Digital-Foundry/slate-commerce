@@ -94,6 +94,7 @@ Running your store:
 - [Marketing emails](docs/marketing.md)
 - [Text messages](docs/texts.md)
 - [Social media](docs/social-media.md)
+- [Reports and dashboards](docs/reports.md)
 - [Staff and roles](docs/staff.md)
 
 Payments:

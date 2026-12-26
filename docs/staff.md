@@ -1,10 +1,10 @@
 # Staff and roles
 
-Give everyone their own account under **Staff**. Each account has one of three roles.
+Give everyone their own account under **Staff**. Each account has a role, which says what that person can see and do. Slate comes with three, and you can [make your own](#making-your-own-roles) when none of them fits.
 
 | | Owner | Manager | Fulfillment |
 | :-- | :-: | :-: | :-: |
-| See and send orders, buy shipping labels, count stock | Yes | Yes | Yes |
+| See and send orders, buy shipping labels, and count stock | Yes | Yes | Yes |
 | Work with [trade-ins](trade-ins.md), [consigned items](consignment.md), and [repairs](repairs.md) | Yes | Yes | Yes |
 | Order [parts](repair-parts.md), and write [repair guides](repair-guides.md) | Yes | Yes | Yes |
 | Add parts and suppliers, and delete repair guides | Yes | Yes | |
@@ -13,9 +13,36 @@ Give everyone their own account under **Staff**. Each account has one of three r
 | Products, collections, customers, reviews, and discounts | Yes | Yes | |
 | Delivery, tax, and locations | Yes | Yes | |
 | Imports and redirects | Yes | Yes | |
-| Follow sync, retry, and match products | Yes | Yes | |
+| Follow sync, retry, match products, and choose where they're sold | Yes | Yes | |
 | Set up sync | Yes | | |
 | Staff, [stores](stores.md), modules, API keys, webhooks, the site, the [system monitor](monitor.md), and [updates](updating.md#updating-from-the-admin) | Yes | | |
+
+For the full list, open **Roles** under **Staff** and choose **What they can do** on a role. These three always stay as they are. Our other guides say things like "owners and managers can do this". That's about these three, and a role of your own can do it too if you tick it.
+
+## Making your own roles
+
+Say your bookkeeper needs to see every order and what you sold, but has no business changing a price.
+
+1. Open **Staff**, then **Roles**.
+2. Choose **Make a role**. If one of your roles is already close, choose **Copy** on that one instead.
+3. Give it a name, such as Bookkeeper, and tick what these people can see and do. Seeing something and changing it are separate, so you can let someone look without letting them touch.
+4. Choose **Save**. Then pick the role when you add someone, or choose **Edit** next to a person who's already there.
+
+A person has one role. When you change a role, everyone who has it notices on the next page they open. You can delete a role once nobody has it anymore.
+
+Some things to know:
+
+- **What someone can't see isn't in their menu.** If they can look at a page but not change it, Slate says so at the top.
+- **See sales figures** covers totals, such as the ones on Home. Someone who can see orders still sees what each order came to.
+- **See costs and profit** covers what you paid for a [lot of cards](singles.md#buying-and-selling-lots) and what you made on it. People who work with trade-ins and repairs still see what you paid for a trade-in or a part, because they need it to do the work.
+- **Parts of a module you've switched off aren't in the list.** Switch the module on, and they show up.
+- **An update can bring something new to tick.** The three built-in roles get it by themselves. Your own roles don't, so have a look after an update that adds a feature.
+
+### Letting someone else manage staff
+
+Tick **Manage staff and roles** and that person can add people, change them, and make roles. They can't hand out anything they can't do themselves, and they can't change the account or role of someone who can do more than they can. So nobody can turn themselves into an owner.
+
+Be careful with **Manage API keys and webhooks**. An API key can read and change a lot of your store, whatever the role of the person who made it.
 
 ## Inviting someone
 
@@ -30,7 +57,7 @@ You can still choose a password for someone yourself. If your store [can't send 
 
 Passwords need at least 12 characters. To change yours, select your name at the bottom of the menu. Slate signs you out everywhere else, which is handy if you left yourself signed in on the computer at the counter.
 
-If you forgot yours, choose **Forgot your password?** where you sign in, and Slate emails you a link that works for an hour. An owner can also choose a new one for you under **Staff**.
+If you forgot yours, choose **Forgot your password?** where you sign in, and Slate emails you a link that works for an hour. An owner, or someone else who manages staff, can also choose a new one for you under **Staff**.
 
 ## Alerts
 
@@ -41,10 +68,11 @@ Slate can email you when something happens in the store. Select your name at the
 | New orders | Someone's online order is paid, or they order now and [pay later](wholesale.md#paying-later) |
 | Low stock | A variant drops from more than 3 to 3 or fewer, counting all your locations |
 | Repairs | A colleague takes in a [repair](repairs.md), or a customer answers an estimate |
-| Wholesale applications | A business [applies for an account](wholesale.md#applications). Only for owners and managers. |
+| Wholesale applications | A business [applies for an account](wholesale.md#applications) |
 
 Everyone chooses their own. Owners start with **New orders**, and everyone else starts with nothing until they tick something.
 
+- You only see the alerts that go with your role. If your role changes, alerts about things you can't see anymore stop.
 - Slate doesn't email you about an order you entered or a repair you took in yourself. You were there.
 - Low stock waits about 15 minutes, so ten things that run low in a busy moment come in one email. Something you only ever had 3 or fewer of, such as a single card, never sets it off.
 - Orders from Square, eBay, Etsy, and other systems you sync with don't set off an alert for new orders. Those systems have their own.
@@ -60,7 +88,7 @@ Create a new owner on the server:
 ./slate staff:create
 ```
 
-In a [demo store](trying-slate.md), run `docker compose exec slate ./slate staff:create`. Add `--role manager` or `--role fulfillment` for the other roles.
+In a [demo store](trying-slate.md), run `docker compose exec slate ./slate staff:create`. Add `--role manager` or `--role fulfillment` for the other built-in roles. To give someone a role you made, do it in the admin.
 
 ## Software
 

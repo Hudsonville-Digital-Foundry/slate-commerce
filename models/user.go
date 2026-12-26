@@ -17,7 +17,11 @@ type User struct {
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
-	Role            string     `json:"role"`
+	// Role is owner, manager or fulfillment. RoleID is the role that someone made
+	// for them instead, whose Role is always fulfillment. Ask package access what
+	// they may do.
+	Role   string `json:"role"`
+	RoleID *int64 `json:"role_id"`
 	// InvitedAt is set until they accept their invitation and choose a password.
 	InvitedAt *time.Time `json:"invited_at"`
 	// Alerts are the kinds of emails they want, or nil when they haven't chosen.

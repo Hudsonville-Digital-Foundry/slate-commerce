@@ -5,6 +5,7 @@ import { Empty, Notice, PageHeader, Pager, Status } from '@/components/admin';
 import { PrintJobs } from '@/components/print-jobs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { formatDate } from '@/lib/money';
 import type { Paginated, PrintJob } from '@/types';
 
@@ -35,7 +36,7 @@ const stateOf = ({ jobs }: PrintedOrder) => {
 
 export default function Index({ orders, page, has_files }: Props) {
     const { props } = usePage();
-    const manages = props.auth?.role !== 'fulfillment';
+    const manages = useCan()('prints.manage');
     const problem = props.errors?.job;
 
     return (

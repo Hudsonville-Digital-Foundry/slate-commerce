@@ -6,6 +6,7 @@ import { Confirm, Notice } from '@/components/admin';
 import { Select, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { formatDate, useMoney } from '@/lib/money';
 import { fromGrams, usePreferredWeightUnit, type WeightUnit, weightUnits } from '@/lib/units';
 import type { Address, Box, Order, OrderItem, ShippingLabel } from '@/types';
@@ -276,6 +277,7 @@ function Rates({ order, quote, back, close }: { order: Order; quote: Quote; back
 /** The labels of an order, to print or void. */
 export function Labels({ order }: { order: Order }) {
     const { money } = useMoney();
+    const sends = useCan()('orders.send');
     const problem = usePage().props.errors?.label;
 
     if (order.labels.length === 0) {
@@ -310,7 +312,7 @@ export function Labels({ order }: { order: Order }) {
                                 {stateOf(l) && <p className="text-muted-foreground">{stateOf(l)}</p>}
                                 {l.error && <p className="text-destructive">{l.error}</p>}
                             </div>
-                            {l.status === 'bought' && l.refund === '' && (
+                            {sends && l.status === 'bought' && l.refund === '' && (
                                 <div className="flex items-center gap-1">
                                     <Button asChild variant="outline" size="sm">
                                         <a

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import {
     type Choice,
@@ -136,6 +137,7 @@ const hints: Partial<Record<Standing, string>> = {
 /** Says where the product is for sale, and lets staff change that. */
 function Selling({ product, connections, selling }: Props) {
     const [busy, setBusy] = useState(false);
+    const chooses = useCan()('sync.follow');
     const choose = (sale: Sale, choice: Choice, anyway = false) =>
         router.post(
             '/admin/sync/selling',
@@ -195,7 +197,7 @@ function Selling({ product, connections, selling }: Props) {
                                 )}
                             </div>
                             <span className="flex flex-wrap gap-2">
-                                {actions(sale).map(([label, choice, anyway]) => (
+                                {(chooses ? actions(sale) : []).map(([label, choice, anyway]) => (
                                     <Button
                                         key={label}
                                         variant="outline"

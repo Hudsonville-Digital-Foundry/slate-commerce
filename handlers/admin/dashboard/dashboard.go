@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -29,6 +30,31 @@ type numbers struct {
 	Reviews     int64 `json:"reviews"`
 	// Applications counts the businesses that wait for an account.
 	Applications int64 `json:"applications"`
+}
+
+// keepTo empties the numbers about what someone may not see.
+func (n *numbers) keepTo(may *access.Access) {
+	for permission, about := range map[access.Permission][]*int64{
+		access.ViewSales:     {&n.Sales, &n.Orders},
+		access.ViewOrders:    {&n.Unfulfilled, &n.Attention},
+		access.ViewInventory: {&n.LowStock},
+		access.ViewReviews:   {&n.Reviews},
+		access.ViewWholesale: {&n.Applications},
+	} {
+		if !may.Can(permission) {
+			for _, number := range about {
+				*number = 0
+			}
+		}
+	}
+
+	if !may.Can(access.CreateOrders) {
+		n.Overdue = 0
+	}
+
+	if !may.Can(access.ManageModules, access.ManageAPI) {
+		n.Problems = 0
+	}
 }
 
 type filters struct {
@@ -75,6 +101,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	may := access.From(r)
+	summary.keepTo(may)
+
 	recent, err := model.Query[models.Order]().WhereNe("status", models.OrderCanceled).WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).OrderByDesc("placed_at").Limit(8).Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -90,15 +119,19 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
+	if !may.Can(access.ViewOrders) {
+		recent = nil
+	}
+
 	props := inertia.Props{"summary": summary, "filters": f, "recent": recent, "test_payments": testing, "test_tax": testTax}
 
-	if models.CurrentUser(r).Role != models.RoleFulfillment {
+	if may.CanAny(access.EditProducts, access.ManageSettings, access.ManageModules, access.PublishSite) {
 		if props["setup"], err = setup(r, summary.Products > 0); err != nil {
 			return web.Fail(err)
 		}
 	}
 
-	if models.CurrentUser(r).Role == models.RoleOwner {
+	if may.Can(access.ManageSystem) {
 		if props["newer"], _, err = updates.From(r).Newer(r); err != nil {
 			return web.Fail(err)
 		}

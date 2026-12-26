@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { SearchX, ShoppingBag } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search } from '@/components/admin';
@@ -7,6 +7,7 @@ import { OrdersTable, sources } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
 import { StoreFilter } from '@/components/stores';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import type { Order, Paginated } from '@/types';
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
 }
 
 export default function Index({ orders, filters }: Props) {
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const manages = useCan()('orders.create');
     const filtered = Object.values(filters).some(Boolean);
 
     return (

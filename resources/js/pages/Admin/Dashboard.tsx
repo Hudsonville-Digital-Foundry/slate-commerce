@@ -15,6 +15,7 @@ import { Select } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { Order } from '@/types';
@@ -58,10 +59,10 @@ export default function Dashboard({
     newer,
 }: Props) {
     const { money } = useMoney();
-    const { auth, store, stores = [] } = usePage().props;
+    const { store, stores = [] } = usePage().props;
+    const can = useCan();
     const several = stores.length > 1;
     const shown = several ? (stores.find(({ id }) => id === filters.store_id)?.name ?? 'your stores') : store.name;
-    const owner = auth?.role === 'owner';
 
     return (
         <>
@@ -99,7 +100,7 @@ export default function Dashboard({
                     them.
                 </Notice>
             )}
-            {summary.overdue > 0 && auth?.role !== 'fulfillment' && (
+            {summary.overdue > 0 && (
                 <Notice>
                     {summary.overdue} {summary.overdue === 1 ? 'order' : 'orders'} should have been paid by now.{' '}
                     <Link
@@ -109,20 +110,20 @@ export default function Dashboard({
                     </Link>
                 </Notice>
             )}
-            {summary.problems > 0 && owner && (
+            {summary.problems > 0 && (
                 <Notice>
                     {summary.problems}{' '}
                     {summary.problems === 1 ? 'connection problem needs' : 'connection problems need'} attention. See{' '}
                     <Link href="/admin/modules">modules</Link> and <Link href="/admin/integrations">webhooks</Link>.
                 </Notice>
             )}
-            {summary.reviews > 0 && auth?.role !== 'fulfillment' && (
+            {summary.reviews > 0 && (
                 <Notice tone="info">
                     {summary.reviews} {summary.reviews === 1 ? 'review is' : 'reviews are'} waiting for you.{' '}
                     <Link href="/admin/reviews?status=pending">Read and publish</Link>
                 </Notice>
             )}
-            {summary.applications > 0 && auth?.role !== 'fulfillment' && (
+            {summary.applications > 0 && (
                 <Notice tone="info">
                     {summary.applications} {summary.applications === 1 ? 'business wants' : 'businesses want'} to buy
                     wholesale. <Link href="/admin/wholesale/applications?status=pending">Read and decide</Link>
@@ -133,55 +134,66 @@ export default function Dashboard({
                     Slate {newer.tag_name} is out. <Link href="/admin/updates">See how to install it</Link>
                 </Notice>
             )}
-            {setup && <GettingStarted setup={setup} owner={owner} />}
+            {setup && <GettingStarted setup={setup} />}
             <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <Figure icon={Banknote} label="Sales" hint="Last 30 days" value={money(summary.sales)} />
-                <Figure icon={TrendingUp} label="Orders" hint="Last 30 days" value={summary.orders} />
-                <Figure
-                    icon={PackageCheck}
-                    label="Orders to send"
-                    hint="Paid, or paid later"
-                    value={summary.unfulfilled}
-                    href={`/admin/orders?status=open${filters.store_id ? `&store_id=${filters.store_id}` : ''}`}
-                />
-                <Figure
-                    icon={Boxes}
-                    label="Low on stock"
-                    hint="Variants with 3 or fewer left"
-                    value={summary.low_stock}
-                    href="/admin/inventory"
-                />
+                {can('sales.view') && (
+                    <>
+                        <Figure icon={Banknote} label="Sales" hint="Last 30 days" value={money(summary.sales)} />
+                        <Figure icon={TrendingUp} label="Orders" hint="Last 30 days" value={summary.orders} />
+                    </>
+                )}
+                {can('orders.view') && (
+                    <Figure
+                        icon={PackageCheck}
+                        label="Orders to send"
+                        hint="Paid, or paid later"
+                        value={summary.unfulfilled}
+                        href={`/admin/orders?status=open${filters.store_id ? `&store_id=${filters.store_id}` : ''}`}
+                    />
+                )}
+                {can('inventory.view') && (
+                    <Figure
+                        icon={Boxes}
+                        label="Low on stock"
+                        hint="Variants with 3 or fewer left"
+                        value={summary.low_stock}
+                        href="/admin/inventory"
+                    />
+                )}
             </dl>
-            <Card>
-                <CardHeader>
-                    <CardTitle>
-                        <h2>Latest orders</h2>
-                    </CardTitle>
-                    {recent.length > 0 && (
-                        <CardAction>
-                            <Button asChild variant="ghost" size="sm">
-                                <Link href="/admin/orders">
-                                    All orders <ArrowRight aria-hidden />
-                                </Link>
-                            </Button>
-                        </CardAction>
-                    )}
-                </CardHeader>
-                <CardContent>
-                    {recent.length > 0 ? (
-                        <OrdersTable orders={recent} />
-                    ) : (
-                        <Empty icon={ShoppingBag} title="No orders yet">
-                            When a shopper checks out, their order shows up here.
-                        </Empty>
-                    )}
-                </CardContent>
-            </Card>
+            {can('orders.view') && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>
+                            <h2>Latest orders</h2>
+                        </CardTitle>
+                        {recent.length > 0 && (
+                            <CardAction>
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/admin/orders">
+                                        All orders <ArrowRight aria-hidden />
+                                    </Link>
+                                </Button>
+                            </CardAction>
+                        )}
+                    </CardHeader>
+                    <CardContent>
+                        {recent.length > 0 ? (
+                            <OrdersTable orders={recent} />
+                        ) : (
+                            <Empty icon={ShoppingBag} title="No orders yet">
+                                When a shopper checks out, their order shows up here.
+                            </Empty>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
         </>
     );
 }
 
-function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
+function GettingStarted({ setup }: { setup: Setup }) {
+    const can = useCan();
     const { store, stores = [] } = usePage().props;
     const several = stores.length > 1;
     const steps: [done: boolean, title: string, about: string, href: string, action: string, mine: boolean][] = [
@@ -191,7 +203,7 @@ function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
             'Add them one at a time, or bring them over from Shopify.',
             '/admin/products/create',
             'Add a product',
-            true,
+            can('products.edit'),
         ],
         [
             setup.delivery,
@@ -199,7 +211,7 @@ function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
             'Shoppers choose a delivery rate at checkout. Tax is added on top of your prices, unless you choose that they include it.',
             '/admin/settings',
             'Open settings',
-            true,
+            can('settings.manage'),
         ],
         [
             setup.payments,
@@ -207,7 +219,7 @@ function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
             'Switch on a payment module so that shoppers can pay. Modules also has extras for your kind of shop.',
             '/admin/modules',
             'Open modules',
-            owner,
+            can('modules.manage'),
         ],
         [
             setup.site,
@@ -215,7 +227,7 @@ function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
             'Deploy a site for shoppers to browse, such as the Astro starter.',
             '/admin/site',
             'Open site',
-            owner,
+            can('site.publish'),
         ],
     ];
     const done = steps.filter(([finished]) => finished).length;

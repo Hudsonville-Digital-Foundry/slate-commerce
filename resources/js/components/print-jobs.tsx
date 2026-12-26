@@ -4,6 +4,7 @@ import { Confirm, Status } from '@/components/admin';
 import { Properties } from '@/components/properties';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 import type { PrintJob, PrintsDesk } from '@/types';
 
 /** What the shared status label shows for a print job. */
@@ -22,6 +23,8 @@ const fileOf = ({ file_name, plate, plate_name, printer }: PrintJob) =>
     [file_name, plate > 0 && (plate_name || `Plate ${plate}`), printer].filter(Boolean).join(', ');
 
 export function PrintJobs({ jobs }: { jobs: PrintJob[] }) {
+    const works = useCan()('prints.work');
+
     return (
         <ul className="divide-y">
             {jobs.map((job) => {
@@ -55,7 +58,7 @@ export function PrintJobs({ jobs }: { jobs: PrintJob[] }) {
                                 </p>
                             )}
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className={works ? 'flex items-center gap-1' : 'hidden'}>
                             {stopped && (
                                 <Button
                                     variant="outline"
@@ -85,6 +88,7 @@ export function PrintJobs({ jobs }: { jobs: PrintJob[] }) {
 
 /** The prints of an order, or a way to start them. */
 export function OrderPrints({ orderId, desk }: { orderId: number; desk: PrintsDesk }) {
+    const works = useCan()('prints.work');
     const problem = usePage().props.errors?.job;
 
     if (!desk.on || (desk.jobs.length === 0 && !desk.printable)) {
@@ -105,7 +109,7 @@ export function OrderPrints({ orderId, desk }: { orderId: number; desk: PrintsDe
                     </p>
                 )}
                 {desk.jobs.length > 0 && <PrintJobs jobs={desk.jobs} />}
-                {desk.printable && (
+                {desk.printable && works && (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-muted-foreground">
                             {desk.jobs.length > 0

@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/commands"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
@@ -50,6 +51,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
+	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
 	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/services"
@@ -73,6 +75,7 @@ func Options() laravel.Options {
 			syncing.Package{},
 			monitor.Package{Work: commands.Work},
 			updates.Package{},
+			reports.Package{},
 
 			// Modules can be switched on and configured in the admin...
 			module.Install(
@@ -119,7 +122,7 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Web.Append(auth.Session[models.User]{}, store.Choose{})
+			m.Web.Append(auth.Session[models.User]{}, access.Load{}, store.Choose{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -157,9 +160,7 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	if user := models.CurrentUser(r); user != nil {
 		props["paused"] = pause.On(r)
-		props["auth"] = map[string]any{
-			"name": user.Name, "email": user.Email, "role": user.Role, "id": user.ID,
-		}
+		props["auth"] = map[string]any{"name": user.Name, "email": user.Email, "id": user.ID, "role": access.From(r).Role, "can": access.From(r).List()}
 
 		stores, err := store.All(r)
 		if err != nil {

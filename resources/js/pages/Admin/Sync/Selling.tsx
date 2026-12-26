@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import { type Choice, type ConnectionRow, count, type Kinds, show, type Standing } from '@/lib/sync';
 import type { Paginated } from '@/types';
@@ -45,12 +46,15 @@ const named = (all: string, names: string[]): [string, string][] => [
 ];
 
 export default function Selling({ products, connections, filters, kinds }: Props) {
+    const chooses = useCan()('sync.follow');
+
     return (
         <>
             <SyncHeader title="Where it's sold" />
             <p className="max-w-3xl text-sm text-muted-foreground">
-                Find the products you want, tick them, and say where to sell them. That can be a whole vendor at once.
-                What you choose here wins over the rules on a system&apos;s own page.
+                {chooses
+                    ? "Find the products you want, tick them, and say where to sell them. That can be a whole vendor at once. What you choose here wins over the rules on a system's own page."
+                    : 'See which of your systems has each product.'}
             </p>
             {connections.length === 0 ? (
                 <Empty title="No other systems yet">
@@ -134,6 +138,7 @@ export default function Selling({ products, connections, filters, kinds }: Props
 function Picker({ products, connections, filters }: Omit<Props, 'kinds'>) {
     const rows = products.data;
     const { currency } = useMoney();
+    const chooses = useCan()('sync.follow');
     const [ticked, setTicked] = useState<Set<number>>(new Set());
     const [everything, setEverything] = useState(false);
     const [choices, setChoices] = useState<Record<number, Choice | ''>>({});
@@ -181,65 +186,69 @@ function Picker({ products, connections, filters }: Omit<Props, 'kinds'>) {
 
     return (
         <>
-            <Card>
-                <CardContent className="flex flex-wrap items-end gap-3">
-                    {connections.map((c) => (
-                        <SelectField
-                            key={c.id}
-                            className="w-full sm:w-56"
-                            label={c.name}
-                            value={choices[c.id] ?? ''}
-                            options={[
-                                ['', 'Leave it as it is'],
-                                ['on', 'Sell it there'],
-                                [
-                                    'off',
-                                    c.traits.writes?.includes('status') ? "Don't sell it there" : "Don't add it there",
-                                ],
-                                ['rules', 'Forget our choice'],
-                            ]}
-                            onChange={(value) => setChoices({ ...choices, [c.id]: value as Choice | '' })}
-                        />
-                    ))}
-                    {everything ? (
-                        <EditDialog
-                            title={`Change ${count(chosen, 'product')}?`}
-                            trigger={<Button disabled={!ready}>{label}</Button>}
-                        >
-                            {(close) => (
-                                <>
-                                    <p className="text-sm">
-                                        This is about every product that your search finds, not only the ones on this
-                                        page.
-                                    </p>
-                                    <ul className="list-disc space-y-1 pl-5 text-sm">
-                                        {made.map((c) => (
-                                            <li key={c.id}>{promise(c, choices[c.id] as Choice)}</li>
-                                        ))}
-                                    </ul>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            onClick={() => {
-                                                close();
-                                                save();
-                                            }}
-                                        >
-                                            {label}
-                                        </Button>
-                                        <Button variant="outline" onClick={close}>
-                                            Cancel
-                                        </Button>
-                                    </div>
-                                </>
-                            )}
-                        </EditDialog>
-                    ) : (
-                        <Button disabled={!ready} onClick={save}>
-                            {label}
-                        </Button>
-                    )}
-                </CardContent>
-            </Card>
+            {chooses && (
+                <Card>
+                    <CardContent className="flex flex-wrap items-end gap-3">
+                        {connections.map((c) => (
+                            <SelectField
+                                key={c.id}
+                                className="w-full sm:w-56"
+                                label={c.name}
+                                value={choices[c.id] ?? ''}
+                                options={[
+                                    ['', 'Leave it as it is'],
+                                    ['on', 'Sell it there'],
+                                    [
+                                        'off',
+                                        c.traits.writes?.includes('status')
+                                            ? "Don't sell it there"
+                                            : "Don't add it there",
+                                    ],
+                                    ['rules', 'Forget our choice'],
+                                ]}
+                                onChange={(value) => setChoices({ ...choices, [c.id]: value as Choice | '' })}
+                            />
+                        ))}
+                        {everything ? (
+                            <EditDialog
+                                title={`Change ${count(chosen, 'product')}?`}
+                                trigger={<Button disabled={!ready}>{label}</Button>}
+                            >
+                                {(close) => (
+                                    <>
+                                        <p className="text-sm">
+                                            This is about every product that your search finds, not only the ones on
+                                            this page.
+                                        </p>
+                                        <ul className="list-disc space-y-1 pl-5 text-sm">
+                                            {made.map((c) => (
+                                                <li key={c.id}>{promise(c, choices[c.id] as Choice)}</li>
+                                            ))}
+                                        </ul>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                onClick={() => {
+                                                    close();
+                                                    save();
+                                                }}
+                                            >
+                                                {label}
+                                            </Button>
+                                            <Button variant="outline" onClick={close}>
+                                                Cancel
+                                            </Button>
+                                        </div>
+                                    </>
+                                )}
+                            </EditDialog>
+                        ) : (
+                            <Button disabled={!ready} onClick={save}>
+                                {label}
+                            </Button>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
             {all && products.total > rows.length && (
                 <p role="status" className="text-sm">
                     {everything
@@ -255,18 +264,20 @@ function Picker({ products, connections, filters }: Omit<Props, 'kinds'>) {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-8">
-                                    <Checkbox
-                                        aria-label="Tick every product on this page"
-                                        checked={all || (ticked.size > 0 && 'indeterminate')}
-                                        onCheckedChange={() =>
-                                            tick(
-                                                rows.map((p) => p.id),
-                                                !all,
-                                            )
-                                        }
-                                    />
-                                </TableHead>
+                                {chooses && (
+                                    <TableHead className="w-8">
+                                        <Checkbox
+                                            aria-label="Tick every product on this page"
+                                            checked={all || (ticked.size > 0 && 'indeterminate')}
+                                            onCheckedChange={() =>
+                                                tick(
+                                                    rows.map((p) => p.id),
+                                                    !all,
+                                                )
+                                            }
+                                        />
+                                    </TableHead>
+                                )}
                                 <TableHead>Product</TableHead>
                                 <TableHead className="text-right">Price</TableHead>
                                 <TableHead className="text-right">Stock</TableHead>
@@ -278,13 +289,15 @@ function Picker({ products, connections, filters }: Omit<Props, 'kinds'>) {
                         <TableBody>
                             {rows.map((product) => (
                                 <TableRow key={product.id}>
-                                    <TableCell className="align-top">
-                                        <Checkbox
-                                            aria-label={product.title}
-                                            checked={ticked.has(product.id)}
-                                            onCheckedChange={(on) => tick([product.id], on === true)}
-                                        />
-                                    </TableCell>
+                                    {chooses && (
+                                        <TableCell className="align-top">
+                                            <Checkbox
+                                                aria-label={product.title}
+                                                checked={ticked.has(product.id)}
+                                                onCheckedChange={(on) => tick([product.id], on === true)}
+                                            />
+                                        </TableCell>
+                                    )}
                                     <TableCell className="whitespace-normal">
                                         <Link
                                             href={`/admin/sync/products/${product.id}`}
