@@ -6,13 +6,30 @@ The server works out every price, so the total on the page is the total that is 
 
 ## Delivery
 
-Add delivery rates under **Settings**, then **Delivery**. A rate has a name, a price, the countries it applies to, and the smallest order it is offered for.
+Add delivery rates under **Settings**, then **Delivery**. A rate has a name, a price, the countries and states it applies to, and the smallest order it is offered for.
+
+### Where you deliver
+
+To sell in one country only, fill in that country on every rate, such as `US`. The checkout then offers just that country, and an order to any other address isn't taken. A rate without countries is for the whole world, so one that you forgot is enough to let everyone order. This is about what you ship. Anyone can still buy a [download](products.md#selling-downloads), wherever they live.
+
+Some places cost more to reach. Give them a rate of their own under **States or provinces**, for example:
+
+| Name | Price | Countries | States or provinces |
+| :-- | :-- | :-- | :-- |
+| Standard | $6 | `US` | |
+| Hawaii and Alaska | $18 | `US` | `HI, AK` |
+
+Shoppers in Hawaii and Alaska now see the $18 rate and none of the ones for the whole country. That goes for free delivery too, so if they should get it, add a free rate for their states with its own smallest order. If a state's rates have a smallest order or a weight that doesn't fit, shoppers there can't order, so check that they cover everything you sell.
+
+The codes for the US also include its territories, such as `PR` for Puerto Rico, and `AA`, `AE`, and `AP` for the military. They pay your usual US price until you give them another one.
+
+### By weight and order size
 
 To charge by weight, set **Smallest weight** and **Largest weight** on each rate, for example one rate up to 1 lb and another from there. Slate adds up the weights of the [variants](products.md#variants) in the cart. One without a weight counts as zero.
 
 For free delivery on larger orders, add a rate with a price of zero and set **Smallest order**. The amount is compared after discounts. The cheapest rate is chosen until the shopper picks another.
 
-A shopper whose address has no rate can't order, so check that every country you sell to has one. A [module](modules.md) can add rates of its own, such as local delivery.
+A shopper whose address has no rate can't order, so check that every country you sell to has one. Staff who [enter an order](orders.md#entering-an-order) fill in the delivery price themselves. A [module](modules.md) can add rates of its own, such as local delivery.
 
 ## Tax
 

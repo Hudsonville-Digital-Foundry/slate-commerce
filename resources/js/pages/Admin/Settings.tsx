@@ -15,6 +15,7 @@ interface ShippingRate {
     name: string;
     amount: number;
     countries: string[];
+    regions: string[];
     minimum_subtotal: number;
     minimum_weight_grams: number;
     maximum_weight_grams: number | null;
@@ -75,7 +76,7 @@ export default function Settings({
                         name={rate.name}
                         detail={[
                             money(rate.amount),
-                            rate.countries.length > 0 ? rate.countries.join(', ') : 'Everywhere',
+                            place(rate),
                             rate.minimum_subtotal > 0 && `over ${money(rate.minimum_subtotal)}`,
                             weights(rate, unit),
                             !rate.active && 'Off',
@@ -204,6 +205,21 @@ function StorefrontForm({ settings }: { settings: Storefront }) {
     );
 }
 
+function place({ countries, regions }: ShippingRate) {
+    if (regions.length > 0) {
+        return `${regions.join(', ')} in ${countries.join(', ')}`;
+    }
+
+    return countries.length > 0 ? countries.join(', ') : 'Everywhere';
+}
+
+function codes(text: string) {
+    return text
+        .toUpperCase()
+        .split(/[\s,]+/)
+        .filter(Boolean);
+}
+
 function weights({ minimum_weight_grams: from, maximum_weight_grams: to }: ShippingRate, unit: WeightUnit) {
     if (to !== null) {
         return `${fromGrams(from, unit)} to ${fromGrams(to, unit)} ${unit}`;
@@ -284,10 +300,12 @@ function Row({ path, name, detail, edit }: RowProps) {
 function ShippingForm({ rate, close }: { rate?: ShippingRate; close: () => void }) {
     const { currency } = useMoney();
     const [countries, setCountries] = useState(rate?.countries.join(', ') ?? '');
+    const [regions, setRegions] = useState(rate?.regions.join(', ') ?? '');
     const form = useForm({
         name: rate?.name ?? '',
         amount: rate?.amount ?? 0,
         countries: rate?.countries ?? [],
+        regions: rate?.regions ?? [],
         minimum_subtotal: rate?.minimum_subtotal ?? 0,
         minimum_weight_grams: rate?.minimum_weight_grams ?? 0,
         maximum_weight_grams: rate?.maximum_weight_grams ?? null,
@@ -325,13 +343,17 @@ function ShippingForm({ rate, close }: { rate?: ShippingRate; close: () => void 
                 error={Object.entries(errors).find(([key]) => key.startsWith('countries'))?.[1]}
                 onChange={(text) => {
                     setCountries(text);
-                    form.setData(
-                        'countries',
-                        text
-                            .toUpperCase()
-                            .split(/[\s,]+/)
-                            .filter(Boolean),
-                    );
+                    form.setData('countries', codes(text));
+                }}
+            />
+            <TextField
+                label="States or provinces"
+                help="Codes, such as HI, AK. Shoppers there get this rate in place of the ones for the whole country. Leave it empty for the whole country."
+                value={regions}
+                error={Object.entries(errors).find(([key]) => key.startsWith('regions'))?.[1]}
+                onChange={(text) => {
+                    setRegions(text);
+                    form.setData('regions', codes(text));
                 }}
             />
             <MoneyField

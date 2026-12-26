@@ -3,6 +3,7 @@ package feature_test
 import (
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -375,4 +376,65 @@ func TestShoppersSeeHowManyAreLeftWhenTheStoreWantsThat(t *testing.T) {
 	expect(40.0, 3.0, 0.0)
 
 	manager.PutJSON("/admin/settings/storefront", obj{"stock_counts": "sometimes", "low_stock": 0}).AssertUnprocessable()
+}
+
+func TestStatesCanHaveTheirOwnDeliveryRates(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	shirt := sell(t, ctx, "Shirt", 2500, 10)
+	enable(t, ctx, "test_payments", nil)
+	manager := signIn(client, models.RoleManager).WithoutRedirects()
+
+	rate := func(name string, amount, minimum int, regions ...string) obj {
+		return obj{"name": name, "amount": amount, "minimum_subtotal": minimum, "countries": []string{"US"}, "regions": regions, "active": true}
+	}
+	path := "/admin/settings/shipping-rates"
+	manager.PostJSON(path, rate("Standard", 500, 0)).AssertFound()
+
+	cart := newCart(t, client, shirt.ID, 1)
+	quote := func(address obj) obj {
+		return client.PostJSON("/api/storefront/carts/"+cart+"/quote", obj{"address": address}).AssertOK().JSON[obj]()
+	}
+	expect := func(address obj, total float64, problems ...string) {
+		t.Helper()
+		got, fields := quote(address), []string{}
+		for _, problem := range got["problems"].([]any) {
+			fields = append(fields, problem.(obj)["field"].(string))
+		}
+		if got["shipping_total"] != total || !slices.Equal(fields, problems) {
+			t.Fatalf("%v costs %v, with problems in %v", address, got["shipping_total"], fields)
+		}
+	}
+
+	// The state only matters once a rate names one...
+	expect(obj{"country": "US"}, 500)
+
+	manager.PostJSON(path, rate("Free over 20", 0, 2000)).AssertFound()
+	manager.PostJSON(path, rate("Hawaii and Alaska", 1500, 0, "hi", "Alaska")).AssertFound()
+	client.AssertDatabaseHas("shipping_rates", db.Values{"name": "Hawaii and Alaska", "regions": `["HI", "AK"]`})
+
+	expect(obj{"country": "US", "region": "MI"}, 0)
+	expect(obj{"country": "US", "region": "HI"}, 1500)
+	expect(obj{"country": "us", "region": "hawaii"}, 1500)
+	expect(obj{"country": "US"}, 0, "shipping_address.region")
+	expect(obj{"country": "US", "region": "Havaii"}, 0, "shipping_address.region")
+	expect(obj{"country": "CA", "region": "ON"}, 0, "shipping_address.country")
+
+	// The usual price doesn't come back when the state's own rate doesn't suit the order...
+	_, err := model.Query[models.ShippingRate]().WhereEq("name", "Hawaii and Alaska").Update(ctx, db.Values{"minimum_subtotal": 9000})
+	must(t, err)
+	expect(obj{"country": "US", "region": "AK"}, 0, "shipping_address.country")
+	expect(obj{"country": "US", "region": "MI"}, 0)
+
+	// An order without a usable state isn't taken either...
+	form := checkoutForm(2500)
+	form["address"].(obj)["region"] = "Havaii"
+	client.PostJSON("/checkout/"+cart, form).AssertInvalid("shipping_address.region")
+
+	manager.PostJSON(path, rate("Typo", 1500, 0, "HA")).AssertInvalid("regions")
+	everywhere := rate("Everywhere", 1500, 0, "HI")
+	everywhere["countries"] = []string{}
+	manager.PostJSON(path, everywhere).AssertInvalid("regions")
+	everywhere["countries"] = []string{"US", "CA"}
+	manager.PostJSON(path, everywhere).AssertInvalid("regions")
 }

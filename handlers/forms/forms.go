@@ -9,6 +9,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/regions"
 )
 
 type Address struct{ models.Address }
@@ -30,7 +31,8 @@ func (a *Address) Rules() validation.Rules {
 
 // Tidy returns the address with its codes in capitals.
 func (a Address) Tidy() models.Address {
-	a.Country, a.Region = strings.ToUpper(a.Country), strings.ToUpper(a.Region)
+	a.Country = strings.ToUpper(a.Country)
+	a.Region = regions.Code(a.Country, a.Region)
 
 	return a.Address
 }

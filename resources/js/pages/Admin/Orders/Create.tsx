@@ -2,7 +2,7 @@ import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
 import { SearchX, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
-import { AddressFields, emptyAddress } from '@/components/address';
+import { AddressFields, emptyAddress, type Regions } from '@/components/address';
 import { Empty, PageHeader, Search } from '@/components/admin';
 import type { Quote } from '@/components/checkout';
 import { MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
@@ -22,6 +22,7 @@ type Buyer = Customer & { company?: Company | null };
 interface Props {
     search: string;
     customers: Buyer[];
+    regions: Regions;
     /** Missing until staff choose who the order is for. */
     customer?: Buyer;
     /** The lot of singles that is sold with this order, when there is one. */
@@ -45,9 +46,11 @@ interface EntryLine {
     unit_price: number | null;
 }
 
-export default function Create({ search, customers, customer, lot, lot_totals: totals }: Props) {
+export default function Create({ search, customers, regions, customer, lot, lot_totals: totals }: Props) {
     if (customer) {
-        return <Entry key={customer.id} customer={customer} sold={lot && totals && { lot, totals }} />;
+        return (
+            <Entry key={customer.id} customer={customer} regions={regions} sold={lot && totals && { lot, totals }} />
+        );
     }
 
     return (
@@ -100,10 +103,11 @@ function nameOf({ first_name: first, last_name: last, email }: Customer) {
 
 interface EntryProps {
     customer: Buyer;
+    regions: Regions;
     sold?: { lot: Lot; totals: LotTotals };
 }
 
-function Entry({ customer, sold }: EntryProps) {
+function Entry({ customer, regions, sold }: EntryProps) {
     const { money, currency } = useMoney();
     const { store } = usePage().props;
     const storeName = useStoreName()(sold?.lot.store_id ?? store.id);
@@ -349,6 +353,7 @@ function Entry({ customer, sold }: EntryProps) {
                                 legend="Address"
                                 address={data.address}
                                 countries={[]}
+                                regions={regions}
                                 errorOf={(key) => errors[`address.${key}`]}
                                 onChange={(address) => form.setData('address', address)}
                             />

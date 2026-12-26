@@ -3,7 +3,6 @@ package storefront
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -141,8 +141,7 @@ func Quote(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	to.Address.Country = strings.ToUpper(to.Address.Country)
-	to.Address.Region = strings.ToUpper(to.Address.Region)
+	to.Address = forms.Address{Address: to.Address}.Tidy()
 
 	cart, err := findCart(r)
 	if err != nil {

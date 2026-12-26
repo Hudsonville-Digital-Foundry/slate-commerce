@@ -25,6 +25,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
+	"github.com/hudsonville-digital-foundry/slate-commerce/regions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -86,6 +87,7 @@ func Show(r *web.Request) *web.Response {
 		"quote":     quote,
 		"payments":  payments,
 		"countries": countries,
+		"regions":   regions.ByCountry,
 		"business":  quote.Business(),
 		"days":      quote.PaymentDays(),
 		"store":     storeProps(r),
@@ -114,7 +116,7 @@ func customerOf(r *web.Request, cart models.Cart, countries []string) (*customer
 
 	for _, a := range book {
 		if len(countries) == 0 || slices.Contains(countries, a.Country) {
-			known.Addresses = append(known.Addresses, a.Address())
+			known.Addresses = append(known.Addresses, forms.Address{Address: a.Address()}.Tidy())
 		}
 	}
 
