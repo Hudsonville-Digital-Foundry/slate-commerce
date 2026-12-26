@@ -151,7 +151,10 @@ type SyncRecord struct {
 	Waiting db.JSON[[]connector.Field] `json:"waiting"`
 	Missing bool                       `json:"missing"`
 	// Note says why the record needs a person although nothing failed.
-	Note      string     `json:"note"`
+	Note string `json:"note"`
+	// Unclear is the field that several products share, so that a person has to
+	// say which of them this one is.
+	Unclear   string     `json:"unclear"`
 	Error     string     `json:"error"`
 	Attempts  int        `json:"attempts"`
 	RetryAt   *time.Time `json:"retry_at"`

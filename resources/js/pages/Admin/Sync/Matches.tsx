@@ -1,14 +1,13 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Empty, Pager } from '@/components/admin';
-import { SyncHeader } from '@/components/sync';
+import { Empty, Notice, Pager } from '@/components/admin';
+import { SideCell, SyncHeader } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useMoney } from '@/lib/money';
-import { count, show, type Side, type Suggestion } from '@/lib/sync';
+import { count, type Suggestion } from '@/lib/sync';
 import type { Paginated } from '@/types';
 
 const keyOf = ({ one, other }: Suggestion) => `${one.variant_id}-${other.variant_id}`;
@@ -16,12 +15,18 @@ const keyOf = ({ one, other }: Suggestion) => `${one.variant_id}-${other.variant
 /** Without another price, only a person can tell a used game from a new one. */
 const samePrice = ({ one, other }: Suggestion) => one.fields.price === other.fields.price;
 
-export default function Matches({ suggestions }: { suggestions: Paginated<Suggestion> }) {
-    // Another page, or what is left of this one, starts over with its own ticks.
-    return <Pairs key={suggestions.data.map(keyOf).join()} suggestions={suggestions} />;
+interface Props {
+    suggestions: Paginated<Suggestion>;
+    /** How many products share a code with several others. */
+    unclear: number;
 }
 
-function Pairs({ suggestions }: { suggestions: Paginated<Suggestion> }) {
+export default function Matches({ suggestions, unclear }: Props) {
+    // Another page, or what is left of this one, starts over with its own ticks.
+    return <Pairs key={suggestions.data.map(keyOf).join()} suggestions={suggestions} unclear={unclear} />;
+}
+
+function Pairs({ suggestions, unclear }: Props) {
     const pairs = suggestions.data;
     const [ticked, setTicked] = useState(() => new Set(pairs.filter(samePrice).map(keyOf)));
     const [busy, setBusy] = useState(false);
@@ -53,6 +58,15 @@ function Pairs({ suggestions }: { suggestions: Paginated<Suggestion> }) {
     return (
         <>
             <SyncHeader title="Products that look the same" />
+            {unclear > 0 && (
+                <Notice>
+                    {count(unclear, 'product')} couldn&apos;t be matched, because several others have the same SKU or
+                    barcode.{' '}
+                    <Link href="/admin/sync/matches/shared" className="underline underline-offset-4">
+                        Choose which is which
+                    </Link>
+                </Notice>
+            )}
             <p className="max-w-3xl text-sm text-muted-foreground">
                 Slate matches products by SKU, then by barcode. These have neither in common, but their titles are the
                 same. Tick the ones that really are the same product. Pairs with the same price are ticked for you.
@@ -78,9 +92,7 @@ function Pairs({ suggestions }: { suggestions: Paginated<Suggestion> }) {
                         >
                             They&apos;re different products
                         </Button>
-                        <p className="text-sm text-muted-foreground">
-                            Matching can&apos;t be undone. {count(suggestions.total, 'pair')} to look at.
-                        </p>
+                        <p className="text-sm text-muted-foreground">{count(suggestions.total, 'pair')} to look at.</p>
                     </div>
                     <Card>
                         <CardContent>
@@ -108,8 +120,8 @@ function Pairs({ suggestions }: { suggestions: Paginated<Suggestion> }) {
                                                     onCheckedChange={(on) => tick(keyOf(pair), on === true)}
                                                 />
                                             </TableCell>
-                                            <Product side={pair.one} />
-                                            <Product side={pair.other} />
+                                            <SideCell side={pair.one} />
+                                            <SideCell side={pair.other} />
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -120,28 +132,5 @@ function Pairs({ suggestions }: { suggestions: Paginated<Suggestion> }) {
             )}
             <Pager page={suggestions} />
         </>
-    );
-}
-
-function Product({ side }: { side: Side }) {
-    const { currency } = useMoney();
-    const { sku, barcode, price } = side.fields;
-
-    return (
-        <TableCell className="align-top whitespace-normal">
-            <Link
-                href={`/admin/sync/products/${side.product_id}`}
-                className="font-medium underline-offset-4 hover:underline"
-            >
-                {side.title}
-            </Link>
-            <p className="text-xs text-muted-foreground">
-                {side.connections}, {price ? show('price', price, currency) : 'no price'},{' '}
-                {side.stock === null ? 'stock not counted' : `${side.stock} in stock`}
-            </p>
-            <p className="text-xs text-muted-foreground">
-                {sku ? `SKU ${sku}` : 'No SKU'}, {barcode ? `barcode ${barcode}` : 'no barcode'}
-            </p>
-        </TableCell>
     );
 }

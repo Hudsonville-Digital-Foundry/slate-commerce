@@ -656,102 +656,7 @@ func Retry(ctx context.Context, productID int64) error {
 // same. Everything about the second one moves to the first.
 func Match(ctx context.Context, variantID, otherID int64) (productID int64, err error) {
 	err = changing(ctx, nil, func(ctx context.Context, e *engine) error {
-		ours, err := model.Find[models.SyncVariant](ctx, variantID)
-		if err != nil {
-			return err
-		}
-
-		theirs, err := model.Find[models.SyncVariant](ctx, otherID)
-		if err != nil {
-			return err
-		}
-
-		if ours.ID == theirs.ID {
-			return &Problem{"variant_id", "Choose another variant."}
-		}
-
-		clash, err := db.SelectOne[bool](ctx, `
-			select exists (
-				select 1 from sync_records a join sync_records b on b.sync_connection_id = a.sync_connection_id
-				where a.sync_variant_id = ? and b.sync_variant_id = ?
-					and a.external_id is not null and b.external_id is not null and not a.missing and not b.missing
-			)`, ours.ID, theirs.ID)
-		if err != nil {
-			return err
-		}
-		if clash {
-			return &Problem{"variant_id", "One connection has both of these, so they can't be the same."}
-		}
-
-		productIDs := []int64{ours.SyncProductID}
-		if theirs.SyncProductID != ours.SyncProductID {
-			productIDs = append(productIDs, theirs.SyncProductID)
-		}
-		if err := unite(ctx, productIDs); err != nil {
-			return err
-		}
-
-		// What is gone in a connection makes room for what is there...
-		if _, err := db.Exec(ctx, `
-			delete from sync_records a using sync_records b
-			where a.sync_connection_id = b.sync_connection_id and a.sync_variant_id = any(?) and b.sync_variant_id = any(?)
-				and a.id <> b.id and (a.missing or a.external_id is null)`,
-			[]int64{ours.ID, theirs.ID}, []int64{ours.ID, theirs.ID}); err != nil {
-			return err
-		}
-
-		f, err := e.family(ctx, ours.SyncProductID)
-		if err != nil {
-			return err
-		}
-		productID = f.product.ID
-
-		var moved []*models.SyncRecord
-
-		for _, r := range f.records {
-			if value64(r.SyncVariantID) != theirs.ID {
-				continue
-			}
-
-			r.SyncVariantID, r.Note = &ours.ID, ""
-			moved = append(moved, r)
-
-			seen := r.Seen.V
-			r.Seen.V, r.Agreed.V = connector.Fields{}, connector.Fields{}
-
-			for _, field := range connector.VariantFields {
-				if now, ok := seen[field]; ok {
-					f.receive(r, field, f.variant(ours.ID).Fields.V, now)
-				}
-			}
-		}
-
-		f.variants = slices.DeleteFunc(f.variants, func(v *models.SyncVariant) bool { return v.ID == theirs.ID })
-		if len(productIDs) > 1 {
-			f.takeFromSources(connector.ProductFields)
-		}
-		f.settle()
-
-		counts, unclear, err := takeLevels(ctx, moved)
-		if err != nil {
-			return err
-		}
-
-		if err := f.save(ctx); err != nil {
-			return err
-		}
-
-		if _, err := model.Query[models.SyncVariant]().WhereEq("id", theirs.ID).Delete(ctx); err != nil {
-			return err
-		}
-
-		for connectionID, levels := range counts {
-			if _, err := e.count(ctx, connectionID, levels); err != nil {
-				return err
-			}
-		}
-
-		_, err = model.Query[models.SyncConnection]().WhereIn("id", unclear).Update(ctx, afresh(db.Values{"due_at": date.Now(ctx)}))
+		productID, err = e.join(ctx, variantID, otherID)
 
 		return err
 	})
@@ -760,4 +665,100 @@ func Match(ctx context.Context, variantID, otherID int64) (productID int64, err 
 	}
 
 	return productID, err
+}
+
+// join makes one variant of two, and one product of theirs.
+func (e *engine) join(ctx context.Context, variantID, otherID int64) (int64, error) {
+	ours, err := model.Find[models.SyncVariant](ctx, variantID)
+	if err != nil {
+		return 0, err
+	}
+
+	theirs, err := model.Find[models.SyncVariant](ctx, otherID)
+	if err != nil {
+		return 0, err
+	}
+
+	if ours.ID == theirs.ID {
+		return 0, &Problem{"variant_id", "Choose another variant."}
+	}
+
+	clash, err := db.SelectOne[bool](ctx, `
+		select exists (
+			select 1 from sync_records a join sync_records b on b.sync_connection_id = a.sync_connection_id
+			where a.sync_variant_id = ? and b.sync_variant_id = ?
+				and a.external_id is not null and b.external_id is not null and not a.missing and not b.missing
+		)`, ours.ID, theirs.ID)
+	if err != nil {
+		return 0, err
+	}
+	if clash {
+		return 0, &Problem{"variant_id", "One connection has both of these, so they can't be the same."}
+	}
+
+	productIDs := []int64{ours.SyncProductID}
+	if theirs.SyncProductID != ours.SyncProductID {
+		productIDs = append(productIDs, theirs.SyncProductID)
+	}
+	if err := unite(ctx, productIDs); err != nil {
+		return 0, err
+	}
+
+	// What is gone in a connection makes room for what is there...
+	if _, err := db.Exec(ctx, `
+		delete from sync_records a using sync_records b
+		where a.sync_connection_id = b.sync_connection_id and a.sync_variant_id = any(?) and b.sync_variant_id = any(?)
+			and a.id <> b.id and (a.missing or a.external_id is null)`,
+		[]int64{ours.ID, theirs.ID}, []int64{ours.ID, theirs.ID}); err != nil {
+		return 0, err
+	}
+
+	f, err := e.family(ctx, ours.SyncProductID)
+	if err != nil {
+		return 0, err
+	}
+
+	var moved []*models.SyncRecord
+
+	for _, r := range f.records {
+		if value64(r.SyncVariantID) == ours.ID {
+			r.Note, r.Unclear = "", ""
+		}
+		if value64(r.SyncVariantID) != theirs.ID {
+			continue
+		}
+
+		r.SyncVariantID, r.Note, r.Unclear = &ours.ID, "", ""
+		moved = append(moved, r)
+
+		seen := r.Seen.V
+		r.Seen.V, r.Agreed.V = connector.Fields{}, connector.Fields{}
+
+		for _, field := range connector.VariantFields {
+			if now, ok := seen[field]; ok {
+				f.receive(r, field, f.variant(ours.ID).Fields.V, now)
+			}
+		}
+	}
+
+	f.variants = slices.DeleteFunc(f.variants, func(v *models.SyncVariant) bool { return v.ID == theirs.ID })
+	if len(productIDs) > 1 {
+		f.takeFromSources(connector.ProductFields)
+	}
+	f.settle()
+
+	counts, unclear, err := takeLevels(ctx, moved)
+	if err != nil {
+		return 0, err
+	}
+
+	if err := f.save(ctx); err != nil {
+		return 0, err
+	}
+
+	if _, err := model.Query[models.SyncVariant]().WhereEq("id", theirs.ID).Delete(ctx); err != nil {
+		return 0, err
+	}
+
+	return f.product.ID, e.countAgain(ctx, counts, unclear)
 }

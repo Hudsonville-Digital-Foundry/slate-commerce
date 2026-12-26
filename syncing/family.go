@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -86,7 +85,7 @@ func variantState(v *models.SyncVariant) string { return fmt.Sprint(v.Fields.V, 
 
 func recordState(r *models.SyncRecord) string {
 	return fmt.Sprint(value(r.ExternalID), value64(r.SyncVariantID), r.ParentID, r.StockID, r.Tracked, r.Seen.V, r.Agreed.V,
-		r.Waiting.V, r.Missing, r.Note, r.Error, r.Attempts, r.RetryAt)
+		r.Waiting.V, r.Missing, r.Note, r.Unclear, r.Error, r.Attempts, r.RetryAt)
 }
 
 // listOf copies a list. An empty one is stored as [], and not as null.
@@ -605,6 +604,18 @@ func (e *engine) gather(ctx context.Context, connectionID int64, theirs connecto
 	variantOf := map[string]int64{}
 	taken := map[int64]bool{}
 
+	if written.fields == nil {
+		joined, err := e.retry(ctx, linked, theirs)
+		if err != nil {
+			return nil, false, err
+		}
+		if joined {
+			f, _, err := e.gather(ctx, connectionID, theirs, written)
+
+			return f, true, err
+		}
+	}
+
 	for _, r := range linked {
 		productIDs = append(productIDs, r.SyncProductID)
 
@@ -620,7 +631,7 @@ func (e *engine) gather(ctx context.Context, connectionID int64, theirs connecto
 		productIDs = append(productIDs, written.productID)
 	}
 
-	notes := map[string]string{}
+	notes := map[string]doubt{}
 
 	for _, v := range theirs.Variants {
 		if variantOf[v.ID] != 0 {
@@ -634,7 +645,7 @@ func (e *engine) gather(ctx context.Context, connectionID int64, theirs connecto
 			continue
 		}
 
-		match, note, err := e.match(ctx, connectionID, v, taken)
+		match, note, err := e.match(ctx, wanted{connectionID: connectionID, title: theirs.Fields[connector.Title], variant: v}, taken)
 		if err != nil {
 			return nil, false, err
 		}
@@ -668,7 +679,7 @@ func (e *engine) gather(ctx context.Context, connectionID int64, theirs connecto
 	}
 
 	if !hasProduct {
-		if err := f.link(ctx, connectionID, theirs.ID, nil, ""); err != nil {
+		if err := f.link(ctx, connectionID, theirs.ID, nil, doubt{}); err != nil {
 			return nil, false, err
 		}
 	}
@@ -724,7 +735,7 @@ func unite(ctx context.Context, productIDs []int64) error {
 
 // link ties an external record to the family. A record that is waiting to be
 // added, or whose counterpart disappeared, is used again.
-func (f *family) link(ctx context.Context, connectionID int64, externalID string, variantID *int64, note string) error {
+func (f *family) link(ctx context.Context, connectionID int64, externalID string, variantID *int64, note doubt) error {
 	for _, r := range f.records {
 		if r.SyncConnectionID != connectionID || value64(r.SyncVariantID) != value64(variantID) || r.ExternalID != nil && !r.Missing {
 			continue
@@ -736,14 +747,15 @@ func (f *family) link(ctx context.Context, connectionID int64, externalID string
 			}
 		}
 
-		r.ExternalID, r.Missing, r.Note, r.Error, r.Attempts, r.RetryAt = &externalID, false, note, "", 0, nil
+		r.ExternalID, r.Missing, r.Note, r.Unclear, r.Error, r.Attempts, r.RetryAt = &externalID, false, note.message, note.field, "", 0, nil
 		r.Seen.V, r.Agreed.V = connector.Fields{}, connector.Fields{}
 
 		return nil
 	}
 
 	record := models.SyncRecord{
-		SyncConnectionID: connectionID, SyncProductID: f.product.ID, SyncVariantID: variantID, ExternalID: &externalID, Note: note, Tracked: true,
+		SyncConnectionID: connectionID, SyncProductID: f.product.ID, SyncVariantID: variantID, ExternalID: &externalID,
+		Note: note.message, Unclear: note.field, Tracked: true,
 		Seen: db.NewJSON(connector.Fields{}), Agreed: db.NewJSON(connector.Fields{}), Waiting: db.NewJSON([]connector.Field{}),
 	}
 	if err := model.Create(ctx, &record); err != nil {
@@ -753,57 +765,4 @@ func (f *family) link(ctx context.Context, connectionID int64, externalID string
 	f.addRecord(record)
 
 	return nil
-}
-
-// shortestBarcode is how many digits a barcode has at least without the zeros
-// it starts with.
-const shortestBarcode = 8
-
-type match struct {
-	ID            int64
-	SyncProductID int64
-	Free          bool
-}
-
-// match finds the variant that another connection has with the same SKU or
-// barcode. When there are several, a person has to choose.
-func (e *engine) match(ctx context.Context, connectionID int64, v connector.Variant, taken map[int64]bool) (*match, string, error) {
-	for _, by := range []struct {
-		field    connector.Field
-		name     string
-		compares string
-	}{{connector.SKU, "SKU", "lower(%s)"}, {connector.Barcode, "barcode", "lower(%s)"}} {
-		code := strings.TrimSpace(v.Fields[by.field])
-		if code == "" {
-			continue
-		}
-
-		// Some systems drop the zeros that a barcode starts with, or add one.
-		// Short codes are often made up by the store, where 012 isn't 12.
-		if by.field == connector.Barcode && len(strings.TrimLeft(code, "0")) >= shortestBarcode {
-			by.compares = "ltrim(lower(%s), '0')"
-		}
-
-		found, err := db.Select[match](ctx, `
-			select v.id, v.sync_product_id, not exists (
-				select 1 from sync_records r
-				where r.sync_variant_id = v.id and r.sync_connection_id = ? and r.external_id is not null and not r.missing
-			) as free
-			from sync_variants v where `+fmt.Sprintf(by.compares, "v.fields->>'"+string(by.field)+"'")+" = "+fmt.Sprintf(by.compares, "?")+`
-			order by v.id limit 20`, connectionID, code)
-		if err != nil {
-			return nil, "", err
-		}
-
-		free := slices.DeleteFunc(slices.Clone(found), func(m match) bool { return !m.Free || taken[m.ID] })
-
-		switch {
-		case len(found) == 1 && len(free) == 1:
-			return &free[0], "", nil
-		case len(found) > 0:
-			return nil, fmt.Sprintf("Several products have the %s %s, so this one wasn't matched. Give each its own %s, or match it by hand.", by.name, code, by.name), nil
-		}
-	}
-
-	return nil, "", nil
 }
