@@ -26,6 +26,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	variants, err := models.Kept[models.Variant]().WhereEq("track_inventory", true).
+		WhereRaw("id not in (select bundle_id from bundle_items)").
 		When(f.Search != "", func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
 			return q.WhereGroup(func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
 				return q.WhereContains("sku", f.Search).
@@ -83,6 +84,14 @@ func Update(r *web.Request) *web.Response {
 	f, err := r.Validate[count]()
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	bundle, err := inventory.IsBundle(r, f.VariantID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if bundle {
+		return web.Invalid("variant_id", "This is a bundle, so it has no stock of its own. Count what's in it instead.")
 	}
 
 	err = inventory.SetOnHand(r, f.OnHand, inventory.Movement{

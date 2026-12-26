@@ -1356,7 +1356,7 @@ components:
               count: { type: integer, description: How many different cards of the set can be bought now }
     Variant:
       type: object
-      required: [id, title, sku, price, compare_at_price, option_values, available, units_left, weight_grams, image, card]
+      required: [id, title, sku, price, compare_at_price, option_values, available, units_left, weight_grams, image, card, bundle]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -1375,6 +1375,17 @@ components:
         card:
           description: Null for anything but copies of a trading card
           oneOf: [{ $ref: '#/components/schemas/CardCopies' }, { type: 'null' }]
+        bundle:
+          type: array
+          description: What is in one of these when it is a bundle, or empty
+          items:
+            type: object
+            required: [title, variant_title, quantity, handle]
+            properties:
+              title: { type: string }
+              variant_title: { type: string }
+              quantity: { type: integer, description: How many are in one bundle }
+              handle: { type: [string, 'null'], description: Null for what this store doesn't sell by itself }
     Collection:
       type: object
       required: [id, handle, title, description_html, image, products_count, sort, seo_title, seo_description, updated_at]
@@ -1424,7 +1435,7 @@ components:
         value: { type: string, maxLength: 1000 }
     Line:
       type: object
-      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total, plan]
+      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total, plan, bundle]
       properties:
         id: { type: integer }
         properties: { type: array, description: What the shopper asked for on this line, items: { $ref: '#/components/schemas/Property' } }
@@ -1445,6 +1456,18 @@ components:
         plan:
           description: What the shopper subscribes with, or null
           oneOf: [{ $ref: '#/components/schemas/LinePlan' }, { type: 'null' }]
+        bundle:
+          type: array
+          description: What is in one of these when it is a bundle, or empty
+          items:
+            type: object
+            required: [variant_id, title, variant_title, sku, quantity]
+            properties:
+              variant_id: { type: integer }
+              title: { type: string }
+              variant_title: { type: string }
+              sku: { type: string }
+              quantity: { type: integer, description: How many are in one bundle }
     Quote:
       type: object
       required:

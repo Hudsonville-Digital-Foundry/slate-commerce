@@ -136,6 +136,10 @@ type Variant struct {
 	ImageURL string `json:"image_url"`
 	// Downloads leaves the variant's files alone when it is nil.
 	Downloads []Download `json:"downloads"`
+	// Bundle is what one of this variant is made of. Slate then works out the
+	// stock, the weight and whether it ships. Nil leaves it alone, and an empty
+	// list makes it a usual variant.
+	Bundle []BundleItem `json:"bundle"`
 }
 
 const heaviest = 100_000_000
@@ -255,6 +259,10 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 	product, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Product, error) {
 		var product models.Product
 
+		if err := lockBundles(ctx, input); err != nil {
+			return product, err
+		}
+
 		if input.ID != 0 {
 			var err error
 			if product, err = models.Kept[models.Product]().LockForUpdate().Find(ctx, input.ID); err != nil {
@@ -316,15 +324,18 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 			}
 		}
 
-		return product, outbox.Publish(ctx, topic, map[string]any{
-			"product_id": product.ID, "handle": product.Handle, "status": product.Status,
-		})
+		return product, outbox.Publish(ctx, topic, about(product))
 	})
 	if db.IsUniqueViolation(err) {
 		return product, &Problem{"handle", "Another product already has this handle."}
 	}
 
 	return product, err
+}
+
+// about is what the events about a product say.
+func about(product models.Product) map[string]any {
+	return map[string]any{"product_id": product.ID, "handle": product.Handle, "status": product.Status}
 }
 
 func saveStores(ctx context.Context, product *models.Product, ids []int64) error {
@@ -427,7 +438,7 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 		return err
 	}
 
-	kept := []int64{}
+	saved, kept, recounted := make([]models.Variant, len(variants)), []int64{}, []int64{}
 
 	for i, input := range variants {
 		variant := models.Variant{ProductID: productID}
@@ -450,6 +461,9 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 		variant.CompareAtPrice = input.CompareAtPrice
 		variant.OptionValues = db.NewJSON(input.OptionValues)
 		variant.Position = i
+		if variant.TrackInventory != input.TrackInventory {
+			recounted = append(recounted, variant.ID)
+		}
 		variant.TrackInventory = input.TrackInventory
 		variant.RequiresShipping = input.RequiresShipping
 		variant.Taxable = input.Taxable
@@ -470,7 +484,13 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 			}
 		}
 
-		kept = append(kept, variant.ID)
+		saved[i], kept = variant, append(kept, variant.ID)
+	}
+
+	// Bundles that are used up in another way have to be counted again...
+	if _, err := db.Exec(ctx, `
+		update bundle_items set updated_at = now() where bundle_id in (select bundle_id from bundle_items where variant_id = any(?))`, recounted); err != nil {
+		return err
 	}
 
 	removed := []int64{}
@@ -480,7 +500,21 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 		}
 	}
 
-	return removeVariants(ctx, removed)
+	// A variant can have others of the same product in it, such as a pack of six,
+	// so all of them have to be there first...
+	for i, input := range variants {
+		if input.Bundle != nil {
+			if err := saveContents(ctx, saved[i], input.Bundle, "variants."+strconv.Itoa(i)+".bundle"); err != nil {
+				return err
+			}
+		}
+	}
+
+	if err := removeVariants(ctx, removed); err != nil {
+		return err
+	}
+
+	return settleBundles(ctx, productID, kept)
 }
 
 func removeVariants(ctx context.Context, ids []int64) error {
@@ -491,6 +525,18 @@ func removeVariants(ctx context.Context, ids []int64) error {
 
 	if promised {
 		return &Problem{"variants", "An order or a lot has one of the variants you removed. Fulfill or cancel the order first, or take it out of the lot."}
+	}
+
+	if _, err := model.Query[models.BundleItem]().WhereIn("bundle_id", ids).Delete(ctx); err != nil {
+		return err
+	}
+
+	if name, err := partOf(ctx, ids); err != nil || name != "" {
+		if err == nil {
+			err = &Problem{"variants", "The bundle " + name + " has this in it. Take it out of the bundle first."}
+		}
+
+		return err
 	}
 
 	if _, err := model.Query[models.CartItem]().WhereIn("variant_id", ids).Delete(ctx); err != nil {
@@ -508,6 +554,10 @@ func removeVariants(ctx context.Context, ids []int64) error {
 // orders and the history of its stock, still shows it.
 func Delete(ctx context.Context, product models.Product) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := lockBundles(ctx, Product{ID: product.ID}); err != nil {
+			return err
+		}
+
 		ids, err := models.Kept[models.Variant]().WhereEq("product_id", product.ID).Pluck[int64](ctx, "id")
 		if err != nil {
 			return err
@@ -639,7 +689,7 @@ func Describe(p models.Product) Product {
 		if image := p.ImageOf(v); image != nil {
 			described.ImageURL = image.URL
 		}
-		described.Downloads = describeDownloads(v.Downloads)
+		described.Downloads, described.Bundle = describeDownloads(v.Downloads), describeContents(v.Contents)
 
 		d.Variants = append(d.Variants, described)
 	}

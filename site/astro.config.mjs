@@ -52,6 +52,7 @@ export default defineConfig({
                     label: 'Running your store',
                     items: [
                         'docs/products',
+                        'docs/bundles',
                         'docs/inventory',
                         'docs/singles',
                         'docs/orders',

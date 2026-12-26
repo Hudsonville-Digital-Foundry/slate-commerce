@@ -1,6 +1,7 @@
 package models
 
 import (
+	"cmp"
 	"slices"
 	"time"
 
@@ -162,6 +163,29 @@ type Variant struct {
 	Product   *Product         `json:"product,omitzero" model:"belongs_to"`
 	Levels    []InventoryLevel `json:"levels,omitzero" model:"has_many,scope=NotDeleted"`
 	Downloads []Download       `json:"downloads,omitzero" model:"has_many"`
+	// Contents is what is in the variant when it is a bundle.
+	Contents []BundleItem `json:"bundle,omitzero" model:"has_many,foreign_key=bundle_id"`
+}
+
+// BundleItem says how many of a variant are in one bundle, which is a variant
+// too. A bundle has no stock of its own: selling one takes what is in it.
+type BundleItem struct {
+	model.Model
+
+	ID        int64     `json:"-"`
+	BundleID  int64     `json:"-"`
+	VariantID int64     `json:"variant_id"`
+	Quantity  int64     `json:"quantity"`
+	Position  int       `json:"-"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
+
+	Variant *Variant `json:"-" model:"belongs_to"`
+}
+
+// SortContents puts what is in a bundle in the order that staff chose.
+func SortContents(contents []BundleItem) {
+	slices.SortFunc(contents, func(a, b BundleItem) int { return cmp.Or(cmp.Compare(a.Position, b.Position), cmp.Compare(a.ID, b.ID)) })
 }
 
 func (ProductMedium) TableName() string { return "product_media" }

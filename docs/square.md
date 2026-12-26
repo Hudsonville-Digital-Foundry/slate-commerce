@@ -20,6 +20,7 @@ Your Square locations appear under **Settings**. Your store and your Square acco
 
 - **Products** are managed in Slate and sent to Square. Items that only exist in Square are imported once, as drafts. Items on both sides are matched by SKU.
 - **Stock** changes go both ways. A sale on either side, a refund with restock, or a recount is passed on as it happens.
+- **[Bundles](bundles.md)** get their count from Slate, because it depends on what's in them. A sale of one in Square takes its contents from your stock, and a count of one that you enter in Square is ignored.
 - **Sales in person** appear under **Orders**, marked as Square.
 
 ## Refunds and tips

@@ -51,6 +51,8 @@ A product can have up to three options, such as size and color. Each combination
 
 Give every variant a SKU. Imports, [Square](square.md), and [sync](sync.md) match products by it.
 
+To sell several products together as one, make a [bundle](bundles.md).
+
 ## Selling downloads
 
 Under **Files to download**, add the files that shoppers get when they buy a variant, up to 1 GB each. Turn off **Needs delivery** when that's all they get, or leave it on to add a file to something you send, such as a pattern with a kit.

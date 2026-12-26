@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
@@ -136,6 +137,12 @@ func check(ctx context.Context, t Ticket) error {
 				return err
 			} else if !known {
 				return &Problem{field + ".title", "Choose this part again."}
+			}
+
+			if bundle, err := inventory.IsBundle(ctx, *item.VariantID); err != nil {
+				return err
+			} else if bundle {
+				return &Problem{field + ".title", "This is a bundle, which has no stock of its own. Choose what's in it instead."}
 			}
 		}
 	}

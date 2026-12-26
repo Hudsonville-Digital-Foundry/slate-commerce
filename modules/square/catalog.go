@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"time"
@@ -46,7 +47,11 @@ func handle(ctx context.Context, event eventT) error {
 	case productDeleted:
 		return forget(ctx, data.ProductID, data.VariantIDs)
 	case inventoryChanged:
-		return c.pushMovement(ctx, data.Changed, event.OccurredAt)
+		if err := c.pushMovement(ctx, data.Changed, event.OccurredAt); err != nil {
+			return err
+		}
+
+		return c.countBundles(ctx, data.VariantID)
 	}
 
 	return c.pushProduct(ctx, data.ProductID)
@@ -134,6 +139,15 @@ func (c client) connectCatalog(ctx context.Context, locations map[string]int64) 
 
 	if c.settings["first_counts"] == "square" {
 		if err := c.takeCounts(ctx, locations); err != nil {
+			return err
+		}
+
+		variations, err := module.Links(ctx, id, variationLink)
+		if err != nil {
+			return err
+		}
+
+		if err := c.countBundles(ctx, slices.Collect(maps.Values(variations))...); err != nil {
 			return err
 		}
 	}
@@ -375,7 +389,13 @@ func (c client) pushProduct(ctx context.Context, productID int64) error {
 	}
 
 	if len(added) == 0 {
-		return nil
+		ids := make([]int64, len(product.Variants))
+		for i, v := range product.Variants {
+			ids[i] = v.ID
+		}
+
+		// What is in a bundle may have changed...
+		return c.countBundles(ctx, ids...)
 	}
 
 	locations, err := module.Links(ctx, id, locationLink)

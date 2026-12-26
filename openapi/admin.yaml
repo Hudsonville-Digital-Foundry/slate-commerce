@@ -137,7 +137,7 @@ paths:
     get:
       operationId: listInventory
       summary: Stock by variant and location, 100 at a time
-      description: Needs the read_inventory scope. What is for sale is on_hand minus committed.
+      description: Needs the read_inventory scope. What is for sale is on_hand minus committed. Bundles aren't here, because they use the stock of what's in them.
       parameters:
         - { $ref: '#/components/parameters/Page' }
         - { name: variant_id, in: query, schema: { type: integer } }
@@ -158,7 +158,7 @@ paths:
     post:
       operationId: adjustInventory
       summary: Change stock by an amount
-      description: Needs the write_inventory scope. Sending the same key again changes nothing, so it is safe to repeat a request.
+      description: Needs the write_inventory scope. Sending the same key again changes nothing, so it is safe to repeat a request. A bundle is refused, because it uses the stock of what's in it.
       requestBody:
         required: true
         content:
@@ -395,6 +395,18 @@ components:
                     id: { type: integer, description: Leave it out for a new file }
                     name: { type: string, maxLength: 200 }
                     file: { type: string, description: What the upload answered. Leave it out to keep the file. }
+              bundle:
+                type: array
+                maxItems: 50
+                description: |
+                  What one of this variant is made of. Its stock, weight, and whether it ships then come from what's in it.
+                  Leave it out to keep what's in it, or send an empty list to make it a usual variant again.
+                items:
+                  type: object
+                  required: [variant_id, quantity]
+                  properties:
+                    variant_id: { type: integer }
+                    quantity: { type: integer, minimum: 1, maximum: 1000 }
     Product:
       type: object
       required: [id, title, handle, description, status, vendor, product_type, tax_code, tags, options, metafields, seo_title, seo_description, media, variants, store_ids, subscription_only, created_at, updated_at]
@@ -442,7 +454,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, title, sku, barcode, price, compare_at_price, option_values, position, track_inventory, requires_shipping, taxable, weight_grams, image_id, downloads]
+            required: [id, title, sku, barcode, price, compare_at_price, option_values, position, track_inventory, requires_shipping, taxable, weight_grams, image_id, downloads, bundle]
             properties:
               id: { type: integer }
               product_id: { type: integer }
@@ -462,6 +474,15 @@ components:
                 type: array
                 description: The files that shoppers get when they buy this
                 items: { $ref: '#/components/schemas/Download' }
+              bundle:
+                type: array
+                description: What one of these is made of when it is a bundle, or empty
+                items:
+                  type: object
+                  required: [variant_id, quantity]
+                  properties:
+                    variant_id: { type: integer }
+                    quantity: { type: integer }
               created_at: { type: string, format: date-time }
               updated_at: { type: string, format: date-time }
         created_at: { type: string, format: date-time }
@@ -578,7 +599,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, product_id, variant_id, options, properties, title, variant_title, sku, price, quantity, discount, tax, total, requires_shipping, weight_grams, fulfilled_quantity, removed_quantity, returned_quantity]
+            required: [id, product_id, variant_id, options, properties, title, variant_title, sku, price, quantity, discount, tax, total, requires_shipping, weight_grams, fulfilled_quantity, removed_quantity, returned_quantity, bundle]
             properties:
               id: { type: integer }
               product_id: { type: [integer, 'null'] }
@@ -610,6 +631,18 @@ components:
               fulfilled_quantity: { type: integer }
               removed_quantity: { type: integer, description: Units that were refunded before they were sent }
               returned_quantity: { type: integer }
+              bundle:
+                type: array
+                description: What was in one of these when it was ordered, if it is a bundle, or empty
+                items:
+                  type: object
+                  required: [variant_id, title, variant_title, sku, quantity]
+                  properties:
+                    variant_id: { type: integer }
+                    title: { type: string }
+                    variant_title: { type: string }
+                    sku: { type: string }
+                    quantity: { type: integer, description: How many are in one bundle }
         fulfillments: { type: array, items: { $ref: '#/components/schemas/Fulfillment' } }
         refunds:
           type: array

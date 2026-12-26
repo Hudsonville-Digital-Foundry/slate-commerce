@@ -70,6 +70,11 @@ func (e *engine) count(ctx context.Context, connectionID int64, counts []connect
 		return 0, err
 	}
 
+	bundles, err := e.bundles(ctx, variantIDs)
+	if err != nil {
+		return 0, err
+	}
+
 	levelOf := map[[2]int64]*models.SyncLevel{}
 	for i, l := range levels {
 		levelOf[[2]int64{l.SyncRecordID, l.SyncLocationID}] = &levels[i]
@@ -102,7 +107,7 @@ func (e *engine) count(ctx context.Context, connectionID int64, counts []connect
 
 		at := spot{*r.SyncVariantID, *location.SyncPlaceID}
 
-		if after, ok := e.recount(stockOf[at], level, connectionID, counted.Quantity); ok {
+		if after, ok := e.recount(stockOf[at], level, e.leads(connectionID, bundles[at.variantID]), counted.Quantity); ok {
 			before := ""
 			if stock := stockOf[at]; stock != nil {
 				before = strconv.FormatInt(stock.Quantity, 10)
@@ -150,10 +155,37 @@ func outdated(ctx context.Context, level *models.SyncLevel, now int64) bool {
 		date.Now(ctx).Sub(*level.SentAt) < settling
 }
 
+// isBundle is true for the record r of a bundle in Slate. How many there are
+// comes from the stock of what is in it, which nobody else knows.
+const isBundle = `(r.external_id in (select bundle_id::text from bundle_items)
+	and r.sync_connection_id in (select id from sync_connections where connector = '` + SlateConnector + `'))`
+
+// bundles returns which of the synced variants are bundles in Slate.
+func (e *engine) bundles(ctx context.Context, variantIDs []int64) (map[int64]bool, error) {
+	ids, err := db.Select[int64](ctx, "select r.sync_variant_id from sync_records r where r.sync_variant_id = any(?) and "+isBundle, variantIDs)
+
+	bundles := map[int64]bool{}
+	for _, id := range ids {
+		bundles[id] = true
+	}
+
+	return bundles, err
+}
+
+// leads reports whether a connection is right about the stock of a variant.
+func (e *engine) leads(connectionID int64, bundle bool) bool {
+	if bundle && e.mode(connector.Stock) == models.SyncTwoWays {
+		return e.connections[connectionID].Connector == SlateConnector
+	}
+
+	return e.isSource(connector.Stock, connectionID)
+}
+
 // recount works out what a connection's new count means for everyone's, and
-// reports whether that changes.
-func (e *engine) recount(stock *models.SyncStock, level *models.SyncLevel, connectionID, now int64) (int64, bool) {
-	mode, source := e.mode(connector.Stock), e.isSource(connector.Stock, connectionID)
+// reports whether that changes. The source is the connection that is right when
+// two of them start out with different counts.
+func (e *engine) recount(stock *models.SyncStock, level *models.SyncLevel, source bool, now int64) (int64, bool) {
+	mode := e.mode(connector.Stock)
 
 	switch {
 	case mode == models.SyncOff || mode == models.SyncOneWay && !source:
@@ -210,7 +242,7 @@ func (e *engine) settleStock(ctx context.Context, variantIDs []int64) error {
 			on conflict do nothing`, []any{receivers, all, variantIDs}},
 		{`update sync_levels l set waiting = w.waiting, error = '', attempts = 0, retry_at = null, updated_at = now()
 			from (
-				select l.id, coalesce(r.sync_connection_id = any(?) and not p.paused and case
+				select l.id, coalesce(r.sync_connection_id = any(?) and not p.paused and (? or not ` + isBundle + `) and case
 					when l.quantity is null then s.quantity > 0
 					else l.quantity <> s.quantity and l.quantity <> greatest(s.quantity, 0)
 				end, false) as waiting
@@ -220,7 +252,7 @@ func (e *engine) settleStock(ctx context.Context, variantIDs []int64) error {
 				join sync_locations o on o.id = l.sync_location_id
 				left join sync_stocks s on s.sync_variant_id = r.sync_variant_id and s.sync_place_id = o.sync_place_id
 				where ? or r.sync_variant_id = any(?)
-			) w where w.id = l.id and w.waiting <> l.waiting`, []any{receivers, all, variantIDs}},
+			) w where w.id = l.id and w.waiting <> l.waiting`, []any{receivers, mode == models.SyncTwoWays, all, variantIDs}},
 	} {
 		if _, err := db.Exec(ctx, statement.sql, statement.args...); err != nil {
 			return err
@@ -246,7 +278,7 @@ func (e *engine) restock(ctx context.Context) error {
 			join sync_records r on r.id = l.sync_record_id
 			join sync_locations o on o.id = l.sync_location_id
 			where l.quantity is not null and o.sync_place_id is not null and (r.sync_connection_id = ? or ?)
-			order by r.sync_variant_id, o.sync_place_id, r.sync_connection_id = ? desc, r.sync_connection_id`,
+			order by r.sync_variant_id, o.sync_place_id, `+isBundle+` desc, r.sync_connection_id = ? desc, r.sync_connection_id`,
 			*rule.SyncConnectionID, rule.Mode == models.SyncTwoWays, *rule.SyncConnectionID); err != nil {
 			return err
 		}

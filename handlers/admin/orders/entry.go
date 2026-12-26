@@ -104,7 +104,7 @@ func IndexVariants(r *web.Request) *web.Response {
 	found, err := db.Select[variantChoice](r, `
 		select v.id, p.title, case when p.options = '[]'::jsonb then '' else v.title end as variant, v.sku,
 			case when v.track_inventory then greatest(coalesce((
-				select sum(l.on_hand - l.committed) from inventory_levels l where l.variant_id = v.id
+				select sum(l.on_hand - l.committed) from stock_levels l where l.variant_id = v.id
 			), 0), 0)::bigint end as available
 		from variants v join products p on p.id = v.product_id
 		where v.deleted_at is null and p.deleted_at is null and p.status <> 'archived'

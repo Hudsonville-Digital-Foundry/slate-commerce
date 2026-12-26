@@ -219,7 +219,7 @@ func ShowOrder(r *web.Request) *web.Response {
 		order = settled
 	}
 
-	if err := model.Load(r, &order, "items", "fulfillments.items", "discounts", "payments"); err != nil {
+	if err := model.Load(r, &order, "items.components", "fulfillments.items", "discounts", "payments"); err != nil {
 		return web.Fail(err)
 	}
 

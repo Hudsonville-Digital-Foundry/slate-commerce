@@ -1,21 +1,23 @@
 import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useRef } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { FileButton, Gallery } from '@/components/gallery';
+import { VariantFinder } from '@/components/lookups';
 import { RichTextField } from '@/components/rich-text';
 import { useStoreName } from '@/components/stores';
 import { ListingBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import type { Rule } from '@/lib/collections';
 import { useMoney } from '@/lib/money';
 import type { Listing, SyncConnection } from '@/lib/sync';
 import { describePlan } from '@/lib/subscriptions';
 import { formatBytes } from '@/lib/units';
-import type { Download, Medium, ProductInput, SubscriptionPlan, VariantInput } from '@/types';
+import type { BundleItem, Download, Medium, ProductInput, SubscriptionPlan, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
@@ -457,6 +459,8 @@ interface VariantFieldsProps {
 }
 
 function VariantFields({ variant, options, images, currency, errors, prefix, onChange, onRemove }: VariantFieldsProps) {
+    const isBundle = !!variant.bundle?.length;
+
     return (
         <fieldset className="grid gap-4 rounded-md border p-4 sm:grid-cols-2">
             <legend className="px-1 text-sm font-medium">
@@ -490,7 +494,7 @@ function VariantFields({ variant, options, images, currency, errors, prefix, onC
             />
             <TextField label="SKU" value={variant.sku} onChange={(sku) => onChange({ sku })} />
             <TextField label="Barcode" value={variant.barcode} onChange={(barcode) => onChange({ barcode })} />
-            {variant.requires_shipping && (
+            {!isBundle && variant.requires_shipping && (
                 <WeightField
                     label="Weight"
                     help="Delivery rates can depend on it."
@@ -506,17 +510,27 @@ function VariantFields({ variant, options, images, currency, errors, prefix, onC
                     onChange={(url) => onChange({ image_url: url })}
                 />
             )}
+            <BundleFields
+                items={variant.bundle ?? []}
+                errors={errors}
+                prefix={`${prefix}.bundle`}
+                onChange={(bundle) => onChange({ bundle })}
+            />
             <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
-                <CheckField
-                    label="Count stock"
-                    checked={variant.track_inventory}
-                    onChange={(checked) => onChange({ track_inventory: checked })}
-                />
-                <CheckField
-                    label="Needs delivery"
-                    checked={variant.requires_shipping}
-                    onChange={(checked) => onChange({ requires_shipping: checked })}
-                />
+                {!isBundle && (
+                    <>
+                        <CheckField
+                            label="Count stock"
+                            checked={variant.track_inventory}
+                            onChange={(checked) => onChange({ track_inventory: checked })}
+                        />
+                        <CheckField
+                            label="Needs delivery"
+                            checked={variant.requires_shipping}
+                            onChange={(checked) => onChange({ requires_shipping: checked })}
+                        />
+                    </>
+                )}
                 <CheckField
                     label="Charge tax"
                     checked={variant.taxable}
@@ -532,6 +546,127 @@ function VariantFields({ variant, options, images, currency, errors, prefix, onC
                 <Button type="button" variant="ghost" size="sm" className="w-fit text-destructive" onClick={onRemove}>
                     Remove variant
                 </Button>
+            )}
+        </fieldset>
+    );
+}
+
+function BundleFields({
+    items,
+    errors,
+    prefix,
+    onChange,
+}: {
+    items: BundleItem[];
+    errors: Record<string, string | undefined>;
+    prefix: string;
+    onChange: (items: BundleItem[]) => void;
+}) {
+    const { money } = useMoney();
+    const [open, setOpen] = useState(false);
+
+    if (items.length === 0 && !open) {
+        return (
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-fit sm:col-span-2"
+                onClick={() => setOpen(true)}
+            >
+                Make this a bundle
+            </Button>
+        );
+    }
+
+    const separately = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+    return (
+        <fieldset className="grid gap-3 sm:col-span-2">
+            <legend className="mb-1.5 text-sm font-medium">What's in the bundle</legend>
+            <p className="text-xs text-muted-foreground">
+                When you sell one of these, the stock comes from the products you add here. Stock, delivery, and weight
+                follow from them too.
+            </p>
+            {items.map((item, index) => {
+                const name = [item.title, item.variant_title].filter(Boolean).join(', ');
+
+                return (
+                    <div key={item.variant_id} className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1 text-sm">
+                            <Link
+                                href={`/admin/products/${item.product_id}`}
+                                className="font-medium underline-offset-4 hover:underline"
+                            >
+                                {name}
+                            </Link>
+                            <p className="text-muted-foreground">
+                                {[item.sku, `${money(item.price)} each`].filter(Boolean).join(', ')}
+                            </p>
+                            {errors[`${prefix}.${index}`] && (
+                                <p role="alert" className="text-destructive">
+                                    {errors[`${prefix}.${index}`]}
+                                </p>
+                            )}
+                        </div>
+                        <Input
+                            type="number"
+                            min={1}
+                            max={1000}
+                            required
+                            className="w-20"
+                            aria-label={`How many of ${name}`}
+                            value={item.quantity || ''}
+                            onChange={(event) =>
+                                onChange(
+                                    items.map((other, i) =>
+                                        i === index
+                                            ? { ...other, quantity: Math.round(Number(event.target.value)) }
+                                            : other,
+                                    ),
+                                )
+                            }
+                        />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Take ${name} out of the bundle`}
+                            onClick={() => onChange(items.filter((_, i) => i !== index))}
+                        >
+                            <Trash2 />
+                        </Button>
+                    </div>
+                );
+            })}
+            {items.length > 0 && (
+                <p className="text-sm text-muted-foreground tabular-nums">
+                    Bought separately, that's {money(separately)}.
+                </p>
+            )}
+            <VariantFinder
+                nothing="No product matches. Another bundle can't go in here."
+                onChoose={(found) => {
+                    if (!items.some((item) => item.variant_id === found.id)) {
+                        onChange([
+                            ...items,
+                            {
+                                variant_id: found.id,
+                                quantity: 1,
+                                product_id: found.product_id,
+                                title: found.title,
+                                variant_title: found.variant,
+                                sku: found.sku,
+                                price: found.price,
+                            },
+                        ]);
+                    }
+                }}
+            />
+            {errors[prefix] && (
+                <p role="alert" className="text-sm text-destructive">
+                    {errors[prefix]}
+                </p>
             )}
         </fieldset>
     );

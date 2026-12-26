@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"net/http"
+	"slices"
 	"time"
 
 	"go.laravel.com/db"
@@ -185,6 +186,50 @@ type variant struct {
 	Image *image `json:"image"`
 	// Card is null for anything but copies of a trading card.
 	Card *cardCopies `json:"card"`
+	// Bundle is what is in one of these, or empty.
+	Bundle []content `json:"bundle"`
+}
+
+// content is something in a bundle.
+type content struct {
+	Title        string `json:"title"`
+	VariantTitle string `json:"variant_title"`
+	Quantity     int64  `json:"quantity"`
+	// Handle is null for what this store doesn't sell by itself.
+	Handle *string `json:"handle"`
+}
+
+// loadContents finds out what is in the bundles among the variants.
+func loadContents(ctx context.Context, variantIDs []int64) (map[int64][]content, error) {
+	bundles, err := inventory.Contents(ctx, variantIDs)
+	if err != nil || len(bundles) == 0 {
+		return nil, err
+	}
+
+	var productIDs []int64
+	for _, items := range bundles {
+		for _, item := range items {
+			productIDs = append(productIDs, item.Variant.ProductID)
+		}
+	}
+
+	onSale, err := models.OnSale(store.From(ctx).ID).WhereIn("id", productIDs).Pluck[int64](ctx, "id")
+	if err != nil {
+		return nil, err
+	}
+
+	contents := map[int64][]content{}
+	for id, items := range bundles {
+		for _, item := range items {
+			c := content{Title: item.Variant.Product.Title, VariantTitle: catalog.TitleIn(*item.Variant), Quantity: item.Quantity}
+			if slices.Contains(onSale, item.Variant.ProductID) {
+				c.Handle = &item.Variant.Product.Handle
+			}
+			contents[id] = append(contents[id], c)
+		}
+	}
+
+	return contents, nil
 }
 
 type page[T any] struct {
@@ -323,6 +368,11 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	contents, err := loadContents(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
 	descriptions := make([]string, len(products))
 	for i, p := range products {
 		descriptions[i] = p.Description
@@ -344,6 +394,7 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		}
 		for j, v := range described[i].Variants {
 			described[i].Variants[j].Card = copies[v.ID]
+			described[i].Variants[j].Bundle = append([]content{}, contents[v.ID]...)
 		}
 	}
 

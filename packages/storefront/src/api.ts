@@ -1249,6 +1249,15 @@ export interface components {
             image: components["schemas"]["Image"] | null;
             /** @description Null for anything but copies of a trading card */
             card: components["schemas"]["CardCopies"] | null;
+            /** @description What is in one of these when it is a bundle, or empty */
+            bundle: {
+                title: string;
+                variant_title: string;
+                /** @description How many are in one bundle */
+                quantity: number;
+                /** @description Null for what this store doesn't sell by itself */
+                handle: string | null;
+            }[];
         };
         Collection: {
             id: number;
@@ -1326,6 +1335,15 @@ export interface components {
             total: number;
             /** @description What the shopper subscribes with, or null */
             plan: components["schemas"]["LinePlan"] | null;
+            /** @description What is in one of these when it is a bundle, or empty */
+            bundle: {
+                variant_id: number;
+                title: string;
+                variant_title: string;
+                sku: string;
+                /** @description How many are in one bundle */
+                quantity: number;
+            }[];
         };
         Quote: {
             currency: string;

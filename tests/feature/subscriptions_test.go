@@ -288,6 +288,29 @@ func TestAnAgreedPriceKeepsTheTaxInIt(t *testing.T) {
 	}
 }
 
+func TestASubscriptionToABundleTakesWhatIsInIt(t *testing.T) {
+	client := tests.New(t).Freeze()
+	ctx := client.Context()
+	mug, tea := sell(t, ctx, "Mug", 1000, 10), sell(t, ctx, "Tea", 500, 5)
+	_, s := subscribe(t, client, 10, "yes")
+	set := bundleOf(t, ctx, "Tea box", 2000, in(mug, 1), in(tea, 2))
+	must(t, model.Update(ctx, &s.Items[0], db.Values{"variant_id": set.ID}))
+
+	renew(t, client, untilNext(client, s))
+	if order := onlyOrder(t, client.Context()); order.SubscriptionID == nil || order.PaymentStatus != models.PaymentPaid {
+		t.Fatalf("order: %+v", order)
+	}
+	if mugs, teas := available(t, ctx, mug), available(t, ctx, tea); mugs != 9 || teas != 3 {
+		t.Fatalf("%d mugs and %d teas left", mugs, teas)
+	}
+
+	s = renew(t, client, untilNext(client, theSubscription(t, client.Context())))
+	s = renew(t, client, untilNext(client, s))
+	if s.Trouble != models.TroubleGoods || available(t, ctx, tea) != 1 {
+		t.Fatalf("subscription: %+v", s)
+	}
+}
+
 func TestAnOrderWaitsForItsGoods(t *testing.T) {
 	client := tests.New(t).Freeze()
 	ctx := client.Context()
