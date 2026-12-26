@@ -33,6 +33,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
@@ -154,6 +155,14 @@ func Fail(err error) *web.Response {
 
 	if p, ok := errors.AsType[*social.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*reports.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*reports.Hidden](err); ok {
+		return web.Invalid("question", p.Error())
 	}
 
 	if errors.Is(err, importer.ErrFile) {

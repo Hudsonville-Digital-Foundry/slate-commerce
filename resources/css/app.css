@@ -30,6 +30,10 @@
     --color-brand: var(--brand);
     --color-brand-strong: var(--brand-strong);
     --color-chart: var(--chart);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
     --color-success: var(--success);
     --color-success-soft: var(--success-soft);
     --color-warning: var(--warning);
@@ -66,6 +70,11 @@
     --brand: #c8d96f;
     --brand-strong: #566a12;
     --chart: #566a12;
+    /* In this order, neighbors stay apart for people who are color blind. */
+    --chart-2: #2f6f9f;
+    --chart-3: #b8562a;
+    --chart-4: #7a4fa3;
+    --chart-5: #a8842c;
     --success: #3f5210;
     --success-soft: #e9eddc;
     --warning: #7a4f00;
@@ -97,6 +106,10 @@
         --ring: #c8d96f;
         --brand-strong: #c8d96f;
         --chart: #8a9c2c;
+        --chart-2: #3f8fce;
+        --chart-3: #cf6d40;
+        --chart-4: #9a70c4;
+        --chart-5: #b8913a;
         --success: #c8d96f;
         --success-soft: #2a3421;
         --warning: #f1c765;

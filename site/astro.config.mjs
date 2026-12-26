@@ -75,6 +75,7 @@ export default defineConfig({
                         'docs/marketing',
                         'docs/texts',
                         'docs/social-media',
+                        'docs/reports',
                         'docs/staff',
                         'docs/stores',
                     ],

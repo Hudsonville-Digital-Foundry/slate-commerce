@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
@@ -38,6 +39,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	adminrepairs "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/roles"
@@ -64,6 +66,7 @@ import (
 func admin(route *routing.Router) {
 	everyoneRoutes(route)
 	lookupRoutes(route)
+	reportRoutes(route)
 	orderRoutes(route)
 	productRoutes(route)
 	inventoryRoutes(route)
@@ -110,6 +113,32 @@ func lookupRoutes(route *routing.Router) {
 	things.Get("/lookups/variants", lookups.IndexVariants)
 
 	pictures.Post("/products/images", products.StoreImage)
+}
+
+// answerTimeout leaves room for a report to wait until others are done.
+const answerTimeout = time.Minute
+
+// reportRoutes only take the permission to see reports. What else someone may see
+// decides what is in them, each time they look.
+func reportRoutes(route *routing.Router) {
+	see := route.Middleware(policies.Require(access.ViewReports))
+
+	see.Get("/reports", reports.Index)
+	see.Post("/reports", reports.Store)
+	see.Get("/reports/create", reports.Create)
+	see.Get("/reports/marks", reports.IndexMarks)
+	see.Get("/reports/suggestions", reports.IndexSuggestions).Timeout(answerTimeout)
+	see.Post("/reports/previews", reports.StorePreview).Timeout(answerTimeout)
+	see.Get("/reports/{report}", reports.Show)
+	see.Put("/reports/{report}", reports.Update)
+	see.Delete("/reports/{report}", reports.Destroy)
+	see.Get("/reports/{report}/edit", reports.Edit)
+	see.Get("/reports/{report}/answer", reports.ShowAnswer).Timeout(answerTimeout)
+	see.Get("/reports/{report}/rows.csv", reports.Export).Timeout(answerTimeout)
+	see.Post("/dashboards", dashboards.Store)
+	see.Get("/dashboards/{dashboard}", dashboards.Show)
+	see.Put("/dashboards/{dashboard}", dashboards.Update)
+	see.Delete("/dashboards/{dashboard}", dashboards.Destroy)
 }
 
 func orderRoutes(route *routing.Router) {

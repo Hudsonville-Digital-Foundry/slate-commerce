@@ -4,6 +4,7 @@ import {
     BookOpen,
     Boxes,
     CalendarDays,
+    ChartColumn,
     CircleArrowUp,
     CircleCheck,
     Cog,
@@ -55,6 +56,7 @@ const groups: { name: string; entries: Entry[] }[] = [
         name: 'Store',
         entries: [
             ['/admin', 'Home', House, null],
+            ['/admin/reports', 'Reports', ChartColumn, 'reports.view'],
             ['/admin/orders', 'Orders', ShoppingBag, 'orders.view'],
             ['/admin/products', 'Products', Package, 'products.view'],
             ['/admin/singles', 'Singles', SquareStack, 'singles.view', 'singles'],
@@ -181,7 +183,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                                     <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">{name}</p>
                                     <ul className="grid gap-0.5">
                                         {allowed.map(([to, label, Icon]) => {
-                                            const active = to === '/admin' ? path === to : path.startsWith(to);
+                                            const active =
+                                                to === '/admin'
+                                                    ? path === to
+                                                    : path.startsWith(to) ||
+                                                      (to === '/admin/reports' && path.startsWith('/admin/dashboards'));
 
                                             return (
                                                 <li key={to}>
