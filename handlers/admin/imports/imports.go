@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/importer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -20,7 +21,7 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.Import]().OrderByDesc("id").Limit(20).Get(r)
+	found, err := model.Query[models.Import]().WhereRaw(access.From(r).Within(0)).OrderByDesc("id").Limit(20).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}

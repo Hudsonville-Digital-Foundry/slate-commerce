@@ -21,6 +21,8 @@ type Access struct {
 	Role string
 
 	granted map[Permission]bool
+	// stores are the only ones that they work on, or nil for all.
+	stores []int64
 }
 
 // Can reports whether someone has every one of the permissions.
@@ -150,6 +152,15 @@ func OfRole(role models.Role) *Access {
 // Of returns what a member of staff may do right now. Work in the background
 // asks again each time, because their role may have changed since.
 func Of(ctx context.Context, user models.User) (*Access, error) {
+	a, err := ofRole(ctx, user)
+	if err == nil && user.StoreIDs != nil && user.Role != models.RoleOwner {
+		a.keepTo(user.StoreIDs.V)
+	}
+
+	return a, err
+}
+
+func ofRole(ctx context.Context, user models.User) (*Access, error) {
 	if IsBuiltIn(RoleOf(user)) {
 		return BuiltIn(user.Role), nil
 	}

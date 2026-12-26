@@ -22,3 +22,9 @@ func createRolesTable(ctx context.Context) error {
 		table.ForeignID("role_id").Nullable().Index().Constrained().RestrictOnDelete()
 	})
 }
+
+func addStoresToUsers(ctx context.Context) error {
+	return schema.Alter(ctx, "users", func(table *schema.Blueprint) {
+		table.JSONB("store_ids").Nullable()
+	})
+}

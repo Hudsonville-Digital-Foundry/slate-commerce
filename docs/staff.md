@@ -44,6 +44,19 @@ Tick **Manage staff and roles** and that person can add people, change them, and
 
 Be careful with **Manage API keys and webhooks**. An API key can read and change a lot of your store, whatever the role of the person who made it.
 
+## Limiting someone to certain stores
+
+If you run [several stores](stores.md), everyone works on all of them until you say otherwise. To change that, choose **Edit** next to someone under **Staff**, take the tick off **All stores**, and tick the ones they work on.
+
+From then on, they only see the orders, repairs, trade-ins, consignments, subscriptions, discounts, marketing, and website pages of those stores. Their totals on Home, their reports, and their alerts leave the other stores out too.
+
+A few things to know:
+
+- **Your stores still share some things.** That goes for products, stock, locations, customers, store credit, companies, price lists, tax rates, parts, and reviews. If someone's role lets them change those, the change counts in every store. A customer's page only lists the orders from the stores that person works on.
+- **Some work is about every store**, so they can't do it, whatever their role says: sync, modules, staff, API keys and webhooks, the stores themselves, the system monitor, and updates.
+- **Owners always work on every store.**
+- **You can't delete a store** while it's the only one someone works on. Give them another one first.
+
 ## Inviting someone
 
 1. Choose **Add staff**, and fill in their name, email address, and role.
@@ -76,7 +89,7 @@ Everyone chooses their own. Owners start with **New orders**, and everyone else 
 - Slate doesn't email you about an order you entered or a repair you took in yourself. You were there.
 - Low stock waits about 15 minutes, so ten things that run low in a busy moment come in one email. Something you only ever had 3 or fewer of, such as a single card, never sets it off.
 - Orders from Square, eBay, Etsy, and other systems you sync with don't set off an alert for new orders. Those systems have their own.
-- You get alerts about all of your [stores](stores.md), and each says which store it's about.
+- You get alerts about all the [stores](stores.md) you work on, and each says which store it's about. Your stores share their stock, so low stock goes to everyone who asked for it.
 
 These emails are part of your work, so unsubscribing from the store's marketing doesn't stop them, even if you shop there with the same address.
 

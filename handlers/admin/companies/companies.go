@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -39,7 +40,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	waiting, err := model.Query[models.CompanyApplication]().WhereEq("status", models.ApplicationPending).Count(r)
+	waiting, err := model.Query[models.CompanyApplication]().WhereRaw(access.From(r).Within(0)).WhereEq("status", models.ApplicationPending).Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -57,7 +58,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	orders, err := model.Query[models.Order]().WhereEq("company_id", company.ID).OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(25))
+	orders, err := model.Query[models.Order]().WhereRaw(access.From(r).Within(0)).WhereEq("company_id", company.ID).OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}

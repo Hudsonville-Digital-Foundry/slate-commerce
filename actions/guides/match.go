@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -58,7 +59,7 @@ func Match(ctx context.Context, device, problem string) ([]models.RepairGuide, e
 func Lessons(ctx context.Context, device, problem string, except int64) ([]Lesson, error) {
 	rows, err := db.Select[Lesson](ctx, `
 		select id, number, device, problem, findings from repairs
-		where findings <> '' and id <> ? order by id desc limit 2000`, except)
+		where findings <> '' and id <> ? and `+access.From(ctx).Within(0)+` order by id desc limit 2000`, except)
 	if err != nil {
 		return nil, err
 	}

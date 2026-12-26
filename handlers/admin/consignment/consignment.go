@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -39,7 +40,7 @@ func Index(r *web.Request) *web.Response {
 	now := date.Now(r)
 
 	found, err := model.Query[models.Consignment]().With("customer", "items").
-		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
+		WhereRaw(access.From(r).Within(f.StoreID)).
 		When(f.State == "selling", func(q query) query { return q.WhereRaw(itemsLeft) }).
 		When(f.State == "ended", func(q query) query { return q.WhereRaw(itemsLeft).WhereLt("ends_at", now) }).
 		When(f.State == "finished", func(q query) query { return q.WhereRaw("not " + itemsLeft) }).
@@ -55,7 +56,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	ended, err := model.Query[models.Consignment]().WhereRaw(itemsLeft).WhereLt("ends_at", now).Count(r)
+	ended, err := model.Query[models.Consignment]().WhereRaw(access.From(r).Within(0)).WhereRaw(itemsLeft).WhereLt("ends_at", now).Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}

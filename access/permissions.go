@@ -83,6 +83,9 @@ type Info struct {
 	Needs []Permission `json:"needs"`
 	// Desk is the module that has to be on for it to matter, or empty.
 	Desk string `json:"desk"`
+	// EveryStore says that it is about all stores at once, so someone who only
+	// works on some of them never has it.
+	EveryStore bool `json:"every_store"`
 
 	// least is the built-in role with the fewest permissions that has it.
 	least string
@@ -166,15 +169,15 @@ var Groups = []Group{
 	{"Setup", []Info{
 		{ID: ManageSettings, Name: "Change delivery, tax, and locations", least: managers},
 		{ID: RunImports, Name: "Import products, customers, and orders", least: managers},
-		{ID: ViewSync, Name: "See sync", least: managers},
-		{ID: FollowSync, Name: "Match products and retry sync", Needs: needs(ViewSync), least: managers},
-		{ID: SetUpSync, Name: "Set up sync", Help: "Connect other systems, and choose which one is right about what.", Needs: needs(ViewSync), least: owners},
-		{ID: ManageModules, Name: "Switch modules on and off", Help: "That includes how you take payments, connected social accounts, and wallet passes.", least: owners},
+		{ID: ViewSync, Name: "See sync", EveryStore: true, least: managers},
+		{ID: FollowSync, Name: "Match products and retry sync", Needs: needs(ViewSync), EveryStore: true, least: managers},
+		{ID: SetUpSync, Name: "Set up sync", Help: "Connect other systems, and choose which one is right about what.", Needs: needs(ViewSync), EveryStore: true, least: owners},
+		{ID: ManageModules, Name: "Switch modules on and off", Help: "That includes how you take payments, connected social accounts, and wallet passes.", EveryStore: true, least: owners},
 		{ID: PublishSite, Name: "Publish the storefront", least: owners},
-		{ID: ManageStores, Name: "Add and change stores", least: owners},
-		{ID: ManageStaff, Name: "Manage staff and roles", Help: "They can only give someone what they can do themselves.", least: owners},
-		{ID: ManageAPI, Name: "Manage API keys and webhooks", Help: "Only for people you trust with everything, because webhooks send your orders and customers to other software.", least: owners},
-		{ID: ViewMonitor, Name: "See the system monitor", least: owners},
-		{ID: ManageSystem, Name: "Install updates", Help: "Also switch everything on again in a store you restored from a backup.", least: owners},
+		{ID: ManageStores, Name: "Add and change stores", EveryStore: true, least: owners},
+		{ID: ManageStaff, Name: "Manage staff and roles", Help: "They can only give someone what they can do themselves.", EveryStore: true, least: owners},
+		{ID: ManageAPI, Name: "Manage API keys and webhooks", Help: "Only for people you trust with everything, because webhooks send your orders and customers to other software.", EveryStore: true, least: owners},
+		{ID: ViewMonitor, Name: "See the system monitor", EveryStore: true, least: owners},
+		{ID: ManageSystem, Name: "Install updates", Help: "Also switch everything on again in a store you restored from a backup.", EveryStore: true, least: owners},
 	}},
 }

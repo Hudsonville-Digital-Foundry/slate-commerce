@@ -80,7 +80,15 @@ func Delete(ctx context.Context, row models.Store) error {
 		return &Problem{"store", "The first store can't be deleted."}
 	}
 
-	err := model.Delete(ctx, &row)
+	limited, err := model.Query[models.User]().WhereRaw("store_ids @> to_jsonb(?::bigint)", row.ID).Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if limited {
+		return &Problem{"store", "Someone on your staff only works on some stores, and " + row.Name + " is one of them. Change that under Staff first."}
+	}
+
+	err = model.Delete(ctx, &row)
 	if db.FailureOf(err) == db.ForeignKeyViolation {
 		return &Problem{"store", row.Name + " has products, orders, or settings, so it can't be deleted."}
 	}

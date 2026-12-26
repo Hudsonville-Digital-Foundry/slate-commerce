@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -52,7 +53,7 @@ func ShowOwner(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	agreements, err := model.Query[models.Consignment]().WhereEq("customer_id", customer.ID).With("items").OrderByDesc("id").Limit(50).Get(r)
+	agreements, err := model.Query[models.Consignment]().WhereRaw(access.From(r).Within(0)).WhereEq("customer_id", customer.ID).With("items").OrderByDesc("id").Limit(50).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
