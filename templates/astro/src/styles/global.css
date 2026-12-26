@@ -862,6 +862,10 @@ legend,
     gap: 0.5rem;
 }
 
+#renews {
+    margin-top: 0.75rem;
+}
+
 .pills label {
     position: relative;
     cursor: pointer;

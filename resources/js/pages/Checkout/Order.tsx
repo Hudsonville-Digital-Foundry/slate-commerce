@@ -131,7 +131,7 @@ export default function Order({
                             You get this order {subscription.every}. The next one is on{' '}
                             {formatDay(subscription.next_at)}.{' '}
                             <a href={subscription.url} className="underline underline-offset-4">
-                                Look after your subscription
+                                Manage your subscription
                             </a>
                         </p>
                     ))}

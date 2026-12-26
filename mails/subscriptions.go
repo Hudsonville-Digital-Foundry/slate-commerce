@@ -59,7 +59,7 @@ func sendSubscription(ctx context.Context, event outbox.Event) error {
 	}
 
 	shop := store.From(ctx)
-	message := Subscription{Store: shop.Name, from: sender{shop}, URL: subscriptions.URL(ctx, s), Subscription: s, Action: "Look after your subscription"}
+	message := Subscription{Store: shop.Name, from: sender{shop}, URL: subscriptions.URL(ctx, s), Subscription: s, Action: "Manage your subscription"}
 
 	// Things may have moved on while the mail server was away...
 	if !message.describe(notice.Kind) {
