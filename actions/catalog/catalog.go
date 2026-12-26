@@ -47,6 +47,11 @@ type Product struct {
 	// StoreIDs are the stores that sell the product. Nil leaves them alone, and
 	// puts a new product in the store that the work is for.
 	StoreIDs []int64 `json:"store_ids"`
+	// PlanIDs are the ways to subscribe to the product. Nil leaves them and
+	// SubscriptionOnly alone.
+	PlanIDs []int64 `json:"plan_ids"`
+	// SubscriptionOnly keeps shoppers from buying it just once.
+	SubscriptionOnly bool `json:"subscription_only"`
 }
 
 // Medium is a picture or a video. The address says which: a file such as
@@ -309,6 +314,12 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 		}
 		if input.StoreIDs != nil {
 			if err := saveStores(ctx, &product, input.StoreIDs); err != nil {
+				return product, err
+			}
+		}
+
+		if input.PlanIDs != nil {
+			if err := savePlans(ctx, &product, input); err != nil {
 				return product, err
 			}
 		}
@@ -632,6 +643,23 @@ func describeImage(image models.ProductMedium) Medium {
 	}
 }
 
+func savePlans(ctx context.Context, product *models.Product, input Product) error {
+	if input.SubscriptionOnly && len(input.PlanIDs) == 0 {
+		return &Problem{"plan_ids", "Choose at least one plan, or let shoppers buy it once too."}
+	}
+
+	known, err := model.Query[models.SubscriptionPlan]().WhereNull("deleted_at").WhereIn("id", input.PlanIDs).Pluck[int64](ctx, "id")
+	if err != nil {
+		return err
+	}
+
+	if _, err := model.Sync(ctx, product, "plans", known); err != nil {
+		return err
+	}
+
+	return model.Update(ctx, product, db.Values{"subscription_only": input.SubscriptionOnly})
+}
+
 // Describe is the opposite of Save: it turns a product loaded with its
 // media.stored_image, variants and collections back into a description.
 func Describe(p models.Product) Product {
@@ -641,7 +669,7 @@ func Describe(p models.Product) Product {
 	d := Product{
 		ID: p.ID, Title: p.Title, Handle: p.Handle, Description: p.Description, Status: p.Status, Vendor: p.Vendor,
 		ProductType: p.ProductType, TaxCode: &p.TaxCode, Tags: p.Tags.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle,
-		SEODescription: p.SEODescription, CollectionIDs: []int64{},
+		SEODescription: p.SEODescription, CollectionIDs: []int64{}, SubscriptionOnly: p.SubscriptionOnly,
 	}
 
 	for _, option := range p.Options.V {

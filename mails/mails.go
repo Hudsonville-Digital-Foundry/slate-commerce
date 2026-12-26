@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/alerts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -40,6 +41,9 @@ type Order struct {
 	// AsCredit says that the refund is store credit.
 	AsCredit  bool
 	Downloads []models.Download
+	// ManageURL is where the customer looks after the subscription that placed
+	// the order, or empty.
+	ManageURL string
 	// Reminder is true when they got an email about this order before.
 	Reminder bool
 
@@ -121,6 +125,11 @@ func (Package) Register(app *laravel.Registrar) error {
 		Handle: sendRepair,
 	})
 	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "subscription-emails",
+		Topics: []string{outbox.SubscriptionNotice},
+		Handle: sendSubscription,
+	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
 		Name:   "application-emails",
 		Topics: []string{outbox.ApplicationReceived, outbox.ApplicationDecided},
 		Handle: sendApplication,
@@ -197,6 +206,14 @@ func send(ctx context.Context, event outbox.Event) error {
 	case outbox.OrderPaid:
 		if message.Downloads, err = orders.Downloads(ctx, order); err != nil {
 			return err
+		}
+
+		if order.SubscriptionID != nil {
+			subscription, err := model.Find[models.Subscription](ctx, *order.SubscriptionID)
+			if err != nil {
+				return err
+			}
+			message.ManageURL = subscriptions.URL(ctx, subscription)
 		}
 
 		message.subject, message.view = fmt.Sprintf("Order %s is confirmed", order.Number), "mails.order-paid"

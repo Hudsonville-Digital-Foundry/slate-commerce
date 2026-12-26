@@ -72,6 +72,15 @@ await cart.add(ring.id, 1, [{ name: 'Engraving', value: 'Ada' }]);
 await cart.setQuantity(line.variant_id, 2, line.properties);
 ```
 
+To sell a subscription, pass the ID of one of the product's `subscription_plans` after the properties. `planPrice` works out what the shopper pays each time. A line's plan belongs to it too, so pass that again when you change it:
+
+```ts
+const [plan] = coffee.subscription_plans;
+planPrice(bag.price, plan);
+await cart.add(bag.id, 1, [], plan.id);
+await cart.setQuantity(line.variant_id, 2, line.properties, line.plan?.id);
+```
+
 Send the shopper to `cart.getState().cart.checkout_url` to pay.
 
 In React:

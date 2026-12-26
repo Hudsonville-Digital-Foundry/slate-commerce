@@ -29,7 +29,9 @@ function Field({
 
     return (
         <div className={cn('grid content-start gap-1.5', className)}>
-            <Label htmlFor={id}>{label}</Label>
+            <Label htmlFor={id} className="leading-snug">
+                {label}
+            </Label>
             {children({ id, 'aria-invalid': !!error, 'aria-describedby': note ? `${id}-note` : undefined })}
             {note && (
                 <p id={`${id}-note`} className={cn('text-xs text-muted-foreground', error && 'text-destructive')}>
@@ -153,7 +155,9 @@ export function CheckField({
         <div className="flex items-start gap-2">
             <Checkbox id={id} checked={checked} onCheckedChange={(value) => onChange(value === true)} />
             <div className="grid gap-1">
-                <Label htmlFor={id}>{label}</Label>
+                <Label htmlFor={id} className="leading-snug">
+                    {label}
+                </Label>
                 {help && <p className="text-xs text-muted-foreground">{help}</p>}
             </div>
         </div>

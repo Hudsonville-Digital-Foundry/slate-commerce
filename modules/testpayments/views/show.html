@@ -69,7 +69,11 @@
     <body>
         <main>
             <h1>Test payment</h1>
+            {{if .Pays}}
             <p>Order {{.Order}} at {{.Store}}. No money is taken.</p>
+            {{else}}
+            <p>Give {{.Store}} a pretend card. No money is taken.</p>
+            {{end}} {{if .Pays}}
             <dl>
                 {{range .Items}}
                 <dt>{{.Name}}</dt>
@@ -78,9 +82,15 @@
                 <dt class="total">Total</dt>
                 <dd class="total">{{.Amount}}</dd>
             </dl>
+            {{end}}
             <form method="POST">
                 {{csrfField}}
-                <button class="pay" name="pay" value="yes">Pay {{.Amount}}</button>
+                <button class="pay" name="pay" value="yes">
+                    {{if .Pays}}Pay {{.Amount}}{{else}}Save this card{{end}}
+                </button>
+                {{if .Keeps}}<button name="pay" value="declined_later">
+                    {{if .Pays}}Pay with{{else}}Save{{end}} a card that gets declined next time</button
+                >{{end}}
                 <button name="pay" value="no">Cancel</button>
             </form>
         </main>

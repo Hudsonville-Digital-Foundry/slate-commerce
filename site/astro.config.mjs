@@ -70,6 +70,7 @@ export default defineConfig({
                         'docs/checkout',
                         'docs/discounts',
                         'docs/wholesale',
+                        'docs/subscriptions',
                         'docs/emails',
                         'docs/marketing',
                         'docs/texts',

@@ -47,6 +47,9 @@ type Details struct {
 	PONumber string
 	// ExpectedCredit is the store credit that the shopper saw being used.
 	ExpectedCredit int64
+	// AgreesToRenew says that the shopper agreed to the orders that follow when
+	// they subscribe to something.
+	AgreesToRenew bool
 }
 
 // Place turns a cart into an order that waits for payment, and returns where
@@ -137,9 +140,16 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return &Problem{"cart", "Your store credit has changed to " + money.Format(quote.StoreCreditAvailable, quote.Currency) + ". Check it and try again."}
 		}
 
+		switch {
+		case quote.Subscribes() && !details.AgreesToRenew:
+			return &Problem{"agrees_to_renew", "Tick the box to agree to the orders that follow. Without that, we can't start your subscription."}
+		case quote.Subscribes() && quote.AmountDue == 0:
+			return &Problem{"cart", "There's nothing to pay now, so we can't save a card for the orders that follow. Remove the discount code to continue."}
+		}
+
 		later := details.Provider == PayLater && quote.PaymentDays() > 0
 		if quote.AmountDue > 0 && !later {
-			if err := checkProvider(ctx, details.Provider); err != nil {
+			if err := checkProvider(ctx, details.Provider, quote.Subscribes()); err != nil {
 				return err
 			}
 		}
@@ -241,8 +251,24 @@ func returnCredit(ctx context.Context, order models.Order) error {
 	return nil
 }
 
-func checkProvider(ctx context.Context, id string) error {
+// Providers lists the ways to pay for something. A subscription needs one that
+// can keep the shopper's card.
+func Providers(ctx context.Context, subscribes bool) ([]module.PaymentOption, error) {
 	options, err := module.From(ctx).Payments(ctx)
+
+	if subscribes {
+		options = slices.DeleteFunc(options, func(o module.PaymentOption) bool {
+			_, keeps := o.Provider.(payment.Keeper)
+
+			return !keeps
+		})
+	}
+
+	return options, err
+}
+
+func checkProvider(ctx context.Context, id string, subscribes bool) error {
+	options, err := Providers(ctx, subscribes)
 	if err != nil {
 		return err
 	}
@@ -469,6 +495,9 @@ func createItems(ctx context.Context, order models.Order, quote Quote) ([]models
 			RequiresShipping: line.variant.RequiresShipping,
 			WeightGrams:      line.variant.WeightGrams,
 		}
+		if line.Plan != nil {
+			items[i].Plan = new(db.NewJSON(*line.Plan))
+		}
 
 		if err := model.Create(ctx, &items[i]); err != nil {
 			return nil, err
@@ -561,6 +590,7 @@ func startPayment(ctx context.Context, order models.Order, items []models.OrderI
 		ExpiresAt: *expires,
 		ReturnURL: orderURL,
 		CancelURL: orderURL + "?canceled=1",
+		KeepCard:  slices.ContainsFunc(items, func(i models.OrderItem) bool { return i.Plan != nil }),
 	}
 
 	if order.ShippingAddress != nil && slices.ContainsFunc(items, func(i models.OrderItem) bool { return i.RequiresShipping }) {
@@ -700,6 +730,10 @@ func endPending(ctx context.Context, order models.Order, outcome string) (models
 	due, err := pendingPayment(ctx, order.ID)
 	if err != nil {
 		return order, err
+	}
+
+	if due != nil && due.Card != "" {
+		return order, &Problem{"cart", "The card for order " + order.Number + " is being charged, so it can't be canceled right now. Try again in a few minutes."}
 	}
 
 	if due == nil || due.Ref == "" {

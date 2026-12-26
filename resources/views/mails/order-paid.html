@@ -18,5 +18,6 @@
         <tr><td style="padding: 8px 0;"><strong>Total</strong></td><td style="text-align: right;"><strong>{{.Money .Order.Total}}</strong></td></tr>
     </table>
     <p><a href="{{.URL}}">View your order</a></p>
+    {{with .ManageURL}}<p>This order came from your subscription. You can <a href="{{.}}">change, pause, or cancel it</a> whenever you like.</p>{{end}}
     <p style="color: #71717a;">{{.Store}}</p>
 </div>

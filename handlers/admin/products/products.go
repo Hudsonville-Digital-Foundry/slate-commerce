@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/plans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -69,7 +70,7 @@ func Index(r *web.Request) *web.Response {
 
 func Create(r *web.Request) *web.Response {
 	return edit(r, catalog.Product{
-		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Media: []catalog.Medium{}, CollectionIDs: []int64{},
+		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Media: []catalog.Medium{}, CollectionIDs: []int64{}, PlanIDs: []int64{},
 		StoreIDs: []int64{store.Managed(r).ID},
 		Variants: []catalog.Variant{{OptionValues: []string{}, TrackInventory: true, RequiresShipping: true, Taxable: true}},
 	})
@@ -82,12 +83,17 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	found := []models.Product{product}
-	if err := catalog.Load(r, found, "variants.downloads", "variants.contents.variant.product", "collections", "stores"); err != nil {
+	if err := catalog.Load(r, found, "variants.downloads", "variants.contents.variant.product", "collections", "stores", "plans"); err != nil {
 		return web.Fail(err)
 	}
 
 	described := catalog.Describe(found[0])
 	described.StoreIDs = found[0].SoldBy()
+
+	described.PlanIDs = []int64{}
+	for _, plan := range found[0].Plans {
+		described.PlanIDs = append(described.PlanIDs, plan.ID)
+	}
 
 	return edit(r, described)
 }
@@ -96,6 +102,15 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 	collections, err := model.Query[models.Collection]().OrderBy("title").Get(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	ways := []models.SubscriptionPlan{}
+	if on, err := module.Enabled(r, plans.Module); err != nil {
+		return web.Fail(err)
+	} else if on {
+		if ways, err = plans.All(r); err != nil {
+			return web.Fail(err)
+		}
 	}
 
 	provider, _, err := module.From(r).Tax(r)
@@ -116,7 +131,7 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 	}
 
 	return inertia.Render("Admin/Products/Edit", inertia.Props{
-		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings,
+		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings, "plans": ways,
 	})
 }
 

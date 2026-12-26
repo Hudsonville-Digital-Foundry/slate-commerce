@@ -70,6 +70,10 @@ import Page from '../layouts/Page.astro';
                 </form>
                 <button type="button" class="light" id="stop-texts">Stop texts</button>
             </section>
+            <section class="section" id="subscriptions" aria-labelledby="subscriptions-title" hidden>
+                <h2 id="subscriptions-title">Your subscriptions</h2>
+                <ul id="subscription-rows" class="rows"></ul>
+            </section>
             <section class="section" aria-labelledby="orders-title">
                 <h2 id="orders-title">Your orders</h2>
                 <ul id="orders" class="rows"></ul>
@@ -255,6 +259,34 @@ import Page from '../layouts/Page.astro';
         const more = find<HTMLButtonElement>('#more-orders');
         more.hidden = page >= meta.last_page;
         more.onclick = () => attempt(more, () => showOrders(page + 1));
+    };
+
+    // Subscriptions
+
+    const showSubscriptions = async () => {
+        const { data } = await slate.account.subscriptions();
+        find('#subscriptions').hidden = data.length === 0;
+        find('#subscription-rows').replaceChildren(
+            ...data.map((subscription) => {
+                const row = make('li');
+                const about = make('div');
+                const link = make('a', 'title', subscription.items.map(({ title }) => title).join(', '));
+                link.href = subscription.url;
+                about.append(
+                    link,
+                    make('div', 'quiet', `${formatMoney(subscription.subtotal, subscription.currency)} ${subscription.every}`),
+                );
+                const state =
+                    subscription.status === 'active'
+                        ? `Next order on ${date.format(new Date(subscription.next_at))}`
+                        : subscription.status === 'paused'
+                          ? 'Paused'
+                          : 'Canceled';
+                row.append(about, make('div', 'facts quiet', subscription.needs_card ? 'Your card was declined' : state));
+
+                return row;
+            }),
+        );
     };
 
     // Rewards
@@ -543,6 +575,7 @@ import Page from '../layouts/Page.astro';
             input(textsForm, 'phone').value = found.phone;
             Promise.all([
                 showOrders(1),
+                showSubscriptions(),
                 showReviews(),
                 slate.account.rewards().then(showRewards),
                 slate.account.texts().then(showTexts),

@@ -5,6 +5,7 @@ package payment
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -18,6 +19,8 @@ var (
 	// ErrRefused wraps an answer from the provider that repeating the call
 	// won't change. Any other error means that the outcome isn't known.
 	ErrRefused = errors.New("payment: refused by the provider")
+	// ErrDeclined is an ErrRefused that only another card can help with.
+	ErrDeclined = fmt.Errorf("%w: the card was declined", ErrRefused)
 )
 
 type Status string
@@ -59,6 +62,50 @@ type Tester interface {
 	TakesNoMoney(ctx context.Context) (bool, error)
 }
 
+// Keeper is a provider that can keep a customer's card, and charge it later when
+// the customer isn't there.
+type Keeper interface {
+	Provider
+	// AskCard sends the customer to a page where they give another card, without
+	// paying anything.
+	AskCard(ctx context.Context, req CardRequest) (Session, error)
+	// Kept returns the card that a payment with Request.KeepCard left behind, or
+	// one that AskCard asked for. It is empty as long as there isn't one.
+	Kept(ctx context.Context, ref string) (Card, error)
+	// Charge takes a payment from a card. When it returns no error, the payment
+	// is Paid. ErrDeclined and ErrRefused mean that no money was taken. After any
+	// other error, repeating the call with the same Charge.Key and Repeated must
+	// not take the money twice, however much later that is.
+	Charge(ctx context.Context, charge Charge) (ref string, payment Payment, err error)
+}
+
+// Card is a card that a provider keeps. Slate never knows its number.
+type Card struct {
+	Ref string
+	// Label is what the customer knows it by, such as "Visa ending in 4242".
+	Label string
+}
+
+type CardRequest struct {
+	Key string
+	// Card is the one that it replaces, or empty when there is none.
+	Card      string
+	Currency  string
+	ReturnURL string
+	CancelURL string
+}
+
+type Charge struct {
+	Key       string
+	Card      string
+	Reference string
+	Amount    int64
+	Currency  string
+	// Repeated says that the same charge was tried before, and that nobody knows
+	// what became of it.
+	Repeated bool
+}
+
 // Request describes an order to be paid. Amounts are in the currency's
 // smallest unit, such as cents, and the items add up to Amount.
 type Request struct {
@@ -73,6 +120,8 @@ type Request struct {
 	ExpiresAt time.Time
 	ReturnURL string
 	CancelURL string
+	// KeepCard asks a Keeper to keep the card for the orders that follow.
+	KeepCard bool
 }
 
 type Item struct {

@@ -6,7 +6,7 @@ import { CheckoutPage, Lines, type Quote, Totals } from '@/components/checkout';
 import { CheckField, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatMoney } from '@/lib/money';
+import { formatDay, formatMoney } from '@/lib/money';
 import type { Address } from '@/types';
 
 interface Props {
@@ -62,6 +62,7 @@ export default function Show({
         use_store_credit: false,
         expected_credit: 0,
         accepts_marketing: false,
+        agrees_to_renew: false,
     });
     const { data } = form;
     const { country, region, postal_code: postalCode, city, address1 } = data.address;
@@ -153,6 +154,8 @@ export default function Show({
     const known = country.length === 2 && !stateMissing;
     const covered = data.use_store_credit && known && quote.amount_due === 0;
     const offered = data.use_store_credit ? payments : choices;
+    const subscribes = quote.renewals.length > 0;
+    const extras = [quote.needs_shipping && 'delivery', !quote.taxes_included && 'tax'].filter(Boolean).join(' and ');
     const useCredit = (use: boolean) =>
         form.setData((now) => ({
             ...now,
@@ -283,7 +286,13 @@ export default function Show({
                                 />
                             </div>
                         )}
-                        {offered.length === 0 && !covered && <p>This store can't take payments yet.</p>}
+                        {offered.length === 0 && !covered && (
+                            <p>
+                                {subscribes
+                                    ? "This store can't take payments for subscriptions yet."
+                                    : "This store can't take payments yet."}
+                            </p>
+                        )}
                         {covered ? (
                             <p className="text-muted-foreground">Your store credit pays for the whole order.</p>
                         ) : (
@@ -370,6 +379,24 @@ export default function Show({
                                 : undefined
                         }
                     />
+                    {subscribes && (
+                        <div className="grid gap-3 border-t pt-4">
+                            <p className="font-semibold">Your subscription</p>
+                            {quote.renewals.map((renewal) => (
+                                <p key={renewal.plan.id}>
+                                    {money(renewal.subtotal)}
+                                    {extras && ` plus ${extras}`}, {renewal.plan.every}, starting{' '}
+                                    {formatDay(renewal.next_at)}.
+                                </p>
+                            ))}
+                            <CheckField
+                                label={`I agree that ${store.name} keeps my card and charges it each time, until I cancel.`}
+                                help="You can skip, pause, or cancel online whenever you like. The link is in every email about it."
+                                checked={data.agrees_to_renew}
+                                onChange={(agrees) => form.setData('agrees_to_renew', agrees)}
+                            />
+                        </div>
+                    )}
                     {[
                         ...problems.filter((p) => p !== stateMissing).map((p) => p.message),
                         ...refused.map(([, message]) => message ?? ''),
@@ -395,6 +422,7 @@ export default function Show({
                             pricing ||
                             offline ||
                             problems.length > 0 ||
+                            (subscribes && !data.agrees_to_renew) ||
                             (offered.length === 0 && !covered)
                         }
                     >

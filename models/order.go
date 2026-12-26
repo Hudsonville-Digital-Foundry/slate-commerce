@@ -203,8 +203,10 @@ type Order struct {
 	// PONumber is what the customer's own books know the order by.
 	PONumber string `json:"po_number" db:"po_number"`
 	// PlacedByID is the member of staff who entered the order, or nil.
-	PlacedByID *int64    `json:"placed_by_id"`
-	PlacedAt   time.Time `json:"placed_at"`
+	PlacedByID *int64 `json:"placed_by_id"`
+	// SubscriptionID is set for an order that a subscription placed by itself.
+	SubscriptionID *int64    `json:"subscription_id"`
+	PlacedAt       time.Time `json:"placed_at"`
 	// DueAt is when an order has to be paid that wasn't paid at the checkout.
 	DueAt      *time.Time `json:"due_at"`
 	ExpiresAt  *time.Time `json:"-"`
@@ -272,8 +274,11 @@ type Payment struct {
 	Currency string     `json:"currency"`
 	PaidAt   *time.Time `json:"paid_at"`
 	// Note and UserID are for a payment that staff recorded.
-	Note      string    `json:"note"`
-	UserID    *int64    `json:"user_id"`
+	Note   string `json:"note"`
+	UserID *int64 `json:"user_id"`
+	// Card is the saved card that is charged for a subscription, as its provider
+	// knows it. It is empty when the customer pays by themselves.
+	Card      string    `json:"-"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"-"`
 
@@ -323,8 +328,10 @@ type OrderItem struct {
 	VariantTitle string `json:"variant_title"`
 	SKU          string `json:"sku"`
 	// Options are what the variant was, such as Size: Small.
-	Options           db.JSON[Properties] `json:"options"`
-	Properties        db.JSON[Properties] `json:"properties"`
+	Options    db.JSON[Properties] `json:"options"`
+	Properties db.JSON[Properties] `json:"properties"`
+	// Plan is what the customer subscribed to with this line, or nil.
+	Plan              *db.JSON[OrderPlan] `json:"plan"`
 	Price             int64               `json:"price"`
 	Quantity          int64               `json:"quantity"`
 	Discount          int64               `json:"discount"`

@@ -76,6 +76,10 @@ type record struct {
 	Request   payment.Request   `json:"request"`
 	Refunds   map[string]string `json:"refunds"`
 	ExpiresAt time.Time         `json:"expires_at"`
+	// AsksCard says that someone gives a card here without paying, and Card is the
+	// one that they gave.
+	AsksCard bool   `json:"asks_card"`
+	Card     string `json:"card"`
 }
 
 func (Provider) Label() string { return "Test payment (no money is taken)" }
@@ -99,7 +103,7 @@ func (Provider) Lookup(ctx context.Context, ref string) (payment.Payment, error)
 }
 
 func (p Provider) Cancel(ctx context.Context, ref string) (payment.Payment, error) {
-	if _, err := finish(ctx, ref, payment.Canceled); err != nil {
+	if _, err := finish(ctx, ref, payment.Canceled, ""); err != nil {
 		return payment.Payment{}, err
 	}
 
@@ -168,12 +172,12 @@ func change(ctx context.Context, ref string, edit func(r *record)) error {
 	})
 }
 
-func finish(ctx context.Context, ref string, status payment.Status) (record, error) {
+func finish(ctx context.Context, ref string, status payment.Status, card string) (record, error) {
 	var ended record
 
 	err := change(ctx, ref, func(r *record) {
 		if r.Status == payment.Pending {
-			r.Status = status
+			r.Status, r.Card = status, card
 		}
 		ended = *r
 	})
@@ -196,6 +200,8 @@ func show(r *web.Request) *web.Response {
 		"Order":  found.Request.Reference,
 		"Items":  items(found.Request),
 		"Amount": money.Format(found.Request.Amount, found.Request.Currency),
+		"Pays":   !found.AsksCard,
+		"Keeps":  found.AsksCard || found.Request.KeepCard,
 	})
 }
 
@@ -211,6 +217,7 @@ func items(req payment.Request) []line {
 }
 
 type decision struct {
+	// Pay is yes, no, or declined_later for a card that only works once.
 	Pay string `json:"pay"`
 }
 
@@ -225,7 +232,12 @@ func decide(r *web.Request) *web.Response {
 		status = payment.Paid
 	}
 
-	ended, err := finish(r, r.PathValue("ref"), status)
+	card := goodCard
+	if form.Pay == "declined_later" {
+		status, card = payment.Paid, badCard
+	}
+
+	ended, err := finish(r, r.PathValue("ref"), status, card)
 	if err != nil {
 		return web.Fail(err)
 	}

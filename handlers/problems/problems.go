@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/parts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/plans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/redirects"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/repairs"
@@ -27,6 +28,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/stores"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
@@ -139,6 +141,14 @@ func Fail(err error) *web.Response {
 	}
 
 	if p, ok := errors.AsType[*wholesale.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*plans.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*subscriptions.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
 	}
 

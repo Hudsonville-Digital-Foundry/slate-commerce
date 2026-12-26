@@ -276,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the customer gets again and again, 20 at a time, with the canceled ones last */
+        get: operations["listSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/rewards": {
         parameters: {
             query?: never;
@@ -1124,6 +1141,58 @@ export interface components {
             rating: components["schemas"]["Rating"];
             /** @description Null for anything but a single trading card */
             card: components["schemas"]["CardFacts"] | null;
+            /** @description The ways to get the product again and again */
+            subscription_plans: components["schemas"]["SubscriptionPlan"][];
+            /** @description Whether shoppers have to choose a plan, and can't buy it just once */
+            subscription_only: boolean;
+        };
+        SubscriptionPlan: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            unit: "day" | "week" | "month" | "year";
+            /** @description How many units are between two orders */
+            count: number;
+            /** @description The same in words, such as every 2 weeks */
+            every: string;
+            /** @description What it saves on every order, in hundredths of a percent, so 1000 is 10% */
+            percent_off: number;
+        };
+        LinePlan: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            unit: "day" | "week" | "month" | "year";
+            count: number;
+            /** @description Such as every 2 weeks */
+            every: string;
+        };
+        Subscription: {
+            /** @enum {string} */
+            status: "active" | "paused" | "canceled";
+            /** @description Such as every 2 weeks */
+            every: string;
+            currency: string;
+            /** @description What each order costs before delivery, and before tax unless the store's prices included it when it started */
+            subtotal: number;
+            /**
+             * Format: date-time
+             * @description When the next order is placed. Only counts while it is active.
+             */
+            next_at: string;
+            /** @description Whether the card was declined, so the customer should give another one */
+            needs_card: boolean;
+            items: {
+                id: number;
+                product_id: number;
+                title: string;
+                variant_title: string;
+                quantity: number;
+                price: number;
+                properties: components["schemas"]["Property"][];
+            }[];
+            /** @description The page where the customer skips, pauses, changes, or cancels it */
+            url: string;
         };
         /** @description Which printing of a trading card a product is */
         CardFacts: {
@@ -1264,6 +1333,8 @@ export interface components {
             discount: number;
             tax: number;
             total: number;
+            /** @description What the shopper subscribes with, or null */
+            plan: components["schemas"]["LinePlan"] | null;
             /** @description What is in one of these when it is a bundle, or empty */
             bundle: {
                 variant_id: number;
@@ -1298,6 +1369,17 @@ export interface components {
             store_credit: number;
             /** @description The total without the store credit that is used */
             amount_due: number;
+            /** @description The orders that follow by themselves, one for each plan in the cart */
+            renewals: {
+                plan: components["schemas"]["LinePlan"];
+                /** @description What each order costs before delivery */
+                subtotal: number;
+                /**
+                 * Format: date-time
+                 * @description When the first one follows if the shopper orders now
+                 */
+                next_at: string;
+            }[];
             /** @description What stops this cart from being ordered */
             problems: {
                 field: string;
@@ -1394,6 +1476,13 @@ export interface components {
                      *     properties of a line again to change it. Empty values are left out.
                      */
                     properties?: components["schemas"]["Property"][];
+                    /**
+                     * @description One of the product's subscription_plans, for a shopper who wants it
+                     *     again and again, or null to buy it once. The same variant with
+                     *     another plan is another line, so send the ID of a line's plan again
+                     *     to change it.
+                     */
+                    plan_id?: number | null;
                 };
             };
         };
@@ -1862,6 +1951,32 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Order"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    listSubscriptions: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of subscriptions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Subscription"][];
                         meta: components["schemas"]["PageMeta"];
                     };
                 };

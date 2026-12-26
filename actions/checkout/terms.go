@@ -173,7 +173,7 @@ func (q Quote) Business() bool { return q.terms.Company != nil }
 // PaymentDays is how long this buyer has to pay after they order, or 0 when
 // they pay at the checkout.
 func (q Quote) PaymentDays() int {
-	if q.terms.Company == nil {
+	if q.terms.Company == nil || q.Subscribes() {
 		return 0
 	}
 
@@ -237,7 +237,7 @@ func PayOwed(ctx context.Context, order models.Order, provider string) (string, 
 			return errNotOwed
 		}
 
-		if err := checkProvider(ctx, provider); err != nil {
+		if err := checkProvider(ctx, provider, false); err != nil {
 			return err
 		}
 

@@ -17,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
@@ -314,5 +315,44 @@ func IndexOrders(r *web.Request) *web.Response {
 		}
 
 		return web.JSON(page[orderSummary]{orders, metaOf(found)})
+	})
+}
+
+type subscriptionSummary struct {
+	Status string `json:"status"`
+	// Every says how often an order follows, such as every 2 weeks.
+	Every    string    `json:"every"`
+	Currency string    `json:"currency"`
+	Subtotal int64     `json:"subtotal"`
+	NextAt   time.Time `json:"next_at"`
+	// NeedsCard says that the card was declined, so the customer should give
+	// another one.
+	NeedsCard bool                 `json:"needs_card"`
+	Items     []subscriptions.Line `json:"items"`
+	// URL is the page where the customer changes or cancels it.
+	URL string `json:"url"`
+}
+
+// IndexSubscriptions lists what a customer gets again and again. The canceled
+// ones come last.
+func IndexSubscriptions(r *web.Request) *web.Response {
+	return signedIn(r, func(customer models.Customer) *web.Response {
+		found, err := model.Query[models.Subscription]().With("items.variant.product").
+			WhereEq("customer_id", customer.ID).WhereEq("store_id", store.From(r).ID).
+			OrderByRaw("status = 'canceled'").OrderByDesc("id").Paginate(r, r.Page(20))
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		summaries := []subscriptionSummary{}
+		for _, s := range found.Items() {
+			summaries = append(summaries, subscriptionSummary{
+				Status: s.Status, Every: s.Interval().String(), Currency: s.Currency, Subtotal: s.Subtotal(), NextAt: s.NextAt,
+				NeedsCard: s.Trouble == models.TroubleCard && s.Status != models.SubscriptionCanceled,
+				Items:     subscriptions.Lines(s), URL: subscriptions.URL(r, s),
+			})
+		}
+
+		return web.JSON(page[subscriptionSummary]{summaries, metaOf(found)})
 	})
 }
