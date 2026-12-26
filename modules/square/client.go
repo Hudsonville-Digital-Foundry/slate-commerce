@@ -232,14 +232,18 @@ func (c client) sendChanges(ctx context.Context, key string, changes []map[strin
 	return err
 }
 
+// sale is an order in Square. A refund is an order of its own there, with
+// returns, and an exchange has both returns and items.
 type sale struct {
-	ID         string     `json:"id"`
-	LocationID string     `json:"location_id"`
-	ClosedAt   *time.Time `json:"closed_at"`
-	Total      money      `json:"total_money"`
-	Tax        money      `json:"total_tax_money"`
-	Discount   money      `json:"total_discount_money"`
-	Items      []struct {
+	ID        string     `json:"id"`
+	CreatedAt time.Time  `json:"created_at"`
+	ClosedAt  *time.Time `json:"closed_at"`
+	Total     money      `json:"total_money"`
+	Tax       money      `json:"total_tax_money"`
+	Discount  money      `json:"total_discount_money"`
+	Tip       money      `json:"total_tip_money"`
+	Items     []struct {
+		UID         string `json:"uid"`
 		VariationID string `json:"catalog_object_id"`
 		Name        string `json:"name"`
 		Variation   string `json:"variation_name"`
@@ -249,8 +253,48 @@ type sale struct {
 		Discount    money  `json:"total_discount_money"`
 		Total       money  `json:"total_money"`
 	} `json:"line_items"`
+	Returns []saleReturn `json:"returns"`
+	Refunds []struct {
+		Reason string `json:"reason"`
+		Status string `json:"status"`
+	} `json:"refunds"`
 }
 
+type saleReturn struct {
+	// SaleID is empty when the cashier didn't look the sale up.
+	SaleID string `json:"source_order_id"`
+	Items  []struct {
+		SaleItemUID string `json:"source_line_item_uid"`
+		Quantity    string `json:"quantity"`
+	} `json:"return_line_items"`
+	Amounts struct {
+		Total money `json:"total_money"`
+		Tip   money `json:"tip_money"`
+	} `json:"return_amounts"`
+}
+
+// at is when a sale was made. Square leaves out when some orders were closed.
+func (s sale) at() time.Time {
+	if s.ClosedAt != nil {
+		return *s.ClosedAt
+	}
+
+	return s.CreatedAt
+}
+
+// refused reports whether none of the money went back after all.
+func (s sale) refused() bool {
+	for _, r := range s.Refunds {
+		if r.Status != "REJECTED" && r.Status != "FAILED" {
+			return false
+		}
+	}
+
+	return len(s.Refunds) > 0
+}
+
+// sales lists what changed, not what was closed, because sales that were taken
+// offline arrive late and a refund may have no time of closing.
 func (c client) sales(ctx context.Context, locationIDs []string, after time.Time, each func(sale) error) error {
 	for cursor := ""; ; {
 		page, err := post[struct {
@@ -261,9 +305,9 @@ func (c client) sales(ctx context.Context, locationIDs []string, after time.Time
 			"query": map[string]any{
 				"filter": map[string]any{
 					"state_filter":     map[string]any{"states": []string{"COMPLETED"}},
-					"date_time_filter": map[string]any{"closed_at": map[string]any{"start_at": after.UTC().Format(time.RFC3339)}},
+					"date_time_filter": map[string]any{"updated_at": map[string]any{"start_at": after.UTC().Format(time.RFC3339)}},
 				},
-				"sort": map[string]any{"sort_field": "CLOSED_AT", "sort_order": "ASC"},
+				"sort": map[string]any{"sort_field": "UPDATED_AT", "sort_order": "ASC"},
 			},
 		}))
 		if err != nil {
