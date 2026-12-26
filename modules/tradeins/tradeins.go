@@ -18,6 +18,7 @@ func (Module) Info() module.Info {
 		ID:          ID,
 		Name:        "Trade-ins",
 		Description: "Buy things from customers for cash or store credit, and put them into stock.",
+		Industries:  []module.Industry{module.Games, module.Secondhand, module.Repairs},
 		Settings: []module.Setting{
 			{
 				Key: "credit_percent", Label: "Store credit, in percent", Kind: module.Text, Required: true, Default: "50",

@@ -51,8 +51,8 @@ const suppressions: Record<string, string> = {
 };
 
 export default function Show({ customer, orders, reviews, subscriptions, credit, points, phones, texting }: Props) {
-    const { stores = [] } = usePage().props;
-    const rewards = usePage().props.desks?.includes('rewards');
+    const { stores = [], desks } = usePage().props;
+    const rewards = desks?.includes('rewards');
     const form = useForm({ note: customer.note });
 
     const submit = (event: FormEvent) => {
@@ -102,12 +102,16 @@ export default function Show({ customer, orders, reviews, subscriptions, credit,
                             {customer.company && (
                                 <p>
                                     Buys for{' '}
-                                    <Link
-                                        href={`/admin/wholesale/accounts/${customer.company.id}`}
-                                        className="underline"
-                                    >
-                                        {customer.company.name}
-                                    </Link>
+                                    {desks?.includes('wholesale') ? (
+                                        <Link
+                                            href={`/admin/wholesale/accounts/${customer.company.id}`}
+                                            className="underline"
+                                        >
+                                            {customer.company.name}
+                                        </Link>
+                                    ) : (
+                                        `${customer.company.name}, at the usual prices while Wholesale is off`
+                                    )}
                                 </p>
                             )}
                             {customer.addresses

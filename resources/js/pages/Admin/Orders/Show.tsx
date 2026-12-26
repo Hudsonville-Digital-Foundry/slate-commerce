@@ -18,7 +18,8 @@ import type { Address, Order, OrderItem, PrintsDesk } from '@/types';
 export default function Show({ order, desk, prints }: { order: Order; desk: PackingDesk; prints: PrintsDesk }) {
     const { money } = useMoney();
     const storeName = useStoreName();
-    const manages = usePage().props.auth?.role !== 'fulfillment';
+    const { auth, desks } = usePage().props;
+    const manages = auth?.role !== 'fulfillment';
     const amount = (value: number) => money(value, order.currency);
     const collected = ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status);
     const owed = isOwed(order);
@@ -231,7 +232,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                                 </p>
                             )}
                             {order.company &&
-                                (manages ? (
+                                (manages && desks?.includes('wholesale') ? (
                                     <Link
                                         href={`/admin/wholesale/accounts/${order.company.id}`}
                                         className="w-fit underline"

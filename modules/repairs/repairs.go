@@ -21,6 +21,7 @@ func (Module) Info() module.Info {
 		ID:          ID,
 		Name:        "Repairs",
 		Description: "Take in devices, send estimates, and let customers approve and pay online.",
+		Industries:  []module.Industry{module.Repairs, module.Games},
 		Settings: []module.Setting{
 			{Key: "tax_parts", Label: "Charge tax on parts", Kind: module.Toggle, Default: "true", Help: "You can change it for each line."},
 			{

@@ -4,12 +4,14 @@
 
 Each printing of a card is a product, and each condition and finish of it is a variant. So singles have stock, prices, orders, and channels like everything else you sell.
 
+An owner switches on **Singles** under **Modules**, on the **Game stores** tab. If you switch it off later, your cards stay for sale like any other product, but their prices stop following the market.
+
 > [!NOTE]
 > Slate was tested against simulated versions of Scryfall, TCGdex, and JustTCG, not the real ones. Try a few cards first.
 
 ## Where cards come from
 
-Switch on the catalogs of your games under **Modules**:
+Switch on the catalogs of your games on the same tab:
 
 | Module | Games | |
 | :-- | :-- | :-- |

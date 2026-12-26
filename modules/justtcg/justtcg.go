@@ -40,7 +40,8 @@ func (Module) Info() module.Info {
 	return module.Info{
 		ID:          id,
 		Name:        "JustTCG",
-		Description: "Market prices of single cards by condition, for Magic, Pokémon, Yu-Gi-Oh!, Lorcana, One Piece and more. Also finds cards of those games.",
+		Description: "Market prices of single cards by condition, for Magic, Pokémon, Yu-Gi-Oh!, Lorcana, One Piece, and more. Also finds cards of those games.",
+		Industries:  []module.Industry{module.Games},
 		Settings: []module.Setting{
 			{Key: "key", Label: "API key", Kind: module.Secret, Required: true, Help: "From your JustTCG dashboard. A shop needs a paid plan, because the free one is only for personal use."},
 			{Key: "batch", Label: "Cards per request", Kind: module.Select, Options: []string{"20", "100", "200"}, Default: "100", Help: "Your plan's limit: 20 on Free, 100 on Starter and Professional, and 200 on Enterprise."},

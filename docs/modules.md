@@ -82,6 +82,8 @@ module.Install(
 
 The package can live in `modules/` or in a Go module of its own.
 
+The **Modules** page has a tab for each kind of shop. A module goes under **Core** unless its `Info` lists other `Industries`, such as `[]module.Industry{module.Games, module.Secondhand}`. The tabs are in `module/industry.go`.
+
 ## What a module can add
 
 | Method | Adds |

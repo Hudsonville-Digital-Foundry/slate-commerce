@@ -25,6 +25,7 @@ const detroit = "America/Detroit"
 // eventForm is what the admin sends for an event in two days, with changes.
 func eventForm(t testing.TB, ctx context.Context, title string, details obj) obj {
 	t.Helper()
+	enable(t, ctx, "events", nil)
 
 	event := obj{
 		"place": "Back room", "address": "1 Main St", "time_zone": detroit, "admission": "open", "per_booking": 4,

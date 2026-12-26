@@ -2,6 +2,8 @@
 
 Hosting a game night, a workshop, or an open house on a holiday? Put it on your calendar under **Events**, and it shows up on your site next to everything you sell. Most events don't need more than a date and a place. When one does, Slate also does tickets, free or paid, and checks them at the door.
 
+An owner switches on **Events** under **Modules**, where it's on both the **Core** and **Game stores** tabs. If you switch it off later, your site stops showing events and nobody can get new tickets. People who have a ticket can still open it, but you can't check them in until you switch it back on.
+
 ## Add an event
 
 Choose **Add an event** under **Events**. You write the text the same way as [a page or a post](website.md#write-one), with drafts and scheduling, and then fill in:

@@ -196,7 +196,7 @@ function GettingStarted({ setup, owner }: { setup: Setup; owner: boolean }) {
         [
             setup.payments,
             'Take payments',
-            'Switch on a payment module so that shoppers can pay.',
+            'Switch on a payment module so that shoppers can pay. Modules also has extras for your kind of shop.',
             '/admin/modules',
             'Open modules',
             owner,

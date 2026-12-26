@@ -42,7 +42,7 @@ var Kinds = []Kind{
 		topics: []string{outbox.StockLow},
 	},
 	{ID: Repairs, Name: "Repairs", Help: "When a colleague takes one in, and when a customer answers an estimate.", topics: []string{outbox.RepairReceived, outbox.RepairAnswered}, desk: "repairs"},
-	{ID: Applications, Name: "Wholesale applications", Help: "When a business asks for an account.", topics: []string{outbox.ApplicationReceived}, managers: true},
+	{ID: Applications, Name: "Wholesale applications", Help: "When a business asks for an account.", topics: []string{outbox.ApplicationReceived}, desk: "wholesale", managers: true},
 }
 
 // Topics are the events that alerts are about.

@@ -62,7 +62,8 @@ func Show(r *web.Request) *web.Response {
 			(select count(*) from products where deleted_at is null) as products,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,
 			(select count(*) from reviews where status = 'pending') as reviews,
-			(select count(*) from company_applications where status = 'pending' and (? = 0 or store_id = ?)) as applications`,
+			(select count(*) from company_applications where status = 'pending' and (? = 0 or store_id = ?)
+				and exists(select from module_installs where module = 'wholesale' and enabled)) as applications`,
 		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID,
 		f.StoreID, f.StoreID, f.StoreID, f.StoreID, f.StoreID, f.StoreID)
 	if err != nil {

@@ -23,6 +23,7 @@ func (Module) Info() module.Info {
 		ID:          ID,
 		Name:        "Consignment",
 		Description: "Sell things for customers, and pay them their part once something is sold.",
+		Industries:  []module.Industry{module.Games, module.Secondhand},
 		Settings: []module.Setting{
 			{
 				Key: "owner_percent", Label: "The owner's part, in percent", Kind: module.Text, Required: true, Default: "60",

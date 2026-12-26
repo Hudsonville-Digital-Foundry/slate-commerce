@@ -12,6 +12,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/card"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 )
@@ -47,6 +48,11 @@ func work(ctx context.Context) error {
 	}
 	if pricer == nil {
 		return forget(ctx, rules)
+	}
+
+	// Nobody would see the new prices, or those that wait for staff...
+	if on, err := module.Enabled(ctx, singles.ID); err != nil || !on {
+		return err
 	}
 
 	if err := reprice(ctx, rules); err != nil {

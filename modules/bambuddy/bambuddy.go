@@ -28,6 +28,7 @@ func (Module) Info() module.Info {
 		ID:          prints.ModuleID,
 		Name:        "Bambuddy",
 		Description: "Adds what people order to the print queue of your Bambu Lab printers. Choose the print files under Prints.",
+		Industries:  []module.Industry{module.Printing},
 		Settings: []module.Setting{
 			{Key: "address", Label: "Address of Bambuddy", Kind: module.Text, Required: true, Help: "Such as http://192.168.1.20:8000. This server has to be able to reach it."},
 			{Key: "key", Label: "API key", Kind: module.Secret, Required: true, Help: "From Settings, API Keys in Bambuddy. It only needs Read Status and Manage Queue."},

@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { CalendarDays, FileText, Newspaper, SearchX } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search, Status } from '@/components/admin';
@@ -19,6 +19,7 @@ interface Props {
 
 export default function Website({ articles, filters }: Props) {
     const { kind, search } = filters;
+    const { desks } = usePage().props;
     const names = kinds[kind];
     const add = (
         <Button asChild>
@@ -32,19 +33,21 @@ export default function Website({ articles, filters }: Props) {
                 {add}
             </PageHeader>
             <nav aria-label="Kinds" className="flex gap-1 border-b">
-                {Object.entries(kinds).map(([each, { many }]) => (
-                    <Link
-                        key={each}
-                        href={`${root}?kind=${each}`}
-                        aria-current={each === kind ? 'page' : undefined}
-                        className={cn(
-                            '-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground',
-                            each === kind && 'border-primary text-foreground',
-                        )}
-                    >
-                        {many}
-                    </Link>
-                ))}
+                {Object.entries(kinds)
+                    .filter(([each]) => each !== 'event' || desks?.includes('events'))
+                    .map(([each, { many }]) => (
+                        <Link
+                            key={each}
+                            href={`${root}?kind=${each}`}
+                            aria-current={each === kind ? 'page' : undefined}
+                            className={cn(
+                                '-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground',
+                                each === kind && 'border-primary text-foreground',
+                            )}
+                        >
+                            {many}
+                        </Link>
+                    ))}
             </nav>
             <Search key={kind} path={root} placeholder="Title" filters={filters}>
                 <input type="hidden" name="kind" value={kind} />

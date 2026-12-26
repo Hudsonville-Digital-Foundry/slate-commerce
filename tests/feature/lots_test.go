@@ -56,6 +56,7 @@ func assertLevel(t *testing.T, client *laraveltest.Client, variantID, wantOnHand
 
 func TestCardsInALotAreHeldUntilItIsSold(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleManager)
 	variant := addSingles(t, client.Context(), "a", bolt(), nearMint(10, 200)).VariantIDs[0]
 	lot := createLot(t, client, obj{"percent": 50})
@@ -89,6 +90,7 @@ func TestCardsInALotAreHeldUntilItIsSold(t *testing.T) {
 
 func TestAnEmptyLotCannotBeSold(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleManager)
 	lot := createLot(t, client, nil)
 
@@ -97,6 +99,7 @@ func TestAnEmptyLotCannotBeSold(t *testing.T) {
 
 func TestALotTakesAllCardsThatMatch(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleManager)
 	played := singles.Copies{Condition: "lp", Finish: "Normal", Quantity: 3, Price: new(int64(150))}
 	foil := singles.Copies{Condition: "nm", Finish: "Foil", Quantity: 9, Price: new(int64(4000))}
@@ -117,6 +120,7 @@ func TestALotTakesAllCardsThatMatch(t *testing.T) {
 
 func TestACollectionKeepsSomeCardsForTheStore(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleManager)
 	lot := createLot(t, client, obj{"name": "Estate", "cost": 1000})
 	cards := obj{
@@ -152,6 +156,7 @@ func TestACollectionKeepsSomeCardsForTheStore(t *testing.T) {
 
 func TestALotIsCopiedAsFarAsThereIsStock(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleManager)
 	variant := addSingles(t, client.Context(), "a", bolt(), nearMint(10, 200)).VariantIDs[0]
 	first := createLot(t, client, obj{"buyer": "Bulk Co", "percent": 80})
@@ -168,6 +173,7 @@ func TestALotIsCopiedAsFarAsThereIsStock(t *testing.T) {
 
 func TestTheListForABuyerHasNoMarketPrices(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleManager)
 	variant := addSingles(t, client.Context(), "a", bolt(), nearMint(10, 250)).VariantIDs[0]
 	_, err := db.Exec(client.Context(), "update card_variants set market_price = 7777 where variant_id = ?", variant)
@@ -182,6 +188,7 @@ func TestTheListForABuyerHasNoMarketPrices(t *testing.T) {
 
 func TestShoppersCannotBuyCardsInALot(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleManager)
 	variant := addSingles(t, client.Context(), "a", bolt(), nearMint(2, 250)).VariantIDs[0]
 	lot := createLot(t, client, nil)
@@ -196,6 +203,7 @@ func TestShoppersCannotBuyCardsInALot(t *testing.T) {
 
 func TestOnlyManagersSeeLots(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	client = signIn(client, models.RoleFulfillment)
 
 	client.Get(lotsPath).AssertForbidden()
@@ -203,6 +211,7 @@ func TestOnlyManagersSeeLots(t *testing.T) {
 
 func TestCardsOfATradeInGoInALot(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	ctx := client.Context()
 	enable(t, ctx, "trade_ins", nil)
 	bolts := addSingles(t, ctx, "a", bolt(), nearMint(1, 200)).VariantIDs[0]
@@ -242,6 +251,7 @@ func TestCardsOfATradeInGoInALot(t *testing.T) {
 
 func TestALotIsSoldWithAnOrder(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	ctx := client.Context()
 	company(t, ctx, models.Company{Name: "Bulk Co", PaymentDays: 30}, "bulk@example.com")
 	buyer := customerByEmail(t, ctx, "bulk@example.com")
@@ -288,6 +298,7 @@ func TestALotIsSoldWithAnOrder(t *testing.T) {
 
 func TestARefusedOrderLeavesTheLotAsItWas(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "singles", nil)
 	ctx := client.Context()
 	company(t, ctx, models.Company{Name: "Bulk Co"}, "bulk@example.com")
 	buyer := customerByEmail(t, ctx, "bulk@example.com")

@@ -16,6 +16,7 @@ import (
 
 func priceList(t testing.TB, ctx context.Context, list models.PriceList) models.PriceList {
 	t.Helper()
+	enable(t, ctx, "wholesale", nil)
 	must(t, wholesale.SaveList(ctx, &list))
 
 	return list
@@ -24,6 +25,7 @@ func priceList(t testing.TB, ctx context.Context, list models.PriceList) models.
 // company adds a business account that one person buys for.
 func company(t testing.TB, ctx context.Context, c models.Company, email string) models.Company {
 	t.Helper()
+	enable(t, ctx, "wholesale", nil)
 	must(t, model.Create(ctx, &c))
 	must(t, wholesale.AddPerson(ctx, c, email, "Corner", "Shop"))
 
@@ -162,6 +164,7 @@ func TestWholesaleOrdersKeepWhoBoughtAndWhyNoTaxWasCharged(t *testing.T) {
 
 func TestStaffManageBusinessAccounts(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "wholesale", nil)
 	ctx := client.Context()
 	cola := sell(t, ctx, "Cola", 300, 10)
 	manager := signIn(client, models.RoleManager).WithoutRedirects()

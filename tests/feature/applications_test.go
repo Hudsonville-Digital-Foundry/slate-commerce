@@ -21,6 +21,7 @@ const applications = "/admin/wholesale/applications"
 
 func takeApplications(t testing.TB, ctx context.Context, values db.Values) {
 	t.Helper()
+	enable(t, ctx, "wholesale", nil)
 	settings, err := wholesale.LoadSettings(ctx)
 	must(t, err)
 	values["takes_applications"] = true
@@ -130,6 +131,7 @@ func TestApplyingTwiceDoesNotOpenTwoAccounts(t *testing.T) {
 
 func TestWholesaleSettings(t *testing.T) {
 	client := tests.New(t)
+	enable(t, client.Context(), "wholesale", nil)
 	manager := signIn(client, models.RoleManager).WithoutRedirects()
 	manager.PutJSON(applications+"/settings", obj{"notify_email": "nobody"}).AssertInvalid("notify_email")
 	manager.PutJSON(applications+"/settings", obj{"takes_applications": true, "introduction": "Hello."}).AssertFound()

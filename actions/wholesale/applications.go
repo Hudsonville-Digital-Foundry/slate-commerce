@@ -10,6 +10,8 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -36,14 +38,26 @@ type ApplicationEvent struct {
 	ApplicationID int64 `json:"application_id"`
 }
 
+// Applications returns a store's settings, and whether businesses can apply now.
+func Applications(ctx context.Context) (models.WholesaleSettings, bool, error) {
+	settings, err := LoadSettings(ctx)
+	if err != nil || !settings.TakesApplications {
+		return settings, false, err
+	}
+
+	on, err := module.Enabled(ctx, wholesale.ID)
+
+	return settings, on, err
+}
+
 // Apply saves an application for staff to decide on.
 func Apply(ctx context.Context, application models.CompanyApplication) error {
-	settings, err := LoadSettings(ctx)
+	_, open, err := Applications(ctx)
 	if err != nil {
 		return err
 	}
 
-	if !settings.TakesApplications {
+	if !open {
 		return ErrClosed
 	}
 

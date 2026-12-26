@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	cards "github.com/hudsonville-digital-foundry/slate-commerce/modules/singles"
 	settings "github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -141,6 +142,10 @@ func form(r *web.Request, tradeIn *models.TradeIn) *web.Response {
 func lotsFor(r *web.Request, tradeIn *models.TradeIn) (bool, []models.Lot, error) {
 	if tradeIn == nil || tradeIn.Status != models.TradeInAccepted || tradeIn.LotID != nil {
 		return false, nil, nil
+	}
+
+	if on, err := module.Enabled(r, cards.ID); err != nil || !on {
+		return false, nil, err
 	}
 
 	cards, err := lots.CardsOf(r, tradeIn.ID)

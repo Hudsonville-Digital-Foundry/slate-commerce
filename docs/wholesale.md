@@ -4,11 +4,16 @@ Sell to other businesses at their own prices, from the same products and the sam
 
 ## Setting it up
 
+First, an owner switches on **Wholesale** under **Modules**. Then:
+
 1. Open **Wholesale**, then **Price lists**, and add a list for most of your accounts, such as "Wholesale" with 30 percent off.
 2. Go back to **Wholesale** and add an account for each business, with that price list.
 3. On the account, add the email address of everyone who orders. Slate doesn't email them, so tell them to [sign in](customers.md#accounts) to your shop with that address.
 
 You don't have to add everyone yourself, because businesses can also [apply for an account](#applications) in your shop.
+
+> [!IMPORTANT]
+> If you switch **Wholesale** off, businesses pay what everyone else pays until you switch it back on. They also pay sales tax, and they pay at the checkout. Their accounts and price lists stay as they are. A price list that you gave to a [whole store](stores.md) keeps working.
 
 ## Applications
 
