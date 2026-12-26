@@ -2,19 +2,22 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { EditDialog } from '@/components/admin';
-import { ChangeTable, SyncHeader } from '@/components/sync';
+import { ChangeTable, StandingBadge, SyncHeader } from '@/components/sync';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import {
+    type Choice,
     fieldLabels,
     type Place,
     productFields,
     type Rule,
     show,
+    type Standing,
     type SyncChange,
     type SyncConnection,
     type SyncProduct,
@@ -41,6 +44,15 @@ interface Props {
     changes: SyncChange[];
     rules: Rule[];
     candidates: Candidate[];
+    selling: Sale[];
+}
+
+interface Sale {
+    connection_id: number;
+    standing: Standing;
+    choice: Choice;
+    /** Whether Slate can take products offline there. */
+    goes_offline: boolean;
 }
 
 export default function Product(props: Props) {
@@ -51,7 +63,7 @@ export default function Product(props: Props) {
     const failed = records.some((r) => r.error) || props.levels.some((l) => l.error);
     const path = `/admin/sync/products/${product.id}`;
 
-    usePoll(5000, { only: ['product', 'stocks', 'levels', 'changes'] });
+    usePoll(5000, { only: ['product', 'selling', 'stocks', 'levels', 'changes'] });
 
     return (
         <>
@@ -70,6 +82,7 @@ export default function Product(props: Props) {
                 <Separate product={product} records={records} connections={connections} />
             </SyncHeader>
             <Problems records={records} levels={props.levels} connections={connections} />
+            {props.selling.length > 0 && <Selling {...props} />}
             <Fields
                 {...props}
                 title="Product"
@@ -111,6 +124,96 @@ export default function Product(props: Props) {
                 </Card>
             )}
         </>
+    );
+}
+
+const hints: Partial<Record<Standing, string>> = {
+    alike: 'Another product there has the same title. If it is this one, match them. If not, add this one anyway.',
+    no_sku: 'Every version needs a SKU that no other product has before Slate can add it.',
+    waiting: "Slate adds it as soon as it's sending there.",
+    deleted: "Someone deleted it there, so Slate doesn't add it again.",
+};
+
+/** Says where the product is for sale, and lets staff change that. */
+function Selling({ product, connections, selling }: Props) {
+    const [busy, setBusy] = useState(false);
+    const chooses = useCan()('sync.follow');
+    const choose = (sale: Sale, choice: Choice, anyway = false) =>
+        router.post(
+            '/admin/sync/selling',
+            { product_ids: [product.id], choices: [{ connection_id: sale.connection_id, choice }], anyway },
+            { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
+        );
+
+    const actions = (sale: Sale): [string, Choice, boolean?][] => {
+        const back: [string, Choice][] = sale.choice === 'rules' ? [] : [['Leave it to the rules', 'rules']];
+
+        switch (sale.standing) {
+            case 'there':
+                return sale.goes_offline ? [['Take it offline', 'off'], ...back] : back;
+            case 'offline':
+                return [['Put it back up for sale', 'on'], ...back];
+            case 'waiting':
+                return [["Don't add it", 'off'], ...back];
+            case 'alike':
+                return [
+                    ['Add it anyway', 'on', true],
+                    ['Keep it out', 'off'],
+                ];
+            case 'unwanted':
+                return [['Sell it there', 'on'], ...back];
+            case 'deleted':
+                return [];
+            default:
+                return [
+                    ...(sale.choice === 'on' ? [] : ([['Sell it there', 'on']] satisfies [string, Choice][])),
+                    ['Keep it out', 'off'],
+                    ...back,
+                ];
+        }
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Where it&apos;s sold</h2>
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <ul className="divide-y">
+                    {selling.map((sale) => (
+                        <li
+                            key={sale.connection_id}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                        >
+                            <div className="grid gap-1">
+                                <span className="flex items-center gap-2 text-sm font-medium">
+                                    {connections.find((c) => c.id === sale.connection_id)?.name}
+                                    <StandingBadge standing={sale.standing} />
+                                </span>
+                                {hints[sale.standing] && (
+                                    <p className="max-w-prose text-xs text-muted-foreground">{hints[sale.standing]}</p>
+                                )}
+                            </div>
+                            <span className="flex flex-wrap gap-2">
+                                {(chooses ? actions(sale) : []).map(([label, choice, anyway]) => (
+                                    <Button
+                                        key={label}
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={busy}
+                                        onClick={() => choose(sale, choice, anyway)}
+                                    >
+                                        {label}
+                                    </Button>
+                                ))}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </CardContent>
+        </Card>
     );
 }
 

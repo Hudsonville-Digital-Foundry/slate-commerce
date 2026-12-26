@@ -40,7 +40,7 @@ const sameTitles = `
 			min(nullif(ltrim(lower(fields->>'barcode'), '0'), '')) as barcode
 		from sync_variants group by sync_product_id
 	), products as (
-		select p.id, btrim(regexp_replace(regexp_replace(lower(p.fields->>'title'), '[''’]', '', 'g'), '[^[:alnum:]]+', ' ', 'g')) as title,
+		select p.id, slate_plain_title(p.fields->>'title') as title,
 			v.id as variant_id, v.variants, v.price, v.barcode
 		from sync_products p join variants v on v.sync_product_id = p.id
 	), pairs as (

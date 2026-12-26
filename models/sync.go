@@ -28,8 +28,23 @@ type SyncConnection struct {
 	Secrets  crypt.Encrypted[map[string]string] `json:"-"`
 	Enabled  bool                               `json:"enabled"`
 	// Sends says whether Slate may change anything in the other system.
-	Sends   bool `json:"sends"`
+	Sends bool `json:"sends"`
+	// SendsChosen limits sending to the products that staff chose for this
+	// connection, to try it with a few first. Sends is off then.
+	SendsChosen bool `json:"sends_chosen"`
+	// Creates says that every product is added that the other system doesn't
+	// have.
 	Creates bool `json:"creates"`
+	// AddsSince is set when only new products are added: those that turned up
+	// after this moment, and that AddsRules find.
+	AddsSince   *time.Time                `json:"adds_since"`
+	AddsRules   db.JSON[[]CollectionRule] `json:"adds_rules" db:",default"`
+	AddsAnyRule bool                      `json:"adds_any_rule"`
+	// AddsLive puts added products up for sale right away. Otherwise they start
+	// as drafts.
+	AddsLive bool `json:"adds_live"`
+	// Channels are where a system with several sales channels shows them.
+	Channels db.JSON[[]string] `json:"channels" db:",default"`
 	// Held stops product changes when there are suspiciously many, until
 	// someone approves them.
 	Held     bool `json:"held"`
@@ -56,6 +71,9 @@ type SyncConnection struct {
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"-"`
 }
+
+// Writes says whether Slate may change anything in the other system.
+func (c SyncConnection) Writes() bool { return c.Sends || c.SendsChosen }
 
 const (
 	SyncOff     = "off"
@@ -160,6 +178,23 @@ type SyncRecord struct {
 	RetryAt   *time.Time `json:"retry_at"`
 	CreatedAt time.Time  `json:"-"`
 	UpdatedAt time.Time  `json:"-"`
+}
+
+// SyncChoice says whether staff want a product in a system, whatever the
+// system's rules for new products say.
+type SyncChoice struct {
+	model.Model
+
+	ID               int64 `json:"-"`
+	SyncConnectionID int64 `json:"connection_id"`
+	SyncProductID    int64 `json:"product_id"`
+	Offered          bool  `json:"offered"`
+	// Anyway adds the product although the system has one that looks the same.
+	Anyway bool `json:"anyway"`
+	// Pending is set until the other system was told.
+	Pending   bool      `json:"pending"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
 }
 
 // SyncPlace is somewhere stock is kept, whatever each connection calls it.

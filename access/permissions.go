@@ -167,7 +167,7 @@ var Groups = []Group{
 		{ID: ManageSettings, Name: "Change delivery, tax, and locations", least: managers},
 		{ID: RunImports, Name: "Import products, customers, and orders", least: managers},
 		{ID: ViewSync, Name: "See sync", least: managers},
-		{ID: FollowSync, Name: "Match products and retry sync", Needs: needs(ViewSync), least: managers},
+		{ID: FollowSync, Name: "Match products and retry sync", Help: "And choose which products each system sells.", Needs: needs(ViewSync), least: managers},
 		{ID: SetUpSync, Name: "Set up sync", Help: "Connect other systems, and choose which one is right about what.", Needs: needs(ViewSync), least: owners},
 		{ID: ManageModules, Name: "Switch modules on and off", Help: "That includes how you take payments, connected social accounts, and wallet passes.", least: owners},
 		{ID: PublishSite, Name: "Publish the storefront", least: owners},

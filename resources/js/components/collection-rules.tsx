@@ -10,22 +10,53 @@ import { Label } from '@/components/ui/label';
 import { fields, needsValue, type Rule } from '@/lib/collections';
 import { useMoney } from '@/lib/money';
 
+export interface Counted {
+    products?: number;
+    fits?: number;
+    absent?: number;
+}
+
+const ownCounts: NonNullable<RulesProps['counts']> = {
+    path: '/admin/collections/counts',
+    say: ({ products = 0 }) => (products === 1 ? '1 product fits' : `${products.toLocaleString()} products fit`),
+};
+
 interface RulesProps {
     rules: Rule[];
     anyRule: boolean;
     /** Tags that the store's products have, the most used first. */
     tags: string[];
     error?: string;
+    /** What rules can look at. Everything, unless this says otherwise. */
+    looksAt?: string[];
+    /** Says what happens without any rule. */
+    empty?: string;
+    /** Explains the number in a rule about stock. */
+    stockHelp?: string;
+    whenLabel?: string;
+    /** Where products are counted, and how to say what came back. */
+    counts?: { path: string; say: (answer: Counted) => string };
     onChange: (change: { rules?: Rule[]; any_rule?: boolean }) => void;
 }
 
 /** What a product has to be like to belong to a collection. */
-export function CollectionRules({ rules, anyRule, tags, error, onChange }: RulesProps) {
-    const [products, setProducts] = useState<number | null>(null);
-    const count = useHttp<{ rules: Rule[]; any_rule: boolean }, { products: number }>({ rules: [], any_rule: false });
+export function CollectionRules({
+    rules,
+    anyRule,
+    tags,
+    error,
+    looksAt = Object.keys(fields),
+    empty = 'Without rules, this collection only has the products you pick. Add a rule, such as a tag, and every product that fits shows up by itself, including the ones you add next year.',
+    stockHelp = "What you can sell online now. Products whose stock you don't track never run out.",
+    whenLabel = 'A product belongs here when',
+    counts = ownCounts,
+    onChange,
+}: RulesProps) {
+    const [counted, setCounted] = useState<Counted | null>(null);
+    const count = useHttp<{ rules: Rule[]; any_rule: boolean }, Counted>({ rules: [], any_rule: false });
 
     const change = (values: Parameters<typeof onChange>[0]) => {
-        setProducts(null);
+        setCounted(null);
         onChange(values);
     };
     const changeRule = (index: number, values: Partial<Rule>) =>
@@ -33,23 +64,18 @@ export function CollectionRules({ rules, anyRule, tags, error, onChange }: Rules
 
     const look = () => {
         count.transform(() => ({ rules, any_rule: anyRule }));
-        void count.post('/admin/collections/counts', { onSuccess: (answer) => setProducts(answer.products) });
+        void count.post(counts.path, { onSuccess: setCounted });
     };
 
     const problem = error ?? count.errors.rules;
 
     return (
         <div className="grid gap-4">
-            {rules.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                    Without rules, this collection only has the products you pick. Add a rule, such as a tag, and every
-                    product that fits shows up by itself, including the ones you add next year.
-                </p>
-            )}
+            {rules.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
             {rules.length > 1 && (
                 <SelectField
                     className="w-fit"
-                    label="A product belongs here when"
+                    label={whenLabel}
                     value={anyRule ? 'any' : 'all'}
                     options={[
                         ['all', 'all of these are true'],
@@ -67,7 +93,7 @@ export function CollectionRules({ rules, anyRule, tags, error, onChange }: Rules
                             <SelectField
                                 label="Look at"
                                 value={rule.field}
-                                options={Object.entries(fields).map(([value, { label }]) => [value, label])}
+                                options={looksAt.map((value) => [value, fields[value]?.label ?? value])}
                                 onChange={(field) =>
                                     changeRule(index, {
                                         field,
@@ -87,6 +113,7 @@ export function CollectionRules({ rules, anyRule, tags, error, onChange }: Rules
                                     <Value
                                         rule={rule}
                                         tags={tags}
+                                        stockHelp={stockHelp}
                                         onChange={(values) => changeRule(index, { values })}
                                     />
                                 </div>
@@ -123,9 +150,9 @@ export function CollectionRules({ rules, anyRule, tags, error, onChange }: Rules
                         Count products
                     </Button>
                 )}
-                {products !== null && (
+                {counted !== null && (
                     <span role="status" className="text-sm">
-                        {products === 1 ? '1 product fits' : `${products.toLocaleString()} products fit`}
+                        {counts.say(counted)}
                     </span>
                 )}
             </div>
@@ -133,7 +160,17 @@ export function CollectionRules({ rules, anyRule, tags, error, onChange }: Rules
     );
 }
 
-function Value({ rule, tags, onChange }: { rule: Rule; tags: string[]; onChange: (values: string[]) => void }) {
+function Value({
+    rule,
+    tags,
+    stockHelp,
+    onChange,
+}: {
+    rule: Rule;
+    tags: string[];
+    stockHelp: string;
+    onChange: (values: string[]) => void;
+}) {
     const { currency } = useMoney();
     const [value = ''] = rule.values;
     const number = value === '' ? null : Number(value);
@@ -148,7 +185,7 @@ function Value({ rule, tags, onChange }: { rule: Rule; tags: string[]; onChange:
             return (
                 <TextField
                     label="Number"
-                    help="What you can sell online now. Products whose stock you don't track never run out."
+                    help={stockHelp}
                     type="number"
                     min={0}
                     required

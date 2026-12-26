@@ -126,7 +126,13 @@ func ShowProduct(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	selling, err := syncing.StandingsOf(r, product.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Sync/Product", inertia.Props{
+		"selling": selling,
 		"product": product, "connections": connections, "stocks": stocks, "levels": levels, "locations": locations,
 		"places": places, "changes": changes, "rules": rules, "candidates": candidates,
 	})

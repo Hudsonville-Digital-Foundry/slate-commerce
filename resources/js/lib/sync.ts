@@ -1,3 +1,4 @@
+import type { Rule as CollectionRule } from '@/lib/collections';
 import { formatMoney } from '@/lib/money';
 
 export type State = 'setup' | 'failing' | 'paused' | 'reading' | 'held' | 'watching' | 'live';
@@ -9,6 +10,8 @@ export interface SyncConnection {
     store_id: number;
     enabled: boolean;
     sends: boolean;
+    /** Only the products that staff chose are sent. */
+    sends_chosen: boolean;
     creates: boolean;
     held: boolean;
     first_read_at: string | null;
@@ -24,12 +27,62 @@ export interface ConnectionRow extends SyncConnection {
     system: string;
     traits: { reads: string[] | null; writes: string[] | null; creates: boolean; orders: boolean; lists: boolean };
     state: State;
-    waiting: { products: number; additions: number; levels: number; pending: number };
+    waiting: {
+        products: number;
+        additions: number;
+        levels: number;
+        pending: number;
+        chosen_additions: number;
+        /** How many products staff want there in all. */
+        chosen: number;
+    };
     running: SyncJob | null;
     products: number;
     refused: number;
     unmapped: number;
     orders: number;
+}
+
+/** Where a product is with one system. */
+export type Standing =
+    | 'there'
+    | 'offline'
+    | 'deleted'
+    | 'waiting'
+    | 'no_sku'
+    | 'alike'
+    | 'unwanted'
+    | 'absent'
+    | 'refused';
+
+export const standings: Record<Standing, string> = {
+    there: "It's there",
+    offline: 'Taken offline',
+    deleted: 'Deleted there',
+    waiting: 'To be added',
+    no_sku: 'Needs a SKU',
+    alike: 'Maybe there already',
+    unwanted: 'Kept out',
+    absent: 'Not there',
+    refused: 'Refused',
+};
+
+/** What staff say about a product and a system. */
+export type Choice = 'on' | 'off' | 'rules';
+
+/** What a system is given by itself. */
+export interface Adding {
+    mode: 'nothing' | 'new' | 'all';
+    rules: CollectionRule[];
+    any_rule: boolean;
+    live: boolean;
+    channels: string[];
+}
+
+export interface Kinds {
+    types: string[];
+    vendors: string[];
+    tags: string[];
 }
 
 export interface SyncJob {

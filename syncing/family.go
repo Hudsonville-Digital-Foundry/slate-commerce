@@ -20,6 +20,8 @@ type family struct {
 	variants []*models.SyncVariant
 	records  []*models.SyncRecord
 	changes  []models.SyncChange
+	// choices are what staff said, by connection.
+	choices map[int64]*models.SyncChoice
 	// before holds what is stored, to write only what changed.
 	before map[any]string
 }
@@ -50,7 +52,7 @@ func (e *engine) family(ctx context.Context, productID int64) (*family, error) {
 		f.addRecord(r)
 	}
 
-	return f, nil
+	return f, f.loadChoices(ctx)
 }
 
 func known(fields connector.Fields) connector.Fields {
@@ -112,6 +114,10 @@ func (f *family) save(ctx context.Context) error {
 				return err
 			}
 		}
+	}
+
+	if err := f.saveChoices(ctx); err != nil {
+		return err
 	}
 
 	moved := false
@@ -211,6 +217,16 @@ func (f *family) receive(r *models.SyncRecord, field connector.Field, fields con
 
 	r.Seen.V[field] = now
 
+	if wasSeen && f.apart(field, r.SyncConnectionID) {
+		// Whoever puts it up for sale there has changed their mind...
+		if choice := f.choices[r.SyncConnectionID]; seen == connector.Draft && now == connector.Active && !choice.Pending {
+			choice.Offered = true
+			r.Agreed.V[field] = now
+		}
+
+		return
+	}
+
 	switch {
 	case wasSeen && seen == now:
 		return
@@ -267,7 +283,10 @@ func (f *family) receive(r *models.SyncRecord, field connector.Field, fields con
 
 // receives reports whether changes to a field are sent to a connection.
 func (f *family) receives(field connector.Field, connectionID int64) bool {
-	return f.writes(field, connectionID) && f.connections[connectionID].Sends
+	c := f.connections[connectionID]
+	choice := f.choices[connectionID]
+
+	return f.writes(field, connectionID) && (c.Sends || c.SendsChosen && choice != nil && choice.Offered)
 }
 
 // known reports whether another connection that takes part in syncing a field
@@ -301,7 +320,7 @@ func (f *family) onlyApart(field connector.Field, variantID *int64, value string
 func (f *family) counts(field connector.Field, variantID *int64) []string {
 	var values []string
 	for _, r := range f.records {
-		if now, ok := r.Seen.V[field]; ok && value64(r.SyncVariantID) == value64(variantID) && f.reads(field, r.SyncConnectionID) {
+		if now, ok := r.Seen.V[field]; ok && value64(r.SyncVariantID) == value64(variantID) && f.reads(field, r.SyncConnectionID) && !f.apart(field, r.SyncConnectionID) {
 			values = append(values, now)
 		}
 	}
@@ -342,6 +361,10 @@ func (f *family) settle() {
 			}
 		}
 
+		if r.SyncVariantID == nil && r.ExternalID != nil && !r.Missing && !f.product.Paused {
+			waiting = f.settleChoice(r, waiting)
+		}
+
 		if r.ExternalID != nil && !slices.Equal(waiting, r.Waiting.V) {
 			r.Error, r.Attempts, r.RetryAt = "", 0, nil
 		}
@@ -372,7 +395,7 @@ func (f *family) sendable(r *models.SyncRecord, field connector.Field) bool {
 
 func (f *family) sourceRecord(field connector.Field, variantID *int64) *models.SyncRecord {
 	id := f.rules[field].SyncConnectionID
-	if id == nil {
+	if id == nil || f.apart(field, *id) {
 		return nil
 	}
 
@@ -441,6 +464,8 @@ type delivery struct {
 	// fields are the values sent, by the external ID of a variant, or "" for
 	// the product itself.
 	fields map[string]connector.Fields
+	// shortcoming is what a person still has to do about it there.
+	shortcoming string
 }
 
 // absorb takes in a product as a connection has it.
@@ -456,7 +481,15 @@ func (e *engine) absorb(ctx context.Context, connectionID int64, theirs connecto
 		for _, r := range f.records {
 			if r.SyncConnectionID == connectionID {
 				r.Error, r.Attempts, r.RetryAt = "", 0, nil
+
+				if r.SyncVariantID == nil && value(r.ExternalID) == theirs.ID {
+					r.Error = written.shortcoming
+				}
 			}
+		}
+
+		if _, told := written.fields[""][connector.Status]; told && f.choices[connectionID] != nil {
+			f.choices[connectionID].Pending = false
 		}
 	}
 
@@ -726,6 +759,10 @@ func unite(ctx context.Context, productIDs []int64) error {
 		if _, err := db.Table(table).WhereIn("sync_product_id", others).Update(ctx, db.Values{"sync_product_id": into}); err != nil {
 			return err
 		}
+	}
+
+	if err := uniteChoices(ctx, productIDs); err != nil {
+		return err
 	}
 
 	_, err := model.Query[models.SyncProduct]().WhereIn("id", others).Delete(ctx)

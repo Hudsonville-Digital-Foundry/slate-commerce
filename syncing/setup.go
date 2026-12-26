@@ -69,6 +69,7 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 			c.StoreID = store.From(ctx).ID
 		}
 		c.Secrets, c.CopiesOrders = crypt.NewEncrypted(map[string]string{}), true
+		c.AddsLive = c.Connector != SlateConnector
 		// Nothing is sent to a marketplace before someone lists it, which is
 		// allowance enough...
 		c.Sends = found.Traits().Lists
@@ -306,8 +307,9 @@ func CheckNow(ctx context.Context, c models.SyncConnection, everything bool) err
 }
 
 // Send lets Slate write to a connection, or stops it. Whoever allows it has
-// seen how much is waiting, so that much is approved.
-func Send(ctx context.Context, c models.SyncConnection, sends bool) error {
+// seen how much is waiting, so that much is approved. With only set, just the
+// products that staff chose for the connection are sent.
+func Send(ctx context.Context, c models.SyncConnection, sends, only bool) error {
 	if sends {
 		unread, err := model.Query[models.SyncConnection]().WhereEq("enabled", true).WhereNull("first_read_at").First(ctx)
 		if err == nil {
@@ -322,7 +324,7 @@ func Send(ctx context.Context, c models.SyncConnection, sends bool) error {
 		}
 	}
 
-	return change(ctx, c.ID, db.Values{"sends": sends, "approved": sends, "held": false})
+	return change(ctx, c.ID, db.Values{"sends": sends && !only, "sends_chosen": sends && only, "approved": sends, "held": false})
 }
 
 // settled makes sure that nobody allows changes that they can't see yet.
@@ -332,7 +334,7 @@ func settled(ctx context.Context) error {
 		return err
 	}
 
-	return &Problem{"sends", "Slate is still working out what your new rules change. Try again in a moment."}
+	return &Problem{"sends", "Slate is still working out what your last change means for your products. Try again in a moment."}
 }
 
 // Approve lets changes go through that were held back.
@@ -342,16 +344,6 @@ func Approve(ctx context.Context, c models.SyncConnection) error {
 	}
 
 	return change(ctx, c.ID, db.Values{"approved": true, "held": false})
-}
-
-// AddProducts says whether products are added that a connection doesn't have.
-func AddProducts(ctx context.Context, c models.SyncConnection, creates bool) error {
-	_, found, ok := module.From(ctx).Connector(c.Connector)
-	if creates && (!ok || !found.Traits().Creates) {
-		return &Problem{"creates", "Slate can't add products to " + c.Name + "."}
-	}
-
-	return change(ctx, c.ID, db.Values{"creates": creates, "approved": creates && c.Sends})
 }
 
 // Rule is how staff want a field to travel.
@@ -419,7 +411,7 @@ func SetRules(ctx context.Context, rules []Rule) error {
 		if stock {
 			// Every count may be different now, so someone has to look at them
 			// before they are sent...
-			if _, err := model.Query[models.SyncConnection]().Update(ctx, db.Values{"sends": false, "approved": false}); err != nil {
+			if _, err := model.Query[models.SyncConnection]().Update(ctx, db.Values{"sends": false, "sends_chosen": false, "approved": false}); err != nil {
 				return err
 			}
 
@@ -564,7 +556,7 @@ func SetPlaces(ctx context.Context, c models.SyncConnection, places []Place) err
 
 		// The counts at these locations have to be read, and looked at, before
 		// anything replaces them...
-		return change(ctx, c.ID, afresh(db.Values{"sends": false, "approved": false, "first_read_at": nil, "due_at": date.Now(ctx)}))
+		return change(ctx, c.ID, afresh(db.Values{"sends": false, "sends_chosen": false, "approved": false, "first_read_at": nil, "due_at": date.Now(ctx)}))
 	})
 }
 

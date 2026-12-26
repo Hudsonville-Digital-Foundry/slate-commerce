@@ -301,7 +301,7 @@ func TestSyncKeepsToTheStoreOfAConnection(t *testing.T) {
 	s.run()
 
 	for _, c := range []models.SyncConnection{shopify, woo} {
-		must(t, syncing.AddProducts(s.ctx, s.reload(c), true))
+		must(t, syncing.SetAdding(s.ctx, s.reload(c), syncing.Adding{Mode: syncing.AddsAll}))
 	}
 	s.start(slate, shopify, woo)
 	s.run()
@@ -314,7 +314,7 @@ func TestSyncKeepsToTheStoreOfAConnection(t *testing.T) {
 	s.want("cola in WooCommerce", s.woo.sku("cola") != nil, true)
 
 	// What is new in a system goes to its store...
-	must(t, syncing.AddProducts(s.ctx, s.reload(slate), true))
+	must(t, syncing.SetAdding(s.ctx, s.reload(slate), syncing.Adding{Mode: syncing.AddsAll}))
 	s.run()
 	s.run()
 	s.healthy()

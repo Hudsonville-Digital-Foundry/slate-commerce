@@ -13,7 +13,7 @@ Give everyone their own account under **Staff**. Each account has a role, which 
 | Products, collections, customers, reviews, and discounts | Yes | Yes | |
 | Delivery, tax, and locations | Yes | Yes | |
 | Imports and redirects | Yes | Yes | |
-| Follow sync, retry, and match products | Yes | Yes | |
+| Follow sync, retry, match products, and choose where they're sold | Yes | Yes | |
 | Set up sync | Yes | | |
 | Staff, [stores](stores.md), modules, API keys, webhooks, the site, the [system monitor](monitor.md), and [updates](updating.md#updating-from-the-admin) | Yes | | |
 
