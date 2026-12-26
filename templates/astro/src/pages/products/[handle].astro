@@ -90,6 +90,11 @@ const facts = {
                             </fieldset>
                         ))
                     }
+                    <fieldset id="plans" hidden>
+                        <legend>How often</legend>
+                        <div class="pills"></div>
+                        <p id="renews" class="quiet" hidden></p>
+                    </fieldset>
                     <div>
                         <label class="label" for="quantity">Quantity</label>
                         <div class="stepper">
@@ -163,9 +168,9 @@ const facts = {
 </Page>
 
 <script>
-    import { createGallery, findVariant, formatMoney, type OwnPrice, SlateError, withPrices } from '@slate-commerce/storefront';
+    import { createGallery, findVariant, formatMoney, type OwnPrice, planPrice, SlateError, withPrices } from '@slate-commerce/storefront';
 
-    import { cart, ownPrices, slate } from '../../lib/browser';
+    import { cart, make, ownPrices, slate } from '../../lib/browser';
 
     const form = document.querySelector<HTMLFormElement>('#buy')!;
     const button = form.querySelector<HTMLButtonElement>('.add')!;
@@ -175,6 +180,9 @@ const facts = {
     const message = document.querySelector('#message')!;
     const alert = document.querySelector<HTMLFormElement>('#alert');
     const gallery = createGallery(document.querySelector('.gallery')!);
+
+    // How often someone wants it isn't an option of the product...
+    const optionInputs = 'input[type=radio]:not([name=subscription_plan])';
 
     // Business accounts can have to order a minimum, or whole cases...
     let least = 1;
@@ -207,11 +215,31 @@ const facts = {
             Object.fromEntries(product.options.map((option) => [option.name, String(new FormData(form).get(option.name))]));
         const chosen = () => findVariant(product, choice());
 
+        const plans = form.querySelector<HTMLElement>('#plans')!;
+        const plan = () => product.subscription_plans.find(({ id }) => id === Number(new FormData(form).get('subscription_plan')));
+
+        if (product.subscription_plans.length > 0) {
+            const once = product.subscription_only ? [] : [{ id: 0, name: 'Just once', percent_off: 0 }];
+            const pills = [...once, ...product.subscription_plans].map(({ id, name, percent_off: off }, index) => {
+                const pill = make('label');
+                const input = make('input');
+                input.type = 'radio';
+                input.name = 'subscription_plan';
+                input.value = String(id);
+                input.checked = index === 0;
+                pill.append(input, make('span', '', off > 0 ? `${name}, save ${off / 100}%` : name));
+
+                return pill;
+            });
+            plans.querySelector('.pills')!.append(...pills);
+            plans.hidden = false;
+        }
+
         const asked = Number(new URLSearchParams(location.search).get('variant'));
         const first = product.variants.find((variant) => variant.id === asked) ?? product.variants.find((v) => v.available);
         first?.option_values.forEach((value, index) => {
             const name = product.options[index]?.name;
-            form.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((input) => {
+            form.querySelectorAll<HTMLInputElement>(optionInputs).forEach((input) => {
                 if (input.name === name) {
                     input.checked = input.value === value;
                 }
@@ -251,7 +279,11 @@ const facts = {
                 alert.querySelector('[role=status]')!.textContent = '';
             }
 
-            const amount = formatMoney(variant?.price ?? product.price_min, product.currency);
+            const every = plan();
+            const amount = formatMoney(planPrice(variant?.price ?? product.price_min, every), product.currency);
+            const renews = plans.querySelector<HTMLElement>('#renews')!;
+            renews.hidden = !every;
+            renews.textContent = every ? `We'll send it and charge your card ${every.every}. Skip, pause, or cancel online anytime.` : '';
             const before = variant?.compare_at_price && variant.compare_at_price > variant.price;
             price.replaceChildren(amount);
 
@@ -262,7 +294,7 @@ const facts = {
             }
 
             // Strikes through each choice that, with the rest of what's picked, can't be bought.
-            form.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach((input) => {
+            form.querySelectorAll<HTMLInputElement>(optionInputs).forEach((input) => {
                 const other = findVariant(product, { ...now, [input.name]: input.value });
                 input.classList.toggle('gone', !other?.available);
             });
@@ -280,7 +312,7 @@ const facts = {
             show();
 
             // Changing the quantity shouldn't take away a picture that someone picked.
-            if ((event.target as HTMLInputElement).type === 'radio') {
+            if ((event.target as HTMLInputElement).matches(optionInputs)) {
                 showOwnPicture();
             }
         });
@@ -296,7 +328,7 @@ const facts = {
             button.textContent = 'Adding';
 
             try {
-                await cart.add(variant.id, wanted());
+                await cart.add(variant.id, wanted(), undefined, plan()?.id);
                 message.classList.remove('wrong');
                 message.innerHTML = 'Added to your cart. <a href="/cart">Go to your cart</a>';
             } catch (error) {

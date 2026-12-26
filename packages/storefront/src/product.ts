@@ -1,4 +1,4 @@
-import type { OwnPrice, Product, Variant } from './client.js';
+import type { OwnPrice, Product, SubscriptionPlan, Variant } from './client.js';
 
 /** Finds the variant for a choice such as { Size: 'Small' }. */
 export function findVariant(product: Product, choice: Record<string, string>): Variant | undefined {
@@ -20,4 +20,9 @@ export function withPrices(product: Product, prices: OwnPrice[]): Product {
     return amounts.length === 0
         ? product
         : { ...product, variants, price_min: Math.min(...amounts), price_max: Math.max(...amounts) };
+}
+
+/** What a variant costs each time for someone who subscribes, or its own price without a plan. */
+export function planPrice(price: number, plan?: Pick<SubscriptionPlan, 'percent_off'> | null): number {
+    return plan ? price - Math.floor((price * plan.percent_off + 5_000) / 10_000) : price;
 }

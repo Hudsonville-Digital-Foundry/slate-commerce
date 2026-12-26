@@ -57,6 +57,9 @@ const (
 	RepairAnswered = "repair.answered"
 	StockLow       = "inventory.low"
 
+	// SubscriptionNotice emails a customer about their subscription.
+	SubscriptionNotice = "subscription.notice"
+
 	StaffInvited       = "staff.invited"
 	StaffPasswordAsked = "staff.password_asked"
 

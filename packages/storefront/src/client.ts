@@ -44,6 +44,10 @@ export type OwnPrice = components['schemas']['OwnPrice'];
 export type SavedAddress = components['schemas']['SavedAddress'];
 export type AddressInput = components['requestBodies']['Address']['content']['application/json'];
 export type Order = components['schemas']['Order'];
+/** A way to get a product again and again. */
+export type SubscriptionPlan = components['schemas']['SubscriptionPlan'];
+/** What a customer gets again and again. */
+export type Subscription = components['schemas']['Subscription'];
 type SignIn = components['schemas']['SignIn'];
 type Session = components['schemas']['Session'];
 export type ProductQuery = NonNullable<operations['listProducts']['parameters']['query']>;
@@ -178,6 +182,9 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
                 own<Account>('PUT', `/account/addresses/${id}`, address),
             deleteAddress: (id: number) => own<Account>('DELETE', `/account/addresses/${id}`),
             orders: (params: { page?: number } = {}) => own<Page<Order>>('GET', `/account/orders${query(params)}`),
+            /** Send the customer to the url of one to skip, pause, change, or cancel it. */
+            subscriptions: (params: { page?: number } = {}) =>
+                own<Page<Subscription>>('GET', `/account/subscriptions${query(params)}`),
             /** The customer's points, or null when the store has no rewards. */
             rewards: async (): Promise<Rewards | null> => {
                 try {
@@ -274,10 +281,20 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
             setCustomer: (token: string) => own<Cart>('PUT', `/carts/${part(token)}/customer`, {}),
             removeCustomer: (token: string) => call<Cart>('DELETE', `/carts/${part(token)}/customer`),
             get: (token: string) => call<Cart>('GET', `/carts/${part(token)}`),
-            add: (token: string, variantId: number, quantity = 1, properties: Property[] = []) =>
-                call<Cart>('POST', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),
-            setQuantity: (token: string, variantId: number, quantity: number, properties: Property[] = []) =>
-                call<Cart>('PUT', `/carts/${part(token)}/items`, { variant_id: variantId, quantity, properties }),
+            add: (
+                token: string,
+                variantId: number,
+                quantity = 1,
+                properties: Property[] = [],
+                planId: number | null = null,
+            ) => call<Cart>('POST', `/carts/${part(token)}/items`, item(variantId, quantity, properties, planId)),
+            setQuantity: (
+                token: string,
+                variantId: number,
+                quantity: number,
+                properties: Property[] = [],
+                planId: number | null = null,
+            ) => call<Cart>('PUT', `/carts/${part(token)}/items`, item(variantId, quantity, properties, planId)),
             setDiscount: (token: string, code: string) => call<Cart>('PUT', `/carts/${part(token)}/discount`, { code }),
             /** Remembers who is shopping. Only pass true for a box that the shopper ticked. */
             setContact: (token: string, email: string, acceptsMarketing = false) =>
@@ -286,6 +303,10 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
                 call<Quote>('POST', `/carts/${part(token)}/quote`, to),
         },
     };
+}
+
+function item(variantId: number, quantity: number, properties: Property[], planId: number | null) {
+    return { variant_id: variantId, quantity, properties, ...(planId === null ? {} : { plan_id: planId }) };
 }
 
 async function every<T>(load: (page: number) => Promise<Page<T>>): Promise<T[]> {

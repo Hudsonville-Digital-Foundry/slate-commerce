@@ -60,6 +60,9 @@ type itemForm struct {
 	// Properties belong to the line, so the same variant with other properties
 	// is another line.
 	Properties models.Properties `json:"properties"`
+	// PlanID is how the shopper subscribes, or null to buy it once. It belongs to
+	// the line too.
+	PlanID *int64 `json:"plan_id"`
 }
 
 func (f *itemForm) Rules() validation.Rules {
@@ -79,7 +82,7 @@ func changeItem(r *web.Request, add bool) *web.Response {
 	}
 
 	return withCart(r, func(cart models.Cart) error {
-		choice := checkout.Choice{VariantID: form.VariantID, Properties: form.Properties}
+		choice := checkout.Choice{VariantID: form.VariantID, Properties: form.Properties, PlanID: form.PlanID}
 
 		return checkout.SetQuantity(r, cart, choice, form.Quantity, add)
 	})

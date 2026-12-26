@@ -41,6 +41,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/slate"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/square"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcgdex"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
@@ -94,6 +95,7 @@ func Options() laravel.Options {
 				justtcg.New(),
 				bambuddy.New(),
 				wholesale.New(),
+				subscriptions.New(),
 
 				slate.New(),
 				shopify.New(),

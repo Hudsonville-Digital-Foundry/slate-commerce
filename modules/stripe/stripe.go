@@ -66,7 +66,7 @@ func (Module) Check(ctx context.Context, settings module.Settings) error {
 
 	_, err := read[struct{}](client(key).Get(ctx, apiURL+"/checkout/sessions?limit=1"))
 	if errors.Is(err, payment.ErrRefused) {
-		return &module.Problem{Key: "secret_key", Message: "Stripe didn't accept this key. A restricted key needs write access to Checkout Sessions and Refunds."}
+		return &module.Problem{Key: "secret_key", Message: "Stripe didn't accept this key. A restricted key needs write access to Checkout Sessions and Refunds, and for subscriptions also to Customers, Payment Intents, Payment Methods, and Setup Intents."}
 	}
 	if err != nil {
 		return &module.Problem{Key: "secret_key", Message: "Stripe couldn't be reached to check the key. Try again in a minute."}
@@ -122,6 +122,11 @@ func (p Provider) Start(ctx context.Context, req payment.Request) (payment.Sessi
 		form.Set(prefix+"[price_data][product_data][name]", item.Name)
 	}
 
+	if req.KeepCard {
+		form.Set("customer_creation", "always")
+		form.Set("payment_intent_data[setup_future_usage]", "off_session")
+	}
+
 	client, err := connect(ctx)
 	if err != nil {
 		return payment.Session{}, err
@@ -136,6 +141,17 @@ func (p Provider) Start(ctx context.Context, req payment.Request) (payment.Sessi
 }
 
 func (p Provider) Lookup(ctx context.Context, ref string) (payment.Payment, error) {
+	if charged(ref) {
+		client, err := connect(ctx)
+		if err != nil {
+			return payment.Payment{}, err
+		}
+
+		found, err := read[intent](client.Get(ctx, intentURL(ref)))
+
+		return found.payment(), err
+	}
+
 	found, err := lookup(ctx, ref)
 
 	return found.payment(), err
@@ -162,13 +178,18 @@ func (p Provider) Cancel(ctx context.Context, ref string) (payment.Payment, erro
 }
 
 func (p Provider) Refund(ctx context.Context, refund payment.Refund) (string, error) {
-	paid, err := lookup(ctx, refund.PaymentRef)
-	if err != nil {
-		return "", err
-	}
+	intentID := refund.PaymentRef
+	if !charged(refund.PaymentRef) {
+		paid, err := lookup(ctx, refund.PaymentRef)
+		if err != nil {
+			return "", err
+		}
 
-	if paid.PaymentIntent == "" {
-		return "", fmt.Errorf("%w: this order was paid in Stripe's test mode, so there is no money to return", payment.ErrRefused)
+		if paid.PaymentIntent == "" {
+			return "", fmt.Errorf("%w: this order was paid in Stripe's test mode, so there is no money to return", payment.ErrRefused)
+		}
+
+		intentID = paid.PaymentIntent
 	}
 
 	client, err := connect(ctx)
@@ -180,7 +201,7 @@ func (p Provider) Refund(ctx context.Context, refund payment.Refund) (string, er
 		ID     string `json:"id"`
 		Status string `json:"status"`
 	}](client.Header("Idempotency-Key", refund.Key).Form(url.Values{
-		"payment_intent": {paid.PaymentIntent},
+		"payment_intent": {intentID},
 		"amount":         {strconv.FormatInt(refund.Amount, 10)},
 	}).Post(ctx, apiURL+"/refunds"))
 	if err != nil {
@@ -325,7 +346,10 @@ func (s session) payment() payment.Payment {
 }
 
 // refusal is an answer from Stripe that asking again won't change.
-type refusal struct{ Code, Message string }
+type refusal struct {
+	Code, Message string
+	status        int
+}
 
 func (r *refusal) Error() string { return payment.ErrRefused.Error() + ": stripe: " + r.Message }
 func (r *refusal) Unwrap() error { return payment.ErrRefused }
@@ -351,7 +375,7 @@ func read[T any](res *httpclient.Response, err error) (T, error) {
 			return answer, fmt.Errorf("stripe: status %d: %s", res.Status, failure.Error.Message)
 		}
 
-		return answer, &refusal{failure.Error.Code, failure.Error.Message}
+		return answer, &refusal{failure.Error.Code, failure.Error.Message, res.Status}
 	}
 
 	if err := json.Unmarshal(res.Body, &answer); err != nil {

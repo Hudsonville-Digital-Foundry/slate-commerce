@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/plans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -50,11 +51,13 @@ func CompletedOrder(ctx context.Context, cart models.Cart) (*models.Order, error
 	return order, nil
 }
 
-// Choice is what tells the lines of a cart apart: a variant, and what the
-// shopper asked for on it, such as a name to engrave.
+// Choice is what tells the lines of a cart apart: a variant, what the shopper
+// asked for on it, such as a name to engrave, and how often they want it.
 type Choice struct {
 	VariantID  int64
 	Properties models.Properties
+	// PlanID is nil for something that the shopper buys once.
+	PlanID *int64
 }
 
 // SetQuantity changes how many of a choice are in a cart. Zero removes it.
@@ -72,7 +75,9 @@ func SetQuantity(ctx context.Context, cart models.Cart, choice Choice, quantity 
 		}
 
 		var item models.CartItem
-		if at := slices.IndexFunc(items, func(i models.CartItem) bool { return slices.Equal(i.Properties.V, properties) }); at >= 0 {
+		if at := slices.IndexFunc(items, func(i models.CartItem) bool {
+			return slices.Equal(i.Properties.V, properties) && samePlan(i.SubscriptionPlanID, choice.PlanID)
+		}); at >= 0 {
 			item = items[at]
 		}
 
@@ -94,9 +99,13 @@ func SetQuantity(ctx context.Context, cart models.Cart, choice Choice, quantity 
 			if err := checkAddable(ctx, cart, choice.VariantID); err != nil {
 				return err
 			}
+			if err := checkPlan(ctx, choice); err != nil {
+				return err
+			}
 		}
 
 		item.CartID, item.VariantID, item.Quantity, item.Properties = cart.ID, choice.VariantID, quantity, db.NewJSON(properties)
+		item.SubscriptionPlanID = choice.PlanID
 
 		return models.Save(ctx, item.ID, &item)
 	})
@@ -147,6 +156,28 @@ func checkAddable(ctx context.Context, cart models.Cart, variantID int64) error 
 	}
 
 	return err
+}
+
+func samePlan(a, b *int64) bool { return a == b || a != nil && b != nil && *a == *b }
+
+func checkPlan(ctx context.Context, choice Choice) error {
+	variant, err := model.Query[models.Variant]().With("product").Find(ctx, choice.VariantID)
+	if err != nil {
+		return err
+	}
+
+	offers, err := plans.For(ctx, []int64{variant.ProductID})
+
+	switch {
+	case err != nil:
+		return err
+	case choice.PlanID == nil && offers.Only(*variant.Product):
+		return &Problem{"plan_id", "This only comes as a subscription. Choose how often you want it."}
+	case choice.PlanID != nil && offers.Find(variant.ProductID, *choice.PlanID) == nil:
+		return &Problem{"plan_id", "You can't subscribe to this product that way."}
+	}
+
+	return nil
 }
 
 func SetDiscount(ctx context.Context, cart models.Cart, code string) error {

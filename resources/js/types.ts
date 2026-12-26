@@ -25,6 +25,19 @@ export interface ProductInput {
     variants: VariantInput[];
     collection_ids: number[];
     store_ids: number[];
+    plan_ids: number[];
+    subscription_only: boolean;
+}
+
+/** A way to subscribe to products. */
+export interface SubscriptionPlan {
+    id: number;
+    name: string;
+    unit: string;
+    count: number;
+    /** In hundredths of a percent. */
+    percent_off: number;
+    active: boolean;
 }
 
 /** An image or a video of a product. */
@@ -180,6 +193,8 @@ export interface OrderItem {
     discount: number;
     tax: number;
     total: number;
+    /** How often the customer wants it again, or null. */
+    plan: { id: number; name: string; every: string } | null;
     requires_shipping: boolean;
     weight_grams: number;
     fulfilled_quantity: number;
@@ -245,6 +260,8 @@ export interface Order {
     placed_at: string;
     /** What the customer's own books know the order by. */
     po_number: string;
+    /** The subscription that placed it, or null. */
+    subscription_id: number | null;
     /** The member of staff who entered it. */
     placed_by?: { name: string } | null;
     /** Set for an order that wasn't paid at the checkout. */

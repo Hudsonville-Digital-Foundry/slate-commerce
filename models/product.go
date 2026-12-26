@@ -42,13 +42,17 @@ type Product struct {
 	Metafields     db.JSON[map[string]string] `json:"metafields"`
 	SEOTitle       string                     `json:"seo_title" db:"seo_title"`
 	SEODescription string                     `json:"seo_description" db:"seo_description"`
-	CreatedAt      time.Time                  `json:"created_at"`
-	UpdatedAt      time.Time                  `json:"updated_at"`
-	DeletedAt      *time.Time                 `json:"-"`
+	// SubscriptionOnly says that nobody can buy the product just once.
+	SubscriptionOnly bool       `json:"subscription_only"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+	DeletedAt        *time.Time `json:"-"`
 
 	Media       []ProductMedium `json:"media,omitzero" model:"has_many"`
 	Variants    []Variant       `json:"variants,omitzero" model:"has_many,scope=NotDeleted"`
 	Collections []Collection    `json:"collections,omitzero" model:"belongs_to_many"`
+	// Plans are the subscriptions that the product comes in.
+	Plans []SubscriptionPlan `json:"-" model:"belongs_to_many,scope=NotDeleted"`
 	// Stores is empty for a product that only the first store sells.
 	Stores []Store `json:"-" model:"belongs_to_many"`
 	// StoreIDs says the same in full. Only the admin API fills it in.

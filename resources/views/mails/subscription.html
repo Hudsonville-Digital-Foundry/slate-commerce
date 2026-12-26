@@ -1,0 +1,18 @@
+<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 20px;">{{.Title}}</h1>
+    <p>{{.Text}}</p>
+    {{if .Lines}}
+    <table style="width: 100%; border-collapse: collapse;">
+        {{range .Lines}}
+        <tr>
+            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7;">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}{{range .Properties}}<br><span style="color: #71717a;">{{.Name}}: {{.Value}}</span>{{end}}</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7; text-align: right;">{{$.Money .Total}}</td>
+        </tr>
+        {{end}}
+        {{if .Total}}<tr><td style="padding: 8px 0;"><strong>Total with delivery{{if not .Subscription.TaxesIncluded}} and tax{{end}}</strong></td><td style="text-align: right;"><strong>{{.Total}}</strong></td></tr>{{end}}
+    </table>
+    {{if .Total}}<p style="color: #71717a;">Delivery{{if not .Subscription.TaxesIncluded}} and tax{{end}} can change a little by the day we charge your card.</p>{{else}}<p style="color: #71717a;">{{if .Subscription.TaxesIncluded}}Delivery comes{{else}}Delivery and tax come{{end}} on top.</p>{{end}}
+    {{end}}
+    <p><a href="{{.URL}}">{{.Action}}</a></p>
+    <p style="color: #71717a;">{{if ne .Subscription.Status "canceled"}}You can change, skip, pause, or cancel on that page whenever you like.<br>{{end}}{{.Store}}</p>
+</div>

@@ -2,7 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
-import { Confirm, EditDialog, PageHeader, Status } from '@/components/admin';
+import { Confirm, EditDialog, Notice, PageHeader, Status } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField } from '@/components/field';
 import { isOverdue, isOwed, originOf } from '@/components/orders-table';
 import { OrderPrints } from '@/components/print-jobs';
@@ -100,6 +100,17 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                 {order.placed_by ? `Entered by ${order.placed_by.name}` : originOf(order)},{' '}
                 {formatDate(order.placed_at)}
             </p>
+            {order.subscription_id !== null && (
+                <Notice tone="info">
+                    This order came from a{' '}
+                    {manages && desks?.includes('subscriptions') ? (
+                        <Link href={`/admin/subscriptions/${order.subscription_id}`}>subscription</Link>
+                    ) : (
+                        'subscription'
+                    )}
+                    .
+                </Notice>
+            )}
             {order.origin && <Origin order={order} />}
             {order.attention && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-danger-soft p-4 text-sm">
@@ -132,6 +143,9 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                                             <p className="text-muted-foreground">
                                                 {[item.variant_title, item.sku].filter(Boolean).join(', ')}
                                             </p>
+                                            {item.plan && (
+                                                <p className="text-muted-foreground">Subscribed, {item.plan.every}</p>
+                                            )}
                                             <Contents of={item.bundle} quantity={item.quantity} />
                                             <Properties of={item.properties} />
                                             <p className="text-muted-foreground">{progress(item)}</p>
