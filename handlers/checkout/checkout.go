@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
@@ -49,12 +50,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	payments, err := module.From(r).Payments(r)
+	payments, err := checkout.Providers(r, quote.Subscribes())
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	countries, err := countries(r)
+	countries, err := Countries(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -123,9 +124,9 @@ func customerOf(r *web.Request, cart models.Cart, countries []string) (*customer
 	return known, err
 }
 
-// countries lists where the flat rates deliver. An empty list means that
+// Countries lists where the flat rates deliver. An empty list means that
 // shoppers may enter any country.
-func countries(r *web.Request) ([]string, error) {
+func Countries(r *web.Request) ([]string, error) {
 	rates, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.From(r).ID).WhereEq("active", true).OrderBy("id").Get(r)
 	seen, found := map[string]bool{}, []string{}
 
@@ -158,6 +159,8 @@ type form struct {
 	ExpectedCredit int64          `json:"expected_credit"`
 	// AcceptsMarketing is true when the shopper ticked the box for news.
 	AcceptsMarketing bool `json:"accepts_marketing"`
+	// AgreesToRenew is true when they agreed to the orders of a subscription.
+	AgreesToRenew bool `json:"agrees_to_renew"`
 }
 
 func (f *form) Rules() validation.Rules {
@@ -187,6 +190,7 @@ func Store(r *web.Request) *web.Response {
 		PONumber:       f.PONumber,
 
 		AcceptsMarketing: f.AcceptsMarketing,
+		AgreesToRenew:    f.AgreesToRenew,
 	}
 	if f.Billing != nil {
 		details.Billing = new(f.Billing.Tidy())
@@ -262,16 +266,29 @@ func ShowOrder(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	// Someone may come back from paying before the event about it was handled...
+	if order.Collected() && slices.ContainsFunc(order.Items, func(i models.OrderItem) bool { return i.Plan != nil }) {
+		if err := subscriptions.Start(r, order.ID); err != nil {
+			r.Report(err)
+		}
+	}
+
+	manage, err := subscriptions.Of(r, order)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return private(inertia.Render("Checkout/Order", inertia.Props{
-		"reviews":     reviewable,
-		"token":       order.Token,
-		"downloads":   files,
-		"order":       describe(order),
-		"cart_url":    cartURL,
-		"payment_url": paymentURL,
-		"payments":    payments,
-		"tickets_url": ticketsURL,
-		"store":       storeProps(r),
+		"subscriptions": manage,
+		"reviews":       reviewable,
+		"token":         order.Token,
+		"downloads":     files,
+		"order":         describe(order),
+		"cart_url":      cartURL,
+		"payment_url":   paymentURL,
+		"payments":      payments,
+		"tickets_url":   ticketsURL,
+		"store":         storeProps(r),
 	}))
 }
 

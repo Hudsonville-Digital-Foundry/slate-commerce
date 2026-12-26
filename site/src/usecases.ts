@@ -423,7 +423,6 @@ export const useCases: UseCase[] = [
         ],
         missing: [
             'A form where shops apply for a wholesale account, and orders that a shop pays later. Today you add each account, and shops pay at the checkout.',
-            'Subscriptions, such as a box every month.',
             'Age checks at checkout, and the shipping rules for alcohol.',
             'Batch numbers, best-before dates, and recalls.',
             'Prices that include tax, which stores in Europe need.',

@@ -12,6 +12,14 @@ export interface ShippingRate {
     amount: number;
 }
 
+/** How often something is ordered again. */
+export interface OrderPlan {
+    id: number;
+    name: string;
+    /** Such as "every 2 weeks". */
+    every: string;
+}
+
 export interface QuoteLine {
     id: number;
     properties: Property[];
@@ -21,6 +29,7 @@ export interface QuoteLine {
     image_url: string;
     price: number;
     quantity: number;
+    plan: OrderPlan | null;
 }
 
 export interface Quote {
@@ -41,6 +50,8 @@ export interface Quote {
     store_credit_available: number;
     store_credit: number;
     amount_due: number;
+    /** The orders that follow by themselves, without delivery and tax. */
+    renewals: { plan: OrderPlan; subtotal: number; next_at: string }[];
     problems: { field: string; message: string }[];
 }
 
@@ -73,6 +84,7 @@ interface LinesProps {
     currency: string;
     lines: (Pick<QuoteLine, 'id' | 'properties' | 'title' | 'variant_title' | 'price' | 'quantity'> & {
         image_url?: string;
+        plan?: OrderPlan | null;
     })[];
 }
 
@@ -93,6 +105,7 @@ export function Lines({ currency, lines }: LinesProps) {
                         <p className="text-muted-foreground">
                             {[line.variant_title, `Quantity ${line.quantity}`].filter(Boolean).join(', ')}
                         </p>
+                        {line.plan && <p className="text-muted-foreground">Comes {line.plan.every}</p>}
                         <Properties of={line.properties} />
                     </div>
                     <p className="tabular-nums">{formatMoney(line.price * line.quantity, currency)}</p>

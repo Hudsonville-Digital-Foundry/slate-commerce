@@ -12,6 +12,7 @@ import {
     SlateError,
     srcset,
     mediaOf,
+    planPrice,
 } from '../src/index.js';
 import { useCart } from '../src/react.js';
 
@@ -112,6 +113,26 @@ describe('the client', () => {
 
         await expect(client.carts.get('nope')).rejects.toMatchObject({ name: 'SlateError', status: 404 });
         await expect(client.carts.get('nope')).rejects.toBeInstanceOf(SlateError);
+    });
+
+    it('subscribes to a plan, and only mentions one when there is one', async () => {
+        const bodies: unknown[] = [];
+        const client = createClient({
+            fetch: async (_, init) => {
+                bodies.push(JSON.parse(init?.body as string));
+
+                return Response.json({});
+            },
+        });
+
+        await client.carts.add('t', 9, 1, [], 2);
+        await client.carts.setQuantity('t', 9, 3);
+        expect(bodies).toEqual([
+            { variant_id: 9, quantity: 1, properties: [], plan_id: 2 },
+            { variant_id: 9, quantity: 3, properties: [] },
+        ]);
+        expect(planPrice(1995, { percent_off: 1000 })).toBe(1795);
+        expect(planPrice(1995)).toBe(1995);
     });
 
     it('reads every page and leaves empty filters out', async () => {

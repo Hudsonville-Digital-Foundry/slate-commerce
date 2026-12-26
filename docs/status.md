@@ -21,6 +21,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
 - [Wholesale](wholesale.md) prices, case quantities, tax exemption, and paying later for business accounts, which businesses can apply for
+- [Subscriptions](subscriptions.md) that place and pay for orders by themselves, with a page where customers skip, pause, or cancel
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts, and other automatic emails
 - [Rewards](rewards.md): points for orders online and in person, birthdays and friends, levels, and what customers get for their points
 - [Text messages](texts.md) to customers who asked for them
@@ -41,6 +42,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 These parts pass our own tests, but those tests talk to simulated versions of the services, not real accounts. So nobody has tried them for real yet, and you shouldn't trust them with real money or real customers until someone has. You don't need to write code to help: [Help test Slate](help-test.md) says how to try one with a test account and tell us what happened.
 
 - **Stripe.** Live keys are accepted, but Slate has never taken a real payment. [Try a test key first](stripe.md#trying-it).
+- **Subscriptions.** Slate has never charged a saved card at Stripe itself. [Try them with test payments first](subscriptions.md#trying-it).
 - **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Shipping labels.** Slate has never bought one from Shippo itself. [Try a test token first](shipping-labels.md#trying-it).
@@ -68,10 +70,10 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 
 - Prices that include tax, which stores in Europe need
 - Filing sales tax
-- Invoices as a PDF, orders that are paid in parts, and orders that repeat
+- Invoices as a PDF, and orders that are paid in parts
 - Live delivery rates from carriers at checkout, and labels for parcels that need a customs form
 - Paying consignment owners by bank transfer
-- Gift cards and subscriptions
+- Gift cards
 - Discounts without a code, or for some products or customers only
 - Marketplaces other than eBay and Etsy, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.

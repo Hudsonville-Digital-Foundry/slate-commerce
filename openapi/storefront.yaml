@@ -330,6 +330,25 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/Order' } }
                   meta: { $ref: '#/components/schemas/PageMeta' }
         '401': { $ref: '#/components/responses/SignedOut' }
+  /account/subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: What the customer gets again and again, 20 at a time, with the canceled ones last
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignedOut' }
   /account/rewards:
     get:
       operationId: getRewards
@@ -775,6 +794,13 @@ components:
                 type: array
                 maxItems: 20
                 items: { $ref: '#/components/schemas/Property' }
+              plan_id:
+                description: |
+                  One of the product's subscription_plans, for a shopper who wants it
+                  again and again, or null to buy it once. The same variant with
+                  another plan is another line, so send the ID of a line's plan again
+                  to change it.
+                type: [integer, 'null']
     Address:
       required: true
       content:
@@ -1173,7 +1199,7 @@ components:
     Product:
       type: object
       required:
-        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, updated_at, images, media, variants, currency, price_min, price_max, available, rating, card]
+        [id, handle, title, description_html, vendor, product_type, tags, options, metafields, seo_title, seo_description, updated_at, images, media, variants, currency, price_min, price_max, available, rating, card, subscription_plans, subscription_only]
       properties:
         id: { type: integer }
         handle: { type: string }
@@ -1211,6 +1237,54 @@ components:
         card:
           description: Null for anything but a single trading card
           oneOf: [{ $ref: '#/components/schemas/CardFacts' }, { type: 'null' }]
+        subscription_plans:
+          description: The ways to get the product again and again
+          type: array
+          items: { $ref: '#/components/schemas/SubscriptionPlan' }
+        subscription_only: { type: boolean, description: 'Whether shoppers have to choose a plan, and can''t buy it just once' }
+    SubscriptionPlan:
+      type: object
+      required: [id, name, unit, count, every, percent_off]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        unit: { type: string, enum: [day, week, month, year] }
+        count: { type: integer, description: 'How many units are between two orders' }
+        every: { type: string, description: 'The same in words, such as every 2 weeks' }
+        percent_off: { type: integer, description: 'What it saves on every order, in hundredths of a percent, so 1000 is 10%' }
+    LinePlan:
+      type: object
+      required: [id, name, unit, count, every]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        unit: { type: string, enum: [day, week, month, year] }
+        count: { type: integer }
+        every: { type: string, description: 'Such as every 2 weeks' }
+    Subscription:
+      type: object
+      required: [status, every, currency, subtotal, next_at, needs_card, items, url]
+      properties:
+        status: { type: string, enum: [active, paused, canceled] }
+        every: { type: string, description: 'Such as every 2 weeks' }
+        currency: { type: string }
+        subtotal: { type: integer, description: What each order costs before delivery and tax }
+        next_at: { type: string, format: date-time, description: When the next order is placed. Only counts while it is active. }
+        needs_card: { type: boolean, description: 'Whether the card was declined, so the customer should give another one' }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, product_id, title, variant_title, quantity, price, properties]
+            properties:
+              id: { type: integer }
+              product_id: { type: integer }
+              title: { type: string }
+              variant_title: { type: string }
+              quantity: { type: integer }
+              price: { type: integer }
+              properties: { type: array, items: { $ref: '#/components/schemas/Property' } }
+        url: { type: string, description: 'The page where the customer skips, pauses, changes, or cancels it' }
     CardFacts:
       type: object
       description: Which printing of a trading card a product is
@@ -1318,7 +1392,7 @@ components:
         value: { type: string, maxLength: 1000 }
     Line:
       type: object
-      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total]
+      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total, plan]
       properties:
         id: { type: integer }
         properties: { type: array, description: What the shopper asked for on this line, items: { $ref: '#/components/schemas/Property' } }
@@ -1336,10 +1410,13 @@ components:
         discount: { type: integer }
         tax: { type: integer }
         total: { type: integer }
+        plan:
+          description: What the shopper subscribes with, or null
+          oneOf: [{ $ref: '#/components/schemas/LinePlan' }, { type: 'null' }]
     Quote:
       type: object
       required:
-        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, store_credit_available, store_credit, amount_due, problems]
+        [currency, lines, subtotal, discount_code, discount_total, needs_shipping, shipping_rates, shipping_rate, shipping_total, tax_total, tax_pending, total, store_credit_available, store_credit, amount_due, renewals, problems]
       properties:
         currency: { type: string }
         lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
@@ -1356,6 +1433,16 @@ components:
         store_credit_available: { type: integer, description: What the cart's signed-in customer can use at checkout }
         store_credit: { type: integer, description: The store credit that is used }
         amount_due: { type: integer, description: The total without the store credit that is used }
+        renewals:
+          description: The orders that follow by themselves, one for each plan in the cart
+          type: array
+          items:
+            type: object
+            required: [plan, subtotal, next_at]
+            properties:
+              plan: { $ref: '#/components/schemas/LinePlan' }
+              subtotal: { type: integer, description: What each order costs before delivery and tax }
+              next_at: { type: string, format: date-time, description: When the first one follows if the shopper orders now }
         problems:
           description: What stops this cart from being ordered
           type: array

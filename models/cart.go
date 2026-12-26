@@ -34,8 +34,10 @@ type CartItem struct {
 	VariantID  int64               `json:"variant_id"`
 	Quantity   int64               `json:"quantity"`
 	Properties db.JSON[Properties] `json:"properties"`
-	CreatedAt  time.Time           `json:"-"`
-	UpdatedAt  time.Time           `json:"-"`
+	// SubscriptionPlanID is set when the shopper wants this again and again.
+	SubscriptionPlanID *int64    `json:"-"`
+	CreatedAt          time.Time `json:"-"`
+	UpdatedAt          time.Time `json:"-"`
 
 	Variant *Variant `json:"variant,omitzero" model:"belongs_to"`
 }

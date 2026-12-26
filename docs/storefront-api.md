@@ -146,6 +146,18 @@ Send `properties` with an item to pass on what the shopper asks for, such as a n
 
 The checkout, the order, and the emails show them. The same variant with other properties is another line in the cart, so send a line's `properties` again when you change its quantity. A line can have up to 20. Slate doesn't check what is in them and doesn't change the price for them.
 
+### Subscriptions
+
+A product's `subscription_plans` are the ways to get it again and again. Send the `plan_id` of one with an item, and the shopper gets that price and that rhythm:
+
+```json
+{ "variant_id": 9, "quantity": 1, "plan_id": 2 }
+```
+
+The same variant with another plan is another line, so send the plan's ID again when you change a line. When `subscription_only` is true, an item without a `plan_id` is refused. The cart's `renewals` say what follows, and when. Slate's checkout asks for the agreement that a subscription needs, so you don't have to.
+
+Signed-in customers find theirs at `/api/storefront/account/subscriptions`. Each has a `url`, where they skip, pause, change, or cancel it. See [Subscriptions](subscriptions.md).
+
 ### Problems
 
 A cart can be fine to show but not to order. `problems` says why, with a message for the shopper:

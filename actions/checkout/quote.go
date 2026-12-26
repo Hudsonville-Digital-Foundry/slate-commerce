@@ -10,12 +10,14 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/plans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -50,6 +52,9 @@ type Quote struct {
 	StoreCreditAvailable int64 `json:"store_credit_available"`
 	StoreCredit          int64 `json:"store_credit"`
 	AmountDue            int64 `json:"amount_due"`
+	// Renewals are the orders that follow by themselves, one for each plan that
+	// the shopper subscribes with.
+	Renewals []Renewal `json:"renewals"`
 	// Problems says what stops this cart from being ordered.
 	Problems []Problem `json:"problems"`
 
@@ -61,6 +66,15 @@ type Quote struct {
 	taxReference  string
 	// taxEstimated says that the tax provider didn't answer.
 	taxEstimated bool
+}
+
+// Renewal is an order that a subscription places again and again. Delivery and
+// tax come on top of the subtotal.
+type Renewal struct {
+	Plan     models.OrderPlan `json:"plan"`
+	Subtotal int64            `json:"subtotal"`
+	// NextAt is when the first one follows if the shopper orders now.
+	NextAt time.Time `json:"next_at"`
 }
 
 type Line struct {
@@ -82,6 +96,8 @@ type Line struct {
 	Discount        int64 `json:"discount"`
 	Tax             int64 `json:"tax"`
 	Total           int64 `json:"total"`
+	// Plan is what the shopper subscribes with, or null.
+	Plan *models.OrderPlan `json:"plan"`
 
 	variant models.Variant
 	options models.Properties
@@ -118,6 +134,10 @@ type basket struct {
 	byStaff  bool
 	agreed   map[int64]int64
 	shipping int64
+
+	// renews is for the next order of a subscription, at the prices that the
+	// customer agreed to when it started.
+	renews bool
 }
 
 // Price works out what a cart costs now.
@@ -137,6 +157,7 @@ func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
 		Lines:         []Line{},
 		ShippingRates: []shipping.Rate{},
 		Problems:      []Problem{},
+		Renewals:      []Renewal{},
 		storeID:       b.storeID,
 	}
 
@@ -170,7 +191,8 @@ func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
 
 func (q *Quote) useCredit(ctx context.Context, cart models.Cart, use bool) error {
 	q.AmountDue = q.Total
-	if cart.CustomerID == nil {
+	// A subscription needs a card, so that is what pays for its first order too...
+	if cart.CustomerID == nil || q.Subscribes() {
 		return nil
 	}
 
@@ -233,6 +255,17 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		return err
 	}
 
+	offers, err := plans.For(ctx, productIDs)
+	if err != nil {
+		return err
+	}
+
+	// Nobody can take something out of an order that places itself...
+	remedy := " Remove it to continue."
+	if b.renews {
+		remedy = ""
+	}
+
 	told := map[int64]bool{}
 	for i, item := range items {
 		variant, product := *item.Variant, *item.Variant.Product
@@ -249,6 +282,17 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 			Properties: item.Properties.V,
 			variant:    variant,
 			taxCode:    product.TaxCode,
+		}
+		if item.SubscriptionPlanID != nil {
+			if plan := offers.Find(product.ID, *item.SubscriptionPlanID); plan != nil {
+				line.Price = plans.Price(*plan, line.Price)
+				line.Plan = &models.OrderPlan{ID: plan.ID, Name: plan.Name, Interval: plan.Interval(), Every: plan.Interval().String()}
+				q.renew(*line.Plan, line.Price*line.Quantity, date.Now(ctx))
+			} else {
+				q.problem("cart", "You can't subscribe to "+product.Title+" this way anymore. Remove it to continue.")
+			}
+		} else if !b.byStaff && !b.renews && offers.Only(product) {
+			q.problem("cart", product.Title+" only comes as a subscription. Remove it, and choose how often you want it.")
 		}
 		if price, ok := b.agreed[item.ID]; ok {
 			line.Price = price
@@ -277,7 +321,7 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		// Two lines can ask for the same variant, but one message is enough...
 		delete(available, variant.ID)
 
-		if !told[variant.ID] && !b.byStaff {
+		if !told[variant.ID] && !b.byStaff && !b.renews {
 			told[variant.ID] = true
 			if refused := q.terms.Check(variant.ID, wanted[variant.ID]); refused != "" {
 				q.problem("cart", product.Title+" "+refused)
@@ -291,9 +335,9 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 
 		switch {
 		case !b.byStaff && !slices.Contains(onSale, product.ID) || variant.DeletedAt != nil:
-			q.problem(field, product.Title+" is no longer for sale. Remove it to continue.")
+			q.problem(field, product.Title+" is no longer for sale."+remedy)
 		case tracked && left <= 0:
-			q.problem(field, product.Title+" is out of stock. Remove it to continue.")
+			q.problem(field, product.Title+" is out of stock."+remedy)
 		case tracked && left < wanted[variant.ID]:
 			q.problem(field, "There are only "+strconv.FormatInt(left, 10)+" of "+product.Title+" left.")
 		}
@@ -303,11 +347,24 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		q.Lines = append(q.Lines, line)
 	}
 
-	if minimum := q.terms.MinimumOrder(); len(items) > 0 && !b.byStaff && q.Subtotal < minimum {
+	if minimum := q.terms.MinimumOrder(); len(items) > 0 && !b.byStaff && !b.renews && q.Subtotal < minimum {
 		q.problem("cart", "Your account orders for at least "+money.Format(minimum, q.Currency)+" at a time.")
 	}
 
 	return nil
+}
+
+// Subscribes reports whether orders follow by themselves.
+func (q Quote) Subscribes() bool { return len(q.Renewals) > 0 }
+
+func (q *Quote) renew(plan models.OrderPlan, amount int64, now time.Time) {
+	at := slices.IndexFunc(q.Renewals, func(r Renewal) bool { return r.Plan.ID == plan.ID })
+	if at < 0 {
+		at = len(q.Renewals)
+		q.Renewals = append(q.Renewals, Renewal{Plan: plan, NextAt: plan.Next(now, now)})
+	}
+
+	q.Renewals[at].Subtotal += amount
 }
 
 func (q *Quote) applyDiscount(ctx context.Context, code string) error {

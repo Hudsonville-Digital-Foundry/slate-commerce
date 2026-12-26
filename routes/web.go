@@ -50,6 +50,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/social"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/stores"
+	adminsubscriptions "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
@@ -64,6 +65,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/signups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -76,6 +78,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/checkout/orders/{order}/reviews", checkout.StoreReview).Middleware(middleware.ThrottlePerMinute(20).WithBucket("reviews"))
 	route.Get("/checkout/{cart}", checkout.Show)
 	route.Post("/checkout/{cart}", checkout.Store).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))
+
+	subscribing := route.Middleware(middleware.ThrottlePerMinute(20).WithBucket("subscriptions"))
+	route.Get("/subscriptions/{subscription}", subscriptions.Show)
+	subscribing.Put("/subscriptions/{subscription}/address", subscriptions.UpdateAddress)
+	subscribing.Post("/subscriptions/{subscription}/skips", subscriptions.StoreSkip)
+	subscribing.Post("/subscriptions/{subscription}/pause", subscriptions.StorePause)
+	subscribing.Delete("/subscriptions/{subscription}/pause", subscriptions.DestroyPause)
+	subscribing.Post("/subscriptions/{subscription}/cancellation", subscriptions.StoreCancellation)
+	subscribing.Post("/subscriptions/{subscription}/card", subscriptions.StoreCard)
 
 	mine := route.Middleware(policies.WhileOn("repairs"))
 	mine.Get("/repairs/{repair}", repairs.Show)
@@ -311,6 +322,18 @@ func managers(route *routing.Router) {
 	route.Get("/customers/{customer}", customers.Show)
 	route.Put("/customers/{customer}", customers.Update)
 	route.Post("/customers/{customer}/credit", customers.StoreCredit)
+
+	recurring := route.Middleware(policies.WhileOn("subscriptions"))
+	recurring.Get("/subscriptions", adminsubscriptions.Index)
+	recurring.Get("/subscription-plans", adminsubscriptions.IndexPlans)
+	recurring.Post("/subscription-plans", adminsubscriptions.StorePlan)
+	recurring.Put("/subscription-plans/{subscription_plan}", adminsubscriptions.UpdatePlan)
+	recurring.Delete("/subscription-plans/{subscription_plan}", adminsubscriptions.DestroyPlan)
+	recurring.Get("/subscriptions/{subscription}", adminsubscriptions.Show)
+	recurring.Post("/subscriptions/{subscription}/skips", adminsubscriptions.StoreSkip)
+	recurring.Post("/subscriptions/{subscription}/pause", adminsubscriptions.StorePause)
+	recurring.Delete("/subscriptions/{subscription}/pause", adminsubscriptions.DestroyPause)
+	recurring.Post("/subscriptions/{subscription}/cancellation", adminsubscriptions.StoreCancellation)
 
 	business := route.Middleware(policies.WhileOn("wholesale"))
 	business.Get("/wholesale", companies.Index)

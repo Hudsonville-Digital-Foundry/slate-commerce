@@ -13,8 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Rule } from '@/lib/collections';
 import { useMoney } from '@/lib/money';
 import type { Listing, SyncConnection } from '@/lib/sync';
+import { describePlan } from '@/lib/subscriptions';
 import { formatBytes } from '@/lib/units';
-import type { Download, Medium, ProductInput, VariantInput } from '@/types';
+import type { Download, Medium, ProductInput, SubscriptionPlan, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
@@ -22,9 +23,18 @@ interface Props {
     has_tax_codes: boolean;
     marketplaces: SyncConnection[];
     listings: Listing[];
+    /** The plans that a product can have. Empty while subscriptions are switched off. */
+    plans: SubscriptionPlan[];
 }
 
-export default function Edit({ product, collections, has_tax_codes: hasTaxCodes, marketplaces, listings }: Props) {
+export default function Edit({
+    product,
+    collections,
+    has_tax_codes: hasTaxCodes,
+    marketplaces,
+    listings,
+    plans,
+}: Props) {
     const { currency } = useMoney();
     const { stores = [] } = usePage().props;
     const storeName = useStoreName();
@@ -280,6 +290,49 @@ export default function Edit({ product, collections, has_tax_codes: hasTaxCodes,
                                     />
                                 ))}
                                 {errors.store_ids && <p className="text-xs text-destructive">{errors.store_ids}</p>}
+                            </CardContent>
+                        </Card>
+                    )}
+                    {plans.length > 0 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <h2>Subscriptions</h2>
+                                </CardTitle>
+                                <p className="text-sm text-muted-foreground">
+                                    How often shoppers can get this without ordering it again.
+                                </p>
+                            </CardHeader>
+                            <CardContent className="grid gap-3">
+                                {plans.map((plan) => (
+                                    <CheckField
+                                        key={plan.id}
+                                        label={plan.name}
+                                        help={describePlan(plan)}
+                                        checked={data.plan_ids.includes(plan.id)}
+                                        onChange={(checked) =>
+                                            form.setData((now) => {
+                                                const chosen = checked
+                                                    ? [...now.plan_ids, plan.id]
+                                                    : now.plan_ids.filter((other) => other !== plan.id);
+
+                                                return {
+                                                    ...now,
+                                                    plan_ids: chosen,
+                                                    subscription_only: now.subscription_only && chosen.length > 0,
+                                                };
+                                            })
+                                        }
+                                    />
+                                ))}
+                                {data.plan_ids.length > 0 && (
+                                    <CheckField
+                                        label="Only sell it as a subscription"
+                                        checked={data.subscription_only}
+                                        onChange={(only) => form.setData('subscription_only', only)}
+                                    />
+                                )}
+                                {errors.plan_ids && <p className="text-xs text-destructive">{errors.plan_ids}</p>}
                             </CardContent>
                         </Card>
                     )}

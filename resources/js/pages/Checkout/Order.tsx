@@ -35,6 +35,8 @@ interface Props {
     payments: { id: string; label: string }[];
     /** Where the tickets are that this order paid for, or empty. */
     tickets_url: string;
+    /** The subscriptions that the order started, or the one that it came from. */
+    subscriptions: { every: string; next_at: string; url: string }[];
     store: { name: string; url: string };
 }
 
@@ -71,6 +73,7 @@ export default function Order({
     payment_url: paymentURL,
     payments,
     tickets_url: ticketsURL,
+    subscriptions,
     store,
 }: Props) {
     const money = (amount: number) => formatMoney(amount, order.currency);
@@ -122,6 +125,16 @@ export default function Order({
                         <a href={ticketsURL}>See your tickets</a>
                     </Button>
                 )}
+                {collected &&
+                    subscriptions.map((subscription) => (
+                        <p key={subscription.url} className="rounded-xl border p-5">
+                            You get this order {subscription.every}. The next one is on{' '}
+                            {formatDay(subscription.next_at)}.{' '}
+                            <a href={subscription.url} className="underline underline-offset-4">
+                                Look after your subscription
+                            </a>
+                        </p>
+                    ))}
                 {downloads.length > 0 && (
                     <section className="grid gap-3 rounded-xl border p-5" aria-labelledby="files">
                         <h2 id="files" className="font-semibold">

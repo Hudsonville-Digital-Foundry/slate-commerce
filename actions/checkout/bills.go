@@ -64,7 +64,7 @@ type BillLine struct {
 // PayBill makes an order that waits for payment, and returns where the customer
 // pays. Nothing in it has to be sent.
 func PayBill(ctx context.Context, bill Bill) (string, error) {
-	if err := checkProvider(ctx, bill.Provider); err != nil {
+	if err := checkProvider(ctx, bill.Provider, false); err != nil {
 		return "", err
 	}
 

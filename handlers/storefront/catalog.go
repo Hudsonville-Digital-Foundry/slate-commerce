@@ -17,6 +17,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/plans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
@@ -84,6 +85,20 @@ type product struct {
 	Rating         reviews.Summary   `json:"rating"`
 	// Card is null for anything but a single trading card.
 	Card *cardFacts `json:"card"`
+	// SubscriptionPlans are the ways to get the product again and again, and
+	// SubscriptionOnly says that shoppers have to choose one.
+	SubscriptionPlans []plan `json:"subscription_plans"`
+	SubscriptionOnly  bool   `json:"subscription_only"`
+}
+
+type plan struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	models.Interval
+	// Every says the interval in words, such as every 2 weeks.
+	Every string `json:"every"`
+	// PercentOff is in hundredths of a percent.
+	PercentOff int64 `json:"percent_off"`
 }
 
 type image struct {
@@ -293,6 +308,11 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	offers, err := plans.For(ctx, productIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	cards, copies, err := loadCards(ctx, productIDs)
 	if err != nil {
 		return nil, err
@@ -313,6 +333,10 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		described[i].Description = images.ShowIn(ctx, p.Description, pictures)
 		described[i].Rating = ratings[p.ID]
 		described[i].Card = cards[p.ID]
+		described[i].SubscriptionOnly = offers.Only(p)
+		for _, o := range offers[p.ID] {
+			described[i].SubscriptionPlans = append(described[i].SubscriptionPlans, plan{o.ID, o.Name, o.Interval(), o.Interval().String(), o.PercentOff})
+		}
 		for j, v := range described[i].Variants {
 			described[i].Variants[j].Card = copies[v.ID]
 		}
@@ -326,7 +350,7 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
 		UpdatedAt: p.UpdatedAt,
-		Images:    []image{}, Media: []medium{}, Variants: []variant{}, Currency: store.From(ctx).Currency,
+		Images:    []image{}, Media: []medium{}, Variants: []variant{}, SubscriptionPlans: []plan{}, Currency: store.From(ctx).Currency,
 	}
 
 	for _, i := range images.Of(p) {

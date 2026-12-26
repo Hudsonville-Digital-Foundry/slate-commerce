@@ -115,7 +115,7 @@ func aboutOrder(ctx context.Context, user models.User, event outbox.Event) (*Ale
 	// Its customer had time to pay, so staff heard about it when it was placed...
 	settled := event.Topic == outbox.OrderPaid && order.DueAt != nil && order.Total > 0
 	// A payment for a repair is an order too, but nothing new was ordered...
-	bill := order.CartID == nil && order.PlacedByID == nil
+	bill := order.CartID == nil && order.PlacedByID == nil && order.SubscriptionID == nil
 	mine := order.PlacedByID != nil && *order.PlacedByID == user.ID
 
 	if order.Source != models.SourceOnline || settled || bill || mine || order.Status == models.OrderCanceled {
