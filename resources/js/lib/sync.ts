@@ -92,6 +92,44 @@ export interface SyncVariant {
     option_values: string[];
 }
 
+/** One of two products that may be the same. */
+export interface Side {
+    product_id: number;
+    variant_id: number;
+    title: string;
+    fields: Record<string, string>;
+    connections: string;
+    stock: number | null;
+}
+
+export interface Suggestion {
+    one: Side;
+    other: Side;
+}
+
+/** The differences that started within one hour. */
+export interface ComparedHour {
+    started_at: string;
+    prompt: number;
+    late: number;
+    open: number;
+    lasting: number;
+    longest: number;
+}
+
+export interface Difference {
+    id: number;
+    product_id: number;
+    title: string;
+    connection_id: number;
+    place: string;
+    field: string;
+    wanted: string;
+    found: string;
+    started_at: string;
+    ended_at: string | null;
+}
+
 export type Mode = 'off' | 'one_way' | 'two_ways';
 
 export interface Rule {
@@ -161,6 +199,23 @@ export function show(field: string, value: string | undefined, currency: string)
 
 export function count(amount: number, one: string, many = `${one}s`): string {
     return `${amount.toLocaleString()} ${amount === 1 ? one : many}`;
+}
+
+/** Says how long something took. */
+export function duration(seconds: number): string {
+    if (seconds < 60) {
+        return 'under a minute';
+    }
+
+    const minutes = Math.round(seconds / 60);
+
+    if (minutes < 60) {
+        return count(minutes, 'minute');
+    }
+
+    const hours = Math.round(minutes / 60);
+
+    return hours < 48 ? count(hours, 'hour') : count(Math.round(hours / 24), 'day');
 }
 
 /** Says how long ago something was, for a page that is reloaded all the time. */

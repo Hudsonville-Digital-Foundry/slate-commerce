@@ -8,7 +8,7 @@ Slate can be the one place where you run your store, whatever you sell with toda
 ## Connecting your systems
 
 1. Open **Sync** and add the system whose products and stock are right. Slate copies its products, stock, and locations into its own catalog, unless Slate has them already. Its orders follow.
-2. Add your other systems. Slate matches their products by SKU, then by barcode.
+2. Add your other systems. Slate matches their products by SKU, then by barcode. Under **Matches**, it lists products that only have their title in common, so you can say which ones are the same.
 3. Under **Rules**, check [which system is right about what](sync-rules.md). Everything starts syncing both ways, with Slate as the source of truth.
 4. Check the locations on each connection's page. Stock is shared between locations that stand for the same place.
 5. Look at what would change, then select **Start sending** on each connection that Slate may change.
@@ -49,13 +49,21 @@ Slate is added with your first connection. If Slate already has stock, no locati
 
 ## Coming from another sync service
 
-If another service keeps your systems in step now, let it work until Slate has read everything:
+Let the other service keep doing its work while Slate reads along. Slate can show you whether it would have done the same, before you rely on it.
 
-1. Connect the same systems in Slate. It only reads at first, so the two don't get in each other's way.
-2. Compare a few products under **Sync**, **Products**, and match by hand what Slate couldn't.
-3. Turn the other service off, both for products and for orders.
-4. Choose **Read everything now** on each connection's page, and wait until that is done.
-5. Look at what would change, then select **Start sending**.
+1. Connect the system that's right about your stock, usually your point of sale. Under **Rules**, set **Stock** to one way from that system. Do this before you connect the next one.
+2. Connect your other systems. Don't select **Start sending** yet.
+3. Go through **Sync**, **Matches**, then look under **Sync**, **Products** for anything that's in one system only.
+4. Follow **Sync**, **Comparison** for a week or two. [Reading the comparison](sync-monitoring.md#reading-the-comparison) says what to look for.
+5. When you're happy, turn the other service off, both for products and for orders.
+6. Choose **Read everything now** on each connection's page, and wait until that is done.
+7. If you want stock to sync both ways, change the rule now. Slate then starts over with the counts of the system that's right.
+8. Look at what would change, then select **Start sending**.
+
+> [!WARNING]
+> Don't set stock to both ways while the other service runs, even if Slate only reads. Slate adds up the sales of every system. When the other service copies a sale from one system to the next, Slate would count it twice.
+
+Slate changes no products, stock, or orders in your other systems until you select **Start sending**. It does sign up for notifications with Shopify when your store runs in production, so that it hears about changes right away. That doesn't affect the other service.
 
 If the other service copied orders from one system into another, read [what to do with doubles](sync-rules.md#orders-that-another-tool-copied).
 

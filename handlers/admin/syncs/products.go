@@ -2,11 +2,14 @@ package syncs
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -180,6 +183,53 @@ func StoreRetry(r *web.Request) *web.Response {
 type matchForm struct {
 	VariantID int64 `json:"variant_id"`
 	OtherID   int64 `json:"other_id"`
+}
+
+// IndexMatches lists products that are probably the same.
+func IndexMatches(r *web.Request) *web.Response {
+	suggestions, err := syncing.Suggestions(r, r.Page(pairsAtOnce))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Sync/Matches", inertia.Props{"suggestions": suggestions})
+}
+
+const pairsAtOnce = 50
+
+type pairsForm struct {
+	Pairs []syncing.Pair `json:"pairs"`
+}
+
+func (f *pairsForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Pairs, rule.Required.Message("Choose at least one pair."), rule.Max(2*pairsAtOnce)))
+}
+
+// StoreSuggested says that the products of each pair are the same.
+func StoreSuggested(r *web.Request) *web.Response {
+	f, err := r.Validate[pairsForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	matched, err := syncing.MatchAll(r, f.Pairs)
+
+	message := "Matched. From now on these are the same."
+	if left := len(f.Pairs) - matched; left > 0 {
+		message = fmt.Sprintf("%d of %d matched. The others changed since you opened this page, so look at them again.", matched, len(f.Pairs))
+	}
+
+	return respond.Moved(r, err, "/admin/sync/matches", message)
+}
+
+// StoreDistinct says that the products of each pair aren't the same.
+func StoreDistinct(r *web.Request) *web.Response {
+	f, err := r.Validate[pairsForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return respond.Moved(r, syncing.KeepApart(r, f.Pairs), "/admin/sync/matches", "Slate won't suggest these again.")
 }
 
 // StoreMatch says that two variants are the same.
