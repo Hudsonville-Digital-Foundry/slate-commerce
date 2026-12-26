@@ -77,6 +77,27 @@ type SyncRule struct {
 	UpdatedAt        time.Time       `json:"-"`
 }
 
+// How a field travels between Slate and one connection. In is into Slate.
+const (
+	SyncBoth = "both"
+	SyncIn   = "in"
+	SyncOut  = "out"
+	SyncNone = "none"
+)
+
+// SyncDirection is set for a connection that doesn't do what the rule of a
+// field says for everyone.
+type SyncDirection struct {
+	model.Model
+
+	ID               int64
+	SyncConnectionID int64
+	Field            connector.Field
+	Direction        string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
 // SyncProduct is what the connections should agree on about a product.
 type SyncProduct struct {
 	model.Model
