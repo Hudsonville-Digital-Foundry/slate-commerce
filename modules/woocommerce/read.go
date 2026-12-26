@@ -3,6 +3,7 @@ package woocommerce
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"html"
 	"net/url"
 	"slices"
@@ -20,10 +21,11 @@ const (
 )
 
 func (c *client) Read(ctx context.Context, since time.Time, yield func(connector.Batch) error) error {
-	query := url.Values{"orderby": {"id"}, "order": {"asc"}, "status": {"any"}}
 	if since.IsZero() {
-		return c.readProducts(ctx, query, yield)
+		return c.ReadFrom(ctx, "", yield)
 	}
+
+	query := everything()
 
 	moment := since.UTC().Format("2006-01-02T15:04:05")
 	query.Set("modified_after", moment)
@@ -70,28 +72,84 @@ func (c *client) Read(ctx context.Context, since time.Time, yield func(connector
 	return nil
 }
 
+func everything() url.Values {
+	return url.Values{"orderby": {"id"}, "order": {"asc"}, "status": {"any"}}
+}
+
+// ReadFrom uses the number of a page and the last ID on it as its bookmark.
+func (c *client) ReadFrom(ctx context.Context, bookmark string, yield func(connector.Batch) error) error {
+	number, id, _ := strings.Cut(bookmark, " ")
+	start, _ := strconv.Atoi(number)
+	after, _ := strconv.ParseInt(id, 10, 64)
+
+	page := max(start, 1)
+	products, last, err := c.page(ctx, page)
+
+	// When products are deleted, the ones after them move to earlier pages...
+	for err == nil && page > 1 && (len(products) == 0 || products[0].ID > after) {
+		page--
+		products, last, err = c.page(ctx, page)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	for {
+		batch, err := c.batch(ctx, slices.DeleteFunc(slices.Clone(products), func(p woocommerce.Product) bool { return p.ID <= after }))
+		if err != nil {
+			return err
+		}
+
+		if len(products) > 0 {
+			batch.Bookmark = fmt.Sprintf("%d %d", page, products[len(products)-1].ID)
+		}
+
+		if err := yield(batch); err != nil || last {
+			return err
+		}
+
+		page++
+		if products, last, err = c.page(ctx, page); err != nil {
+			return err
+		}
+	}
+}
+
+func (c *client) page(ctx context.Context, page int) ([]woocommerce.Product, bool, error) {
+	return woocommerce.Page[woocommerce.Product](ctx, c.api, "/products", everything(), page)
+}
+
 func (c *client) readProducts(ctx context.Context, query url.Values, yield func(connector.Batch) error) error {
 	return woocommerce.All(ctx, c.api, "/products", query, func(products []woocommerce.Product) error {
-		var batch connector.Batch
-
-		for _, p := range products {
-			// Groups and links to other shops have nothing of their own to
-			// sell...
-			if p.Type != simple && p.Type != variable {
-				continue
-			}
-
-			described, levels, err := c.complete(ctx, p)
-			if err != nil {
-				return err
-			}
-
-			batch.Products = append(batch.Products, described)
-			batch.Levels = append(batch.Levels, levels...)
+		batch, err := c.batch(ctx, products)
+		if err != nil {
+			return err
 		}
 
 		return yield(batch)
 	})
+}
+
+func (c *client) batch(ctx context.Context, products []woocommerce.Product) (connector.Batch, error) {
+	var batch connector.Batch
+
+	for _, p := range products {
+		// Groups and links to other shops have nothing of their own to sell...
+		if p.Type != simple && p.Type != variable {
+			continue
+		}
+
+		described, levels, err := c.complete(ctx, p)
+		if err != nil {
+			return batch, err
+		}
+
+		batch.Products = append(batch.Products, described)
+		batch.Levels = append(batch.Levels, levels...)
+	}
+
+	return batch, nil
 }
 
 // complete adds a product's variations.

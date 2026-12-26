@@ -32,6 +32,8 @@ type run struct {
 	traits     connector.Traits
 	client     connector.Client
 	job        models.SyncJob
+	// advanced says that a read of everything got further.
+	advanced bool
 }
 
 func syncNow(ctx context.Context, connectionID int64) error {
@@ -121,7 +123,13 @@ func (r *run) finish(ctx context.Context, failure error) error {
 		values = nil
 	case failure != nil:
 		r.job.Status, r.job.Error = models.SyncFailed, explain(failure)
-		values = db.Values{"failures": r.connection.Failures + 1, "last_error": r.job.Error, "due_at": retryAt(ctx, r.connection.Failures)}
+
+		// A long read may be interrupted often, and still get there...
+		before := r.connection.Failures
+		if r.advanced {
+			before = 0
+		}
+		values = db.Values{"failures": before + 1, "last_error": r.job.Error, "due_at": retryAt(ctx, before)}
 	}
 
 	if values != nil {
@@ -153,7 +161,6 @@ func (r *run) progress(ctx context.Context) error { return model.Save(ctx, &r.jo
 
 func (r *run) read(ctx context.Context) error {
 	c, start := r.connection, date.Now(ctx)
-	full := r.job.Kind == readsAll
 
 	// This comes first, so that a notification that arrives during the read
 	// leads to another one...
@@ -167,22 +174,36 @@ func (r *run) read(ctx context.Context) error {
 		return err
 	}
 
-	if full || !located {
+	if r.job.Kind == readsAll || !located {
 		if err := UpdateLocations(ctx, c.ID, r.client); err != nil {
 			return err
 		}
 	}
 
-	var since time.Time
-	if full {
-		r.subscribe(ctx)
-	} else {
-		since = c.ReadSince.Add(-overlap)
+	var full *fullRead
+	read := func(yield func(connector.Batch) error) error {
+		return r.client.Read(ctx, c.ReadSince.Add(-overlap), yield)
 	}
 
-	products, variants := []string{}, []string{}
+	if r.job.Kind == readsAll {
+		r.subscribe(ctx)
 
-	err = r.client.Read(ctx, since, func(batch connector.Batch) error {
+		if full, err = r.fullRead(ctx); err != nil {
+			return err
+		}
+
+		// What changed after the first part was read is found by the next read...
+		start = full.started
+		read = func(yield func(connector.Batch) error) error {
+			if resumer, ok := r.client.(connector.Resumer); ok {
+				return resumer.ReadFrom(ctx, full.bookmark, yield)
+			}
+
+			return r.client.Read(ctx, time.Time{}, yield)
+		}
+	}
+
+	err = read(func(batch connector.Batch) error {
 		for _, p := range batch.Products {
 			err := changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
 				if known, err := e.knows(ctx, c.ID, p); err != nil || !known {
@@ -196,13 +217,6 @@ func (r *run) read(ctx context.Context) error {
 			})
 			if err != nil {
 				return err
-			}
-
-			if full {
-				products = append(products, p.ID)
-				for _, v := range p.Variants {
-					variants = append(variants, v.ID)
-				}
 			}
 		}
 
@@ -228,33 +242,50 @@ func (r *run) read(ctx context.Context) error {
 
 		r.job.Checked += len(batch.Products)
 
+		if full != nil {
+			if err := r.passed(ctx, full, batch); err != nil {
+				return err
+			}
+		}
+
 		return r.progress(ctx)
 	})
 	if err != nil {
+		if full != nil {
+			err = errors.Join(err, r.stuck(ctx, full, err))
+		}
+
 		return err
 	}
 
-	now := date.Now(ctx)
-	values := db.Values{"read_since": start, "last_read_at": now}
-
-	if full {
-		if err := r.markMissing(ctx, products, variants); err != nil {
+	earlier := []string{}
+	if full != nil {
+		if err := r.added(ctx, full); err != nil {
 			return err
 		}
 
-		if values["full_read_at"] = start; c.FirstReadAt == nil {
-			values["first_read_at"] = now
+		if err := r.markMissing(ctx, full.products, full.variants); err != nil {
+			return err
 		}
+		earlier = full.earlier
 	}
 
-	// A count that was sent without an answer would have been read by now...
+	// A count that was sent without an answer would have been read by now,
+	// unless it was sent after an earlier part of this read...
 	if _, err := db.Exec(ctx, `
 		update sync_levels l set sending = null from sync_records r
-		where r.id = l.sync_record_id and r.sync_connection_id = ? and l.sending is not null`, c.ID); err != nil {
+		where r.id = l.sync_record_id and r.sync_connection_id = ? and l.sending is not null
+			and not r.external_id = any(?::text[])`, c.ID, earlier); err != nil {
 		return err
 	}
 
-	return r.update(ctx, values)
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := r.update(ctx, db.Values{"read_since": start, "last_read_at": date.Now(ctx)}); err != nil || full == nil {
+			return err
+		}
+
+		return r.finished(ctx, full)
+	})
 }
 
 func (r *run) update(ctx context.Context, values db.Values) error {

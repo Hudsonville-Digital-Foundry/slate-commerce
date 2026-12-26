@@ -97,7 +97,7 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 	if changed {
 		// A setting can change what the fields hold, so everything is read
 		// again...
-		c.FullReadAt = nil
+		c.FullReadAt, c.FullReadStartedAt = nil, nil
 	}
 
 	c.Failures, c.LastError, c.Enabled = 0, "", true
@@ -299,7 +299,7 @@ func Pause(ctx context.Context, c models.SyncConnection, paused bool) error {
 func CheckNow(ctx context.Context, c models.SyncConnection, everything bool) error {
 	values := db.Values{"due_at": date.Now(ctx), "failures": 0}
 	if everything {
-		values["full_read_at"] = nil
+		values = afresh(values)
 	}
 
 	return change(ctx, c.ID, values)
@@ -551,7 +551,7 @@ func SetPlaces(ctx context.Context, c models.SyncConnection, places []Place) err
 
 		// The counts at these locations have to be read, and looked at, before
 		// anything replaces them...
-		return change(ctx, c.ID, db.Values{"sends": false, "approved": false, "full_read_at": nil, "first_read_at": nil, "due_at": date.Now(ctx)})
+		return change(ctx, c.ID, afresh(db.Values{"sends": false, "approved": false, "first_read_at": nil, "due_at": date.Now(ctx)}))
 	})
 }
 
@@ -728,7 +728,7 @@ func Match(ctx context.Context, variantID, otherID int64) (productID int64, err 
 			return err
 		}
 
-		_, err = model.Query[models.SyncConnection]().WhereIn("id", connectionIDs).Update(ctx, db.Values{"full_read_at": nil, "due_at": date.Now(ctx)})
+		_, err = model.Query[models.SyncConnection]().WhereIn("id", connectionIDs).Update(ctx, afresh(db.Values{"due_at": date.Now(ctx)}))
 
 		return err
 	})

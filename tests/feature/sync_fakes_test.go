@@ -236,7 +236,10 @@ func (f *fakeShopify) run(query string, vars obj) obj {
 			}
 		}
 
-		return obj{"location": obj{"inventoryLevels": obj{"pageInfo": obj{"hasNextPage": false}, "nodes": nodes}}}
+		from, _ := strconv.Atoi(fmt.Sprint(cmp.Or(vars["after"], any("0"))))
+		to := min(from+3, len(nodes))
+
+		return obj{"location": obj{"inventoryLevels": obj{"pageInfo": obj{"hasNextPage": to < len(nodes), "endCursor": strconv.Itoa(to)}, "nodes": nodes[from:to]}}}
 	case strings.Contains(query, "inventoryLevel(locationId"):
 		v := f.item(vars["item"])
 		if quantity, ok := v.stock[vars["location"].(string)]; ok {
@@ -436,6 +439,10 @@ type fakeLightspeed struct {
 	moved   []string
 	writes  []obj
 	before  func(method, path string) httpclienttest.Answer
+	// pageSize is how many items fit on a page, or 0 for all of them. reads
+	// lists where each request for a page of them started.
+	pageSize int
+	reads    []string
 }
 
 type lightspeedItem struct {
@@ -545,7 +552,20 @@ func (f *fakeLightspeed) answer(req *httpclienttest.Request) httpclienttest.Answ
 		return page(records)
 	case kind == "Item" && id == "" && req.Method == "GET":
 		records := []obj{}
+		last, resumed := strings.CutPrefix(cmp.Or(values.Get("after"), values.Get("itemID")), ">,")
+		if !values.Has("timeStamp") {
+			f.reads = append(f.reads, last)
+		}
+
 		for _, i := range f.items {
+			if resumed {
+				if number(i.id) > number(last) {
+					records = append(records, i.node())
+				}
+
+				continue
+			}
+
 			listed := strings.Contains(","+strings.Trim(strings.TrimPrefix(values.Get("itemID"), "IN,"), "[]")+",", ","+i.id+",")
 
 			if values.Has("itemID") && !listed || values.Has("timeStamp") && !f.changed[i.id] || values.Has("itemMatrixID") && values.Get("itemMatrixID") != i.matrix {
@@ -553,6 +573,12 @@ func (f *fakeLightspeed) answer(req *httpclienttest.Request) httpclienttest.Answ
 			}
 
 			records = append(records, i.node())
+		}
+
+		if f.pageSize > 0 && len(records) > f.pageSize {
+			records = records[:f.pageSize]
+			next := url.Values{"after": {">," + records[f.pageSize-1]["itemID"].(string)}}
+			count["@attributes"].(obj)["next"] = "https://api.lightspeedapp.com" + path + "?" + next.Encode()
 		}
 
 		return page(records)
@@ -578,6 +604,12 @@ func (f *fakeLightspeed) answer(req *httpclienttest.Request) httpclienttest.Answ
 	}
 
 	panic("the fake Lightspeed doesn't know " + req.Method + " " + path)
+}
+
+func number(id string) int {
+	n, _ := strconv.Atoi(id)
+
+	return n
 }
 
 func (i *lightspeedItem) change(body obj) {
@@ -607,6 +639,11 @@ type fakeWoo struct {
 	terms   []obj
 	nextID  int
 	writes  []string
+	// pageSize is how many products fit on a page, or 0 for all of them, and
+	// reads lists the pages that were asked for.
+	pageSize int
+	reads    []string
+	before   func(page string) httpclienttest.Answer
 }
 
 func (f *fakeWoo) id() int {
@@ -709,7 +746,21 @@ func (f *fakeWoo) answer(req *httpclienttest.Request) httpclienttest.Answer {
 			found = append(found, p)
 		}
 
-		return httpclienttest.JSON(found)
+		if f.pageSize == 0 || values.Has("modified_after") || values.Has("include") {
+			return httpclienttest.JSON(found)
+		}
+
+		if f.before != nil {
+			if answer := f.before(values.Get("page")); answer != nil {
+				return answer
+			}
+		}
+		f.reads = append(f.reads, values.Get("page"))
+
+		pages := (len(found) + f.pageSize - 1) / f.pageSize
+		from := min((number(values.Get("page"))-1)*f.pageSize, len(found))
+
+		return httpclienttest.JSON(found[from:min(from+f.pageSize, len(found))]).WithHeader("X-WP-TotalPages", strconv.Itoa(pages))
 	case path == "/products":
 		p := f.add("", "", "", 0)
 		set(p, req.Data())

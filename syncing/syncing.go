@@ -88,7 +88,7 @@ func (Package) Register(app *laravel.Registrar) error {
 		Handle: func(ctx context.Context, event outbox.Event) error {
 			values := db.Values{"due_at": date.Now(ctx)}
 			if event.Topic == outbox.ProductDeleted {
-				values["full_read_at"] = nil
+				values = afresh(values)
 			}
 
 			_, err := model.Query[models.SyncConnection]().WhereEq("connector", SlateConnector).Update(ctx, values)
