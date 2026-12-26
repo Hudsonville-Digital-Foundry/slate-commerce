@@ -94,7 +94,7 @@ export function SelectField({
     name?: string;
     autoComplete?: string;
     required?: boolean;
-    options: (string | [value: string, label: string])[];
+    options: SelectOption[];
     onChange: (value: string) => void;
 }) {
     return (
@@ -112,11 +112,9 @@ export function SelectField({
     );
 }
 
-export function Select({
-    options,
-    className,
-    ...props
-}: ComponentProps<'select'> & { options: (string | [value: string, label: string])[] }) {
+type SelectOption = string | [value: string, label: string] | { label: string; options: SelectOption[] };
+
+export function Select({ options, className, ...props }: ComponentProps<'select'> & { options: SelectOption[] }) {
     return (
         <select
             {...props}
@@ -125,16 +123,26 @@ export function Select({
                 className,
             )}
         >
-            {options.map((option) => {
-                const [value, label] = typeof option === 'string' ? [option, option] : option;
-
-                return (
-                    <option key={value} value={value}>
-                        {label}
-                    </option>
-                );
-            })}
+            {options.map(choice)}
         </select>
+    );
+}
+
+function choice(option: SelectOption): ReactNode {
+    if (typeof option === 'object' && !Array.isArray(option)) {
+        return (
+            <optgroup key={option.label} label={option.label}>
+                {option.options.map(choice)}
+            </optgroup>
+        );
+    }
+
+    const [value, label] = typeof option === 'string' ? [option, option] : option;
+
+    return (
+        <option key={value} value={value}>
+            {label}
+        </option>
     );
 }
 

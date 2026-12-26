@@ -50,6 +50,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/woocommerce"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/pause"
+	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/resources"
 	"github.com/hudsonville-digital-foundry/slate-commerce/routes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/services"
@@ -73,6 +74,7 @@ func Options() laravel.Options {
 			syncing.Package{},
 			monitor.Package{Work: commands.Work},
 			updates.Package{},
+			reports.Package{},
 
 			// Modules can be switched on and configured in the admin...
 			module.Install(

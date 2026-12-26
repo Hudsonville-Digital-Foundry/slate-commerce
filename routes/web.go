@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/consignment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/customers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
@@ -41,6 +42,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/redirects"
 	adminrepairs "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reports"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
@@ -222,6 +224,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 // tradeInLimits leaves room for a box full of single cards.
 var tradeInLimits = web.Limits{Fields: 20_000}
 
+// answerTimeout leaves room for a report to wait until others are done.
+const answerTimeout = time.Minute
+
 func everyone(route *routing.Router) {
 	route.Get("/", dashboard.Show).Name("admin.dashboard")
 	route.Post("/logout", sessions.Destroy)
@@ -238,6 +243,23 @@ func everyone(route *routing.Router) {
 	route.Post("/orders/{order}/labels", labels.Store).Timeout(90 * time.Second)
 	route.Get("/orders/{order}/labels/{label}", labels.Show).Timeout(90 * time.Second)
 	route.Delete("/orders/{order}/labels/{label}", labels.Destroy).Timeout(3 * time.Minute)
+
+	route.Get("/reports", reports.Index)
+	route.Post("/reports", reports.Store)
+	route.Get("/reports/create", reports.Create)
+	route.Get("/reports/marks", reports.IndexMarks)
+	route.Get("/reports/suggestions", reports.IndexSuggestions).Timeout(answerTimeout)
+	route.Post("/reports/previews", reports.StorePreview).Timeout(answerTimeout)
+	route.Get("/reports/{report}", reports.Show)
+	route.Put("/reports/{report}", reports.Update)
+	route.Delete("/reports/{report}", reports.Destroy)
+	route.Get("/reports/{report}/edit", reports.Edit)
+	route.Get("/reports/{report}/answer", reports.ShowAnswer).Timeout(answerTimeout)
+	route.Get("/reports/{report}/rows.csv", reports.Export).Timeout(answerTimeout)
+	route.Post("/dashboards", dashboards.Store)
+	route.Get("/dashboards/{dashboard}", dashboards.Show)
+	route.Put("/dashboards/{dashboard}", dashboards.Update)
+	route.Delete("/dashboards/{dashboard}", dashboards.Destroy)
 
 	calendar := route.Middleware(policies.WhileOn("events"))
 	calendar.Get("/events", adminevents.Index)
