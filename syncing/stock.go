@@ -27,13 +27,13 @@ type spot struct{ variantID, placeID int64 }
 // count takes in how many units a connection has. In two-way sync the
 // difference to the last count is what was sold or added there, so changes in
 // two systems at once add up instead of replacing each other.
-func (e *engine) count(ctx context.Context, connectionID int64, counts []connector.Level) (received int, err error) {
-	if len(counts) == 0 {
+func (e *engine) count(ctx context.Context, connectionID int64, now []connector.Level) (received int, err error) {
+	if len(now) == 0 {
 		return 0, nil
 	}
 
-	ids := make([]string, len(counts))
-	for i, l := range counts {
+	ids := make([]string, len(now))
+	for i, l := range now {
 		ids[i] = l.VariantID
 	}
 
@@ -86,8 +86,9 @@ func (e *engine) count(ctx context.Context, connectionID int64, counts []connect
 	}
 
 	var changes []models.SyncChange
+	counts := e.reads(connector.Stock, connectionID)
 
-	for _, counted := range counts {
+	for _, counted := range now {
 		r, linked := recordOf[counted.VariantID]
 		location, mapped := locationOf[counted.LocationID]
 		if !linked || !mapped {
@@ -107,7 +108,7 @@ func (e *engine) count(ctx context.Context, connectionID int64, counts []connect
 
 		at := spot{*r.SyncVariantID, *location.SyncPlaceID}
 
-		if after, ok := e.recount(stockOf[at], level, e.leads(connectionID, bundles[at.variantID]), counted.Quantity); ok {
+		if after, ok := e.recount(stockOf[at], level, e.leads(connectionID, bundles[at.variantID]), counted.Quantity); ok && counts {
 			before := ""
 			if stock := stockOf[at]; stock != nil {
 				before = strconv.FormatInt(stock.Quantity, 10)
@@ -220,7 +221,7 @@ func (e *engine) settleStock(ctx context.Context, variantIDs []int64) error {
 	mode := e.mode(connector.Stock)
 
 	for id := range e.connections {
-		if mode != models.SyncOff && e.traits[id].CanWrite(connector.Stock) && (mode == models.SyncTwoWays || !e.isSource(connector.Stock, id)) {
+		if e.writes(connector.Stock, id) {
 			receivers = append(receivers, id)
 		}
 	}
@@ -269,6 +270,13 @@ func (e *engine) restock(ctx context.Context) error {
 		return err
 	}
 
+	counted := []int64{}
+	for id := range e.connections {
+		if e.reads(connector.Stock, id) {
+			counted = append(counted, id)
+		}
+	}
+
 	rule := e.rules[connector.Stock]
 	if rule.SyncConnectionID != nil && rule.Mode != models.SyncOff {
 		if _, err := db.Exec(ctx, `
@@ -277,9 +285,9 @@ func (e *engine) restock(ctx context.Context) error {
 			from sync_levels l
 			join sync_records r on r.id = l.sync_record_id
 			join sync_locations o on o.id = l.sync_location_id
-			where l.quantity is not null and o.sync_place_id is not null and (r.sync_connection_id = ? or ?)
+			where l.quantity is not null and o.sync_place_id is not null and r.sync_connection_id = any(?)
 			order by r.sync_variant_id, o.sync_place_id, `+isBundle+` desc, r.sync_connection_id = ? desc, r.sync_connection_id`,
-			*rule.SyncConnectionID, rule.Mode == models.SyncTwoWays, *rule.SyncConnectionID); err != nil {
+			counted, *rule.SyncConnectionID); err != nil {
 			return err
 		}
 	}

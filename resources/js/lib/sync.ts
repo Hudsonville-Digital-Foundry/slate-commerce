@@ -132,10 +132,21 @@ export interface Difference {
 
 export type Mode = 'off' | 'one_way' | 'two_ways';
 
+/** How a field travels between Slate and one connection. In is into Slate. */
+export type Direction = 'both' | 'in' | 'out' | 'none';
+
 export interface Rule {
     field: string;
     mode: Mode;
     connection_id: number | null;
+    /** By the ID of the connection. Marketplaces aren't in it. */
+    directions: Record<string, Direction>;
+}
+
+export interface Advice {
+    field: string;
+    warning: boolean;
+    message: string;
 }
 
 export interface Place {

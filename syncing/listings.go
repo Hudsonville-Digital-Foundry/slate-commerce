@@ -158,7 +158,7 @@ func (e *engine) canList(ctx context.Context, c models.SyncConnection) error {
 	}
 
 	// Otherwise something that was sold there would stay for sale here...
-	if e.mode(connector.Stock) != models.SyncTwoWays {
+	if e.direction(connector.Stock, c.ID) != models.SyncBoth {
 		return &Problem{"listing", "Stock has to sync both ways, so that a sale on " + c.Name + " counts everywhere. Change that on the Sync page first."}
 	}
 

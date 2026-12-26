@@ -234,8 +234,15 @@ func (f *family) receive(r *models.SyncRecord, field connector.Field, fields con
 	case first:
 		// Being connected isn't a change, so nothing gets emptied by it...
 		takes = !blank(field, now) && (source || blank(field, ours))
-	case f.mode(field) == models.SyncOneWay:
-		takes = source
+
+		if f.direction(field, r.SyncConnectionID) == models.SyncNone {
+			takes = false
+		} else if !f.everyoneCounts(field) && f.reads(field, r.SyncConnectionID) && !f.known(r, field) {
+			// Until now only a connection had it whose value doesn't count.
+			takes = true
+		}
+	case f.mode(field) != models.SyncOff && !f.reads(field, r.SyncConnectionID):
+		takes = false
 	case f.mode(field) == models.SyncTwoWays && f.receives(field, r.SyncConnectionID) && (!hasAgreed || agreed != ours):
 		takes = source
 
@@ -261,7 +268,46 @@ func (f *family) receive(r *models.SyncRecord, field connector.Field, fields con
 
 // receives reports whether changes to a field are sent to a connection.
 func (f *family) receives(field connector.Field, connectionID int64) bool {
-	return f.traits[connectionID].CanWrite(field) && f.connections[connectionID].Sends
+	return f.writes(field, connectionID) && f.connections[connectionID].Sends
+}
+
+// known reports whether another connection that takes part in syncing a field
+// has shown a value for it.
+func (f *family) known(than *models.SyncRecord, field connector.Field) bool {
+	return slices.ContainsFunc(f.records, func(r *models.SyncRecord) bool {
+		_, ok := r.Seen.V[field]
+
+		return ok && r != than && value64(r.SyncVariantID) == value64(than.SyncVariantID) && f.direction(field, r.SyncConnectionID) != models.SyncNone
+	})
+}
+
+// onlyApart reports whether a value is only found in connections that don't
+// sync the field anymore.
+func (f *family) onlyApart(field connector.Field, variantID *int64, value string) bool {
+	apart := false
+
+	for _, r := range f.records {
+		if now, ok := r.Seen.V[field]; ok && now == value && value64(r.SyncVariantID) == value64(variantID) {
+			if f.direction(field, r.SyncConnectionID) != models.SyncNone {
+				return false
+			}
+			apart = true
+		}
+	}
+
+	return apart
+}
+
+// counts returns what the connections have whose changes to a field count.
+func (f *family) counts(field connector.Field, variantID *int64) []string {
+	var values []string
+	for _, r := range f.records {
+		if now, ok := r.Seen.V[field]; ok && value64(r.SyncVariantID) == value64(variantID) && f.reads(field, r.SyncConnectionID) {
+			values = append(values, now)
+		}
+	}
+
+	return values
 }
 
 func (f *family) log(r *models.SyncRecord, kind string, field connector.Field, before, after, message string) {
@@ -306,19 +352,13 @@ func (f *family) settle() {
 }
 
 func (f *family) sendable(r *models.SyncRecord, field connector.Field) bool {
-	if !f.traits[r.SyncConnectionID].CanWrite(field) {
+	if !f.writes(field, r.SyncConnectionID) {
 		return false
 	}
 
-	switch f.mode(field) {
-	case models.SyncTwoWays:
-		return true
-	case models.SyncOneWay:
-		if f.isSource(field, r.SyncConnectionID) {
-			return false
-		}
-
-		// Without the source, there is no truth to send...
+	// Without the source, there is no truth to send. The same goes for a value
+	// that only came from a connection whose changes don't count...
+	if f.mode(field) == models.SyncOneWay {
 		source := f.sourceRecord(field, r.SyncVariantID)
 		if source == nil {
 			return false
@@ -328,7 +368,7 @@ func (f *family) sendable(r *models.SyncRecord, field connector.Field) bool {
 		return ok
 	}
 
-	return false
+	return f.everyoneCounts(field) || len(f.counts(field, r.SyncVariantID)) > 0
 }
 
 func (f *family) sourceRecord(field connector.Field, variantID *int64) *models.SyncRecord {
@@ -351,6 +391,10 @@ func (f *family) sourceRecord(field connector.Field, variantID *int64) *models.S
 // takeFromSources starts over with the value of each field's source.
 func (f *family) takeFromSources(fields []connector.Field) {
 	take := func(ours connector.Fields, field connector.Field, variantID *int64) {
+		if counts := f.counts(field, variantID); len(counts) > 0 && f.onlyApart(field, variantID, ours[field]) {
+			ours[field] = counts[0]
+		}
+
 		if source := f.sourceRecord(field, variantID); source != nil {
 			if now, ok := source.Seen.V[field]; ok && !blank(field, now) {
 				ours[field] = now

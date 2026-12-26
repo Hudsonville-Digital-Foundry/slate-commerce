@@ -359,6 +359,9 @@ type Rule struct {
 	Field        connector.Field `json:"field"`
 	Mode         string          `json:"mode"`
 	ConnectionID *int64          `json:"connection_id"`
+	// Directions says for each connection how the field travels, and decides
+	// the mode. Without them, every connection does what the mode says.
+	Directions map[int64]string `json:"directions"`
 }
 
 // SetRules changes how fields travel. Fields that aren't mentioned keep their
@@ -375,26 +378,36 @@ func SetRules(ctx context.Context, rules []Rule) error {
 				return &Problem{field, "This field can't be synced."}
 			}
 
-			if !slices.Contains([]string{models.SyncOff, models.SyncOneWay, models.SyncTwoWays}, rule.Mode) {
+			if rule.Directions == nil && !slices.Contains([]string{models.SyncOff, models.SyncOneWay, models.SyncTwoWays}, rule.Mode) {
 				return &Problem{field, "Choose how to sync this field."}
 			}
 
-			if rule.Mode == models.SyncOff {
-				rule.ConnectionID = nil
-			} else if rule.ConnectionID == nil || !e.traits[*rule.ConnectionID].CanRead(rule.Field) {
-				return &Problem{field, "Choose a source of truth that has this field."}
+			for _, direction := range rule.Directions {
+				if !slices.Contains([]string{models.SyncBoth, models.SyncIn, models.SyncOut, models.SyncNone}, direction) {
+					return &Problem{field, "Choose how to sync this field."}
+				}
 			}
 
-			before := e.rules[rule.Field]
-			if e.mode(rule.Field) == rule.Mode && value64(before.SyncConnectionID) == value64(rule.ConnectionID) {
+			before, directions := e.rules[rule.Field], e.directionsOf(rule.Field)
+			e.adopt(rule)
+			after := e.rules[rule.Field]
+
+			if source := after.SyncConnectionID; after.Mode != models.SyncOff {
+				if source == nil || !e.traits[*source].CanRead(rule.Field) {
+					return &Problem{field, "Choose a source of truth that has this field."}
+				}
+				if !e.reads(rule.Field, *source) {
+					return &Problem{field, "Slate has to take this from its source of truth. Change the direction there, or choose another source."}
+				}
+			}
+
+			if before.Mode == after.Mode && value64(before.SyncConnectionID) == value64(after.SyncConnectionID) && maps.Equal(directions, e.directionsOf(rule.Field)) {
 				continue
 			}
 
-			before.Field, before.Mode, before.SyncConnectionID = rule.Field, rule.Mode, rule.ConnectionID
-			if err := models.Save(ctx, before.ID, &before); err != nil {
+			if err := e.saveRule(ctx, rule.Field); err != nil {
 				return err
 			}
-			e.rules[rule.Field] = before
 
 			if rule.Field == connector.Stock {
 				stock = true

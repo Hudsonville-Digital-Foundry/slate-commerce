@@ -1,6 +1,6 @@
 import { Link, router, usePage, usePoll } from '@inertiajs/react';
 
-import { Empty } from '@/components/admin';
+import { Empty, Notice } from '@/components/admin';
 import { JobTable, StateBadge, SyncHeader } from '@/components/sync';
 import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
@@ -12,11 +12,13 @@ interface Props {
     jobs: SyncJob[];
     attention: { product_id: number; connection_id: number; title: string; message: string }[];
     rules: number;
+    /** How many rules may work against each other. */
+    warnings: number;
 }
 
-export default function Index({ connections, jobs, attention, rules }: Props) {
+export default function Index({ connections, jobs, attention, rules, warnings }: Props) {
     const owner = usePage().props.auth?.role === 'owner';
-    usePoll(3000, { only: ['connections', 'jobs', 'attention', 'rules'] });
+    usePoll(3000, { only: ['connections', 'jobs', 'attention', 'rules', 'warnings'] });
 
     return (
         <>
@@ -28,6 +30,14 @@ export default function Index({ connections, jobs, attention, rules }: Props) {
                 )}
             </SyncHeader>
             <Steps connections={connections} rules={rules} />
+            {owner && warnings > 0 && (
+                <Notice>
+                    {warnings === 1 ? 'One of your rules' : `${warnings} of your rules`} may not do what you expect.{' '}
+                    <Link href="/admin/sync/rules" className="underline underline-offset-4">
+                        Look at the rules
+                    </Link>
+                </Notice>
+            )}
             <div className="grid gap-4 lg:grid-cols-2">
                 {connections.map((connection) => (
                     <ConnectionCard key={connection.id} connection={connection} owner={owner} />
@@ -104,7 +114,7 @@ function Steps({ connections, rules }: { connections: ConnectionRow[]; rules: nu
     }
 
     const steps: [string, boolean][] = [
-        ['Connect every system you sell with. Slate copies their products, stock and orders.', ready > 1],
+        ['Connect every system you sell with. Slate copies their products, stock, and orders.', ready > 1],
         ['Under Rules, check which system is right about what. Slate leads unless you change it.', rules > 0],
         ['Open each connection, look at what would change there, and let Slate send it.', false],
     ];
