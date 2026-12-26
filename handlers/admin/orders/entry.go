@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/regions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -34,7 +35,7 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	props := inertia.Props{"search": f.Search, "customers": []models.Customer{}}
+	props := inertia.Props{"search": f.Search, "customers": []models.Customer{}, "regions": regions.ByCountry}
 
 	if f.Lot != 0 {
 		lot, err := lots.Open(r, f.Lot)

@@ -91,6 +91,7 @@ export function SelectField({
     value: string;
     name?: string;
     autoComplete?: string;
+    required?: boolean;
     options: (string | [value: string, label: string])[];
     onChange: (value: string) => void;
 }) {

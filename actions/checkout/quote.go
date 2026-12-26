@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
+	"github.com/hudsonville-digital-foundry/slate-commerce/regions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/shipping"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
@@ -383,15 +384,20 @@ func (q *Quote) ship(ctx context.Context, to Destination) error {
 	}
 
 	flat, err := model.Query[models.ShippingRate]().WhereEq("store_id", q.storeID).WhereEq("active", true).
-		WhereLe("minimum_subtotal", goods).
-		WhereRaw("minimum_weight_grams <= ? and (maximum_weight_grams is null or maximum_weight_grams >= ?)", weight, weight).
 		OrderBy("amount").OrderBy("id").Get(ctx)
 	if err != nil {
 		return err
 	}
 
+	flat, sure := ratesTo(flat, to.Address)
+	if !sure {
+		q.problem("shipping_address.region", "Fill in your state or province to see the delivery options.")
+
+		return nil
+	}
+
 	for _, rate := range flat {
-		if len(rate.Countries.V) == 0 || slices.Contains(rate.Countries.V, to.Address.Country) {
+		if rate.Suits(goods, weight) {
 			q.ShippingRates = append(q.ShippingRates, shipping.Rate{
 				ID: "flat:" + strconv.FormatInt(rate.ID, 10), Name: rate.Name, Amount: rate.Amount,
 			})
@@ -429,6 +435,33 @@ func (q *Quote) ship(ctx context.Context, to Destination) error {
 	q.ShippingRate, q.ShippingTotal = &chosen, chosen.Amount
 
 	return nil
+}
+
+// ratesTo returns the rates for an address. Rates that name its state replace
+// those for the whole country, also when they don't suit the order, so that
+// nobody gets the usual price where delivery costs more. It isn't sure while the
+// state is missing and makes a difference.
+func ratesTo(rates []models.ShippingRate, address models.Address) (found []models.ShippingRate, sure bool) {
+	var country, region []models.ShippingRate
+	sure = true
+
+	for _, rate := range rates {
+		switch {
+		case len(rate.Countries.V) > 0 && !slices.Contains(rate.Countries.V, address.Country):
+		case len(rate.Regions.V) == 0:
+			country = append(country, rate)
+		case !regions.Valid(address.Country, address.Region):
+			sure = false
+		case slices.Contains(rate.Regions.V, address.Region):
+			region = append(region, rate)
+		}
+	}
+
+	if len(region) > 0 {
+		return region, sure
+	}
+
+	return country, sure
 }
 
 func (q *Quote) addModuleRates(ctx context.Context, address models.Address, goods int64) error {

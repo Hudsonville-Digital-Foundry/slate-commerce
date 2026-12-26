@@ -16,17 +16,22 @@ export const emptyAddress: Address = {
 
 const countryNames = new Intl.DisplayNames(undefined, { type: 'region' });
 
+/** The states and provinces of the countries where every address has one. */
+export type Regions = Record<string, { code: string; name: string }[]>;
+
 interface AddressFieldsProps {
     kind: 'shipping' | 'billing';
     legend: string;
     address: Address;
     /** Empty when any country will do. */
     countries: string[];
+    regions: Regions;
     errorOf: (key: keyof Address) => string | undefined;
     onChange: (address: Address) => void;
 }
 
-export function AddressFields({ kind, legend, address, countries, errorOf, onChange }: AddressFieldsProps) {
+export function AddressFields({ kind, legend, address, countries, regions, errorOf, onChange }: AddressFieldsProps) {
+    const states = regions[address.country];
     const set = (key: keyof Address) => (value: string) => onChange({ ...address, [key]: value });
     const field = (key: keyof Address, label: string, autoComplete: string, required = true) => (
         <TextField
@@ -47,7 +52,22 @@ export function AddressFields({ kind, legend, address, countries, errorOf, onCha
             <div className="sm:col-span-2">{field('address1', 'Address', 'address-line1')}</div>
             <div className="sm:col-span-2">{field('address2', 'Apartment or suite', 'address-line2', false)}</div>
             {field('city', 'City', 'address-level2')}
-            {field('region', 'State or province code', 'address-level1', false)}
+            {states ? (
+                <SelectField
+                    label={address.country === 'US' ? 'State' : 'Province'}
+                    autoComplete={`${kind} address-level1`}
+                    required
+                    value={states.some(({ code }) => code === address.region) ? address.region : ''}
+                    error={errorOf('region')}
+                    options={[
+                        ['', address.country === 'US' ? 'Choose a state' : 'Choose a province'],
+                        ...states.map(({ code, name }): [string, string] => [code, name]),
+                    ]}
+                    onChange={set('region')}
+                />
+            ) : (
+                field('region', 'State or province code', 'address-level1', false)
+            )}
             {field('postal_code', 'Postal code', 'postal-code', false)}
             {countries.length > 0 ? (
                 <SelectField

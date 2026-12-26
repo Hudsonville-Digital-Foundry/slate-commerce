@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/regions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
@@ -198,6 +199,7 @@ type shippingForm struct {
 	Name            string   `json:"name"`
 	Amount          int64    `json:"amount"`
 	Countries       []string `json:"countries"`
+	Regions         []string `json:"regions"`
 	MinimumSubtotal int64    `json:"minimum_subtotal"`
 	MinimumWeight   int64    `json:"minimum_weight_grams"`
 	MaximumWeight   *int64   `json:"maximum_weight_grams"`
@@ -211,6 +213,7 @@ func (f *shippingForm) Rules() validation.Rules {
 		rule.Field(&f.MinimumSubtotal, rule.Min(int64(0))),
 		rule.Field(&f.MinimumWeight, rule.Min(int64(0))),
 		rule.Field(&f.Countries, rule.Each(rule.Regex(`^[A-Za-z]{2}$`))),
+		rule.Field(&f.Regions, rule.Each(rule.Max(50))),
 	)
 }
 
@@ -233,13 +236,24 @@ func SaveShippingRate(r *web.Request) *web.Response {
 		f.Countries[i] = strings.ToUpper(f.Countries[i])
 	}
 
+	if len(f.Regions) > 0 && len(f.Countries) != 1 {
+		return web.Invalid("regions", "States belong to one country, so fill in just that one under Countries.")
+	}
+
+	for i, region := range f.Regions {
+		f.Regions[i] = regions.Code(f.Countries[0], region)
+		if !regions.Valid(f.Countries[0], f.Regions[i]) {
+			return web.Invalid("regions", region+" isn't a state or province we know in "+f.Countries[0]+".")
+		}
+	}
+
 	if rate.ID == 0 {
 		rate.StoreID = store.Managed(r).ID
 	}
 
 	rate.Name, rate.Amount, rate.MinimumSubtotal, rate.Active = f.Name, f.Amount, f.MinimumSubtotal, f.Active
 	rate.MinimumWeightGrams, rate.MaximumWeightGrams = f.MinimumWeight, f.MaximumWeight
-	rate.Countries = db.NewJSON(f.Countries)
+	rate.Countries, rate.Regions = db.NewJSON(f.Countries), db.NewJSON(append([]string{}, f.Regions...))
 
 	return respond.Saved(r, models.Save(r, rate.ID, &rate), "Shipping rate saved.")
 }
@@ -273,7 +287,8 @@ func SaveTaxRate(r *web.Request) *web.Response {
 	}
 
 	rate.Name, rate.RatePPM, rate.AppliesToShipping = f.Name, f.RatePPM, f.AppliesToShipping
-	rate.Country, rate.Region = strings.ToUpper(f.Country), strings.ToUpper(f.Region)
+	rate.Country = strings.ToUpper(f.Country)
+	rate.Region = regions.Code(rate.Country, f.Region)
 
 	err = models.Save(r, rate.ID, &rate)
 	if db.IsUniqueViolation(err) {

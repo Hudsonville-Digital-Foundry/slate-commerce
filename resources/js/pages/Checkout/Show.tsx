@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { type FormEvent, useEffect, useState } from 'react';
 
-import { AddressFields, emptyAddress } from '@/components/address';
+import { AddressFields, emptyAddress, type Regions } from '@/components/address';
 import { CheckoutPage, Lines, type Quote, Totals } from '@/components/checkout';
 import { CheckField, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ interface Props {
     customer: { email: string; addresses: Address[] } | null;
     payments: { id: string; label: string }[];
     countries: string[];
+    regions: Regions;
     /** Whether they order for a business account, and how long that has to pay. */
     business: boolean;
     days: number;
@@ -35,6 +36,7 @@ export default function Show({
     customer,
     payments,
     countries,
+    regions,
     business,
     days,
     consent,
@@ -146,7 +148,9 @@ export default function Show({
     const refused = Object.entries(errors).filter(
         ([key]) => !['email', 'po_number'].includes(key) && !/^(billing_)?address\./.test(key),
     );
-    const known = country.length === 2;
+    // Not a mistake yet, so the place where the delivery options go says it...
+    const stateMissing = quote.problems.find((problem) => problem.field === 'shipping_address.region');
+    const known = country.length === 2 && !stateMissing;
     const covered = data.use_store_credit && known && quote.amount_due === 0;
     const offered = data.use_store_credit ? payments : choices;
     const useCredit = (use: boolean) =>
@@ -214,6 +218,7 @@ export default function Show({
                         legend={quote.needs_shipping ? 'Delivery address' : 'Your address'}
                         address={data.address}
                         countries={countries}
+                        regions={regions}
                         errorOf={(key) => errors[`address.${key}`]}
                         onChange={(address) => form.setData('address', address)}
                     />
@@ -241,6 +246,7 @@ export default function Show({
                                 legend="Billing address"
                                 address={data.billing_address}
                                 countries={[]}
+                                regions={regions}
                                 errorOf={(key) => errors[`billing_address.${key}`]}
                                 onChange={(address) => form.setData('billing_address', address)}
                             />
@@ -250,7 +256,9 @@ export default function Show({
                         <fieldset className="grid gap-2">
                             <legend className="mb-3 text-base font-semibold">Delivery</legend>
                             {quote.shipping_rates.length === 0 && (
-                                <p className="text-muted-foreground">Enter your address to see the options.</p>
+                                <p className="text-muted-foreground">
+                                    {stateMissing?.message ?? 'Enter your address to see the options.'}
+                                </p>
                             )}
                             {quote.shipping_rates.map((rate) => (
                                 <Choice
@@ -354,7 +362,10 @@ export default function Show({
                                 : undefined
                         }
                     />
-                    {[...problems.map((p) => p.message), ...refused.map(([, message]) => message ?? '')]
+                    {[
+                        ...problems.filter((p) => p !== stateMissing).map((p) => p.message),
+                        ...refused.map(([, message]) => message ?? ''),
+                    ]
                         .filter((message, index, all) => all.indexOf(message) === index)
                         .map((message) => (
                             <p key={message} role="alert" className="text-destructive">

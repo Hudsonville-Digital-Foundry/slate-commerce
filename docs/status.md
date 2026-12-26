@@ -10,7 +10,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Smaller versions of images](images.md) for phones
 - Selling downloads, such as e-books and patterns
 - Stock at several locations, held while a shopper pays
-- Checkout with delivery rates by order size, country, and weight, fixed tax rates, discount codes, and a separate billing address
+- Checkout with delivery rates by order size, country, state, and weight, fixed tax rates, discount codes, and a separate billing address
 - Personalized items, such as a name to engrave, for storefronts that ask for one
 - Orders: entering them for a customer, sending in one or more parcels, refunds, cancellation, and emails
 - [Shipping labels](shipping-labels.md) that you buy, print, and void from an order

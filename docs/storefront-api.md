@@ -167,6 +167,8 @@ curl -X POST -H 'Content-Type: application/json' -d '{"address": {"country": "US
 
 The answer has the `shipping_rates` for that address. The cheapest is used, unless you send a `shipping_rate_id`.
 
+Send the `region` as a code when you have it. If the store has [other rates for some states](checkout.md#where-you-deliver) and you leave it out, there are no rates yet, and `problems` has one with the field `shipping_address.region`.
+
 ## Accounts
 
 Customers sign in with a code from their email. A new email address makes a new customer, so there is no separate way to sign up.

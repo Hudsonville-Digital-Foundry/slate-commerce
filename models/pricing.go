@@ -58,7 +58,8 @@ type DiscountCode struct {
 	Discount *Discount `json:"-" model:"belongs_to"`
 }
 
-// ShippingRate is a flat price for delivery. No countries means everywhere.
+// ShippingRate is a flat price for delivery. No countries means everywhere, and
+// no regions means the whole country.
 type ShippingRate struct {
 	model.Model
 
@@ -67,6 +68,7 @@ type ShippingRate struct {
 	Name            string            `json:"name"`
 	Amount          int64             `json:"amount"`
 	Countries       db.JSON[[]string] `json:"countries"`
+	Regions         db.JSON[[]string] `json:"regions" db:",default"`
 	MinimumSubtotal int64             `json:"minimum_subtotal"`
 	// The rate is for parcels of these weights. No maximum means any weight.
 	MinimumWeightGrams int64     `json:"minimum_weight_grams"`
@@ -74,6 +76,12 @@ type ShippingRate struct {
 	Active             bool      `json:"active"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
+}
+
+// Suits says whether the rate is for an order of this price and weight.
+func (r ShippingRate) Suits(subtotal, grams int64) bool {
+	return subtotal >= r.MinimumSubtotal && grams >= r.MinimumWeightGrams &&
+		(r.MaximumWeightGrams == nil || grams <= *r.MaximumWeightGrams)
 }
 
 // TaxRate is added on top of prices. RatePPM is in millionths, so 6% is 60000.
