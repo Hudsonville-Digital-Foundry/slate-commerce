@@ -42,7 +42,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	hears, err := marketing.HearsBounces(r)
+	webhooks, err := marketing.Webhooks(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -70,7 +70,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Admin/Marketing/Index", inertia.Props{
 		"flows": flows, "campaigns": campaigns, "totals": totals, "settings": settings, "subscribers": subscribers, "segments": segments,
 		"only_logged": marketing.OnlyLogged(r), "own_account": marketing.HasAccount(r),
-		"webhook": map[string]any{"url": store.First(r).URL + "/api/webhooks/email/resend", "ready": hears},
+		"webhooks": webhooks,
 	})
 }
 
@@ -115,7 +115,7 @@ type webhookForm struct {
 }
 
 func (f *webhookForm) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.WebhookSecret, rule.Max(255)))
+	return validation.For(f, rule.Field(&f.WebhookSecret, rule.Max(1000)))
 }
 
 // UpdateWebhook sets what the mail provider signs its news about bounces with.
