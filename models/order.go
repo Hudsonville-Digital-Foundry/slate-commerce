@@ -339,6 +339,25 @@ type OrderItem struct {
 	ExternalVariantID string    `json:"-"`
 	CreatedAt         time.Time `json:"-"`
 	UpdatedAt         time.Time `json:"-"`
+
+	// Components is what was in a bundle when it was ordered.
+	Components []OrderItemComponent `json:"bundle,omitzero" model:"has_many"`
+}
+
+// OrderItemComponent is something in a bundle that was ordered. Quantity is how
+// many of it are in one bundle.
+type OrderItemComponent struct {
+	model.Model
+
+	ID           int64     `json:"-"`
+	OrderItemID  int64     `json:"-"`
+	VariantID    int64     `json:"variant_id"`
+	Title        string    `json:"title"`
+	VariantTitle string    `json:"variant_title"`
+	SKU          string    `json:"sku"`
+	Quantity     int64     `json:"quantity"`
+	CreatedAt    time.Time `json:"-"`
+	UpdatedAt    time.Time `json:"-"`
 }
 
 // Unfulfilled is how many units still have to be sent.

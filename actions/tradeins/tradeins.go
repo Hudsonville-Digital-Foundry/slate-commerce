@@ -108,6 +108,14 @@ func check(ctx context.Context, offer Offer) error {
 	if err == nil && int(known) != len(chosen) {
 		return &Problem{"items", "One of these products was deleted. Remove it and add it again."}
 	}
+	if err != nil {
+		return err
+	}
+
+	bundles, err := inventory.Bundled(ctx, chosen...)
+	if err == nil && len(bundles) > 0 {
+		return &Problem{"items", "One of these is a bundle, which has no stock of its own. Add what's in it instead."}
+	}
 
 	return err
 }

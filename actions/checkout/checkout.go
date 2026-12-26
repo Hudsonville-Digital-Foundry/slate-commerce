@@ -473,6 +473,15 @@ func createItems(ctx context.Context, order models.Order, quote Quote) ([]models
 			return nil, err
 		}
 
+		for _, c := range line.Contents {
+			err := model.Create(ctx, &models.OrderItemComponent{
+				OrderItemID: items[i].ID, VariantID: c.VariantID, Title: c.Title, VariantTitle: c.VariantTitle, SKU: c.SKU, Quantity: c.Quantity,
+			})
+			if err != nil {
+				return nil, err
+			}
+		}
+
 		if err := saveTaxes(ctx, order.ID, &items[i].ID, line.taxes); err != nil {
 			return nil, err
 		}
@@ -834,10 +843,10 @@ func cancelLocked(ctx context.Context, order *models.Order, outcome string) erro
 	return orders.End(ctx, order, outcome, nil)
 }
 
-// availableTo is the stock a cart can order: what is for sale, and what the
+// shelvesFor is the stock a cart can order: what is for sale, and what the
 // cart's own unpaid order is holding.
-func availableTo(ctx context.Context, cart models.Cart, variantIDs []int64) (map[int64]int64, error) {
-	available, err := inventory.Available(ctx, variantIDs)
+func shelvesFor(ctx context.Context, cart models.Cart, variantIDs []int64) (*inventory.Shelves, error) {
+	shelves, err := inventory.Look(ctx, variantIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -849,10 +858,8 @@ func availableTo(ctx context.Context, cart models.Cart, variantIDs []int64) (map
 		where o.cart_id = ? and o.status = 'pending'`, cart.ID)
 
 	for _, a := range held {
-		if _, tracked := available[a.VariantID]; tracked {
-			available[a.VariantID] += a.Quantity
-		}
+		shelves.Put(inventory.Spot{VariantID: a.VariantID, LocationID: a.LocationID}, a.Quantity)
 	}
 
-	return available, err
+	return shelves, err
 }

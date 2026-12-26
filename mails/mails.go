@@ -166,7 +166,7 @@ func send(ctx context.Context, event outbox.Event) error {
 		return err
 	}
 
-	order, err := model.Query[models.Order]().With("items").Find(ctx, data.OrderID)
+	order, err := model.Query[models.Order]().With("items.components").Find(ctx, data.OrderID)
 	if err != nil {
 		return err
 	}

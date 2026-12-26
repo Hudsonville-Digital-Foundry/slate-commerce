@@ -217,9 +217,18 @@ func lock(ctx context.Context, orderID int64) (models.Order, []models.OrderItem,
 	}
 
 	// Stock is always locked in the order of its variants...
-	items, err := model.Query[models.OrderItem]().WhereEq("order_id", orderID).OrderBy("variant_id").OrderBy("id").Get(ctx)
+	items, err := lockItems(ctx, orderID)
 
 	return order, items, err
+}
+
+func lockItems(ctx context.Context, orderID int64) ([]models.OrderItem, error) {
+	items, err := model.Query[models.OrderItem]().WhereEq("order_id", orderID).OrderBy("variant_id").OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return items, inventory.LockFor(ctx, items)
 }
 
 // Refresh works out how far an order is after it was paid. The order has to be
@@ -267,7 +276,7 @@ func refresh(ctx context.Context, order *models.Order, items []models.OrderItem,
 // End cancels an order. What hasn't been sent goes back on sale, and the
 // discounts can be used again. The order has to be locked.
 func End(ctx context.Context, order *models.Order, paymentStatus string, userID *int64) error {
-	items, err := model.Query[models.OrderItem]().WhereEq("order_id", order.ID).OrderBy("variant_id").OrderBy("id").Get(ctx)
+	items, err := lockItems(ctx, order.ID)
 	if err != nil {
 		return err
 	}

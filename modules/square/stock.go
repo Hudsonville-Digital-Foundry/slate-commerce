@@ -67,13 +67,18 @@ func (c client) takeCounts(ctx context.Context, locations map[string]int64) erro
 		return err
 	}
 
+	bundles, err := inventory.Bundled(ctx, slices.Collect(maps.Values(variants))...)
+	if err != nil {
+		return err
+	}
+
 	// A new key each time, so that starting over after a failure counts again...
 	run := rand.Text()
 
 	for _, n := range counts {
 		variantID, linked := variants[n.VariationID]
 		quantity, ok := whole(n.Quantity)
-		if !linked || !ok {
+		if !linked || !ok || slices.Contains(bundles, variantID) {
 			continue
 		}
 
@@ -106,11 +111,20 @@ func (c client) sendCount(ctx context.Context, variationID string, variantID int
 	var levels []row
 	var mark int64
 
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	bundle, err := inventory.IsBundle(ctx, variantID)
+	if err != nil {
+		return err
+	}
+
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		// Nothing moves in the stock of a bundle, so there is nothing to lock...
+		query := "select location_id, on_hand - committed as available from inventory_levels where variant_id = ? order by location_id for update"
+		if bundle {
+			query = "select location_id, on_hand - committed as available from stock_levels where variant_id = ? order by location_id"
+		}
+
 		var err error
-		if levels, err = db.Select[row](ctx, `
-			select location_id, on_hand - committed as available from inventory_levels
-			where variant_id = ? order by location_id for update`, variantID); err != nil {
+		if levels, err = db.Select[row](ctx, query, variantID); err != nil {
 			return err
 		}
 
@@ -145,6 +159,34 @@ func (c client) sendCount(ctx context.Context, variationID string, variantID int
 		WhereEq("local_id", variantID).Update(ctx, db.Values{"mark": mark})
 
 	return err
+}
+
+// countBundles tells Square how many there are of the bundles that have one of
+// the variants in them, or that are one. Square doesn't know what is in a bundle.
+func (c client) countBundles(ctx context.Context, variantIDs ...int64) error {
+	bundles, err := db.Select[int64](ctx, `
+		select distinct bundle_id from bundle_items where bundle_id = any(?) or variant_id = any(?) order by bundle_id`, variantIDs, variantIDs)
+	if err != nil || len(bundles) == 0 {
+		return err
+	}
+
+	links, err := model.Query[models.ExternalLink]().WhereEq("module", id).WhereEq("kind", variationLink).WhereIn("local_id", bundles).OrderBy("id").Get(ctx)
+	if err != nil || len(links) == 0 {
+		return err
+	}
+
+	locations, err := module.Links(ctx, id, locationLink)
+	if err != nil {
+		return err
+	}
+
+	for _, link := range links {
+		if err := c.sendCount(ctx, link.ExternalID, link.LocalID, locations); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // pushMovement sends a change, not a total, so that sales made in the shop at
@@ -206,6 +248,11 @@ func (c client) pullStock(ctx context.Context, locations map[string]int64) error
 		return err
 	}
 
+	contents, err := inventory.Contents(ctx, slices.Collect(maps.Values(variants)))
+	if err != nil {
+		return err
+	}
+
 	// Changes from before the first count are already part of it...
 	from := after.Add(-overlap)
 	if from.Before(connected) {
@@ -214,7 +261,7 @@ func (c client) pullStock(ctx context.Context, locations map[string]int64) error
 
 	err = c.changes(ctx, slices.Sorted(maps.Keys(locations)), from, func(changes []change) error {
 		for _, ch := range changes {
-			if err := applyChange(ctx, ch, variants, locations); err != nil {
+			if err := applyChange(ctx, ch, variants, locations, contents); err != nil {
 				return err
 			}
 		}
@@ -228,7 +275,7 @@ func (c client) pullStock(ctx context.Context, locations map[string]int64) error
 	return module.Remember(ctx, id, "stock_since", started.UTC().Format(time.RFC3339))
 }
 
-func applyChange(ctx context.Context, ch change, variants, locations map[string]int64) error {
+func applyChange(ctx context.Context, ch change, variants, locations map[string]int64, contents map[int64][]models.BundleItem) error {
 	switch {
 	case ch.Adjustment != nil:
 		a := ch.Adjustment
@@ -251,15 +298,18 @@ func applyChange(ctx context.Context, ch change, variants, locations map[string]
 			kind, reason = models.MovementSold, "sold in person"
 		}
 
-		return inventory.Apply(ctx, inventory.Movement{
+		m := inventory.Movement{
 			VariantID: variants[a.VariationID], LocationID: locations[a.LocationID], OnHand: delta,
 			Kind: kind, Reason: reason, Source: id, Key: saleKeyPrefix + a.ID,
-		})
+		}
+
+		return inventory.Apply(ctx, inventory.Unpack(m, contents[m.VariantID])...)
 	case ch.Count != nil:
 		n := ch.Count
 		quantity, ok := whole(n.Quantity)
 
-		if strings.HasPrefix(n.ReferenceID, ownReference) || n.State != "IN_STOCK" || variants[n.VariationID] == 0 || locations[n.LocationID] == 0 || !ok {
+		// Counting a bundle doesn't say which of the things in it is missing...
+		if strings.HasPrefix(n.ReferenceID, ownReference) || n.State != "IN_STOCK" || variants[n.VariationID] == 0 || len(contents[variants[n.VariationID]]) > 0 || locations[n.LocationID] == 0 || !ok {
 			return nil
 		}
 
@@ -378,9 +428,30 @@ func Reconcile(ctx context.Context) error {
 		return err
 	}
 
+	bundles, err := inventory.Bundled(ctx, slices.Collect(maps.Values(variants))...)
+	if err != nil {
+		return err
+	}
+
+	var behind []int64
+
 	for _, n := range counts {
 		theirs, ok := whole(n.Quantity)
 		if variants[n.VariationID] == 0 || locations[n.LocationID] == 0 || !ok {
+			continue
+		}
+
+		// What is in a bundle says how many there are, so Square is never right...
+		if variantID := variants[n.VariationID]; slices.Contains(bundles, variantID) {
+			right, err := db.SelectOne[bool](ctx, "select exists (select 1 from stock_levels where variant_id = ? and location_id = ? and on_hand = ?)",
+				variantID, locations[n.LocationID], theirs)
+			if err != nil {
+				return err
+			}
+			if !right {
+				behind = append(behind, variantID)
+			}
+
 			continue
 		}
 
@@ -389,7 +460,7 @@ func Reconcile(ctx context.Context) error {
 		}
 	}
 
-	return nil
+	return c.countBundles(ctx, behind...)
 }
 
 func compare(ctx context.Context, variantID, locationID, theirs int64) error {

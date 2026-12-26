@@ -123,6 +123,8 @@ type offered struct {
 	Offer *singles.Offer `json:"offer"`
 }
 
+// IndexVariants finds what the store can have on a shelf, so it leaves out
+// bundles.
 func IndexVariants(r *web.Request) *web.Response {
 	q, err := r.Query[search]()
 	if err != nil {
@@ -134,7 +136,7 @@ func IndexVariants(r *web.Request) *web.Response {
 		select v.id, p.title, case when p.options = '[]'::jsonb then '' else v.title end as variant, v.sku, p.product_type, p.status, v.price,
 			(select coalesce(sum(on_hand), 0)::bigint from inventory_levels where variant_id = v.id) as on_hand
 		from variants v join products p on p.id = v.product_id
-		where v.deleted_at is null and p.deleted_at is null and p.status <> 'archived'
+		where v.deleted_at is null and p.deleted_at is null and p.status <> 'archived' and v.id not in (select bundle_id from bundle_items)
 			and (strpos(lower(p.title || ' ' || v.title), lower(?)) > 0 or lower(v.sku) = lower(?) or v.barcode = ? and v.barcode <> '')
 		order by p.title, v.position limit 20`, text, text, text)
 	if err != nil {

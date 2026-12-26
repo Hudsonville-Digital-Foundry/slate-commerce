@@ -178,73 +178,86 @@ func (e *OutOfStock) Error() string {
 	return "not enough stock for " + strings.Join(e.Titles, ", ")
 }
 
-// Reserve commits stock to an order's items, at locations that sell online,
-// or reports what there isn't enough of and commits nothing.
-func Reserve(ctx context.Context, items []models.OrderItem) error {
-	ids := make([]int64, 0, len(items))
+// partsOf returns what each order item takes from the shelves, by the item's ID.
+func partsOf(ctx context.Context, items []models.OrderItem) (map[int64][]Part, error) {
+	ids := make([]int64, len(items))
+	for i, item := range items {
+		ids[i] = item.ID
+	}
+
+	components, err := model.Query[models.OrderItemComponent]().WhereIn("order_item_id", ids).OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	parts := map[int64][]Part{}
+	for _, c := range components {
+		parts[c.OrderItemID] = append(parts[c.OrderItemID], Part{c.VariantID, c.Quantity})
+	}
+
 	for _, item := range items {
-		if item.VariantID != nil {
-			ids = append(ids, *item.VariantID)
+		if parts[item.ID] == nil && item.VariantID != nil {
+			parts[item.ID] = []Part{{*item.VariantID, 1}}
 		}
 	}
 
+	return parts, nil
+}
+
+// partsHeld is what one unit of an order item took from the shelves.
+func partsHeld(ctx context.Context, item models.OrderItem, allocations []models.Allocation) ([]Part, error) {
+	if len(allocations) > 0 {
+		item.VariantID = &allocations[0].VariantID
+	}
+
+	parts, err := partsOf(ctx, []models.OrderItem{item})
+
+	return parts[item.ID], err
+}
+
+// Reserve commits stock to an order's items, at locations that sell online,
+// or reports what there isn't enough of and commits nothing.
+func Reserve(ctx context.Context, items []models.OrderItem) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		tracked, err := models.Kept[models.Variant]().WhereIn("id", ids).WhereEq("track_inventory", true).Pluck[int64](ctx, "id")
+		parts, err := partsOf(ctx, items)
 		if err != nil {
 			return err
 		}
 
-		type stock struct {
-			VariantID  int64
-			LocationID int64
-			Available  int64
-			Position   int
+		var ids []int64
+		for _, p := range parts {
+			for _, part := range p {
+				ids = append(ids, part.VariantID)
+			}
 		}
 
-		levels, err := db.Select[stock](ctx, `
-			select l.variant_id, l.location_id, l.on_hand - l.committed as available, o.position
-			from inventory_levels l join locations o on o.id = l.location_id
-			where l.variant_id = any(?) and o.sells_online and o.deleted_at is null
-			order by l.variant_id, l.location_id
-			for update of l`, tracked)
+		shelves, err := look(ctx, ids, " for update")
 		if err != nil {
 			return err
 		}
 
-		slices.SortStableFunc(levels, func(a, b stock) int { return cmp.Compare(a.Position, b.Position) })
+		items = slices.Clone(items)
+		slices.SortStableFunc(items, func(a, b models.OrderItem) int { return First(parts[a.ID], parts[b.ID]) })
 
 		var movements []Movement
 		var short []string
 
 		for _, item := range items {
-			if item.VariantID == nil || !slices.Contains(tracked, *item.VariantID) {
-				continue
+			taken, missing := shelves.Take(parts[item.ID], item.Quantity)
+			if missing > 0 {
+				short = append(short, item.Title)
 			}
 
-			needed := item.Quantity
-			for i := range levels {
-				take := min(needed, levels[i].Available)
-				if levels[i].VariantID != *item.VariantID || take <= 0 {
-					continue
-				}
-
-				allocation := models.Allocation{
-					OrderItemID: item.ID, VariantID: *item.VariantID, LocationID: levels[i].LocationID, Quantity: take,
-				}
+			for _, t := range taken {
+				allocation := models.Allocation{OrderItemID: item.ID, VariantID: t.VariantID, LocationID: t.LocationID, Quantity: t.Quantity}
 				if err := model.Create(ctx, &allocation); err != nil {
 					return err
 				}
 
 				movements = append(movements, Movement{
-					VariantID: allocation.VariantID, LocationID: allocation.LocationID, Committed: take,
+					VariantID: t.VariantID, LocationID: t.LocationID, Committed: t.Quantity,
 					Kind: models.MovementReserved, Key: fmt.Sprintf("reserve:%d", allocation.ID), Cause: Cause{OrderID: &item.OrderID},
 				})
-				levels[i].Available -= take
-				needed -= take
-			}
-
-			if needed > 0 {
-				short = append(short, item.Title)
 			}
 		}
 
@@ -254,6 +267,23 @@ func Reserve(ctx context.Context, items []models.OrderItem) error {
 
 		return Apply(ctx, movements...)
 	})
+}
+
+// LockFor locks the stock of what is in the bundles among order items. Changing
+// them one by one would lock the same stock in another order than others do.
+func LockFor(ctx context.Context, items []models.OrderItem) error {
+	ids := make([]int64, len(items))
+	for i, item := range items {
+		ids[i] = item.ID
+	}
+
+	_, err := db.Select[int64](ctx, `
+		select id from inventory_levels where variant_id in (
+			select a.variant_id from allocations a where a.order_item_id = any(?)
+		) and exists (select 1 from order_item_components where order_item_id = any(?))
+		order by variant_id, location_id for update`, ids, ids)
+
+	return err
 }
 
 // Ship takes units of an order item off the shelf.
@@ -310,17 +340,27 @@ func draw(ctx context.Context, item models.OrderItem, quantity int64, kind, key 
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		allocations, err := model.Query[models.Allocation]().
 			WhereEq("order_item_id", item.ID).WhereGt("quantity", 0).
-			OrderBy("location_id").LockForUpdate().Get(ctx)
+			OrderBy("variant_id").OrderBy("location_id").LockForUpdate().Get(ctx)
 		if err != nil {
 			return err
+		}
+
+		parts, err := partsHeld(ctx, item, allocations)
+		if err != nil {
+			return err
+		}
+
+		left := map[int64]int64{}
+		for _, p := range parts {
+			left[p.VariantID] = quantity * p.Quantity
 		}
 
 		var movements []Movement
 
 		for _, a := range allocations {
-			take := min(quantity, a.Quantity)
-			if take == 0 {
-				break
+			take := min(left[a.VariantID], a.Quantity)
+			if take <= 0 {
+				continue
 			}
 
 			if err := model.Update(ctx, &a, db.Values{"quantity": a.Quantity - take}); err != nil {
@@ -336,7 +376,7 @@ func draw(ctx context.Context, item models.OrderItem, quantity int64, kind, key 
 			}
 
 			movements = append(movements, m)
-			quantity -= take
+			left[a.VariantID] -= take
 		}
 
 		return Apply(ctx, movements...)
@@ -350,11 +390,8 @@ func Return(ctx context.Context, item models.OrderItem, quantity int64, key stri
 		return nil
 	}
 
-	allocation, err := model.Query[models.Allocation]().WhereEq("order_item_id", item.ID).OrderBy("location_id").First(ctx)
-	if db.IsNotFound(err) {
-		return nil
-	}
-	if err != nil {
+	allocations, err := model.Query[models.Allocation]().WhereEq("order_item_id", item.ID).OrderBy("variant_id").OrderBy("location_id").Get(ctx)
+	if err != nil || len(allocations) == 0 {
 		return err
 	}
 
@@ -363,20 +400,39 @@ func Return(ctx context.Context, item models.OrderItem, quantity int64, key stri
 		return err
 	}
 
-	locationID := allocation.LocationID
-	if !slices.Contains(locations, locationID) && len(locations) > 0 {
-		locationID = locations[0]
+	parts, err := partsHeld(ctx, item, allocations)
+	if err != nil {
+		return err
 	}
 
 	cause.OrderID = &item.OrderID
 
-	return Apply(ctx, Movement{
-		VariantID: allocation.VariantID, LocationID: locationID, OnHand: quantity, Kind: models.MovementReturned, Key: key, Cause: cause,
-	})
+	var movements []Movement
+	for _, p := range parts {
+		at := slices.IndexFunc(allocations, func(a models.Allocation) bool { return a.VariantID == p.VariantID })
+		if at < 0 {
+			continue
+		}
+
+		m := Movement{
+			VariantID: p.VariantID, LocationID: allocations[at].LocationID, OnHand: quantity * p.Quantity,
+			Kind: models.MovementReturned, Key: key, Cause: cause,
+		}
+		if !slices.Contains(locations, m.LocationID) && len(locations) > 0 {
+			m.LocationID = locations[0]
+		}
+		if item.VariantID == nil || p.VariantID != *item.VariantID {
+			m.Key += fmt.Sprintf(":%d", p.VariantID)
+		}
+
+		movements = append(movements, m)
+	}
+
+	return Apply(ctx, movements...)
 }
 
 // Available returns the units that can be sold online, by variant. Variants
-// that aren't tracked are missing.
+// that aren't tracked are missing. A bundle has as many as its contents fill.
 func Available(ctx context.Context, variantIDs []int64) (map[int64]int64, error) {
 	type row struct {
 		VariantID int64
@@ -384,12 +440,12 @@ func Available(ctx context.Context, variantIDs []int64) (map[int64]int64, error)
 	}
 
 	rows, err := db.Select[row](ctx, `
-		select v.id as variant_id, coalesce(sum(greatest(l.on_hand - l.committed, 0)) filter (where o.sells_online and o.deleted_at is null), 0)::bigint as available
+		select v.id as variant_id, coalesce((
+			select sum(greatest(l.on_hand - l.committed, 0)) from stock_levels l join locations o on o.id = l.location_id
+			where l.variant_id = v.id and o.sells_online and o.deleted_at is null
+		), 0)::bigint as available
 		from variants v
-		left join inventory_levels l on l.variant_id = v.id
-		left join locations o on o.id = l.location_id
-		where v.id = any(?) and v.track_inventory and v.deleted_at is null
-		group by v.id`, variantIDs)
+		where v.id = any(?) and v.track_inventory and v.deleted_at is null`, variantIDs)
 
 	available := make(map[int64]int64, len(rows))
 	for _, r := range rows {

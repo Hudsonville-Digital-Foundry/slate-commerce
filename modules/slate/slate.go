@@ -102,9 +102,12 @@ func (client) Read(ctx context.Context, since time.Time, yield func(connector.Ba
 	for last := int64(0); ; {
 		levels, err := db.Select[models.InventoryLevel](ctx, `
 			select l.* from inventory_levels l join variants v on v.id = l.variant_id join locations o on o.id = l.location_id
-			where v.track_inventory and v.deleted_at is null and o.deleted_at is null and l.id > ? and l.updated_at >= ? order by l.id limit ?`, last, since, pageSize)
-		if err != nil || len(levels) == 0 {
+			where v.track_inventory and v.deleted_at is null and o.deleted_at is null and v.id not in (select bundle_id from bundle_items) and l.id > ? and l.updated_at >= ? order by l.id limit ?`, last, since, pageSize)
+		if err != nil {
 			return err
+		}
+		if len(levels) == 0 {
+			break
 		}
 		last = levels[len(levels)-1].ID
 
@@ -117,6 +120,37 @@ func (client) Read(ctx context.Context, since time.Time, yield func(connector.Ba
 			return err
 		}
 	}
+
+	return readBundles(ctx, since, yield)
+}
+
+// readBundles reads how many there are of each bundle, which changes along with
+// what is in it.
+func readBundles(ctx context.Context, since time.Time, yield func(connector.Batch) error) error {
+	bundles, err := db.Select[int64](ctx, `
+		select distinct b.bundle_id from bundle_items b join variants v on v.id = b.bundle_id
+		where v.track_inventory and v.deleted_at is null order by b.bundle_id`)
+	if err != nil {
+		return err
+	}
+
+	for ids := range slices.Chunk(bundles, pageSize) {
+		levels, err := db.Select[connector.Level](ctx, `
+			select variant_id::text, location_id::text, on_hand as quantity from stock_levels
+			where variant_id = any(?) and updated_at >= ? order by variant_id, location_id`, ids, since)
+		if err != nil {
+			return err
+		}
+		if len(levels) == 0 {
+			continue
+		}
+
+		if err := yield(connector.Batch{Levels: levels}); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func describe(ctx context.Context, p models.Product) connector.Product {
@@ -310,6 +344,29 @@ func freeHandle(ctx context.Context, title string) (string, error) {
 func (client) SetStock(ctx context.Context, changes []connector.StockChange) ([]connector.StockResult, error) {
 	results := make([]connector.StockResult, len(changes))
 
+	ids := make([]int64, len(changes))
+	for i, change := range changes {
+		ids[i], _ = strconv.ParseInt(change.VariantID, 10, 64)
+	}
+
+	contents, err := inventory.Contents(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	// Selling a bundle and selling what is in it change the same stock, so those
+	// changes have to be compared before any of them is made...
+	if len(contents) > 0 {
+		err := db.Transaction(ctx, func(ctx context.Context) error {
+			var err error
+			results, err = setTogether(ctx, changes, ids, contents)
+
+			return err
+		})
+
+		return results, err
+	}
+
 	for i, change := range changes {
 		// A sale waits for this lock, so nothing can be sold between comparing
 		// and writing...
@@ -325,6 +382,63 @@ func (client) SetStock(ctx context.Context, changes []connector.StockChange) ([]
 	}
 
 	return results, nil
+}
+
+// setTogether makes changes of which some are about bundles. Each is the
+// difference to what the others still see, and a bundle's goes to what is in it.
+func setTogether(ctx context.Context, changes []connector.StockChange, ids []int64, contents map[int64][]models.BundleItem) ([]connector.StockResult, error) {
+	involved := slices.Clone(ids)
+	for _, items := range contents {
+		for _, item := range items {
+			involved = append(involved, item.VariantID)
+		}
+	}
+
+	if _, err := db.Select[int64](ctx, "select id from inventory_levels where variant_id = any(?) order by variant_id, location_id for update", involved); err != nil {
+		return nil, err
+	}
+
+	results := make([]connector.StockResult, len(changes))
+
+	var movements []inventory.Movement
+	for i, change := range changes {
+		locationID, _ := strconv.ParseInt(change.LocationID, 10, 64)
+
+		found, err := db.Select[int64](ctx, "select on_hand - committed from stock_levels where variant_id = ? and location_id = ?", ids[i], locationID)
+		if err != nil {
+			return nil, err
+		}
+
+		now := int64(0)
+		if len(found) > 0 {
+			now = found[0]
+		}
+
+		// Without knowing what was there before, there is no telling what was sold...
+		if bundle := len(contents[ids[i]]) > 0; bundle && change.From == nil || len(found) > 0 && (now == change.To || change.From != nil && now != *change.From) {
+			results[i].Quantity = now
+
+			continue
+		}
+
+		exists, err := models.Kept[models.Variant]().WhereEq("id", ids[i]).Exists(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !exists {
+			results[i].Err = &connector.Problem{Message: "Slate doesn't have this variant anymore."}
+
+			continue
+		}
+
+		results[i].Quantity = change.To
+		movements = append(movements, inventory.Unpack(inventory.Movement{
+			VariantID: ids[i], LocationID: locationID, OnHand: change.To - now, Kind: models.MovementCounted, Reason: "synced",
+			Source: stockSource, Key: "sync:" + rand.Text(),
+		}, contents[ids[i]])...)
+	}
+
+	return results, inventory.Apply(ctx, movements...)
 }
 
 func setStock(ctx context.Context, change connector.StockChange) (connector.StockResult, error) {

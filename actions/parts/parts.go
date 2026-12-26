@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -70,6 +71,15 @@ func checkSupplier(ctx context.Context, id *int64) error {
 	return nil
 }
 
+func refuseBundle(ctx context.Context, variantID int64, field string) error {
+	bundle, err := inventory.IsBundle(ctx, variantID)
+	if err == nil && bundle {
+		return &Problem{field, "This is a bundle, which has no stock of its own. Choose what's in it instead."}
+	}
+
+	return err
+}
+
 // Add makes a part of a variant that the store has.
 func Add(ctx context.Context, variantID int64, d Details) error {
 	if err := check(ctx, d); err != nil {
@@ -80,6 +90,10 @@ func Add(ctx context.Context, variantID int64, d Details) error {
 		return err
 	} else if !known {
 		return &Problem{"variant_id", "Choose a product."}
+	}
+
+	if err := refuseBundle(ctx, variantID, "variant_id"); err != nil {
+		return err
 	}
 
 	err := model.Create(ctx, &models.Part{

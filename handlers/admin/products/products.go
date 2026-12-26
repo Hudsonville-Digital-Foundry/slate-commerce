@@ -45,7 +45,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := catalog.Load(r, found.Items(), "stores"); err != nil {
+	if err := catalog.Load(r, found.Items(), "variants.contents", "stores"); err != nil {
 		return web.Fail(err)
 	}
 	for i, p := range found.Items() {
@@ -82,7 +82,7 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	found := []models.Product{product}
-	if err := catalog.Load(r, found, "variants.downloads", "collections", "stores"); err != nil {
+	if err := catalog.Load(r, found, "variants.downloads", "variants.contents.variant.product", "collections", "stores"); err != nil {
 		return web.Fail(err)
 	}
 

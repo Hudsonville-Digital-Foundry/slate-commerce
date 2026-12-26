@@ -133,12 +133,16 @@ func showProduct(r *web.Request, status int, find func() (models.Product, error)
 }
 
 func load(ctx context.Context, products []models.Product) error {
-	if err := catalog.Load(ctx, products, "variants.downloads", "stores"); err != nil {
+	if err := catalog.Load(ctx, products, "variants.downloads", "variants.contents", "stores"); err != nil {
 		return err
 	}
 
 	for at, p := range products {
 		products[at].StoreIDs = p.SoldBy()
+
+		for _, v := range p.Variants {
+			models.SortContents(v.Contents)
+		}
 
 		for i := range p.Media {
 			if p.Media[i].Video != nil {
@@ -177,6 +181,7 @@ func IndexInventory(r *web.Request) *web.Response {
 	}
 
 	found, err := model.Query[models.InventoryLevel]().Scope(models.InventoryLevel{}.NotDeleted).
+		WhereRaw("variant_id not in (select bundle_id from bundle_items)").
 		WhereEqIf(f.VariantID != 0, "variant_id", f.VariantID).
 		WhereEqIf(f.LocationID != 0, "location_id", f.LocationID).
 		OrderBy("id").Paginate(r, r.Page(100))
@@ -213,6 +218,14 @@ func StoreAdjustment(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	bundle, err := inventory.IsBundle(r, f.VariantID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if bundle {
+		return web.Invalid("variant_id", "This is a bundle, so it has no stock of its own. Change the stock of what's in it.")
+	}
+
 	err = inventory.Apply(r, inventory.Movement{
 		VariantID: f.VariantID, LocationID: f.LocationID, OnHand: f.Delta,
 		Kind: models.MovementAdjusted, Reason: f.Reason, Source: "api", Key: "api:" + f.Key,
@@ -232,7 +245,7 @@ type orderFilters struct {
 	StoreID           int64  `json:"store_id"`
 }
 
-var orderRelations = []string{"items", "fulfillments.items", "refunds.items", "payments", "tax_lines", "discounts"}
+var orderRelations = []string{"items.components", "fulfillments.items", "refunds.items", "payments", "tax_lines", "discounts"}
 
 func IndexOrders(r *web.Request) *web.Response {
 	f, err := r.Query[orderFilters]()
