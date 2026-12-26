@@ -77,9 +77,15 @@ STORE_CURRENCY=$currency
 APP_KEY=base64:$(random)
 DB_PASSWORD=$(random | tr -dc 'A-Za-z0-9')
 
-# To send email, set MAIL_MAILER to resend and fill in the key.
+# To send email, set MAIL_MAILER to sendgrid or resend and fill in its key, or
+# to smtp and fill in your mail server.
 MAIL_MAILER=log
+SENDGRID_API_KEY=
 RESEND_API_KEY=
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=hello@$domain
 MAIL_FROM_NAME="$name"
 END

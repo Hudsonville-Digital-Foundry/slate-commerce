@@ -239,6 +239,102 @@ func TestSquareSalesAreListedOnce(t *testing.T) {
 	}
 }
 
+func squareSale(id string, total, tip int64) obj {
+	return obj{
+		"id": id, "location_id": "L1", "closed_at": time.Now().UTC().Format(time.RFC3339),
+		"total_money": obj{"amount": total + tip, "currency": "USD"}, "total_tip_money": obj{"amount": tip, "currency": "USD"},
+		"line_items": []obj{{
+			"uid": id + "-1", "name": "Boxcar kit", "quantity": "2", "base_price_money": obj{"amount": total / 2}, "total_money": obj{"amount": total},
+		}},
+	}
+}
+
+func squareRefund(id, saleID, status string, amount, tip int64, items ...obj) obj {
+	return obj{
+		"id": id, "location_id": "L1", "created_at": time.Now().UTC().Format(time.RFC3339),
+		"returns": []obj{{
+			"source_order_id": saleID, "return_line_items": items,
+			"return_amounts": obj{"total_money": obj{"amount": amount + tip}, "tip_money": obj{"amount": tip}},
+		}},
+		"refunds": []obj{{"reason": "Broken part", "status": status, "amount_money": obj{"amount": amount + tip}}},
+	}
+}
+
+func TestSquareTipsAreNotSales(t *testing.T) {
+	client := tests.New(t)
+	square := newSquare(client)
+	connectSquare(t, client, "square")
+
+	square.sales = []obj{squareSale("S1", 4000, 600)}
+	must(t, client.Tick("module:square:sync"))
+
+	order := onlyOrder(t, client.Context())
+	if order.Total != 4000 || order.Subtotal != 4000 || order.TipTotal != 600 {
+		t.Fatalf("order: %+v", order)
+	}
+}
+
+func TestSquareRefundsReachTheirSale(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	square := newSquare(client)
+	connectSquare(t, client, "square")
+
+	refunded := func(total int64, status string, returned int64) {
+		t.Helper()
+		must(t, client.Tick("module:square:sync"))
+		must(t, client.Tick("module:square:sync"))
+
+		order := onlyOrder(t, ctx)
+		if order.RefundedTotal != total || order.PaymentStatus != status || order.Items[0].ReturnedQuantity != returned {
+			t.Fatalf("refunded %d, %s, %d returned", order.RefundedTotal, order.PaymentStatus, order.Items[0].ReturnedQuantity)
+		}
+	}
+
+	// Square may list a refund before its sale, and one of an item before one of an amount...
+	partly := squareRefund("R1", "S1", "PENDING", 2000, 0, obj{"source_line_item_uid": "S1-1", "quantity": "1"})
+	square.sales = []obj{partly, squareSale("S1", 4000, 600)}
+	refunded(2000, models.PaymentPartiallyRefunded, 1)
+
+	square.sales = append(square.sales, squareRefund("R2", "S1", "APPROVED", 2000, 600, obj{"quantity": "1"}))
+	refunded(4000, models.PaymentRefunded, 1)
+	client.AssertDatabaseCount("refunds", 2)
+	client.AssertDatabaseHas("refunds", db.Values{"amount": 2000, "reason": "Broken part", "status": "succeeded"})
+
+	// A bank can still turn a refund down.
+	partly["refunds"].([]obj)[0]["status"] = "FAILED"
+	refunded(2000, models.PaymentPartiallyRefunded, 0)
+}
+
+func TestSquareExchangesAreARefundAndASale(t *testing.T) {
+	client := tests.New(t)
+	square := newSquare(client)
+	connectSquare(t, client, "square")
+
+	exchange := squareSale("S2", 1000, 0)
+	exchange["returns"] = squareRefund("", "S1", "APPROVED", 4000, 0, obj{"source_line_item_uid": "S1-1", "quantity": "2"})["returns"]
+	square.sales = []obj{squareSale("S1", 4000, 0), exchange}
+	must(t, client.Tick("module:square:sync"))
+
+	client.AssertDatabaseCount("orders", 2)
+	client.AssertDatabaseHas("orders", db.Values{"external_id": "S1", "refunded_total": 4000})
+	client.AssertDatabaseHas("orders", db.Values{"external_id": "S2", "total": 1000, "refunded_total": 0})
+}
+
+func TestSquareLeavesOutWhatWasSoldBeforeItWasConnected(t *testing.T) {
+	client := tests.New(t)
+	square := newSquare(client)
+	connectSquare(t, client, "square")
+
+	old := squareSale("S0", 4000, 0)
+	old["closed_at"] = time.Now().Add(-48 * time.Hour).UTC().Format(time.RFC3339)
+	square.sales = []obj{old, squareRefund("R1", "S0", "APPROVED", 4000, 0)}
+	must(t, client.Tick("module:square:sync"))
+
+	client.AssertDatabaseEmpty("orders")
+	client.AssertDatabaseEmpty("refunds")
+}
+
 func TestSquareListsDifferencesWithoutChangingStock(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()

@@ -232,6 +232,7 @@ export interface Order {
     shipping_method: string;
     tax_total: number;
     total: number;
+    tip_total: number;
     refunded_total: number;
     payment_status: string;
     fulfillment_status: string;

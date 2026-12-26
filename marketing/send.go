@@ -19,7 +19,7 @@ import (
 const (
 	batch = 20
 	// An email that is still being sent after this may be sent again. Its ID
-	// stays the same, so that Resend doesn't deliver it twice.
+	// stays the same, so that Resend doesn't deliver it twice. Others may.
 	lease = 5 * time.Minute
 	// shift leaves time for the rest of the work, which runs every minute.
 	shift = 45 * time.Second

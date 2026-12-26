@@ -529,7 +529,7 @@ components:
     Order:
       type: object
       required:
-        [id, number, store_id, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, po_number, placed_by_id, subscription_id, placed_at, due_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
+        [id, number, store_id, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, tip_total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, po_number, placed_by_id, subscription_id, placed_at, due_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
       properties:
         id: { type: integer }
         number: { type: string }
@@ -553,6 +553,7 @@ components:
         shipping_total: { type: integer }
         tax_total: { type: integer }
         total: { type: integer }
+        tip_total: { type: integer, description: 'What the customer gave on top of the total, in a sale from Square' }
         refunded_total: { type: integer }
         taxes_included: { type: boolean, description: Whether the prices already have the tax in them }
         shipping_method: { type: string }

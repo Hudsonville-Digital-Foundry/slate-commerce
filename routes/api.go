@@ -27,7 +27,8 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/openapi/admin.yaml", openapi.Admin)
 
 	route.Post("/webhooks/payments/{provider}", payments.Webhook)
-	route.Post("/webhooks/email/resend", emails.StoreWebhook)
+	route.Post("/webhooks/email/resend", emails.StoreResendWebhook)
+	route.Post("/webhooks/email/sendgrid", emails.StoreSendGridWebhook)
 	route.Post("/webhooks/texts/{service}", texts.StoreWebhook)
 
 	// Mail apps unsubscribe people with this, without opening a page...

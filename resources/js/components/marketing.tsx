@@ -14,7 +14,7 @@ export function OnlyLogged() {
     return (
         <Notice>
             This installation only writes its emails to the log, so nobody gets them. Set up sending with{' '}
-            <code>MAIL_MAILER</code> first.
+            <code>MAIL_MAILER</code> first. SendGrid, Resend, and any mail server work.
         </Notice>
     );
 }

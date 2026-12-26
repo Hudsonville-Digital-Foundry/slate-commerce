@@ -5,6 +5,7 @@
 // The pause covers everything that Slate sends, whoever sends it: Client stops
 // every request to another service, which is also how emails and text messages
 // leave, and Quiet stops the background work. New modules need to do nothing.
+// Only what doesn't use HTTP asks On itself, such as mailers.SMTPTransport.
 package pause
 
 import (
