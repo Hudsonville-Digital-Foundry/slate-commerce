@@ -76,3 +76,17 @@ func TestAStorefrontDoesNotGetTheCookiesOfStaff(t *testing.T) {
 		t.Errorf("the storefront got %q", got)
 	}
 }
+
+func TestTheFrontPageSendsShoppersToAShopHostedElsewhere(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"STOREFRONT_URL": "https://shop.example.net/"})).WithoutRedirects()
+
+	client.Get("/").AssertStatus(http.StatusFound).AssertHeader("Location", "https://shop.example.net")
+	client.Get("/nothing").AssertNotFound()
+	client.GetJSON("/api/storefront/store").AssertOK()
+}
+
+func TestTheFrontPageNeverRedirectsToItself(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"STOREFRONT_URL": "https://example.com"})).WithoutRedirects()
+
+	client.Get("/").AssertOK().AssertSee("is running on Slate")
+}
