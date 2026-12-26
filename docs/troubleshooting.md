@@ -53,7 +53,9 @@ Open the product. It says whether the video is waiting, being converted, or fail
 
 ## Customers get no email
 
-A new store only writes them to the log. See [Emails](emails.md). If only one customer gets nothing, Resend may have stopped writing to them. See [Bounces and complaints](marketing.md#bounces-and-complaints).
+A new store only writes them to the log. See [Emails](emails.md). If you've set up sending, open **API and webhooks** and look at **Events that haven't arrived**: it says why an email couldn't be sent. When a mail server can't be reached, your hosting company may [block its port](emails.md#smtp).
+
+If only one customer gets nothing, SendGrid or Resend may have stopped writing to them. See [Bounces and complaints](marketing.md#bounces-and-complaints).
 
 ## An import skipped something
 

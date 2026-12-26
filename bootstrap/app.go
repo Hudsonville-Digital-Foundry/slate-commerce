@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/schema"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/seeders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -63,6 +64,7 @@ func Options() laravel.Options {
 
 		Packages: []laravel.Package{
 			store.Package{},
+			mailers.Package{},
 			mails.Package{},
 			events.Package{},
 			marketing.Package{},

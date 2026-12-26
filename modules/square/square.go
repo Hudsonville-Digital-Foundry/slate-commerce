@@ -45,7 +45,7 @@ func (Module) Info() module.Info {
 			{Key: "access_token", Label: "Access token", Kind: module.Secret, Required: true, Help: "From your application in the Square Developer Console."},
 			{Key: "environment", Label: "Environment", Kind: module.Select, Options: []string{"sandbox", "production"}, Default: "sandbox"},
 			{Key: "first_counts", Label: "Whose stock counts are right today?", Kind: module.Select, Options: []string{"square", "slate"}, Default: "square", Help: "Used once, when the two are first connected. After that, both sides follow each other."},
-			{Key: "webhook_key", Label: "Webhook signature key", Kind: module.Secret, Help: "Optional. Subscribe to inventory.count.updated and order.updated at /api/webhooks/square to see changes within seconds. Without it, Slate checks every two minutes."},
+			{Key: "webhook_key", Label: "Webhook signature key", Kind: module.Secret, Help: "Optional. Subscribe to inventory.count.updated, order.updated, and refund.created at /api/webhooks/square to see changes within seconds. Without it, Slate checks every two minutes."},
 		},
 	}
 }

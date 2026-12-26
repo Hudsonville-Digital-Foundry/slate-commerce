@@ -24,9 +24,13 @@ This starts Slate with the new settings next to the running one, and only switch
 
 | Setting | |
 | :-- | :-- |
-| `MAIL_MAILER` | `resend` to send email, or `log` to only write it to the log |
+| `MAIL_MAILER` | `sendgrid`, `resend`, or `smtp` to send email, or `log` to only write it to the log |
+| `SENDGRID_API_KEY` | Your key from SendGrid |
 | `RESEND_API_KEY` | Your key from Resend |
-| `MARKETING_RESEND_API_KEY` | A key from a second Resend account, if you want to [keep receipts apart from marketing](marketing.md#keeping-receipts-apart-from-marketing) |
+| `MAIL_HOST`, `MAIL_PORT` | Your mail server, for `smtp`. The port is 587 if you leave it out. |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | How Slate signs in to that server |
+| `MAIL_ENCRYPTION` | `none` if that server is on your own network and can't encrypt |
+| `MARKETING_SENDGRID_API_KEY` or `MARKETING_RESEND_API_KEY` | A key from a second account, if you want to [keep receipts apart from marketing](marketing.md#keeping-receipts-apart-from-marketing) |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Who the emails are from |
 
 See [Emails](emails.md).

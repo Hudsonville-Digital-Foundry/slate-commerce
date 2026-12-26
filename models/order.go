@@ -165,14 +165,16 @@ type Order struct {
 	CartID     *int64 `json:"-"`
 	CustomerID *int64 `json:"customer_id"`
 	// CompanyID is the business account that the order was placed for.
-	CompanyID      *int64 `json:"company_id"`
-	Email          string `json:"email"`
-	Currency       string `json:"currency"`
-	Subtotal       int64  `json:"subtotal"`
-	DiscountTotal  int64  `json:"discount_total"`
-	ShippingTotal  int64  `json:"shipping_total"`
-	TaxTotal       int64  `json:"tax_total"`
-	Total          int64  `json:"total"`
+	CompanyID     *int64 `json:"company_id"`
+	Email         string `json:"email"`
+	Currency      string `json:"currency"`
+	Subtotal      int64  `json:"subtotal"`
+	DiscountTotal int64  `json:"discount_total"`
+	ShippingTotal int64  `json:"shipping_total"`
+	TaxTotal      int64  `json:"tax_total"`
+	Total         int64  `json:"total"`
+	// TipTotal is what the customer gave on top of Total, at a counter.
+	TipTotal       int64  `json:"tip_total"`
 	RefundedTotal  int64  `json:"refunded_total"`
 	ShippingMethod string `json:"shipping_method"`
 	// ShippingRateID is empty when nobody chose a rate in Slate.
