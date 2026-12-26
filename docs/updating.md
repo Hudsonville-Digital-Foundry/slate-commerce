@@ -9,6 +9,8 @@ These commands work in the `slate` folder of an [installed release](install.md#i
 ./slate update v0.2.0     # to this one
 ```
 
+Owners can also do it in the admin, under [Updates](#updating-from-the-admin).
+
 Your store stays open during an update:
 
 1. Slate makes a backup, `backups/before-v0.2.0.tar.gz`. It keeps the last three of these.
@@ -22,9 +24,27 @@ A version that brings a newer Postgres or Caddy restarts those, which interrupts
 
 `./slate status` shows the version you have. What changed is on the [releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases).
 
+### Updating from the admin
+
+**Updates** in the admin shows owners which version they have and whether a newer one is out. Home mentions a new one too. It says beforehand whether your store stays open or closes for a few minutes, and whether you can go back.
+
+Choose **Install**, and the server starts within a minute. It does exactly what `./slate update` does. You can follow it on the page or do something else in the meantime. If it doesn't work, the page says why, and `updates.log` on the server says more. You can switch [automatic updates](#automatic-updates) on and off there too.
+
+The installer sets this up. If you installed Slate before this page existed, update once with `./slate update`, then run:
+
+```shell
+./slate admin-updates on
+```
+
+To keep updates out of the admin, run `./slate admin-updates off`.
+
+Slate itself can't touch your server. It leaves a note in the folder `updater/requests`, and the server's cron looks there every minute. All it accepts is a newer published version of Slate, or automatic updates on or off. So someone who gets into your admin can't install anything else.
+
+Once a day, Slate asks GitHub which versions are out. GitHub sees your server's address, and nothing about your store. To stop that, set `UPDATE_CHECK=false` in [`.env`](configuration.md). A [paused](#switching-a-restored-store-on) store doesn't ask either.
+
 ### New major versions
 
-A new major version, such as from v1 to v2, closes the store for a few minutes, because the old version can't work with the new database. Slate only installs one when you run `./slate update` yourself, so pick a quiet hour.
+A new major version, such as from v1 to v2, closes the store for a few minutes, because the old version can't work with the new database. Slate only installs one when you start it yourself, so pick a quiet hour.
 
 Until it is done, visitors see a page that says the store is back in a moment. It opens the store again by itself. Storefronts on other websites stay up, and shoppers there are told to try again in a few minutes when they change their cart or check out. Search engines and payment providers are told to come back later.
 
@@ -49,7 +69,7 @@ Before some releases there's a test version to try, such as v0.1.0-beta.1. You o
 curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/download/v0.1.0-beta.1/install.sh | sh
 ```
 
-Its database can still change before the release, so please don't run your real store on one. That's also why every update *from* a test version works like a [new major version](#new-major-versions): it closes the store for a few minutes, waits until you run `./slate update` yourself, and can't be undone with `./slate rollback`. Your products and orders come along. To go from one test version to the next, name it:
+Its database can still change before the release, so please don't run your real store on one. That's also why every update *from* a test version works like a [new major version](#new-major-versions): it closes the store for a few minutes, waits until you start it yourself, and can't be undone with `./slate rollback`. Your products and orders come along. While you have a test version, **Updates** in the admin also tells you about newer ones. To go from one to the next on the server, name it:
 
 ```shell
 ./slate update v0.1.0-beta.2

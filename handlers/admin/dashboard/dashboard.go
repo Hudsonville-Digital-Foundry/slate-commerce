@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/updates"
 )
 
 type numbers struct {
@@ -93,6 +94,12 @@ func Show(r *web.Request) *web.Response {
 
 	if models.CurrentUser(r).Role != models.RoleFulfillment {
 		if props["setup"], err = setup(r, summary.Products > 0); err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	if models.CurrentUser(r).Role == models.RoleOwner {
+		if props["newer"], _, err = updates.From(r).Newer(r); err != nil {
 			return web.Fail(err)
 		}
 	}

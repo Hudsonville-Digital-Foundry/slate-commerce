@@ -16,8 +16,12 @@ x-slate: &slate
     # only writes these two to .env after a switch.
     SLATE_VERSION: ${SLATE_VERSION:-latest}
     COMPOSE_PROFILES: ""
+    SLATE_UPDATER: /app/updater
   volumes:
     - storage:/app/storage
+    # The admin asks ./slate for an update here, and follows it.
+    - ./updater/requests:/app/updater/requests
+    - ./updater/status:/app/updater/status:ro
 
 x-slot: &slot
   <<: *slate

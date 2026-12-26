@@ -29,6 +29,8 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"SEARCH_ENGINE":        "database",
 			"SESSION_DRIVER":       "memory",
 			"SMS_SENDER":           "log",
+			"SLATE_UPDATER":        "",
+			"SLATE_VERSION":        "",
 			"WORKFLOW_STORE":       "memory",
 		}),
 		laraveltest.RefreshDatabase,
