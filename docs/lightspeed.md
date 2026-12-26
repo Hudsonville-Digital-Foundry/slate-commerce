@@ -31,7 +31,7 @@ Nothing changes in Lightspeed until you select **Start sending** on the connecti
 | In Lightspeed | In Slate |
 | :-- | :-- |
 | Items | Products. A matrix becomes one product with a variant for each of its items. |
-| Default price and cost | The price. Sync keeps the cost, but Slate's products don't show it. |
+| Default price and cost | The price. The cost is only for you and your [reports about profit](reports.md#profit-and-margin). It needs [a rule](sync-rules.md#cost). |
 | Manufacturer | Vendor |
 | Category | Product type |
 | Tags and images | The same |

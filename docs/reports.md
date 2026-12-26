@@ -12,6 +12,7 @@ The quickest way to see something useful is to use one that's already built:
 | Dashboard | What's on it |
 | :-- | :-- |
 | How sales are going | Today and the last 30 days, what sells best, and where it sells |
+| What you're making | Your profit and margin, what earns the most, and which products still need a cost |
 | What's on the shelf | What your stock would sell for, what's running out, and what isn't moving |
 | Who's buying | New customers, the ones who come back, and the ones you may want to write to |
 
@@ -44,7 +45,18 @@ The preview changes along as you build, so you can try things out. If a chart is
 | Customers | Customer |
 | Discounts used | Discount on an order |
 
-Trade-ins, consignment, repairs, rewards, and the other modules aren't in here yet. Slate also doesn't keep what you paid for a product, so there's no report about profit yet.
+Trade-ins, consignment, repairs, rewards, and the other modules aren't in here yet.
+
+### Profit and margin
+
+Fill in **What it costs you** on your [products](products.md#what-a-product-costs-you), and **Items sold** can tell you what you made on them.
+
+- **Profit** is what an item sold for, without tax and after its discount, less what it cost you. Card fees, delivery, and rent aren't in there.
+- **Margin** is the part of the sale that's profit. A mug that sells for $20 and cost you $5 has a margin of 75%.
+- An item without a cost is left out of both, so it can't make your numbers look better than they are. **Cost known** tells you how much of your sales the numbers are about.
+- Each order remembers what its items cost on the day they sold. When your supplier's price goes up, last month's profit stays the same.
+- Orders from before you filled in a cost don't have one. The same goes for older orders that you [import](moving.md) or that [sync](sync-rules.md) brings in. Those that arrive through sync or [Square](square.md) within a week of the sale get today's cost.
+- Repairs, tickets, consignment, trade-ins, and [lots of cards](singles.md#buying-and-selling-lots) keep track of their own costs, and those aren't part of these reports yet.
 
 ### Good to know
 
@@ -72,7 +84,7 @@ Open the report, and choose **Download CSV**. You get every row, up to 100,000, 
 
 A report is only for you until you tick **Share with everyone on staff**. Sharing takes the permission **Share and email reports**, which owners and managers have. When you share a dashboard, the reports on it are shared too.
 
-A shared report never shows someone more than their [role](staff.md) lets them see. If they can't see customers, a report about customers tells them so, and the rest of the dashboard still works.
+A shared report never shows someone more than their [role](staff.md) lets them see. If they can't see customers, a report about customers tells them so, and the rest of the dashboard still works. Costs, profit, and margin take the permission **See costs and profit**.
 
 When you remove someone from your staff, the reports they shared stay. The ones they kept to themselves go.
 

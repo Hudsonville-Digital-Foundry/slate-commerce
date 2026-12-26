@@ -40,6 +40,7 @@ The address matters for two requests: a new product without `store_ids` is sold 
 
 - Send each variant's `id`. It then keeps its stock and its links to other systems. **Variants that you leave out are deleted.**
 - `options` is a list of names when you send it, such as `["Size"]`. When you read a product, each option also lists its values.
+- A variant's `cost` is what one costs you, in cents. Leave it out to keep what's there, or send `null` to clear it. Answers never include it.
 - A variant's `bundle` is a list of what's in a [bundle](bundles.md), such as `[{"variant_id": 9, "quantity": 2}]`. Leave it out to keep what's there. An empty list makes it a normal product again.
 - Leave `collection_ids` out to keep the collections, and `store_ids` to keep the stores.
 

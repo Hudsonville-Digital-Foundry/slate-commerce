@@ -10,6 +10,16 @@ import (
 // the store's currency.
 const settled = "o.payment_status in ('paid', 'partially_refunded', 'refunded') and o.currency = {currency}"
 
+// Of the items i that a customer kept, these are how many there are, and what
+// they were sold for without tax. Some systems write a return as a sale at a
+// price below zero, so what was moved then counts the other way.
+const (
+	keptUnits = "(i.quantity - i.removed_quantity - i.returned_quantity)"
+	moved     = "(" + keptUnits + " * case when i.price < 0 then -1 else 1 end)"
+	keptSales = "((i.price * i.quantity - i.discount - case when o.taxes_included then i.tax else 0 end) * " + keptUnits + "::numeric / nullif(i.quantity, 0))"
+	costKnown = "o.currency = {currency} and i.cost is not null"
+)
+
 var (
 	statuses = []Option{{"open", "Open"}, {"completed", "Completed"}, {"canceled", "Canceled"}}
 	payment  = []Option{
@@ -108,11 +118,15 @@ var Sources = []Source{
 		where:  "o.payment_status in ('paid', 'partially_refunded', 'refunded') and o.status <> 'canceled'",
 		tables: []string{"order_items", "orders"},
 		Figures: []Figure{
-			{ID: "units", Name: "Units sold", Kind: Number, Adds: true, sql: "coalesce(sum(i.quantity - i.removed_quantity - i.returned_quantity), 0)"},
+			{ID: "units", Name: "Units sold", Kind: Number, Adds: true, sql: "coalesce(sum(" + moved + "), 0)"},
 			{ID: "sales", Name: "Item sales", Kind: Money, Adds: true, sql: "coalesce(sum((i.price * i.quantity - i.discount) * (i.quantity - i.removed_quantity - i.returned_quantity)::numeric / nullif(i.quantity, 0)) filter (where o.currency = {currency}), 0)", needs: access.ViewSales},
 			{ID: "returned", Name: "Units returned", Kind: Number, Adds: true, sql: "coalesce(sum(i.returned_quantity), 0)"},
 			{ID: "orders", Name: "Orders with it", Kind: Number, sql: "count(distinct i.order_id)"},
 			{ID: "price", Name: "Average price", Kind: Money, sql: "sum((i.price * i.quantity - i.discount)) filter (where o.currency = {currency}) / nullif(sum(i.quantity) filter (where o.currency = {currency}), 0)", needs: access.ViewSales},
+			{ID: "cost", Name: "What they cost you", Kind: Money, Adds: true, sql: "coalesce(sum(i.cost * " + moved + ") filter (where " + costKnown + "), 0)", needs: access.ViewCosts},
+			{ID: "profit", Name: "Profit", Kind: Money, Adds: true, sql: "coalesce(sum(" + keptSales + " - i.cost * " + moved + ") filter (where " + costKnown + "), 0)", needs: access.ViewCosts, also: access.ViewSales},
+			{ID: "margin", Name: "Margin", Kind: Percent, sql: "100 * sum(" + keptSales + " - i.cost * " + moved + ") filter (where " + costKnown + ") / nullif(sum(" + keptSales + ") filter (where " + costKnown + "), 0)", needs: access.ViewCosts, also: access.ViewSales},
+			{ID: "costed", Name: "Cost known", Kind: Percent, sql: "100 * coalesce(sum(" + keptSales + ") filter (where " + costKnown + "), 0) / nullif(sum(" + keptSales + ") filter (where o.currency = {currency}), 0)", needs: access.ViewCosts, also: access.ViewSales},
 		},
 		Fields: orderFields(append([]Field{
 			{ID: "placed_at", Name: "Ordered", Kind: Time, sql: "o.placed_at"},
@@ -121,6 +135,7 @@ var Sources = []Source{
 			{ID: "sku", Name: "SKU", Kind: Text, sql: "i.sku"},
 			{ID: "quantity", Name: "Quantity", Kind: Number, sql: "i.quantity"},
 			{ID: "unit_price", Name: "Price each", Kind: Money, sql: "i.price"},
+			{ID: "unit_cost", Name: "Cost each", Kind: Money, sql: "i.cost", needs: access.ViewCosts},
 			{ID: "discount", Name: "Discount", Kind: Money, sql: "i.discount", totals: access.ViewSales},
 			{ID: "tax", Name: "Tax", Kind: Money, sql: "i.tax", totals: access.ViewSales},
 			{ID: "total", Name: "Line total with tax", Kind: Money, sql: "i.total", totals: access.ViewSales},
@@ -165,7 +180,7 @@ var Sources = []Source{
 		needs: access.ViewProducts, from: "variants v join products p on p.id = v.product_id", where: "v.deleted_at is null and p.deleted_at is null",
 		joins: map[string]string{
 			"product": "",
-			"stock":   "left join (select variant_id, sum(on_hand) as on_hand, sum(committed) as committed from stock_levels group by variant_id) l on l.variant_id = v.id and v.track_inventory",
+			"stock":   "left join (select variant_id, sum(on_hand) as on_hand, sum(committed) as committed, sum(on_hand) filter (where not bundled) as own from stock_levels group by variant_id) l on l.variant_id = v.id and v.track_inventory",
 			"last":    "left join (select i.variant_id, max(o.placed_at) as at from order_items i join orders o on o.id = i.order_id where o.paid_at is not null and o.status <> 'canceled' group by i.variant_id) z on z.variant_id = v.id",
 		},
 		tables: []string{"variants", "products", "inventory_levels", "bundle_items", "order_items", "collection_product"},
@@ -173,7 +188,9 @@ var Sources = []Source{
 			{ID: "variants", Name: "Variants", Kind: Number, Adds: true, sql: "count(*)"},
 			{ID: "products", Name: "Products", Kind: Number, sql: "count(distinct p.id)"},
 			{ID: "available", Name: "Units available", Kind: Number, Adds: true, sql: "coalesce(sum(l.on_hand - l.committed), 0)", join: "stock", needs: access.ViewInventory},
-			{ID: "value", Name: "Stock at its selling price", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.on_hand, 0) * v.price), 0)", join: "stock", needs: access.ViewInventory},
+			{ID: "value", Name: "Stock at its selling price", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.own, 0) * v.price), 0)", join: "stock", needs: access.ViewInventory},
+			{ID: "cost", Name: "Stock at what it cost you", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.own, 0) * v.cost), 0)", join: "stock", needs: access.ViewInventory, also: access.ViewCosts},
+			{ID: "uncosted", Name: "Variants without a cost", Kind: Number, Adds: true, sql: "count(*) filter (where v.cost is null)", needs: access.ViewCosts},
 			{ID: "sold_out", Name: "Variants sold out", Kind: Number, Adds: true, sql: "count(*) filter (where v.track_inventory and coalesce(l.on_hand - l.committed, 0) <= 0)", join: "stock", needs: access.ViewInventory},
 		},
 		Fields: productFields(
@@ -184,6 +201,7 @@ var Sources = []Source{
 			Field{ID: "status", Name: "Status", Kind: Choice, Options: productStatuses, sql: "p.status"},
 			Field{ID: "price", Name: "Price", Kind: Money, sql: "v.price"},
 			Field{ID: "compare_at_price", Name: "Compare-at price", Kind: Money, sql: "v.compare_at_price"},
+			Field{ID: "cost", Name: "Cost", Kind: Money, sql: "v.cost", needs: access.ViewCosts},
 			Field{ID: "available", Name: "Available", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand - l.committed, 0) end", join: "stock", needs: access.ViewInventory},
 			Field{ID: "on_hand", Name: "On hand", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand, 0) end", join: "stock", needs: access.ViewInventory},
 			Field{ID: "tracked", Name: "Stock is counted", Kind: YesNo, sql: "v.track_inventory"},
@@ -202,7 +220,8 @@ var Sources = []Source{
 			{ID: "available", Name: "Units available", Kind: Number, Adds: true, sql: "coalesce(sum(l.on_hand - l.committed), 0)"},
 			{ID: "on_hand", Name: "Units on hand", Kind: Number, Adds: true, sql: "coalesce(sum(l.on_hand), 0)"},
 			{ID: "committed", Name: "Units promised to orders", Kind: Number, Adds: true, sql: "coalesce(sum(l.committed), 0)"},
-			{ID: "value", Name: "Stock at its selling price", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.on_hand, 0) * v.price), 0)"},
+			{ID: "value", Name: "Stock at its selling price", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.on_hand, 0) * v.price) filter (where not l.bundled), 0)"},
+			{ID: "cost", Name: "Stock at what it cost you", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.on_hand, 0) * v.cost) filter (where not l.bundled), 0)", needs: access.ViewCosts},
 			{ID: "variants", Name: "Variants", Kind: Number, sql: "count(distinct v.id)"},
 		},
 		Fields: productFields(
@@ -212,6 +231,7 @@ var Sources = []Source{
 			Field{ID: "sku", Name: "SKU", Kind: Text, sql: "v.sku"},
 			Field{ID: "status", Name: "Status", Kind: Choice, Options: productStatuses, sql: "p.status"},
 			Field{ID: "price", Name: "Price", Kind: Money, sql: "v.price"},
+			Field{ID: "cost", Name: "Cost", Kind: Money, sql: "v.cost", needs: access.ViewCosts},
 			Field{ID: "available", Name: "Available", Kind: Number, sql: "l.on_hand - l.committed"},
 			Field{ID: "on_hand", Name: "On hand", Kind: Number, sql: "l.on_hand"},
 			Field{ID: "committed", Name: "Promised to orders", Kind: Number, sql: "l.committed"},

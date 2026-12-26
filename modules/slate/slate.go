@@ -43,7 +43,7 @@ func (m Module) Register(app *module.Registrar) error {
 
 func (Module) Traits() connector.Traits {
 	fields := slices.Concat(connector.ProductFields, []connector.Field{
-		connector.SKU, connector.Barcode, connector.Price, connector.CompareAtPrice, connector.Stock,
+		connector.SKU, connector.Barcode, connector.Price, connector.CompareAtPrice, connector.Cost, connector.Stock,
 	})
 
 	// Changes are announced right away, so looking for them is only a
@@ -168,10 +168,13 @@ func describe(ctx context.Context, p models.Product) connector.Product {
 
 	for _, v := range d.Variants {
 		fields := connector.Fields{
-			connector.SKU: v.SKU, connector.Barcode: v.Barcode, connector.Price: connector.Amount(v.Price), connector.CompareAtPrice: "",
+			connector.SKU: v.SKU, connector.Barcode: v.Barcode, connector.Price: connector.Amount(v.Price), connector.CompareAtPrice: "", connector.Cost: "",
 		}
 		if v.CompareAtPrice != nil {
 			fields[connector.CompareAtPrice] = connector.Amount(*v.CompareAtPrice)
+		}
+		if cost := v.Cost.Amount; cost != nil {
+			fields[connector.Cost] = connector.Amount(*cost)
 		}
 
 		described.Variants = append(described.Variants, connector.Variant{
@@ -321,6 +324,15 @@ func applyVariant(variant *catalog.Variant, fields connector.Fields) {
 	if before, ok := fields[connector.CompareAtPrice]; ok {
 		if variant.CompareAtPrice = nil; before != "" {
 			variant.CompareAtPrice = new(connector.ParseAmount(before))
+		}
+	}
+
+	if cost, ok := fields[connector.Cost]; ok {
+		variant.Cost = catalog.Cost{Set: true}
+
+		// Lightspeed says 0 for an item that nobody gave a cost...
+		if amount := connector.ParseAmount(cost); amount != 0 {
+			variant.Cost.Amount = &amount
 		}
 	}
 }

@@ -39,11 +39,17 @@ Not every system has every field. The **Rules** page shows where each one is sen
 
 | | Slate | Shopify | Lightspeed | WooCommerce | eBay | Etsy |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
-| Read and written | Everything except cost | Everything except videos | Title, vendor, SKU, barcode, price, cost, stock | Everything except cost and product type | | |
+| Read and written | Everything | Everything except videos | Title, vendor, SKU, barcode, price, cost, stock | Everything except cost and product type | | |
 | Only read | | Videos | Product type, tags, images | Product type | Stock that was sold | Stock that was sold |
 | Only written | | | | | Description, images, price, stock | Description, images, price, stock |
 
 Videos are only copied from Shopify to Slate, including those that Shopify shows from YouTube and Vimeo. Slate copies the files and converts them. Videos that you add in Slate stay there. If you connected Shopify before Slate had videos, choose a rule for them under **Rules**.
+
+## Cost
+
+Lightspeed and Shopify keep what a product costs you, and so does [Slate](products.md#what-a-product-costs-you). If you connected your first system before Slate had costs, there's no rule for them yet. Choose one under **Rules**, usually with the system where you receive your orders as the source of truth.
+
+An empty cost never replaces one that's known. Neither does a cost of 0, because that's what Lightspeed says about an item when nobody has filled it in.
 
 ## Stock
 

@@ -69,6 +69,8 @@ export interface VariantInput {
     barcode: string;
     price: number;
     compare_at_price: number | null;
+    /** What the store pays for one. Left out for staff who can't see costs. */
+    cost?: number | null;
     option_values: string[];
     track_inventory: boolean;
     requires_shipping: boolean;

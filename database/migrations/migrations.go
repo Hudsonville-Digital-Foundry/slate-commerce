@@ -89,4 +89,5 @@ var All = []db.Migration{
 	{Name: "2026_12_26_001200_create_sync_choices_table", Run: createSyncChoicesTable},
 	{Name: "2026_12_26_002000_create_roles_table", Run: createRolesTable},
 	{Name: "2026_12_26_003000_create_report_tables", Run: createReportTables},
+	{Name: "2026_12_26_004000_add_costs", Run: addCosts},
 }

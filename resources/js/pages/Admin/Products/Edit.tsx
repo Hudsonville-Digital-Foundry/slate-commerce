@@ -12,6 +12,7 @@ import { ListingBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useCan } from '@/lib/access';
 import type { Rule } from '@/lib/collections';
 import { useMoney } from '@/lib/money';
 import type { Listing, SyncConnection } from '@/lib/sync';
@@ -459,6 +460,7 @@ interface VariantFieldsProps {
 }
 
 function VariantFields({ variant, options, images, currency, errors, prefix, onChange, onRemove }: VariantFieldsProps) {
+    const can = useCan();
     const isBundle = !!variant.bundle?.length;
 
     return (
@@ -492,6 +494,21 @@ function VariantFields({ variant, options, images, currency, errors, prefix, onC
                 value={variant.compare_at_price}
                 onChange={(amount) => onChange({ compare_at_price: amount })}
             />
+            {can('costs.view') && (
+                <MoneyField
+                    label="What it costs you"
+                    help={
+                        isBundle
+                            ? "Leave it empty to add up what's in the bundle. Shoppers never see this."
+                            : 'For reports about your profit. Shoppers never see this.'
+                    }
+                    currency={currency}
+                    optional
+                    value={variant.cost ?? null}
+                    error={errors[`${prefix}.cost`]}
+                    onChange={(cost) => onChange({ cost })}
+                />
+            )}
             <TextField label="SKU" value={variant.sku} onChange={(sku) => onChange({ sku })} />
             <TextField label="Barcode" value={variant.barcode} onChange={(barcode) => onChange({ barcode })} />
             {!isBundle && variant.requires_shipping && (
