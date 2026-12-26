@@ -18,7 +18,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Customer accounts](customers.md#accounts) with a code by email instead of a password, saved addresses, and past orders
 - [Store credit](store-credit.md) that customers spend at checkout
 - [Trade-ins](trade-ins.md), [consignment](consignment.md), and [repairs](repairs.md), with an online estimate and payment
-- [Repair parts](repair-parts.md) that repairs take from stock, with orders at suppliers, and [guides](repair-guides.md) for your staff
+- [Repair parts](repair-parts.md) that repairs take from stock, with orders at suppliers, and [guides](repair-guides.md) for your staff that you can share with your customers
 - [Trading card singles](singles.md) by condition and finish, with buy offers
 - [Product reviews](reviews.md) that you publish and answer
 - [Wholesale](wholesale.md) prices, case quantities, tax exemption, and paying later for business accounts, which businesses can apply for
@@ -59,7 +59,7 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **Ticket scanning.** We tried it in a desktop browser with a pretend camera, not with real phones at a real door. [Run through it once](events.md#check-people-in) before your event.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.
 - **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
-- **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins, or SEO plugins, or on a live site.
+- **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins, or SEO plugins, or on a live site. That includes the new pages for posts, events, and guides.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
 - **A real server.** Installing, updating, and going back were tested in containers on one machine. The installer's own setup of Docker, a nightly update from cron, and a real HTTPS certificate haven't been tried. No live store has run on the [setup we recommend](self-hosting.md) yet.
 

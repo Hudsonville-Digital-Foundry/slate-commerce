@@ -27,6 +27,7 @@ require __DIR__ . '/includes/pages.php';
 require __DIR__ . '/includes/redirects.php';
 require __DIR__ . '/includes/seo.php';
 require __DIR__ . '/includes/render.php';
+require __DIR__ . '/includes/articles.php';
 require __DIR__ . '/includes/reviews.php';
 require __DIR__ . '/includes/account.php';
 require __DIR__ . '/includes/blocks.php';

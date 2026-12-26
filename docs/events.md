@@ -17,6 +17,10 @@ The text follows the usual rules: what you save as a draft stays with your staff
 
 Owners and managers add and change events. All of your [staff](staff.md) can see the calendar, add guests, and check people in.
 
+## Tell people about it
+
+Once the event is published, choose **Draft an email** or **Draft a social post** next to its text. Slate fills in the date, the place, and the price, and you do the rest. [Pages and your blog](website.md#tell-people-about-it) has more about it.
+
 ## Change or cancel one date
 
 Open the date under **Events**. **Change this date** moves only that one, or gives it its own number of seats, and the rest of the series stays as it is. **Cancel this date** keeps it on your site, marked as canceled, so that people who planned to come find out. Everyone with a ticket gets an email about a new time or a cancellation.
@@ -62,6 +66,8 @@ The camera and working without internet need your store's address to start with 
 ## On your site
 
 The [Astro starter](../templates/astro) has the events at `/events`. It's a static site, so point a [webhook](webhooks.md) for `article.published` and `article.unpublished` at your build service, and it builds again when you change an event. Dates that are over disappear by themselves. If your events repeat, build the site at least once a month too, so that it shows the dates that were added since.
+
+On WordPress, the [plugin](wordpress.md#posts-events-and-guides) shows your events, and always has the latest dates.
 
 On a site of your own, use `slate.events` of the [SDK](../packages/storefront), or [the storefront API](storefront-api.md#events).
 

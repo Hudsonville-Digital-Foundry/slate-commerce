@@ -24,6 +24,8 @@ For a storefront of your own, see [below](#a-storefront-of-your-own).
 
 A campaign is an email that you write once and send to many subscribers. Choose **New campaign**, and build it from headings, texts, images, buttons, products, and lines. The preview next to it follows what you type.
 
+Telling people about a blog post, an event, or a guide? Open it and choose [**Draft an email**](website.md#tell-people-about-it), and Slate starts the campaign for you.
+
 - **Who gets it** is all subscribers, or a [segment](#segments). Slate looks at who is in it when the campaign goes out, not when you schedule it.
 - `{first_name|there}` becomes someone's first name, or the word after the line when Slate doesn't know it.
 - A product shows its image, name, and price as they are when the email is sent. Products that aren't for sale anymore are left out. If your storefront has its product pages elsewhere, change **Product page address** under **Marketing**.

@@ -7,7 +7,7 @@ import (
 )
 
 // RepairGuide is what only staff may read of a guide. The text itself is its
-// article, which could be published one day.
+// article, which can be on the website.
 type RepairGuide struct {
 	model.Model
 

@@ -296,15 +296,64 @@ test('a customer signs in, reviews a product and saves an address', async ({ pag
     await expect(page.getByRole('button', { name: 'Send me a code' })).toBeVisible();
 });
 
-test('the update adds the account page to a site from before', async ({ page }) => {
+test('the update adds the pages that a site from before lacks', async ({ page }) => {
     const before = wp('option', 'pluck', 'slate_commerce', 'pages', 'account');
-    wp('post', 'delete', before, '--force');
+    const article = wp('option', 'pluck', 'slate_commerce', 'pages', 'article');
+    wp('post', 'delete', before, article, '--force');
     wp('option', 'patch', 'delete', 'slate_commerce', 'pages', 'account');
+    wp('option', 'patch', 'delete', 'slate_commerce', 'pages', 'article');
 
     await openSettings(page);
     expect(wp('option', 'pluck', 'slate_commerce', 'pages', 'account')).not.toBe(before);
+    expect(Number(wp('option', 'pluck', 'slate_commerce', 'pages', 'article'))).toBeGreaterThan(0);
     await page.goto('/account/');
     await expect(page.getByRole('button', { name: 'Send me a code' })).toBeVisible();
+});
+
+test('a post from Slate shows on the site, and the site keeps its own', async ({ page, request }) => {
+    const title = `Game night ${Date.now()}`;
+    await page.goto(`${slate}/login`);
+    await page.getByLabel('Email').fill('owner@example.com');
+    await page.getByLabel('Password').fill('password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('link', { name: 'Website', exact: true }).click();
+    await page.getByRole('link', { name: 'Write a post' }).first().click();
+    await expect(page.getByRole('heading', { name: 'New post' })).toBeVisible();
+    await page.getByLabel('Title', { exact: true }).fill(title);
+    await page.getByRole('textbox', { name: 'Text' }).fill('Bring a [deck].');
+    await page.getByLabel('Summary').fill('Every Friday');
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.getByText('Published.', { exact: true })).toBeVisible();
+
+    wp('eval', 'SlateCommerce\\forget_answers();');
+    const add = (type: string, ...fields: string[]) =>
+        wp('post', 'create', `--post_type=${type}`, '--post_status=publish', '--porcelain', ...fields);
+    const own = add('page', '--post_title=Our blog', '--post_name=blog', '--post_content=[slate_posts]');
+    add('page', '--post_title=Our story', '--post_name=story', `--post_parent=${own}`);
+
+    await page.goto('/blog/');
+    await expect(page.locator('.slate-card').first()).toContainText('Every Friday');
+    await page.getByRole('link', { name: title }).click();
+    await expect(page).toHaveURL(/\/blog\/game-night-\d+\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.locator('.slate-article')).toContainText('Bring a [deck].');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', page.url());
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', 'Every Friday');
+    expect(await page.locator('script[type="application/ld+json"]').textContent()).toContain('BlogPosting');
+    expect(await (await request.get('/wp-sitemap-slate-posts-1.xml')).text()).toContain('/blog/game-night-');
+
+    // WordPress's own pages and posts come first at the same addresses...
+    await page.goto('/blog/story/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Our story');
+    add('post', '--post_title=Written in WordPress', '--post_name=written-here');
+    wp('rewrite', 'structure', '/blog/%postname%/');
+    await page.goto('/blog/written-here/');
+    await expect(page.getByRole('heading', { name: 'Written in WordPress' }).first()).toBeVisible();
+    wp('rewrite', 'structure', '/%postname%/');
+
+    expect((await request.get('/blog/nothing-here/')).status()).toBe(404);
+    await page.goto('/slate-article/');
+    await expect(page).toHaveURL('/');
 });
 
 test('a sold out product cannot be bought', async ({ page }) => {

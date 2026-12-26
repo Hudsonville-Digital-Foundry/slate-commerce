@@ -22,7 +22,7 @@ type Problem struct {
 func (p *Problem) Error() string { return p.Message }
 
 // Guide is what staff write about a repair. Everything but the title and the
-// body stays with them, also when the text is published.
+// body stays with them, also when the text is on the website.
 type Guide struct {
 	Title        string `json:"title"`
 	Body         string `json:"body"`
@@ -86,9 +86,15 @@ func Save(ctx context.Context, guide *models.RepairGuide, g Guide) error {
 	}
 
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		// Saving the article locks it, so two people can't mix up the parts...
+		// The article is locked, so two people can't mix up the parts...
 		article := models.Article{ID: guide.ArticleID, Kind: models.ArticleGuide}
-		if err := articles.Save(ctx, &article, articles.Text{Title: g.Title, Body: g.Body}); err != nil {
+		text, err := website(ctx, guide.ArticleID)
+		if err != nil {
+			return err
+		}
+
+		text.Title, text.Body = g.Title, g.Body
+		if err := articles.Save(ctx, &article, text); err != nil {
 			return err
 		}
 
@@ -114,9 +120,30 @@ func Save(ctx context.Context, guide *models.RepairGuide, g Guide) error {
 	})
 }
 
-// Delete takes a guide away with its text and its history.
-func Delete(ctx context.Context, guide models.RepairGuide) error {
-	_, err := model.Query[models.Article]().WhereEq("id", guide.ArticleID).Delete(ctx)
+// website is what a guide says for the website alone, such as its picture. It
+// locks the article.
+func website(ctx context.Context, articleID int64) (articles.Text, error) {
+	if articleID == 0 {
+		return articles.Text{}, nil
+	}
 
-	return err
+	article, err := model.Query[models.Article]().LockForUpdate().Find(ctx, articleID)
+	if err != nil {
+		return articles.Text{}, err
+	}
+
+	current, err := articles.Current(ctx, article)
+
+	return articles.TextOf(current), err
+}
+
+// Delete takes a guide away with its text and its history, and from the
+// website when it is there.
+func Delete(ctx context.Context, guide models.RepairGuide) error {
+	article, err := model.Find[models.Article](ctx, guide.ArticleID)
+	if err != nil {
+		return err
+	}
+
+	return articles.Delete(ctx, article)
 }
