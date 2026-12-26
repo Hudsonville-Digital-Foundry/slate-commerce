@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
@@ -134,6 +136,10 @@ func Create(r *web.Request) *web.Response {
 
 	var lot *models.Lot
 	if s.Lot != 0 {
+		if err := auth.Allow(access.From(r).Can(access.ViewCosts)); err != nil {
+			return web.Fail(err)
+		}
+
 		found, err := lots.Open(r, s.Lot)
 		if err != nil {
 			return problems.Fail(err)
@@ -257,6 +263,10 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	if f.LotID != 0 {
+		if err := auth.Allow(access.From(r).Can(access.ViewCosts)); err != nil {
+			return web.Fail(err)
+		}
+
 		if _, err := lots.Open(r, f.LotID); err != nil {
 			return problems.Fail(err)
 		}

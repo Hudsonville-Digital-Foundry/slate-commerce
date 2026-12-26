@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -289,8 +290,8 @@ func StorePayment(r *web.Request) *web.Response {
 	}
 
 	user := models.CurrentUser(r)
-	if f.Amount < 0 && user.Role == models.RoleFulfillment {
-		return web.Invalid("amount", "Ask a manager to give money back.")
+	if f.Amount < 0 && !access.From(r).Can(access.ManageRepairs) {
+		return web.Invalid("amount", "Your role can't give money back. Ask someone who can.")
 	}
 
 	err = repairs.AddPayment(r, repair.ID, repairs.Payment{Method: f.Method, Amount: f.Amount, Note: f.Note, Key: f.Key, UserID: &user.ID})

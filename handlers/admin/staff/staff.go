@@ -2,6 +2,7 @@ package staff
 
 import (
 	"context"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/db"
@@ -12,11 +13,31 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
+
+// person is someone in the list, with whether whoever looks at it may change
+// their account.
+type person struct {
+	models.User
+
+	// Has is the ID of their role in the list of options.
+	Has  string `json:"has"`
+	Mine bool   `json:"mine"`
+}
+
+// option is a role that someone can get. ID is what the form sends: the name of a
+// built-in role, or the ID of one that someone made.
+type option struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Mine is whether the person who looks may hand it out.
+	Mine bool `json:"mine"`
+}
 
 func Index(r *web.Request) *web.Response {
 	users, err := model.Query[models.User]().OrderBy("name").OrderBy("id").Get(r)
@@ -24,7 +45,64 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Staff", inertia.Props{"users": users, "only_logged": marketing.OnlyLogged(r)})
+	roles, err := model.Query[models.Role]().OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	options := []option{}
+	for _, role := range access.BuiltIns {
+		options = append(options, option{role.ID, role.Name, may(r, role.ID, access.BuiltIn(role.ID))})
+	}
+	for _, role := range roles {
+		options = append(options, option{strconv.FormatInt(role.ID, 10), role.Name, may(r, models.RoleFulfillment, access.OfRole(role))})
+	}
+
+	people := make([]person, len(users))
+	for i, user := range users {
+		mine, err := mayChange(r, user)
+		if err != nil {
+			return web.Fail(err)
+		}
+		people[i] = person{user, access.RoleOf(user), mine}
+	}
+
+	return inertia.Render("Admin/Staff/Index", inertia.Props{"users": people, "roles": options, "only_logged": marketing.OnlyLogged(r)})
+}
+
+// may reports whether whoever is signed in can hand out a role, or touch the
+// account of someone who has it. Only owners decide about owners.
+func may(r *web.Request, role string, theirs *access.Access) bool {
+	if role == models.RoleOwner {
+		return models.CurrentUser(r).Role == models.RoleOwner
+	}
+
+	return access.From(r).Covers(theirs)
+}
+
+func mayChange(r *web.Request, user models.User) (bool, error) {
+	theirs, err := access.Of(r, user)
+
+	return err == nil && may(r, user.Role, theirs), err
+}
+
+// find returns the member of staff in the address, if whoever is signed in may
+// change their account.
+func find(r *web.Request) (models.User, *web.Response) {
+	user, err := model.FromRoute[models.User](r)
+	if err != nil {
+		return user, web.Fail(err)
+	}
+
+	mine, err := mayChange(r, user)
+	if err != nil {
+		return user, web.Fail(err)
+	}
+	if !mine {
+		return user, web.Invalid("user", user.Name+" can do more than you can, so you can't change their account. Ask an owner.")
+	}
+
+	return user, nil
 }
 
 type form struct {
@@ -38,7 +116,7 @@ func (f *form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
-		rule.Field(&f.Role, rule.Required, rule.In(models.RoleOwner, models.RoleManager, models.RoleFulfillment)),
+		rule.Field(&f.Role, rule.Required),
 		rule.Field(&f.Password, rule.Min(12), hash.Password),
 	)
 }
@@ -46,9 +124,9 @@ func (f *form) Rules() validation.Rules {
 func Store(r *web.Request) *web.Response { return save(r, models.User{}) }
 
 func Update(r *web.Request) *web.Response {
-	user, err := model.FromRoute[models.User](r)
-	if err != nil {
-		return web.Fail(err)
+	user, refusal := find(r)
+	if refusal != nil {
+		return refusal
 	}
 
 	return save(r, user)
@@ -64,13 +142,17 @@ func save(r *web.Request, user models.User) *web.Response {
 		return web.Invalid("password", "Slate can't send emails yet, so choose a password for this person.")
 	}
 
-	if user.ID == models.CurrentUser(r).ID && f.Role != models.RoleOwner {
-		return web.Invalid("role", "You can't take away your own access. Ask another owner.")
+	before := access.RoleOf(user)
+	if refusal := assign(r, &user, f.Role); refusal != nil {
+		return refusal
+	}
+	if user.ID == models.CurrentUser(r).ID && access.RoleOf(user) != before {
+		return web.Invalid("role", "You can't change your own role. Ask an owner.")
 	}
 
 	email := strings.ToLower(f.Email)
 	moved := user.Email != email
-	user.Name, user.Email, user.Role = f.Name, email, f.Role
+	user.Name, user.Email = f.Name, email
 
 	if f.Password != "" {
 		if user.Password, err = hash.Make(r, f.Password); err != nil {
@@ -108,12 +190,39 @@ func save(r *web.Request, user models.User) *web.Response {
 	return respond.Saved(r, err, "Staff member saved.")
 }
 
+// assign gives someone the role that was chosen in the form.
+func assign(r *web.Request, user *models.User, chosen string) *web.Response {
+	theirs := access.BuiltIn(chosen)
+	user.Role, user.RoleID = chosen, nil
+
+	if !access.IsBuiltIn(chosen) {
+		id, _ := strconv.ParseInt(chosen, 10, 64)
+
+		role, err := model.Find[models.Role](r, id)
+		if db.IsNotFound(err) {
+			return web.Invalid("role", "Choose one of the roles.")
+		}
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		theirs = access.OfRole(role)
+		user.Role, user.RoleID = models.RoleFulfillment, &role.ID
+	}
+
+	if !may(r, user.Role, theirs) {
+		return web.Invalid("role", "This role can do more than you can, so an owner has to hand it out.")
+	}
+
+	return nil
+}
+
 // StoreInvitation sends someone a new link, for when the last one ran out or got
 // lost.
 func StoreInvitation(r *web.Request) *web.Response {
-	user, err := model.FromRoute[models.User](r)
-	if err != nil {
-		return web.Fail(err)
+	user, refusal := find(r)
+	if refusal != nil {
+		return refusal
 	}
 
 	if user.InvitedAt == nil {
@@ -124,9 +233,9 @@ func StoreInvitation(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	user, err := model.FromRoute[models.User](r)
-	if err != nil {
-		return web.Fail(err)
+	user, refusal := find(r)
+	if refusal != nil {
+		return refusal
 	}
 
 	if user.ID == models.CurrentUser(r).ID {
