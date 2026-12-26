@@ -711,6 +711,10 @@ func (f *family) link(ctx context.Context, connectionID int64, externalID string
 	return nil
 }
 
+// shortestBarcode is how many digits a barcode has at least without the zeros
+// it starts with.
+const shortestBarcode = 8
+
 type match struct {
 	ID            int64
 	SyncProductID int64
@@ -721,12 +725,19 @@ type match struct {
 // barcode. When there are several, a person has to choose.
 func (e *engine) match(ctx context.Context, connectionID int64, v connector.Variant, taken map[int64]bool) (*match, string, error) {
 	for _, by := range []struct {
-		field connector.Field
-		name  string
-	}{{connector.SKU, "SKU"}, {connector.Barcode, "barcode"}} {
+		field    connector.Field
+		name     string
+		compares string
+	}{{connector.SKU, "SKU", "lower(%s)"}, {connector.Barcode, "barcode", "lower(%s)"}} {
 		code := strings.TrimSpace(v.Fields[by.field])
 		if code == "" {
 			continue
+		}
+
+		// Some systems drop the zeros that a barcode starts with, or add one.
+		// Short codes are often made up by the store, where 012 isn't 12.
+		if by.field == connector.Barcode && len(strings.TrimLeft(code, "0")) >= shortestBarcode {
+			by.compares = "ltrim(lower(%s), '0')"
 		}
 
 		found, err := db.Select[match](ctx, `
@@ -734,7 +745,7 @@ func (e *engine) match(ctx context.Context, connectionID int64, v connector.Vari
 				select 1 from sync_records r
 				where r.sync_variant_id = v.id and r.sync_connection_id = ? and r.external_id is not null and not r.missing
 			) as free
-			from sync_variants v where lower(v.fields->>'`+string(by.field)+`') = lower(?)
+			from sync_variants v where `+fmt.Sprintf(by.compares, "v.fields->>'"+string(by.field)+"'")+" = "+fmt.Sprintf(by.compares, "?")+`
 			order by v.id limit 20`, connectionID, code)
 		if err != nil {
 			return nil, "", err

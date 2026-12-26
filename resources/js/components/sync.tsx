@@ -27,6 +27,8 @@ export function SyncHeader({ title, children }: { title: string; children?: Reac
     const tabs: [string, string][] = [
         ['/admin/sync', 'Overview'],
         ['/admin/sync/products', 'Products'],
+        ['/admin/sync/matches', 'Matches'],
+        ['/admin/sync/comparison', 'Comparison'],
         ['/admin/sync/jobs', 'Jobs'],
     ];
 

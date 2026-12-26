@@ -4,6 +4,8 @@
 
 - **Jobs** lists every time Slate read or sent something, with each value before and after. Jobs are kept for 30 days, and the history of a product for 90.
 - **Products** compares every system side by side, field by field.
+- **Matches** lists products that are probably the same.
+- **Comparison** shows how often a system had something else than your rules say, and for how long.
 
 ## What a connection's state means
 
@@ -19,6 +21,25 @@
 | Not working | Slate can't reach the system or sign in |
 | Paused | Someone paused it |
 
+## Matching products by title
+
+Slate matches products by SKU, then by barcode, and doesn't mind if one system leaves out the zeros that a barcode starts with. When two products have neither in common but their titles are the same, you'll find them under **Matches**. Capitals and punctuation don't count.
+
+Tick the pairs that really are the same product and select **Match**. Pairs with the same price are ticked for you, so look those over too. For the ones that aren't the same, select **They're different products**, and Slate won't bring them up again. Matching can't be undone.
+
+Some products don't show up there, because their title says too little: when three or more products share it, when their barcodes differ, or when a product has several variants. Match those by hand from the product's page.
+
+## Reading the comparison
+
+Once a minute, Slate compares what each system has with what your rules say it should have. When you ring up a sale, the count on your website is behind for a moment. That's one difference, and it's over as soon as the new count arrives there, no matter whether Slate or another service sent it.
+
+- **Gone within 15 minutes** is normal. Those were sales and edits on their way.
+- **Took longer** and **Still different** are the ones to look at. They're listed below the table, the longest first. Open the product to see what each system has.
+
+You can look at one connection, or at stock alone. Only products that are matched count, so go through **Matches** first. The page shows 14 days.
+
+A system that Slate is reading from start to finish is a little behind until that's done. With a big catalog, that can make a difference look longer than it was.
+
 ## When something goes wrong
 
 When a system can't be reached, Slate tries again by itself, first after 30 seconds and later at most every six hours. Nothing is lost in the meantime. If a sign-in has expired, open the connection and sign in again.
@@ -26,7 +47,7 @@ When a system can't be reached, Slate tries again by itself, first after 30 seco
 Reading a big catalog for the first time can take a while. If you update or restart Slate halfway, or the connection drops, Slate picks up at the page where it stopped. This works for Shopify, WooCommerce, and Lightspeed. **Read everything now** always starts from the beginning.
 
 - **A product was refused.** Open it from the list under **Needs a person**. Correct what the message says, then select **Try again now**.
-- **A product appears twice**, once for each system. The SKUs differ or are missing. Select **Match by hand** on one of its variants and search for the other. This can't be undone.
+- **A product appears twice**, once for each system. The SKUs differ or are missing. Look under **Matches**, or select **Match by hand** on one of its variants and search for the other. This can't be undone.
 - **One product should be left alone.** Open it and select **Leave this product alone**.
 - **Something looks out of date.** Select **Check now** on the connection, or **Read everything now** in its settings.
 

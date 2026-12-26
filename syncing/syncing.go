@@ -79,6 +79,14 @@ func (Package) Register(app *laravel.Registrar) error {
 		})...)
 	}
 
+	app.Ticks(pause.Quiet(laravel.Tick{
+		Name:   "sync-comparison",
+		Every:  time.Minute,
+		Jitter: 5 * time.Second,
+		When:   func(host laravel.Host) bool { return host.IsServer() },
+		Run:    Compare,
+	})...)
+
 	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
 		Name:   "sync",
 		Topics: []string{outbox.ProductCreated, outbox.ProductUpdated, outbox.ProductDeleted, outbox.InventoryChanged},
@@ -350,6 +358,10 @@ func Prune(ctx context.Context) error {
 	now := date.Now(ctx)
 
 	if _, err := model.Query[models.SyncChange]().WhereLt("created_at", now.AddDate(0, 0, -90)).Delete(ctx); err != nil {
+		return err
+	}
+
+	if _, err := db.Table("sync_differences").WhereLt("ended_at", now.AddDate(0, 0, -differencesKept)).Delete(ctx); err != nil {
 		return err
 	}
 

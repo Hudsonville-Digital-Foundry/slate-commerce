@@ -693,7 +693,7 @@ func Match(ctx context.Context, variantID, otherID int64) (productID int64, err 
 		}
 		productID = f.product.ID
 
-		var connectionIDs, recordIDs []int64
+		var moved []*models.SyncRecord
 
 		for _, r := range f.records {
 			if value64(r.SyncVariantID) != theirs.ID {
@@ -701,7 +701,7 @@ func Match(ctx context.Context, variantID, otherID int64) (productID int64, err 
 			}
 
 			r.SyncVariantID, r.Note = &ours.ID, ""
-			connectionIDs, recordIDs = append(connectionIDs, r.SyncConnectionID), append(recordIDs, r.ID)
+			moved = append(moved, r)
 
 			seen := r.Seen.V
 			r.Seen.V, r.Agreed.V = connector.Fields{}, connector.Fields{}
@@ -714,9 +714,13 @@ func Match(ctx context.Context, variantID, otherID int64) (productID int64, err 
 		}
 
 		f.variants = slices.DeleteFunc(f.variants, func(v *models.SyncVariant) bool { return v.ID == theirs.ID })
+		if len(productIDs) > 1 {
+			f.takeFromSources(connector.ProductFields)
+		}
 		f.settle()
 
-		if _, err := model.Query[models.SyncLevel]().WhereIn("sync_record_id", recordIDs).Delete(ctx); err != nil {
+		counts, unclear, err := takeLevels(ctx, moved)
+		if err != nil {
 			return err
 		}
 
@@ -728,7 +732,13 @@ func Match(ctx context.Context, variantID, otherID int64) (productID int64, err 
 			return err
 		}
 
-		_, err = model.Query[models.SyncConnection]().WhereIn("id", connectionIDs).Update(ctx, afresh(db.Values{"due_at": date.Now(ctx)}))
+		for connectionID, levels := range counts {
+			if _, err := e.count(ctx, connectionID, levels); err != nil {
+				return err
+			}
+		}
+
+		_, err = model.Query[models.SyncConnection]().WhereIn("id", unclear).Update(ctx, afresh(db.Values{"due_at": date.Now(ctx)}))
 
 		return err
 	})
