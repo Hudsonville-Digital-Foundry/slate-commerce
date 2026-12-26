@@ -36,6 +36,7 @@ See [Emails](emails.md).
 | Setting | |
 | :-- | :-- |
 | `SLATE_VERSION` | The version that runs. `./slate update` changes it. |
+| `UPDATE_CHECK` | `false` if Slate shouldn't ask GitHub every day [whether a new version is out](updating.md#updating-from-the-admin) |
 | `SLATE_DOMAIN` | The domain that Slate gets an HTTPS certificate for. With [several stores](stores.md), put a comma between their domains. |
 | `COMPOSE_PROFILES` | `https` when Slate handles HTTPS, or `http` when another web server does. After the comma is the running copy, `blue` or `green`, which Slate changes itself. |
 | `SLATE_PORT` | The port on `127.0.0.1` for that other web server. 8000 if you leave it out. |

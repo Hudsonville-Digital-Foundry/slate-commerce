@@ -44,6 +44,8 @@ interface Props {
     setup?: Setup;
     test_payments?: string[];
     test_tax?: string;
+    /** A version of Slate that isn't installed yet. Only owners get to know. */
+    newer?: { tag_name: string } | null;
 }
 
 export default function Dashboard({
@@ -53,6 +55,7 @@ export default function Dashboard({
     setup,
     test_payments: testPayments = [],
     test_tax: testTax,
+    newer,
 }: Props) {
     const { money } = useMoney();
     const { auth, store, stores = [] } = usePage().props;
@@ -123,6 +126,11 @@ export default function Dashboard({
                 <Notice tone="info">
                     {summary.applications} {summary.applications === 1 ? 'business wants' : 'businesses want'} to buy
                     wholesale. <Link href="/admin/wholesale/applications?status=pending">Read and decide</Link>
+                </Notice>
+            )}
+            {newer && (
+                <Notice tone="info">
+                    Slate {newer.tag_name} is out. <Link href="/admin/updates">See how to install it</Link>
                 </Notice>
             )}
             {setup && <GettingStarted setup={setup} owner={owner} />}

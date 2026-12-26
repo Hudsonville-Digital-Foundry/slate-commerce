@@ -9,13 +9,19 @@ releases=${SLATE_RELEASES:-https://github.com/Hudsonville-Digital-Foundry/slate-
 work=
 partial=
 closed=
+updating=
+reason=
 
 say() { printf '%s\n' "$*" >&2; }
-fail() { say "$*"; exit 1; }
+fail() { reason=$*; say "$*"; exit 1; }
 setting() { sed -n "s/^$1=//p" "${2:-.env}" 2>/dev/null | tail -n 1; }
 clean() { [ -z "$work" ] || rm -rf "$work"; work=; }
 finish() {
     clean
+    if [ -n "$updating" ]; then
+        tell MESSAGE "${reason:-The update stopped halfway. See updates.log, or run ./slate update on the server.}"
+        tell STATE failed
+    fi
     [ -z "$partial" ] || rm -rf "$partial"
     # Nothing was changed yet, so the store can open again as it was...
     if [ "$closed" = briefly ]; then
@@ -31,6 +37,33 @@ set_setting() {
     grep -v "^$1=" "$3" > "$3.new" 2>/dev/null || true
     printf '%s=%s\n' "$1" "$2" >> "$3.new"
     mv "$3.new" "$3"
+}
+
+# The admin follows updates in updater/status, which Slate can only read, and
+# leaves what an owner asks for in updater/requests. That way Slate can't reach
+# Docker, or make this script write anywhere else.
+status_file=updater/status/status
+request_file=updater/requests/request
+
+# tell KEY VALUE lets the admin know.
+tell() {
+    [ -d "${status_file%/*}" ] || return 0
+    (umask 022 && set_setting "$1" "$2" "$status_file") || true
+}
+
+share_updates() {
+    # When an earlier version of this script did the update, Docker made these
+    # folders, and they belong to root...
+    mkdir -p updater/status updater/requests 2> /dev/null || true
+    if ! chmod 755 updater updater/status 2> /dev/null || ! chmod 777 updater/requests 2> /dev/null; then
+        docker compose run --rm -T --no-deps --user 0 -v "$(pwd)/updater:/updater" --entrypoint sh migrate -c \
+            "cd /updater && chown $(id -u) . status requests && chmod 755 . status && chmod 777 requests" >&2
+    fi
+
+    # Someone else may be running this now, with a crontab of their own...
+    [ -n "$(setting AUTOMATIC "$status_file")" ] || tell AUTOMATIC "$(planned "$nightly")"
+    [ -n "$(setting ADMIN "$status_file")" ] || tell ADMIN "$(planned "$asking")"
+    tell PREVIOUS "$(setting PREVIOUS .updates)"
 }
 
 profiles() { setting COMPOSE_PROFILES; }
@@ -212,6 +245,7 @@ switch_to() {
 }
 
 start() {
+    share_updates
     send_visitors_to "$(live)"
     configure_proxy
     docker compose up -d --wait --remove-orphans >&2
@@ -226,6 +260,7 @@ Usage: ./slate <command>
   status                 What is running, and which version
   update [version]       Back up, then move to the latest or a given version
   updates on|off         Install new versions by itself every night, or don't
+  admin-updates on|off   Let owners install new versions in the admin, or don't
   rollback               Go back to the version before the last update
   backup [--keep N]      Save everything to backups/, and keep only the newest N
   restore <file>         Replace this store with a backup. It starts paused, so
@@ -291,7 +326,11 @@ update() {
         [ -z "$auto" ] || return 0
         fail "Only test versions are out so far. Name the one you want, such as ./slate update v0.1.0-beta.2."
     fi
-    case $target in v[0-9]*) ;; *) fail "$target isn't a version. Use one such as v0.1.0." ;; esac
+    case $target in
+        *[!A-Za-z0-9.-]*) fail "That isn't a version. Use one such as v0.1.0." ;;
+        v[0-9]*) ;;
+        *) fail "$target isn't a version. Use one such as v0.1.0." ;;
+    esac
 
     if [ "$target" = "$current" ]; then
         [ -n "$auto" ] || say "Slate $current is already installed."
@@ -318,6 +357,12 @@ update() {
         fi
     fi
 
+    tell FROM "$current"
+    tell TO "$target"
+    tell MESSAGE ''
+    updating=yes
+    tell STATE downloading
+
     work=$(mktemp -d ./.update.XXXXXX)
     curl -fsSL "$releases/download/$target/compose.yaml" -o "$work/compose.yaml" || fail "Couldn't download $target."
     curl -fsSL "$releases/download/$target/slate" -o "$work/slate" || fail "Couldn't download $target."
@@ -331,6 +376,7 @@ update() {
         close_store
     fi
 
+    tell STATE saving
     saved=backups/before-$target.tar.gz
     save_to "$saved"
     ls -t backups/before-*.tar.gz | tail -n +4 | while read -r old; do rm -f "$old"; done
@@ -338,11 +384,13 @@ update() {
     cp compose.yaml "$work/previous.yaml"
     mv "$work/compose.yaml" compose.yaml
     [ -z "$closed" ] || closed=yes
+    tell STATE starting
 
     if ! SLATE_VERSION=$target docker compose run --rm -T --no-deps migrate >&2 || ! switch_to "$target"; then
         mv "$work/previous.yaml" compose.yaml
         if [ -n "$closed" ]; then
             say "The update to $target failed. Putting $current back."
+            tell STATE undoing
             # The restore takes the lock itself...
             exec 9>&-
             ./slate restore "$saved" --yes --live || fail "$current couldn't be put back either, so the store is still closed. Try again: ./slate restore $saved --live"
@@ -359,6 +407,8 @@ update() {
     # The new version's own script finishes the work, because it knows what else changed...
     ./slate start || fail "$target runs, but something around it doesn't start. See ./slate status."
     remove_old_images
+    updating=
+    tell STATE "done"
     say "Slate $target is running."
 }
 
@@ -389,33 +439,78 @@ rollback() {
     switch_to "$previous" || fail "$previous doesn't start, and $current is still running."
     set_setting PREVIOUS '' .updates
     set_setting SKIP "$current" .updates
+    tell STATE ''
+    tell PREVIOUS ''
     say "Slate $previous is running again, with everything that happened since. Automatic updates skip $current."
 }
 
-updates() {
-    folder=$(pwd)
-    task="'$folder/slate' update --auto"
+# What cron does: look for a new version every night, and see every minute
+# whether an owner asked for something in the admin.
+folder=$(pwd)
+nightly="'$folder/slate' update --auto"
+asking="cd '$folder' 2> /dev/null && [ -e $request_file ] &&"
 
+planned() { if crontab -l 2>/dev/null | grep -qF "$1"; then echo on; else echo off; fi; }
+
+# plan TASK [LINE] replaces the task's line in the crontab, or removes it.
+plan() {
+    command -v crontab > /dev/null || fail "This server has no cron. Install it first, such as with: apt install cron"
+    {
+        crontab -l 2>/dev/null | grep -vF "$1" || true
+        [ -z "${2:-}" ] || printf '%s\n' "$2"
+    } | crontab -
+}
+
+updates() {
     case ${1:-} in
-        on | off) command -v crontab > /dev/null || fail "This server has no cron. Install it first, such as with: apt install cron" ;;
-        '')
-            if crontab -l 2>/dev/null | grep -qF "$task"; then say "Automatic updates are on."; else say "Automatic updates are off."; fi
-            return
+        on)
+            # At a different minute for every store, so that they don't all download at once...
+            plan "$nightly" "$(($(od -An -N1 -tu1 /dev/urandom) % 60)) 3 * * * PATH='$PATH' $nightly >> '$folder/updates.log' 2>&1"
+            tell AUTOMATIC on
+            say "New versions are installed at night, between 3 and 4 on this server's clock. What happened is in updates.log."
             ;;
+        off)
+            plan "$nightly"
+            tell AUTOMATIC off
+            say "Automatic updates are off. To update, run ./slate update."
+            ;;
+        '') say "Automatic updates are $(planned "$nightly")." ;;
         *) fail "Use ./slate updates on or ./slate updates off." ;;
     esac
+}
 
-    {
-        crontab -l 2>/dev/null | grep -vF "$task" || true
-        # At a different minute for every store, so that they don't all download at once...
-        [ "$1" = off ] || printf '%s\n' "$(($(od -An -N1 -tu1 /dev/urandom) % 60)) 3 * * * PATH='$PATH' $task >> '$folder/updates.log' 2>&1"
-    } | crontab -
+admin_updates() {
+    case ${1:-} in
+        on)
+            plan "$asking" "* * * * * $asking PATH='$PATH' ./slate asked >> updates.log 2>&1"
+            tell ADMIN on
+            say "Owners can install new versions in the admin, under Updates."
+            ;;
+        off)
+            plan "$asking"
+            tell ADMIN off
+            say "New versions can't be installed in the admin."
+            ;;
+        '') say "Updates in the admin are $(planned "$asking")." ;;
+        *) fail "Use ./slate admin-updates on or ./slate admin-updates off." ;;
+    esac
+}
 
-    if [ "$1" = on ]; then
-        say "New versions are installed at night, between 3 and 4 on this server's clock. What happened is in updates.log."
-    else
-        say "Automatic updates are off. To update, run ./slate update."
-    fi
+# Does what an owner asked for in the admin. Whoever breaks into Slate can write
+# anything there, so this only takes what it knows, and never follows a link.
+asked() {
+    rm -rf .request
+    mv "$request_file" .request 2> /dev/null || return 0
+    request=
+    if [ ! -L .request ] && [ -f .request ]; then request=$(head -c 100 .request); fi
+    rm -rf .request
+
+    say "== $(date -u '+%Y-%m-%d %H:%M UTC'), asked for in the admin"
+    case $request in
+        'update v'*) update "${request#update }" ;;
+        'updates on' | 'updates off') updates "${request#updates }" ;;
+        *) fail "This isn't something that the admin asks for." ;;
+    esac
 }
 
 restore() {
@@ -508,7 +603,7 @@ command=${1:-help}
 [ $# -eq 0 ] || shift
 
 case $command in
-    update | rollback | restore | restart)
+    update | rollback | restore | restart | asked)
         # An update at night and one by hand would get in each other's way...
         if command -v flock > /dev/null; then
             exec 9> .lock
@@ -519,11 +614,13 @@ case $command in
     status)
         say "Slate $(setting SLATE_VERSION) at $(setting APP_URL)"
         updates
+        admin_updates
         [ -z "$(setting SKIP .updates)" ] || say "Automatic updates skip $(setting SKIP .updates), because it didn't work or you went back from it."
         ! paused || say "This store is paused, so nothing leaves it. To switch everything on, run ./slate resume."
         docker compose ps
         ;;
     backup | start | updates) "$command" "$@" ;;
+    admin-updates) admin_updates "$@" ;;
     stop) docker compose stop ;;
     logs) docker compose logs --follow --tail 100 "$(live)" ;;
     exec) inside "$(live)" "$@" ;;
