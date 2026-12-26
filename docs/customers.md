@@ -39,5 +39,5 @@ A customer's page says whether they agreed to [marketing emails](marketing.md). 
 
 ## Good to know
 
-- Only owners and managers see this page. [Fulfillment staff](staff.md) see the address on an order.
+- Owners and managers see this page, and so does anyone whose [role](staff.md) lets them see customers. Fulfillment staff see the address on an order.
 - You can change the note. Customers change their own name and addresses in their account. The admin can't change them, nobody can change an email address, and customers can't be deleted.
