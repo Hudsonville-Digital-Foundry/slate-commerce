@@ -69,6 +69,15 @@ type Client interface {
 	SetStock(ctx context.Context, changes []StockChange) ([]StockResult, error)
 }
 
+// Resumer is a client that can go on with a read of everything after it was
+// interrupted.
+type Resumer interface {
+	// ReadFrom passes on everything that comes after a bookmark, or everything
+	// there is when the bookmark is empty. Nothing may be skipped, even if
+	// products were added or removed since the bookmark was made.
+	ReadFrom(ctx context.Context, bookmark string, yield func(Batch) error) error
+}
+
 // Authorizer is a client whose owner has to sign in to the other system.
 type Authorizer interface {
 	AuthorizeURL(redirect, state string) string
@@ -376,6 +385,9 @@ type Level struct {
 type Batch struct {
 	Products []Product
 	Levels   []Level
+	// Bookmark is where a Resumer can go on after this batch. It is empty when
+	// that isn't possible here.
+	Bookmark string
 }
 
 // ProductChange is what to write. Without an ID, the product is new and every

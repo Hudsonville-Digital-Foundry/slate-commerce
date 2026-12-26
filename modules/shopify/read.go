@@ -2,6 +2,7 @@ package shopify
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -75,7 +76,66 @@ func (c *client) Read(ctx context.Context, since time.Time, yield func(connector
 		filter = "updated_at:>='" + since.UTC().Format(time.RFC3339) + "'"
 	}
 
-	for after := (*string)(nil); ; {
+	return c.read(ctx, filter, bookmark{}, yield)
+}
+
+// bookmark is the last page that was read. Without a location, that is a page
+// of products, and otherwise one of the counts there.
+type bookmark struct{ location, cursor string }
+
+func (b bookmark) String() string {
+	if b.cursor == "" {
+		return ""
+	}
+
+	return b.location + " " + b.cursor
+}
+
+func (b bookmark) after() *string {
+	if b.cursor == "" {
+		return nil
+	}
+
+	return &b.cursor
+}
+
+func (c *client) ReadFrom(ctx context.Context, from string, yield func(connector.Batch) error) error {
+	location, cursor, _ := strings.Cut(from, " ")
+
+	return c.read(ctx, "", bookmark{location, cursor}, yield)
+}
+
+func (c *client) read(ctx context.Context, filter string, from bookmark, yield func(connector.Batch) error) error {
+	if from.location == "" {
+		if err := c.readProducts(ctx, filter, from.after(), yield); err != nil {
+			return err
+		}
+	}
+
+	locations, err := c.Locations(ctx)
+	if err != nil {
+		return err
+	}
+
+	// If the location is gone, all counts are read again...
+	at := max(0, slices.IndexFunc(locations, func(l connector.Location) bool { return l.ID == from.location }))
+
+	for _, l := range locations[at:] {
+		var after *string
+		if l.ID == from.location {
+			after = from.after()
+		}
+
+		if err := c.readLevels(ctx, l.ID, filter, after, yield); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *client) readProducts(ctx context.Context, filter string, after *string, yield func(connector.Batch) error) error {
+	for {
 		var found struct {
 			Products struct {
 				PageInfo page
@@ -91,7 +151,7 @@ func (c *client) Read(ctx context.Context, since time.Time, yield func(connector
 			return err
 		}
 
-		var batch connector.Batch
+		batch := connector.Batch{Bookmark: bookmark{cursor: found.Products.PageInfo.EndCursor}.String()}
 		for _, p := range found.Products.Nodes {
 			complete, err := c.complete(ctx, p)
 			if err != nil {
@@ -106,28 +166,15 @@ func (c *client) Read(ctx context.Context, since time.Time, yield func(connector
 		}
 
 		if after = &found.Products.PageInfo.EndCursor; !found.Products.PageInfo.HasNextPage {
-			break
+			return nil
 		}
 	}
-
-	locations, err := c.Locations(ctx)
-	if err != nil {
-		return err
-	}
-
-	for _, l := range locations {
-		if err := c.readLevels(ctx, l.ID, filter, yield); err != nil {
-			return err
-		}
-	}
-
-	return nil
 }
 
 type quantities []struct{ Quantity int64 }
 
-func (c *client) readLevels(ctx context.Context, locationID, filter string, yield func(connector.Batch) error) error {
-	for after := (*string)(nil); ; {
+func (c *client) readLevels(ctx context.Context, locationID, filter string, after *string, yield func(connector.Batch) error) error {
+	for {
 		var found struct {
 			Location *struct {
 				InventoryLevels struct {
@@ -155,7 +202,7 @@ func (c *client) readLevels(ctx context.Context, locationID, filter string, yiel
 			return err
 		}
 
-		var batch connector.Batch
+		batch := connector.Batch{Bookmark: bookmark{locationID, found.Location.InventoryLevels.PageInfo.EndCursor}.String()}
 		for _, l := range found.Location.InventoryLevels.Nodes {
 			for _, v := range l.Item.Variants.Nodes {
 				if len(l.Quantities) > 0 {

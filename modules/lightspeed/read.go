@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -108,11 +109,11 @@ const (
 )
 
 func (c *client) Read(ctx context.Context, since time.Time, yield func(connector.Batch) error) error {
-	query := url.Values{"load_relations": {itemRelations}, "sort": {"itemID"}}
 	if since.IsZero() {
-		return c.readItems(ctx, query, yield)
+		return c.ReadFrom(ctx, "", yield)
 	}
 
+	query := url.Values{"load_relations": {itemRelations}, "sort": {"itemID"}}
 	moment := ">," + since.UTC().Format(time.RFC3339)
 	query.Set("timeStamp", moment)
 
@@ -156,13 +157,36 @@ func (c *client) Read(ctx context.Context, since time.Time, yield func(connector
 	return nil
 }
 
+// ReadFrom uses the ID of the last item as its bookmark, because Lightspeed's
+// own addresses of pages may expire.
+func (c *client) ReadFrom(ctx context.Context, bookmark string, yield func(connector.Batch) error) error {
+	query := url.Values{"load_relations": {itemRelations}, "sort": {"itemID"}}
+	if bookmark != "" {
+		query.Set("itemID", ">,"+bookmark)
+	}
+
+	return c.readItems(ctx, query, yield)
+}
+
 func in(ids []string) string { return "IN,[" + strings.Join(ids, ",") + "]" }
 
 func (c *client) readItems(ctx context.Context, query url.Values, yield func(connector.Batch) error) error {
+	last, sorted := int64(0), true
+
 	return pages(ctx, c, "Item", query, func(items []item) error {
 		batch, err := c.describe(ctx, items)
 		if err != nil {
 			return err
+		}
+
+		// Items that arrive in another order would be skipped...
+		for _, i := range items {
+			id, err := strconv.ParseInt(i.ID, 10, 64)
+			sorted = sorted && err == nil && id > last
+			last = id
+		}
+		if sorted && len(items) > 0 {
+			batch.Bookmark = strconv.FormatInt(last, 10)
 		}
 
 		return yield(batch)

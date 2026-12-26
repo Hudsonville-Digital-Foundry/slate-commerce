@@ -351,29 +351,34 @@ func (c Client) send(ctx context.Context, method, path string, query url.Values,
 // All passes on every page of a list, such as /products, /orders, /customers
 // or /coupons.
 func All[T any](ctx context.Context, c Client, path string, query url.Values, yield func([]T) error) error {
-	if query = maps.Clone(query); query == nil {
-		query = url.Values{}
-	}
-	query.Set("per_page", "100")
-
 	for page := 1; ; page++ {
-		query.Set("page", strconv.Itoa(page))
-
-		var found []T
-		header, err := c.Do(ctx, http.MethodGet, path, query, nil, &found)
+		found, last, err := Page[T](ctx, c, path, query, page)
 		if err != nil {
 			return err
 		}
 
-		if err := yield(found); err != nil {
+		if err := yield(found); err != nil || last {
 			return err
 		}
-
-		total, err := strconv.Atoi(header.Get("X-WP-TotalPages"))
-		if err == nil && page >= total || err != nil && len(found) < 100 {
-			return nil
-		}
 	}
+}
+
+// Page returns one page of a list, counted from 1, and whether it is the last.
+func Page[T any](ctx context.Context, c Client, path string, query url.Values, page int) (found []T, last bool, err error) {
+	if query = maps.Clone(query); query == nil {
+		query = url.Values{}
+	}
+	query.Set("per_page", "100")
+	query.Set("page", strconv.Itoa(page))
+
+	header, err := c.Do(ctx, http.MethodGet, path, query, nil, &found)
+	if err != nil {
+		return nil, false, err
+	}
+
+	total, err := strconv.Atoi(header.Get("X-WP-TotalPages"))
+
+	return found, err == nil && page >= total || err != nil && len(found) < 100, nil
 }
 
 func (c Client) Product(ctx context.Context, id string) (Product, error) {

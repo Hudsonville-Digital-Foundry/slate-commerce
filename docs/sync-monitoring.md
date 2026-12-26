@@ -23,6 +23,8 @@
 
 When a system can't be reached, Slate tries again by itself, first after 30 seconds and later at most every six hours. Nothing is lost in the meantime. If a sign-in has expired, open the connection and sign in again.
 
+Reading a big catalog for the first time can take a while. If you update or restart Slate halfway, or the connection drops, Slate picks up at the page where it stopped. This works for Shopify, WooCommerce, and Lightspeed. **Read everything now** always starts from the beginning.
+
 - **A product was refused.** Open it from the list under **Needs a person**. Correct what the message says, then select **Try again now**.
 - **A product appears twice**, once for each system. The SKUs differ or are missing. Select **Match by hand** on one of its variants and search for the other. This can't be undone.
 - **One product should be left alone.** Open it and select **Leave this product alone**.

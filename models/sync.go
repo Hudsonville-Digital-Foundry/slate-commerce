@@ -40,7 +40,11 @@ type SyncConnection struct {
 	FirstReadAt *time.Time `json:"first_read_at"`
 	FullReadAt  *time.Time `json:"full_read_at"`
 	LastReadAt  *time.Time `json:"last_read_at"`
-	DueAt       time.Time  `json:"-"`
+	// FullReadStartedAt is set while a read of everything isn't finished, and
+	// FullReadBookmark is where it goes on after an interruption.
+	FullReadStartedAt *time.Time `json:"-"`
+	FullReadBookmark  string     `json:"-"`
+	DueAt             time.Time  `json:"-"`
 	// CopiesOrders says whether orders are copied into Slate. OrdersSince is
 	// how far that got, and OrdersBehind that there are more to copy.
 	CopiesOrders bool       `json:"copies_orders"`
