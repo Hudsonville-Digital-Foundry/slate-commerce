@@ -344,6 +344,8 @@ export interface PrintJob {
     properties: Property[];
     status: 'held' | 'waiting' | 'queued' | 'printed' | 'failed' | 'canceling' | 'canceled';
     problem: string;
+    service: 'bambuddy' | 'printago';
+    /** The SKU, when Printago prints it. */
     file_name: string;
     plate: number;
     plate_name: string;
@@ -351,6 +353,12 @@ export interface PrintJob {
     prints: number;
     printing: number;
     printed: number;
+}
+
+/** Something that looks after the printers. */
+export interface PrintService {
+    id: 'bambuddy' | 'printago';
+    name: string;
 }
 
 export interface PrintsDesk {

@@ -4,6 +4,7 @@ package policies
 
 import (
 	"net/http"
+	"slices"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
@@ -32,15 +33,16 @@ func allow(may func(*access.Access) bool) web.Middleware {
 	})
 }
 
-// WhileOn hides a group of routes while a module is switched off.
-func WhileOn(id string) web.Middleware {
+// WhileOn hides a group of routes while every module that adds those pages is
+// switched off.
+func WhileOn(desk string) web.Middleware {
 	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-		on, err := module.Enabled(r, id)
+		desks, err := module.From(r).Desks(r)
 		if err != nil {
 			return web.Fail(err)
 		}
 
-		if !on {
+		if !slices.Contains(desks, desk) {
 			return web.Abort(http.StatusNotFound)
 		}
 

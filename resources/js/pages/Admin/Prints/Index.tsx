@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
 import { formatDate } from '@/lib/money';
-import type { Paginated, PrintJob } from '@/types';
+import type { Paginated, PrintJob, PrintService } from '@/types';
 
 interface PrintedOrder {
     id: number;
@@ -20,6 +20,7 @@ interface Props {
     orders: PrintedOrder[];
     page: Paginated<unknown>;
     has_files: boolean;
+    services: PrintService[];
 }
 
 const stateOf = ({ jobs }: PrintedOrder) => {
@@ -34,10 +35,11 @@ const stateOf = ({ jobs }: PrintedOrder) => {
     return jobs.some(({ status }) => status === 'printed') ? 'ready_to_pack' : 'nothing_to_print';
 };
 
-export default function Index({ orders, page, has_files }: Props) {
+export default function Index({ orders, page, has_files, services }: Props) {
     const { props } = usePage();
     const manages = useCan()('prints.manage');
     const problem = props.errors?.job;
+    const names = services.map(({ name }) => name).join(' or ');
 
     return (
         <>
@@ -63,8 +65,8 @@ export default function Index({ orders, page, has_files }: Props) {
                     }
                 >
                     {has_files
-                        ? "When someone orders something you print, it goes to Bambuddy's queue and shows up here until you've sent it."
-                        : 'Tell Slate which file in Bambuddy makes which product. After that, paid orders go to the print queue without you.'}
+                        ? `When someone orders something you print, it goes to ${names} and shows up here until you've sent it.`
+                        : `Tell Slate what makes which product in ${names}. After that, paid orders go there without you.`}
                 </Empty>
             ) : (
                 orders.map((order) => (

@@ -1,6 +1,7 @@
 package prints
 
 import (
+	"strconv"
 	"strings"
 
 	"go.laravel.com/inertia"
@@ -35,7 +36,12 @@ func IndexFiles(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Prints/Files", inertia.Props{"files": found, "filters": f})
+	services, err := prints.Services(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Prints/Files", inertia.Props{"files": found, "filters": f, "services": services})
 }
 
 func StoreFile(r *web.Request) *web.Response {
@@ -69,6 +75,21 @@ func DestroyFile(r *web.Request) *web.Response {
 	}
 
 	return respond.Saved(r, model.Delete(r, &file), "Orders won't print this file anymore.")
+}
+
+// StoreMatches chooses the SKUs in Printago that are the same in Slate.
+func StoreMatches(r *web.Request) *web.Response {
+	matched, err := prints.Match(r)
+
+	message := "Nothing new matches. Slate looks at products that don't count stock and don't have a print file yet."
+	switch {
+	case matched == 1:
+		message = "Added 1 SKU that matches."
+	case matched > 1:
+		message = "Added " + strconv.Itoa(matched) + " SKUs that match."
+	}
+
+	return respond.Saved(r, err, message)
 }
 
 type libraryFile struct {

@@ -2,6 +2,8 @@
 
 If you make what you sell on Bambu Lab printers, Slate can put your orders in the print queue for you. It works with [Bambuddy](https://github.com/maziggy/bambuddy), a free print server that runs next to your printers. When someone pays, the prints they need show up in Bambuddy's queue with the order number on them, and Slate tells you when they're done.
 
+If Printago runs your printers, or they aren't all from Bambu Lab, see [3D printing with Printago](printago.md) instead.
+
 > [!WARNING]
 > We've run this against a real Bambuddy 1.4.1, but with a pretend printer. Nobody has made a real print for a Slate order yet, so go through [Trying it](#trying-it) before you let it run by itself.
 

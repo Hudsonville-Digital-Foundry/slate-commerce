@@ -20,10 +20,14 @@ const mostPieces = 10_000
 // Choice is what staff pick to print a variant with.
 type Choice struct {
 	VariantID int64 `json:"variant_id"`
-	FileID    int64 `json:"file_id"`
-	Plate     int64 `json:"plate"`
-	Makes     int64 `json:"makes"`
-	Needs     int64 `json:"needs"`
+	// Service is Bambuddy unless it says otherwise. For Printago, SKU is all there
+	// is to choose.
+	Service string `json:"service"`
+	SKU     string `json:"sku"`
+	FileID  int64  `json:"file_id"`
+	Plate   int64  `json:"plate"`
+	Makes   int64  `json:"makes"`
+	Needs   int64  `json:"needs"`
 }
 
 // Library finds sliced files by their name.
@@ -63,6 +67,11 @@ func Plates(ctx context.Context, fileID int64) ([]bambuddy.Plate, error) {
 
 // Choose adds a print file to a variant, or changes the one with the ID.
 func Choose(ctx context.Context, id int64, c Choice) error {
+	c.Service = cmp.Or(c.Service, Bambuddy)
+	if c.Service == Printago {
+		c.FileID, c.Plate, c.Makes, c.Needs = 0, 0, 1, 1
+	}
+
 	switch {
 	case c.Makes < 1 || c.Makes > mostPieces:
 		return &Problem{"makes", "Enter how many pieces come out of one print."}
@@ -76,21 +85,30 @@ func Choose(ctx context.Context, id int64, c Choice) error {
 		return &Problem{"variant_id", "Choose what this file prints."}
 	}
 
+	describe := describeFile
+	if c.Service == Printago {
+		describe = describeSKU
+	}
+
 	file, err := describe(ctx, c)
 	if err != nil {
 		return err
 	}
+	file.Service = c.Service
 	file.VariantID, file.Makes, file.Needs = c.VariantID, c.Makes, c.Needs
 
 	if id == 0 {
 		err = model.Create(ctx, &file)
 	} else {
 		_, err = model.Query[models.PrintFile]().WhereEq("id", id).Update(ctx, db.Values{
-			"variant_id": file.VariantID, "file_id": file.FileID, "file_name": file.FileName, "plate": file.Plate, "plate_name": file.PlateName,
+			"variant_id": file.VariantID, "service": file.Service, "file_id": file.FileID, "file_name": file.FileName, "plate": file.Plate, "plate_name": file.PlateName,
 			"printer": file.Printer, "makes": file.Makes, "needs": file.Needs,
 		})
 	}
 
+	if db.IsUniqueViolation(err) && c.Service == Printago {
+		return &Problem{"sku", "This product has a SKU in Printago already."}
+	}
 	if db.IsUniqueViolation(err) {
 		return &Problem{"file_id", "This product has this file and plate already."}
 	}
@@ -98,9 +116,9 @@ func Choose(ctx context.Context, id int64, c Choice) error {
 	return err
 }
 
-// describe asks for the names of the file and its plate, so that staff
+// describeFile asks for the names of the file and its plate, so that staff
 // recognize them later.
-func describe(ctx context.Context, c Choice) (models.PrintFile, error) {
+func describeFile(ctx context.Context, c Choice) (models.PrintFile, error) {
 	if c.FileID == 0 {
 		return models.PrintFile{}, &Problem{"file_id", "Choose a file."}
 	}

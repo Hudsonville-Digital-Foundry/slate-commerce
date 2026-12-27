@@ -429,7 +429,7 @@ func repairRoutes(route *routing.Router) {
 }
 
 func printRoutes(route *routing.Router) {
-	route = route.Middleware(policies.WhileOn("bambuddy"))
+	route = route.Middleware(policies.WhileOn("prints"))
 	see := route.Middleware(policies.Require(access.ViewPrints))
 	work := route.Middleware(policies.Require(access.WorkOnPrints))
 	order := route.Middleware(policies.Require(access.ViewOrders, access.WorkOnPrints))
@@ -444,6 +444,7 @@ func printRoutes(route *routing.Router) {
 
 	manage.Get("/print-files", prints.IndexFiles)
 	manage.Post("/print-files", prints.StoreFile)
+	manage.Post("/print-files/matches", prints.StoreMatches)
 	manage.Get("/print-files/library", prints.IndexLibrary)
 	manage.Get("/print-files/library/{file}", prints.ShowLibraryFile)
 	manage.Put("/print-files/{print_file}", prints.UpdateFile)

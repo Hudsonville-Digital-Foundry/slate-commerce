@@ -37,7 +37,7 @@ func (Module) Info() module.Info {
 }
 
 func (Module) Register(app *module.Registrar) error {
-	app.Desk()
+	app.Desk(ID)
 	app.Subscribe(reconcile, outbox.OrderPaid, outbox.OrderRefunded, outbox.OrderCanceled)
 
 	return nil

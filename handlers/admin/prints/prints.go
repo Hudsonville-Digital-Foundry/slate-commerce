@@ -14,7 +14,6 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
-	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 )
 
 // job is a print job with the name of what it is for.
@@ -71,12 +70,17 @@ func Index(r *web.Request) *web.Response {
 		orders[i] = order{o.ID, o.Number, o.PlacedAt, jobsOf(byOrder[o.ID])}
 	}
 
+	services, err := prints.Services(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	files, err := model.Query[models.PrintFile]().Exists(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Prints/Index", inertia.Props{"orders": orders, "page": found, "has_files": files})
+	return inertia.Render("Admin/Prints/Index", inertia.Props{"orders": orders, "page": found, "has_files": files, "services": services})
 }
 
 // Desk is what an order's page shows about its prints.
@@ -90,8 +94,8 @@ type Desk struct {
 func DeskOf(ctx context.Context, o models.Order) (Desk, error) {
 	desk := Desk{Jobs: []job{}}
 
-	on, err := module.Enabled(ctx, prints.ModuleID)
-	if err != nil || !on {
+	on, err := prints.Services(ctx)
+	if err != nil || len(on) == 0 {
 		return desk, err
 	}
 	desk.On = true

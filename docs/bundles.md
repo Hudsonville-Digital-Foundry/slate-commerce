@@ -38,7 +38,7 @@ The order lists what goes in each bundle, so whoever packs it doesn't have to lo
 - **Sending.** A bundle is sent as a whole. You can send one of the two that someone ordered, but not half of one.
 - **Refunds.** When you put a bundle back in stock, everything in it goes back on the shelf. If only the mug came back, refund the amount without restocking, and add the mug under **Inventory**.
 - **Downloads.** Shoppers get the files of everything in the bundle, and any that you add to the bundle itself.
-- **3D printing.** [Bambuddy](bambuddy.md) gets a print for each thing in the bundle that you print to order.
+- **3D printing.** [Bambuddy](bambuddy.md) or [Printago](printago.md) gets a print for each thing in the bundle that you print to order.
 
 [Wholesale prices](wholesale.md) and discount codes treat a bundle like any other product. A price list with a percentage takes it off the bundle's price.
 

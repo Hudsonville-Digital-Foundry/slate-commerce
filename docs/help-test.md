@@ -21,6 +21,7 @@ One of these is plenty. Pick the one closest to how you really sell.
 | Pay for an order with PayPal | A PayPal developer sandbox | [PayPal](paypal.md#trying-it) |
 | Buy and print a shipping label | A Shippo test token | [Shipping labels](shipping-labels.md#trying-it) |
 | Print an order on your 3D printer | A Bambu Lab printer and Bambuddy | [3D printing with Bambuddy](bambuddy.md#trying-it) |
+| Print an order through Printago | A Commercial account at Printago with a SKU in it | [3D printing with Printago](printago.md#trying-it) |
 | List a product on eBay | An eBay developer sandbox | [eBay](ebay.md) |
 | List a product on Etsy | An Etsy shop of your own, since Etsy has no test site, and a product you don't mind experimenting with | [Etsy](etsy.md) |
 | Keep stock in step with Square | A Square sandbox | [Square](square.md) |

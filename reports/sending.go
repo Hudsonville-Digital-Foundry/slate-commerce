@@ -81,7 +81,7 @@ var sendingSources = []Source{
 		),
 	},
 	{
-		ID: "prints", Name: "3D prints", Help: "One row for each file that had to be printed for an order.", Group: orderGroup, desk: "bambuddy",
+		ID: "prints", Name: "3D prints", Help: "One row for each file that had to be printed for an order.", Group: orderGroup, desk: "prints",
 		needs: access.ViewPrints, from: "print_jobs t join orders o on o.id = t.order_id", store: "o.store_id", Date: "created_at",
 		joins:  map[string]string{"item": "join order_items i on i.id = t.order_item_id", "store": ofOrder["store"]},
 		tables: []string{"print_jobs", "orders"},

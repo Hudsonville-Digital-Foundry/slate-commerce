@@ -67,7 +67,7 @@ const groups: { name: string; entries: Entry[] }[] = [
             ['/admin/repairs', 'Repairs', Wrench, 'repairs.view', 'repairs'],
             ['/admin/parts', 'Parts', Cog, 'repairs.view', 'repairs'],
             ['/admin/guides', 'Repair guides', BookOpen, 'repairs.view', 'repairs'],
-            ['/admin/prints', 'Prints', Printer, 'prints.view', 'bambuddy'],
+            ['/admin/prints', 'Prints', Printer, 'prints.view', 'prints'],
             ['/admin/rewards', 'Rewards', Gift, 'rewards.view', 'rewards'],
             ['/admin/subscriptions', 'Subscriptions', Repeat, 'subscriptions.view', 'subscriptions'],
             ['/admin/events', 'Events', CalendarDays, 'events.view', 'events'],
