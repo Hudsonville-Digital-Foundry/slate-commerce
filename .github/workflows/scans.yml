@@ -1,0 +1,88 @@
+name: Security scans
+
+# Looks for published vulnerabilities in what Slate is built from. checks.yml runs this
+# for pull requests, main, and releases. The daily run finds what was published after
+# the code last changed.
+#
+# When a scan fails, update what it names. If that isn't possible yet and the problem
+# can't reach Slate, ignore it in .grype.yaml for the images, with the reason.
+
+on:
+  workflow_call:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          # The Dockerfile builds with the newest patch release of Go too.
+          check-latest: true
+      # Only fails for vulnerable code that Slate calls, Go's standard library included.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  npm:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # These end up in the admin, or in a shop's website.
+          - { directory: ., level: moderate }
+          - { directory: packages/storefront, level: moderate }
+          - { directory: templates/astro, level: moderate }
+          # These only build the docs site, and test the WordPress plugin.
+          - { directory: site, level: high }
+          - { directory: packages/wordpress, level: high }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm audit --audit-level=${{ matrix.level }}
+        working-directory: ${{ matrix.directory }}
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --pull -t slate .
+      # Pinned to a commit, because a scanner's tags can be moved to malicious code, as
+      # happened to Trivy's in March 2026. Dependabot keeps it current.
+      - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: slate
+          output-format: table
+          severity-cutoff: high
+          only-fixed: true
+
+  # The other containers that an installed store runs.
+  services:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [db, https]
+    steps:
+      - uses: actions/checkout@v7
+      - id: image
+        run: |
+          touch deploy/.env
+          image="$(docker compose -f deploy/compose.yaml --profile '*' config --format json | jq -er '.services[env.SERVICE].image')"
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+        env:
+          SERVICE: ${{ matrix.service }}
+      - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ steps.image.outputs.name }}
+          output-format: table
+          severity-cutoff: high
+          only-fixed: true
