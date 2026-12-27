@@ -8,6 +8,17 @@ import { cn } from '@/lib/utils';
 
 const strokes = ['stroke-chart', 'stroke-chart-2', 'stroke-chart-3', 'stroke-chart-4', 'stroke-chart-5'];
 const fills = ['bg-chart', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5'];
+// So that the lines can be told apart without their colors...
+const dashes = [undefined, '7 5', '1 5', '12 4 1 4', '3 5'];
+
+/** A piece of a line, as the chart draws it. */
+function LineSample({ line }: { line: number }) {
+    return (
+        <svg width={26} height={4} aria-hidden className="shrink-0">
+            <path d="M1,2H25" className={cn(lineClass, strokes[line])} strokeWidth={2} strokeDasharray={dashes[line]} />
+        </svg>
+    );
+}
 
 /** Shows an answer, or says why there is none. */
 export function AskedChart({ asked, chart, whole }: { asked: Asked; chart: Chart; whole?: boolean }) {
@@ -21,7 +32,7 @@ export function AskedChart({ asked, chart, whole }: { asked: Asked; chart: Chart
             <p
                 role="status"
                 className={cn(
-                    'grid animate-pulse place-items-center rounded-md bg-muted text-sm text-muted-foreground',
+                    'grid place-items-center rounded-md bg-muted text-sm text-muted-foreground',
                     chart === 'number' ? 'h-16' : 'h-56',
                 )}
             >
@@ -227,7 +238,7 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     {series.map(({ name }, i) => (
                         <li key={name} className="flex items-center gap-1.5">
-                            <span aria-hidden className={cn('h-0.5 w-3.5 rounded', fills[i])} />
+                            <LineSample line={i} />
                             {name}
                         </li>
                     ))}
@@ -251,7 +262,7 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
                 aria-valuemax={names.length - 1}
                 aria-valuenow={read}
                 aria-valuetext={spoken}
-                className="relative touch-pan-y rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="relative touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 style={{ height }}
                 onPointerMove={follow}
                 onPointerLeave={() => setActive(null)}
@@ -317,6 +328,7 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
                                   d={trace(values, x, y)}
                                   className={cn(lineClass, strokes[i])}
                                   strokeWidth={2}
+                                  strokeDasharray={dashes[i]}
                               />
                           ))}
                 </svg>
@@ -352,7 +364,7 @@ function Plot({ answer, bars }: { answer: Answer; bars: boolean }) {
                             <span className="text-muted-foreground">{formatStep(names[shown]!, step)}</span>
                             {series.map(({ name, values, column }, i) => (
                                 <span key={name} className="flex items-center gap-1.5">
-                                    <span className={cn('h-0.5 w-3 rounded', fills[i])} />
+                                    <LineSample line={i} />
                                     <strong className="font-semibold tabular-nums">
                                         {format(values[shown], column, currency)}
                                     </strong>

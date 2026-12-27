@@ -1,6 +1,6 @@
 import { Link, usePage, usePoll } from '@inertiajs/react';
 
-import { Notice, PageHeader } from '@/components/admin';
+import { Notice, PageHeader, ToneBadge } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -340,11 +340,7 @@ function WorkCard({ work }: { work: Work[] }) {
 
 function WorkState({ row }: { row: Work }) {
     if (row.failed > 0) {
-        return (
-            <Badge variant="secondary" className="bg-danger-soft text-destructive">
-                {count(row.failed, 'needs', 'need')} a person
-            </Badge>
-        );
+        return <ToneBadge tone="bad">{count(row.failed, 'needs', 'need')} a person</ToneBadge>;
     }
 
     if (row.running > 0) {

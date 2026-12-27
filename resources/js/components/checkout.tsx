@@ -65,7 +65,7 @@ export function CheckoutPage({ store, children }: { store: { name: string; url: 
                 <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
                     <a
                         href={store.url}
-                        className="rounded text-lg font-semibold tracking-tight outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="rounded text-lg font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {store.name}
                     </a>

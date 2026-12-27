@@ -65,20 +65,22 @@
     --accent-foreground: #1f292e;
     --destructive: #b3261e;
     --border: #dce1e0;
-    --input: #c5cdcc;
-    --ring: #8a9c2c;
+    /* At least 3 to 1 against the page, so that people with low vision can find the fields. */
+    --input: #7d8a8e;
+    --ring: #566a12;
     --brand: #c8d96f;
     --brand-strong: #566a12;
     --chart: #566a12;
-    /* In this order, neighbors stay apart for people who are color blind. */
-    --chart-2: #2f6f9f;
-    --chart-3: #b8562a;
-    --chart-4: #7a4fa3;
-    --chart-5: #a8842c;
-    --success: #3f5210;
-    --success-soft: #e9eddc;
+    /* Every two of these stay apart for people who are color blind, and so do success and warning.
+       resources/js/lib/colors.test.ts checks that. */
+    --chart-2: #7986f2;
+    --chart-3: #c77b67;
+    --chart-4: #6e3562;
+    --chart-5: #97659c;
+    --success: #0b5563;
+    --success-soft: #d7ecef;
     --warning: #7a4f00;
-    --warning-soft: #fbefcf;
+    --warning-soft: #fdeab8;
     --danger-soft: #fbe9e7;
     --shadow-color: 31 41 46;
 }
@@ -102,18 +104,18 @@
         --accent-foreground: #f0f3f1;
         --destructive: #ef7a6f;
         --border: #2f3a3f;
-        --input: #46545a;
+        --input: #6f7f86;
         --ring: #c8d96f;
         --brand-strong: #c8d96f;
         --chart: #8a9c2c;
-        --chart-2: #3f8fce;
-        --chart-3: #cf6d40;
-        --chart-4: #9a70c4;
-        --chart-5: #b8913a;
-        --success: #c8d96f;
-        --success-soft: #2a3421;
+        --chart-2: #02a9f7;
+        --chart-3: #f0d03c;
+        --chart-4: #437885;
+        --chart-5: #a3dde3;
+        --success: #7fd3e0;
+        --success-soft: #12353c;
         --warning: #f1c765;
-        --warning-soft: #3a2f14;
+        --warning-soft: #3f3210;
         --danger-soft: #3d201d;
         --shadow-color: 0 0 0;
     }

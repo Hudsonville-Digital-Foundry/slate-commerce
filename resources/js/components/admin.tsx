@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ChevronLeft, Info, type LucideIcon, Search as SearchIcon, TriangleAlert } from 'lucide-react';
+import { Check, ChevronLeft, Clock, Info, type LucideIcon, Search as SearchIcon, TriangleAlert } from 'lucide-react';
 import { type FormEvent, type ReactNode, use, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +30,7 @@ export function PageHeader({ title, description, back, ofStore, children }: Page
             {back && (
                 <Link
                     href={back.href}
-                    className="flex w-fit items-center gap-1 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="flex w-fit items-center gap-1 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <ChevronLeft className="size-4" aria-hidden />
                     {back.label}
@@ -72,7 +72,7 @@ const labels: Record<string, string> = {
     not_public: 'Not published',
 };
 
-type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
+export type Tone = 'good' | 'waiting' | 'bad' | 'quiet';
 
 // Like Shopify, a state that needs someone's work stands out and a finished one is quiet.
 const tones: Record<string, Tone> = {
@@ -114,21 +114,36 @@ const tones: Record<string, Tone> = {
     ready_to_pack: 'good',
 };
 
-const toneClasses: Record<Tone, string> = {
-    good: 'bg-success-soft text-success',
-    waiting: 'bg-warning-soft text-warning',
-    bad: 'bg-danger-soft text-destructive',
-    quiet: 'bg-secondary text-muted-foreground',
+// Each tone has its own shape and its own lightness, because many people can't tell green from red or amber.
+const looks: Record<Tone, { className: string; Icon?: LucideIcon }> = {
+    good: { className: 'bg-success-soft text-success', Icon: Check },
+    waiting: { className: 'bg-warning-soft text-warning', Icon: Clock },
+    bad: { className: 'bg-destructive text-background', Icon: TriangleAlert },
+    quiet: { className: 'bg-secondary text-muted-foreground' },
 };
+
+export const toneOf = (status: string): Tone => tones[status] ?? 'quiet';
+
+export function ToneIcon({ tone, className }: { tone: Tone; className?: string }) {
+    const { Icon } = looks[tone];
+
+    return Icon && <Icon className={className} aria-hidden />;
+}
+
+/** A label whose tone people can see without telling its color. */
+export function ToneBadge({ tone, children }: { tone: Tone; children: ReactNode }) {
+    return (
+        <Badge variant="secondary" className={looks[tone].className}>
+            <ToneIcon tone={tone} />
+            {children}
+        </Badge>
+    );
+}
 
 export function Status({ value }: { value: string }) {
     const text = labels[value] ?? value.charAt(0).toUpperCase() + value.slice(1).replaceAll('_', ' ');
 
-    return (
-        <Badge variant="secondary" className={toneClasses[tones[value] ?? 'quiet']}>
-            {text}
-        </Badge>
-    );
+    return <ToneBadge tone={toneOf(value)}>{text}</ToneBadge>;
 }
 
 interface NoticeProps {

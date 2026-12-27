@@ -1,5 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Cog, SearchX } from 'lucide-react';
+import { Cog, SearchX, TriangleAlert } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, Empty, Notice, PageHeader, Pager, Search } from '@/components/admin';
@@ -101,6 +101,12 @@ export default function Index({ parts, suppliers, needed, filters }: Props) {
                                             <TableCell
                                                 className={`text-right tabular-nums ${low ? 'font-medium text-warning' : ''}`}
                                             >
+                                                {low && (
+                                                    <TriangleAlert
+                                                        className="mr-1 inline size-3.5 align-[-0.125em]"
+                                                        aria-label="Running low"
+                                                    />
+                                                )}
                                                 {free}
                                             </TableCell>
                                             <TableCell className="text-right tabular-nums">

@@ -102,7 +102,7 @@ export function UsageChart({ label, points, until, reach, step }: Props) {
                     aria-valuemax={100}
                     aria-valuenow={Math.round((shown ?? marks.at(-1))!.value * 100)}
                     aria-valuetext={`${percent((shown ?? marks.at(-1))!.value)} at ${format((shown ?? marks.at(-1))!.time)}`}
-                    className="relative h-24 min-w-0 flex-1 touch-pan-y rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="relative h-24 min-w-0 flex-1 touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onPointerMove={follow}
                     onPointerLeave={() => setActive(null)}
                     onKeyDown={move}

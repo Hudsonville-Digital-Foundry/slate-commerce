@@ -134,7 +134,7 @@ function Row({ href, title, note, status }: { href: string; title: string; note:
     return (
         <Link
             href={href}
-            className="flex items-center gap-4 rounded-md border p-4 outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="flex items-center gap-4 rounded-md border p-4 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
         >
             <span className="min-w-0 flex-1">
                 <span className="block font-medium">{title}</span>

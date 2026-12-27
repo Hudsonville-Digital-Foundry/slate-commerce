@@ -57,7 +57,7 @@ export default function SecondStep({ app, phone, can_text }: Props) {
                 </p>
                 <Link
                     href="/login"
-                    className="w-fit justify-self-center rounded text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="w-fit justify-self-center rounded text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     Sign in as someone else
                 </Link>

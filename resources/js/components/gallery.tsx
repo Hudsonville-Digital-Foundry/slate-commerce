@@ -349,7 +349,7 @@ export function FileButton({
     onChoose: (file: File | undefined) => void;
 }) {
     return (
-        <label className="w-fit cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent">
+        <label className="w-fit cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs focus-within:ring-2 focus-within:ring-ring hover:bg-accent">
             {label}
             <input
                 type="file"

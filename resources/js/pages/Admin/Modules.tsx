@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, TriangleAlert } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { PageHeader } from '@/components/admin';
@@ -76,9 +76,7 @@ export default function Modules({ modules, industries, industry }: Props) {
                                 </Badge>
                             )}
                             {problems && (
-                                <span className="size-2 rounded-full bg-destructive">
-                                    <span className="sr-only">Needs a person</span>
-                                </span>
+                                <TriangleAlert className="size-4 text-destructive" aria-label="Needs a person" />
                             )}
                         </Link>
                     );

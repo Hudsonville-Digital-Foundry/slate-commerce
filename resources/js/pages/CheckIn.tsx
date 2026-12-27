@@ -323,9 +323,9 @@ function Connection({ line, waiting, ready }: { line: Line; waiting: number; rea
 }
 
 const looks = {
-    good: { box: 'bg-success text-white', Icon: Check },
+    good: { box: 'bg-success text-background', Icon: Check },
     careful: { box: 'bg-warning-soft text-foreground', Icon: TriangleAlert },
-    bad: { box: 'bg-destructive text-white', Icon: X },
+    bad: { box: 'bg-destructive text-background', Icon: X },
 };
 
 function Answer({ verdict, close }: { verdict: Verdict; close: () => void }) {

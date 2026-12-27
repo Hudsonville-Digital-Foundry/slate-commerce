@@ -245,7 +245,7 @@ function DetailsForm({
                                 </div>
                                 {specifics.some((s) => !filled(s)) && (
                                     <details>
-                                        <summary className="w-fit cursor-pointer rounded text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                                        <summary className="w-fit cursor-pointer rounded text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                             More details that help shoppers find it
                                         </summary>
                                         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -449,7 +449,7 @@ function CategoryField({
                         <li key={category.id}>
                             <button
                                 type="button"
-                                className="w-full rounded-md border px-3 py-2 text-left text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="w-full rounded-md border px-3 py-2 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                                 onClick={() => {
                                     setSearching(false);
                                     onChange(category);

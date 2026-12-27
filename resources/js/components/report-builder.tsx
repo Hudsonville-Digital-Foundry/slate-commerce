@@ -383,7 +383,7 @@ export function ReportBuilder({ sources, periods, currency, chart, question, onC
                                 aria-pressed={chart === id}
                                 onClick={() => onChange({ chart: id, question })}
                                 className={cn(
-                                    'grid justify-items-center gap-1 rounded-md border px-1 py-2 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-40',
+                                    'grid justify-items-center gap-1 rounded-md border px-1 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40',
                                     chart === id
                                         ? 'border-primary bg-accent font-medium'
                                         : 'enabled:hover:bg-accent/50',
@@ -837,7 +837,7 @@ function Words({
                             <button
                                 type="button"
                                 aria-label={`Remove ${value}`}
-                                className="rounded p-1 outline-none hover:text-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="rounded p-1 outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                                 onClick={() => onChange(values.filter((each) => each !== value))}
                             >
                                 <X className="size-3.5" aria-hidden />

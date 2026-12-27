@@ -242,6 +242,7 @@ function Target({ account, shared, hasImages, hasLink, target, onChange }: Targe
     const length = Array.from(target?.text || shared).length;
     const over = length > traits.max_text;
     const notes = [
+        over && 'Too long.',
         traits.needs_image && !hasImages && 'Needs an image.',
         traits.ignores_links && hasLink && 'Shows no links.',
     ].filter(Boolean);

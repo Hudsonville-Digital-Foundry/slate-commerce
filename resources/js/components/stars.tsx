@@ -11,7 +11,7 @@ export function Stars({ rating }: { rating: number }) {
                 <Star
                     key={star}
                     aria-hidden
-                    className={cn('size-4', star <= rating ? 'fill-brand-strong text-brand-strong' : 'text-border')}
+                    className={cn('size-4', star <= rating ? 'fill-brand-strong text-brand-strong' : 'text-input')}
                 />
             ))}
         </span>
@@ -34,7 +34,7 @@ export function StarField({ name, value, error, onChange }: StarFieldProps) {
                 {all.map((star) => (
                     <label
                         key={star}
-                        className="cursor-pointer rounded p-1 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                        className="cursor-pointer rounded p-1 has-focus-visible:ring-2 has-focus-visible:ring-ring"
                     >
                         <input
                             type="radio"

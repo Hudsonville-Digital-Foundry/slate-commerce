@@ -15,7 +15,7 @@ export function TicketsPage({ store, children }: TicketsPageProps) {
                 <div className="mx-auto max-w-xl px-4 py-4">
                     <a
                         href={store.url}
-                        className="rounded text-lg font-semibold tracking-tight outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="rounded text-lg font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {store.name}
                     </a>

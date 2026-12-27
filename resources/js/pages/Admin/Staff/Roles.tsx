@@ -52,7 +52,7 @@ function RoleCard({ role, groups }: { role: Role; groups: PermissionGroup[] }) {
             </CardHeader>
             <CardContent className="mt-auto grid gap-4 text-sm">
                 <details>
-                    <summary className="w-fit cursor-pointer rounded outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                    <summary className="w-fit cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         What they can do
                     </summary>
                     <dl className="mt-3 grid gap-3">

@@ -43,7 +43,7 @@ export default function Login() {
                 <Button disabled={form.processing}>{form.processing ? 'Signing in' : 'Sign in'}</Button>
                 <Link
                     href="/admin/forgot-password"
-                    className="w-fit justify-self-center rounded text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="w-fit justify-self-center rounded text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     Forgot your password?
                 </Link>

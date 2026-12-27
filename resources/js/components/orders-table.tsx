@@ -58,7 +58,7 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                             <Link href={`/admin/orders/${order.id}`} className="underline-offset-4 hover:underline">
                                 {order.number}
                             </Link>
-                            {order.attention && <span className="ml-2 text-destructive">Needs attention</span>}
+                            {order.attention && <span className="block text-xs text-destructive">Needs attention</span>}
                             {order.origin && (
                                 <p
                                     className={`text-xs font-normal text-muted-foreground ${compact ? '' : 'md:hidden'}`}
