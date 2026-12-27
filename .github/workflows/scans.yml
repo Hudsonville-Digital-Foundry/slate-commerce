@@ -64,8 +64,10 @@ jobs:
           severity-cutoff: high
           only-fixed: true
 
-  # The other containers that an installed store runs.
+  # The other containers that an installed store runs. Only their makers can update what's
+  # inside, so this lists what it finds without failing. Dependabot proposes new versions.
   services:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -86,3 +88,4 @@ jobs:
           output-format: table
           severity-cutoff: high
           only-fixed: true
+          fail-build: false
