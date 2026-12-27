@@ -3,7 +3,7 @@
 This is for Lightspeed Retail R-Series. Slate connects to your account and copies products, stock, and sales, then keeps following them. So there is no single import: you decide how long the two stay connected.
 
 > [!WARNING]
-> The connection has only been tested against a simulated Lightspeed. Try it with your account while Slate may only read, which is how it starts.
+> Slate has read the whole catalog of one real Lightspeed account, but it has only sent changes to a simulated one. Try it with your account while Slate may only read, which is how it starts.
 
 ## Decide what Lightspeed will do
 

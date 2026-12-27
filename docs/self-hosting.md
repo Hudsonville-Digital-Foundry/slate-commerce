@@ -5,7 +5,7 @@ If you're going to look after the server yourself, this is how we'd set it up: w
 If you'd rather not look after a server at all, Hudsonville Digital Foundry, the studio that makes Slate, can [host and run your store for you](https://hudsonvilledigital.com/managed-stores).
 
 > [!NOTE]
-> Slate is in early development. The setup below is what the installer builds and what our tests run, but no live store has run on it yet. See [what's ready](status.md).
+> Slate is an early beta. The setup below is what the installer builds and what our tests run, but no live store has run on it yet. See [what's ready](status.md).
 
 ## The setup we recommend
 

@@ -24,6 +24,15 @@ export default defineConfig({
                 },
             ],
             customCss: ['@fontsource-variable/hanken-grotesk', './src/styles/docs.css'],
+            head: [
+                {
+                    tag: 'meta',
+                    attrs: { property: 'og:image', content: `${site}${base.replace(/\/$/, '')}/social/docs.jpg` },
+                },
+                { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+                { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+            ],
+            // The first group is open. The others open when you are on one of their pages.
             sidebar: [
                 {
                     label: 'Start here',
@@ -38,6 +47,7 @@ export default defineConfig({
                 },
                 {
                     label: 'Moving to Slate',
+                    collapsed: true,
                     items: [
                         'docs/moving',
                         'docs/shopify',
@@ -49,57 +59,69 @@ export default defineConfig({
                     ],
                 },
                 {
-                    label: 'Running your store',
+                    label: 'Products and orders',
+                    collapsed: true,
                     items: [
                         'docs/products',
                         'docs/bundles',
                         'docs/inventory',
-                        'docs/singles',
-                        'docs/tcgplayer',
+                        'docs/checkout',
                         'docs/orders',
                         'docs/shipping-labels',
+                        'docs/discounts',
+                        'docs/subscriptions',
                         'docs/bambuddy',
                         'docs/printago',
-                        'docs/customers',
+                    ],
+                },
+                {
+                    label: 'Payments and tax',
+                    collapsed: true,
+                    items: ['docs/stripe', 'docs/paypal', 'docs/stripe-tax'],
+                },
+                {
+                    label: 'At the counter',
+                    collapsed: true,
+                    items: [
+                        'docs/square',
                         'docs/store-credit',
-                        'docs/rewards',
                         'docs/trade-ins',
                         'docs/consignment',
                         'docs/repairs',
                         'docs/repair-parts',
                         'docs/repair-guides',
-                        'docs/reviews',
-                        'docs/checkout',
-                        'docs/discounts',
-                        'docs/wholesale',
-                        'docs/subscriptions',
-                        'docs/emails',
-                        'docs/marketing',
-                        'docs/texts',
-                        'docs/social-media',
-                        'docs/reports',
-                        'docs/staff',
-                        'docs/stores',
+                        'docs/singles',
+                        'docs/tcgplayer',
                     ],
                 },
                 {
-                    label: 'Payments',
-                    items: ['docs/stripe', 'docs/paypal', 'docs/stripe-tax'],
+                    label: 'Customers and marketing',
+                    collapsed: true,
+                    items: [
+                        'docs/customers',
+                        'docs/wholesale',
+                        'docs/rewards',
+                        'docs/reviews',
+                        'docs/marketing',
+                        'docs/texts',
+                        'docs/social-media',
+                    ],
                 },
                 {
                     label: 'Selling in more places',
+                    collapsed: true,
                     items: [
-                        'docs/square',
-                        'docs/google-shopping',
                         'docs/ebay',
                         'docs/etsy',
+                        'docs/google-shopping',
                         'docs/sync',
                         'docs/sync-rules',
                         'docs/sync-monitoring',
                     ],
                 },
                 {
-                    label: 'Your shop',
+                    label: 'Your website',
+                    collapsed: true,
                     items: [
                         'docs/storefronts',
                         'docs/website',
@@ -112,7 +134,13 @@ export default defineConfig({
                     ],
                 },
                 {
+                    label: 'Running your store',
+                    collapsed: true,
+                    items: ['docs/reports', 'docs/staff', 'docs/emails', 'docs/stores'],
+                },
+                {
                     label: 'Hosting Slate',
+                    collapsed: true,
                     items: [
                         'docs/self-hosting',
                         'docs/cloud-hosting',
@@ -123,6 +151,7 @@ export default defineConfig({
                 },
                 {
                     label: 'Looking after the server',
+                    collapsed: true,
                     items: [
                         'docs/updating',
                         'docs/configuration',
@@ -134,6 +163,7 @@ export default defineConfig({
                 },
                 {
                     label: 'Developers',
+                    collapsed: true,
                     items: [
                         'docs/api',
                         'docs/storefront-api',

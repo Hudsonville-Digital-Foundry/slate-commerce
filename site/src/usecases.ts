@@ -29,6 +29,8 @@ export interface UseCase {
     /** Completes "Slate for ...", in the menu and on cards. */
     name: string;
     title: string;
+    /** The big line at the top of the page. */
+    headline: string;
     description: string;
     lede: string;
     /** One line for the card on the home page. */
@@ -73,6 +75,7 @@ const repairs: Part = {
     points: [
         'Every repair has its own page, which the customer opens without an account',
         'Take a deposit up front, and the rest at pickup',
+        'Parts come out of your stock with the repair, and Slate tells you when to order more',
         'If a repair ends up costing more than they approved, Slate tells you',
     ],
     image: repair,
@@ -129,13 +132,14 @@ const usedGoodsLaw =
 const ownersPortal =
     'A page where consignment owners can follow their sales, bank transfers to them, and printed agreements.';
 const untested =
-    "A track record with real accounts. eBay, Etsy, Square, Lightspeed, text messages, and the payment services are new, and so far we've only tried them against stand-ins. You can help us test them.";
+    "A track record with real accounts. The parts that talk to eBay, Etsy, Square, text messages, and the payment services are new, and so far we've only tried them against stand-ins. You can help us test them.";
 
 export const useCases: UseCase[] = [
     {
         slug: 'game-stores',
         name: 'game stores',
         title: 'Slate for game stores',
+        headline: 'Run the card case, the shelves, and the website as one store.',
         description:
             'Trading card singles, trade-ins for store credit, consignment, repairs, and eBay from one stock count, for a game store that sells online and at the counter.',
         lede: 'A game store is really four businesses: singles, trade-ins, repairs, and everything on the shelf. Slate keeps all of it in one stock count, so your website knows what you sold at the counter an hour ago.',
@@ -199,6 +203,7 @@ export const useCases: UseCase[] = [
         slug: 'music-shops',
         name: 'music shops',
         title: 'Slate for music shops',
+        headline: 'Hang a guitar on the wall and list it online, and only sell it once.',
         description:
             'Repairs with estimates that customers approve online, trade-ins, consignment, and eBay listings from one stock count, for a music shop that sells online and in person.',
         lede: 'A used guitar is one of a kind. It can hang on your wall, sit on your website, and be listed on eBay all at once, as long as it only sells once. Slate sees to that, and looks after the repair bench and the consignment wall too.',
@@ -232,7 +237,6 @@ export const useCases: UseCase[] = [
         missing: [
             noRegister,
             'Marketplaces other than eBay and Etsy, such as ones made for instruments.',
-            'Parts taken out of stock by a repair. You lower the count yourself.',
             'Rentals and lessons.',
             ownersPortal,
             usedGoodsLaw,
@@ -243,6 +247,7 @@ export const useCases: UseCase[] = [
         slug: 'comic-and-collectibles-shops',
         name: 'comic and collectibles shops',
         title: 'Slate for comic and collectibles shops',
+        headline: 'Put your only copy on sale everywhere, and only sell it once.',
         description:
             'One-of-a-kind stock on your website and eBay at once, trade-ins for cash or credit, consignment, and trading card singles, for a comic or collectibles shop.',
         lede: 'Most of what you sell, you have exactly one of. Slate lets that key issue, figure, or graded card sit on your website and on eBay at the same time, and takes it down everywhere the moment it sells.',
@@ -284,9 +289,9 @@ export const useCases: UseCase[] = [
         ],
         missing: [
             noRegister,
-            'Pull lists and subscriptions for regular customers.',
+            'Pull lists for regular customers.',
             'A catalog of comics to look issues up in. Card catalogs are the only ones.',
-            'Buying or selling a collection as one lot. Items are offered and sold one by one.',
+            'Buying or selling a collection of comics as one lot. Lots only work for trading cards so far.',
             usedGoodsLaw,
             untested,
         ],
@@ -295,6 +300,7 @@ export const useCases: UseCase[] = [
         slug: 'consignment-and-resale-stores',
         name: 'consignment and resale stores',
         title: 'Slate for consignment and resale stores',
+        headline: 'Know whose it is, what it sold for, and who to pay.',
         description:
             'Consignment agreements, owner shares and payouts, buying outright for cash or store credit, and an online store with eBay, for a consignment or resale store.',
         lede: 'Every item on your floor has an owner, a share, and a date it has to sell by. Slate keeps track of all three, puts the item on your website, and tells you who to pay when it sells.',
@@ -336,6 +342,7 @@ export const useCases: UseCase[] = [
         slug: 'repair-shops',
         name: 'shops with a repair bench',
         title: 'Slate for shops with a repair bench',
+        headline: 'Run the repair bench and the store side by side.',
         description:
             'Repair tickets with estimates that customers approve and pay online, next to an online store, trade-ins, and one stock count, for bike, electronics, and other repair shops.',
         lede: 'Bikes, phones, consoles, or watches, the paperwork is the same. You take it in, quote it, wait for a yes, and let the customer know when it’s ready. Slate handles that part, right next to the store you already run.',
@@ -368,17 +375,13 @@ export const useCases: UseCase[] = [
             counter,
             marketing,
         ],
-        missing: [
-            noRegister,
-            'Parts taken out of stock by a repair. You lower the count yourself.',
-            'Appointments, technician schedules, and time tracking.',
-            untested,
-        ],
+        missing: [noRegister, 'Appointments, technician schedules, and time tracking.', untested],
     },
     {
         slug: 'food-and-drink-makers',
         name: 'food and drink makers',
         title: 'Slate for small food and drink makers',
+        headline: 'Sell cases to shops and single bottles to everyone else.',
         description:
             'Wholesale prices by the case for shops and single units for the public, from the same products and the same stock, for small food and drink makers.',
         lede: 'Shops want it by the case at their price. Everyone else wants one bottle at yours. Slate sells to both from the same shelf and the same website, so you don’t have a second store to keep in step.',
@@ -390,7 +393,8 @@ export const useCases: UseCase[] = [
                 points: [
                     'Give a price list a percentage off, or set a price for each product',
                     'Give one business its own deal, and let it follow your list for the rest',
-                    'Set a smallest order for each list',
+                    'Shops can apply for an account on your website, and you approve them',
+                    'Let the ones you trust pay later, such as in 30 days',
                 ],
                 image: wholesale,
                 alt: 'A wholesale price list in the admin, with 30 percent off and case quantities for two products',
@@ -434,7 +438,6 @@ export const useCases: UseCase[] = [
             },
         ],
         missing: [
-            'A form where shops apply for a wholesale account, and orders that a shop pays later. Today you add each account, and shops pay at the checkout.',
             'Age checks at checkout, and the shipping rules for alcohol.',
             'Batch numbers, best-before dates, and recalls.',
             untested,
