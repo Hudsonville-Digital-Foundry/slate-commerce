@@ -19,8 +19,14 @@ const stateOf = ({ status, printing }: PrintJob) =>
         canceled: 'not_printed',
     })[status];
 
-const fileOf = ({ file_name, plate, plate_name, printer }: PrintJob) =>
-    [file_name, plate > 0 && (plate_name || `Plate ${plate}`), printer].filter(Boolean).join(', ');
+const fileOf = ({ service, file_name, plate, plate_name, printer }: PrintJob) =>
+    [
+        service === 'printago' ? `${file_name} in Printago` : file_name,
+        plate > 0 && (plate_name || `Plate ${plate}`),
+        printer,
+    ]
+        .filter(Boolean)
+        .join(', ');
 
 export function PrintJobs({ jobs }: { jobs: PrintJob[] }) {
     const works = useCan()('prints.work');

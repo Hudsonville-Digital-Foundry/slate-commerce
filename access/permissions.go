@@ -81,7 +81,7 @@ type Info struct {
 	// Needs are the permissions that this one is no use without. A role that has
 	// it always has those too.
 	Needs []Permission `json:"needs"`
-	// Desk is the module that has to be on for it to matter, or empty.
+	// Desk is the pages that have to be in the admin for it to matter, or empty.
 	Desk string `json:"desk"`
 	// EveryStore says that it is about all stores at once, so someone who only
 	// works on some of them never has it.
@@ -154,9 +154,9 @@ var Groups = []Group{
 		{ID: ViewRepairs, Name: "See repairs, parts, and repair guides", Desk: "repairs", least: everyone},
 		{ID: WorkOnRepairs, Name: "Work on repairs", Help: "Take them in, record payments, order parts, and write repair guides.", Needs: needs(ViewRepairs), Desk: "repairs", least: everyone},
 		{ID: ManageRepairs, Name: "Manage repairs", Help: "Give money back, add parts and suppliers, and delete repair guides.", Needs: needs(WorkOnRepairs, ViewRepairs), Desk: "repairs", least: managers},
-		{ID: ViewPrints, Name: "See prints", Desk: "bambuddy", least: everyone},
-		{ID: WorkOnPrints, Name: "Print orders", Needs: needs(ViewPrints), Desk: "bambuddy", least: everyone},
-		{ID: ManagePrints, Name: "Choose print files", Needs: needs(ViewPrints), Desk: "bambuddy", least: managers},
+		{ID: ViewPrints, Name: "See prints", Desk: "prints", least: everyone},
+		{ID: WorkOnPrints, Name: "Print orders", Needs: needs(ViewPrints), Desk: "prints", least: everyone},
+		{ID: ManagePrints, Name: "Choose print files", Needs: needs(ViewPrints), Desk: "prints", least: managers},
 		{ID: ViewEvents, Name: "See events and who's coming", Desk: "events", least: everyone},
 		{ID: WorkOnEvents, Name: "Book people and check them in", Needs: needs(ViewEvents), Desk: "events", least: everyone},
 		{ID: ManageEvents, Name: "Change event dates and cancel bookings", Needs: needs(ViewEvents), Desk: "events", least: managers},

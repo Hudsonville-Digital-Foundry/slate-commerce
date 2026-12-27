@@ -33,6 +33,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/lightspeed"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/meta"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/paypal"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/printago"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/scryfall"
@@ -99,6 +100,7 @@ func Options() laravel.Options {
 				justtcg.New(),
 				tcgplayer.New(),
 				bambuddy.New(),
+				printago.New(),
 				wholesale.New(),
 				subscriptions.New(),
 

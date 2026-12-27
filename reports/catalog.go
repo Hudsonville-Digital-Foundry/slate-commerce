@@ -89,7 +89,7 @@ type Source struct {
 	needs access.Permission
 	// also is a second permission that it takes.
 	also access.Permission
-	// desk is the module that has to be on for it to be offered, or empty.
+	// desk is the pages that have to be in the admin for it to be offered, or empty.
 	desk string
 	// from is the table with an alias, and joins what it can be joined with.
 	from  string

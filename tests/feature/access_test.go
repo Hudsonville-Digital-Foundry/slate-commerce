@@ -49,7 +49,7 @@ var openToAll = []string{
 func TestEveryAdminPageTakesAPermission(t *testing.T) {
 	client := tests.New(t)
 	_, err := db.Exec(client.Context(), `insert into module_installs (module, enabled, settings, created_at, updated_at)
-		select id, true, '', now(), now() from unnest(array['trade_ins', 'consignment', 'repairs', 'rewards', 'bambuddy', 'events', 'singles', 'subscriptions', 'wholesale']) id`)
+		select id, true, '', now(), now() from unnest(array['trade_ins', 'consignment', 'repairs', 'rewards', 'bambuddy', 'printago', 'events', 'singles', 'subscriptions', 'wholesale']) id`)
 	must(t, err)
 
 	var routes []struct {

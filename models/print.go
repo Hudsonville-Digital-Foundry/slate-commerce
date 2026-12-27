@@ -20,13 +20,16 @@ const (
 	PrintCanceled  = "canceled"
 )
 
-// PrintFile says which sliced file makes a variant, or a part of it. A variant
-// with several of them needs them all.
+// PrintFile says what makes a variant, or a part of it: a sliced file in
+// Bambuddy, or a SKU in Printago. A variant with several of them needs them all.
 type PrintFile struct {
 	model.Model
 
 	ID        int64 `json:"id"`
 	VariantID int64 `json:"variant_id"`
+	// Service is the module that prints it. In Printago, FileName is the SKU, and
+	// there is no file or plate.
+	Service string `json:"service"`
 	// FileID and Plate are the print server's. Plate is zero for a file with only
 	// one.
 	FileID    int64  `json:"file_id"`
@@ -58,12 +61,15 @@ type PrintJob struct {
 	OrderID     int64  `json:"order_id"`
 	OrderItemID int64  `json:"order_item_id"`
 	PrintFileID *int64 `json:"-"`
-	// Ref is what the print server knows the prints by, and BatchID what it calls
-	// them itself.
-	Ref     string `json:"-"`
-	BatchID *int64 `json:"-"`
-	Status  string `json:"status"`
-	Problem string `json:"problem"`
+	Service     string `json:"service"`
+	// Ref is what the print server knows the prints by. BatchID is what Bambuddy
+	// calls them itself, and RemoteOrder and RemoteItem what Printago does.
+	Ref         string `json:"-"`
+	BatchID     *int64 `json:"-"`
+	RemoteOrder string `json:"-"`
+	RemoteItem  string `json:"-"`
+	Status      string `json:"status"`
+	Problem     string `json:"problem"`
 	// FileName, Plate and PlateName are as they were when it was printed.
 	FileID    int64  `json:"-"`
 	FileName  string `json:"file_name"`

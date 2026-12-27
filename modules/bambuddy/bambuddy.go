@@ -3,7 +3,6 @@ package bambuddy
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/url"
 	"strconv"
@@ -25,7 +24,7 @@ func New() Module { return Module{} }
 
 func (Module) Info() module.Info {
 	return module.Info{
-		ID:          prints.ModuleID,
+		ID:          prints.Bambuddy,
 		Name:        "Bambuddy",
 		Description: "Adds what people order to the print queue of your Bambu Lab printers. Choose the print files under Prints.",
 		Industries:  []module.Industry{module.Printing},
@@ -38,26 +37,11 @@ func (Module) Info() module.Info {
 }
 
 func (Module) Register(app *module.Registrar) error {
-	app.Desk()
-	app.Subscribe(handle, outbox.OrderPaid, outbox.OrderOwed, outbox.OrderRefunded, outbox.OrderCanceled)
+	app.Desk(prints.Desk)
+	app.Subscribe(prints.Handle, outbox.OrderPaid, outbox.OrderOwed, outbox.OrderRefunded, outbox.OrderCanceled)
 	app.Every(20*time.Second, "prints", work)
 
 	return nil
-}
-
-func handle(ctx context.Context, event outbox.Event) error {
-	var order struct {
-		ID int64 `json:"order_id"`
-	}
-	if err := json.Unmarshal(event.Data, &order); err != nil {
-		return err
-	}
-
-	if event.Topic == outbox.OrderPaid || event.Topic == outbox.OrderOwed {
-		return prints.Plan(ctx, order.ID)
-	}
-
-	return prints.Drop(ctx, order.ID)
 }
 
 // work stops before another process may start it.

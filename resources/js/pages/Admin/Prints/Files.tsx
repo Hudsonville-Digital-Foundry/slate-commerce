@@ -1,4 +1,4 @@
-import { Link, useForm, useHttp } from '@inertiajs/react';
+import { Link, router, useForm, useHttp, usePage } from '@inertiajs/react';
 import { FileBox, SearchX } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { nameOf } from '@/lib/parts';
-import type { Paginated, Variant } from '@/types';
+import type { Paginated, PrintService, Variant } from '@/types';
 
 interface PrintFile {
     id: number;
     variant_id: number;
+    service: PrintService['id'];
     file_id: number;
     file_name: string;
     plate: number;
@@ -39,20 +40,33 @@ interface Plate {
 interface Props {
     files: Paginated<PrintFile>;
     filters: { search: string };
+    services: PrintService[];
 }
 
-export default function Files({ files, filters }: Props) {
+export default function Files({ files, filters, services }: Props) {
+    const problem = usePage().props.errors?.match;
+    const has = (id: PrintService['id']) => services.some((service) => service.id === id);
+
     return (
         <>
             <PageHeader
                 title="Print files"
-                description="Which file in Bambuddy makes which product."
+                description={`What makes each product in ${services.map(({ name }) => name).join(' and ')}.`}
                 back={{ href: '/admin/prints', label: 'Prints' }}
             >
+                {has('printago') && (
+                    <Button
+                        variant="outline"
+                        onClick={() => router.post('/admin/print-files/matches', {}, { preserveScroll: true })}
+                    >
+                        Match SKUs in Printago
+                    </Button>
+                )}
                 <EditDialog title="Add a print file" trigger={<Button>Add a print file</Button>}>
-                    {(close) => <FileForm close={close} />}
+                    {(close) => <FileForm services={services} close={close} />}
                 </EditDialog>
             </PageHeader>
+            {problem && <Notice tone="danger">{problem}</Notice>}
             {files.data.some(({ variant }) => variant.track_inventory) && (
                 <Notice>
                     Slate only prints to order what it doesn't keep a count of. When you count something's stock, an
@@ -67,7 +81,9 @@ export default function Files({ files, filters }: Props) {
                 >
                     {filters.search
                         ? 'Try another search.'
-                        : 'Upload your sliced files to Bambuddy first. Then add them here, one for each product or part that you print.'}
+                        : has('bambuddy')
+                          ? 'Upload your sliced files to Bambuddy first. Then add them here, one for each product or part that you print.'
+                          : 'If your products have the same SKUs in Slate and Printago, match them all at once. You can also add them one by one.'}
                 </Empty>
             ) : (
                 <Card>
@@ -76,7 +92,7 @@ export default function Files({ files, filters }: Props) {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Product</TableHead>
-                                    <TableHead>File</TableHead>
+                                    <TableHead>{has('printago') ? 'File or SKU' : 'File'}</TableHead>
                                     <TableHead>Printer</TableHead>
                                     <TableHead className="text-right">In one print</TableHead>
                                     <TableHead className="text-right">For one product</TableHead>
@@ -106,7 +122,9 @@ export default function Files({ files, filters }: Props) {
                                                 </p>
                                             )}
                                         </TableCell>
-                                        <TableCell>{file.printer}</TableCell>
+                                        <TableCell>
+                                            {file.service === 'printago' ? 'In Printago' : file.printer}
+                                        </TableCell>
                                         <TableCell className="text-right tabular-nums">{file.makes}</TableCell>
                                         <TableCell className="text-right tabular-nums">{file.needs}</TableCell>
                                         <TableCell className="text-right">
@@ -122,7 +140,7 @@ export default function Files({ files, filters }: Props) {
                                                     </Button>
                                                 }
                                             >
-                                                {(close) => <FileForm file={file} close={close} />}
+                                                {(close) => <FileForm services={services} file={file} close={close} />}
                                             </EditDialog>
                                         </TableCell>
                                     </TableRow>
@@ -137,13 +155,21 @@ export default function Files({ files, filters }: Props) {
     );
 }
 
-function FileForm({ file, close }: { file?: PrintFile; close: () => void }) {
+interface FileFormProps {
+    services: PrintService[];
+    file?: PrintFile;
+    close: () => void;
+}
+
+function FileForm({ services, file, close }: FileFormProps) {
     const [variant, setVariant] = useState(file ? nameOf(file.variant) : '');
     const [chosen, setChosen] = useState(file?.file_name ?? '');
     const [plates, setPlates] = useState<Plate[]>([]);
     const library = useHttp<Record<string, never>, { plates: Plate[] }>({});
     const form = useForm({
         variant_id: file?.variant_id ?? 0,
+        service: file?.service ?? services[0].id,
+        sku: file?.service === 'printago' ? file.file_name : '',
         file_id: file?.file_id ?? 0,
         plate: file?.plate ?? 0,
         makes: file?.makes ?? 1,
@@ -164,7 +190,7 @@ function FileForm({ file, close }: { file?: PrintFile; close: () => void }) {
 
     // Its plates may have changed since it was chosen...
     useEffect(() => {
-        if (file) {
+        if (file?.service === 'bambuddy') {
             showPlates(file.file_id);
         }
     }, []);
@@ -209,62 +235,83 @@ function FileForm({ file, close }: { file?: PrintFile; close: () => void }) {
                         nothing="No product matches."
                         onChoose={(found) => {
                             setVariant([found.title, found.variant].filter(Boolean).join(', '));
-                            form.setData('variant_id', found.id);
+                            form.setData((data) => ({ ...data, variant_id: found.id, sku: data.sku || found.sku }));
                         }}
                     />
                 </Choice>
             )}
-            <Choice label="File in Bambuddy" chosen={chosen} error={fileError} clear={() => chooseFile(null)}>
-                <Finder<LibraryFile>
-                    path="/admin/print-files/library"
-                    label="Name of the file"
-                    nothing="No sliced file matches. Upload it to Bambuddy's file manager first."
-                    onChoose={chooseFile}
-                    describe={(found) => (
-                        <span className="min-w-0">
-                            <span className="font-medium break-all">{found.name}</span>
-                            <span className="block text-muted-foreground">
-                                {[found.printer, durationOf(found.seconds)].filter(Boolean).join(', ')}
-                            </span>
-                        </span>
-                    )}
-                />
-            </Choice>
-            {plates.length > 1 && (
+            {services.length > 1 && (
                 <SelectField
-                    label="Plate"
-                    help="Add the file again for each other plate that this product needs."
-                    value={String(form.data.plate)}
-                    error={form.errors.plate}
-                    options={plates.map((p): [string, string] => [
-                        String(p.index),
-                        p.name ? `${p.index}: ${p.name}` : `Plate ${p.index}`,
-                    ])}
-                    onChange={(plate) => form.setData('plate', Number(plate))}
+                    label="Print it with"
+                    value={form.data.service}
+                    options={services.map(({ id, name }): [string, string] => [id, name])}
+                    onChange={(service) => form.setData('service', service as PrintService['id'])}
                 />
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            {form.data.service === 'printago' ? (
                 <TextField
-                    label="In one print"
-                    help="How many come off the plate each time."
-                    type="number"
-                    min={1}
+                    label="SKU in Printago"
+                    help="If it has variants there, add their suffixes too, such as DRAGON-RED."
                     required
-                    value={String(form.data.makes)}
-                    error={form.errors.makes}
-                    onChange={(makes) => form.setData('makes', Number(makes))}
+                    value={form.data.sku}
+                    error={form.errors.sku}
+                    onChange={(sku) => form.setData('sku', sku)}
                 />
-                <TextField
-                    label="For one product"
-                    help="How many of them go into one that you sell."
-                    type="number"
-                    min={1}
-                    required
-                    value={String(form.data.needs)}
-                    error={form.errors.needs}
-                    onChange={(needs) => form.setData('needs', Number(needs))}
-                />
-            </div>
+            ) : (
+                <>
+                    <Choice label="File in Bambuddy" chosen={chosen} error={fileError} clear={() => chooseFile(null)}>
+                        <Finder<LibraryFile>
+                            path="/admin/print-files/library"
+                            label="Name of the file"
+                            nothing="No sliced file matches. Upload it to Bambuddy's file manager first."
+                            onChoose={chooseFile}
+                            describe={(found) => (
+                                <span className="min-w-0">
+                                    <span className="font-medium break-all">{found.name}</span>
+                                    <span className="block text-muted-foreground">
+                                        {[found.printer, durationOf(found.seconds)].filter(Boolean).join(', ')}
+                                    </span>
+                                </span>
+                            )}
+                        />
+                    </Choice>
+                    {plates.length > 1 && (
+                        <SelectField
+                            label="Plate"
+                            help="Add the file again for each other plate that this product needs."
+                            value={String(form.data.plate)}
+                            error={form.errors.plate}
+                            options={plates.map((p): [string, string] => [
+                                String(p.index),
+                                p.name ? `${p.index}: ${p.name}` : `Plate ${p.index}`,
+                            ])}
+                            onChange={(plate) => form.setData('plate', Number(plate))}
+                        />
+                    )}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <TextField
+                            label="In one print"
+                            help="How many come off the plate each time."
+                            type="number"
+                            min={1}
+                            required
+                            value={String(form.data.makes)}
+                            error={form.errors.makes}
+                            onChange={(makes) => form.setData('makes', Number(makes))}
+                        />
+                        <TextField
+                            label="For one product"
+                            help="How many of them go into one that you sell."
+                            type="number"
+                            min={1}
+                            required
+                            value={String(form.data.needs)}
+                            error={form.errors.needs}
+                            onChange={(needs) => form.setData('needs', Number(needs))}
+                        />
+                    </div>
+                </>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button disabled={form.processing || library.processing}>{file ? 'Save' : 'Add print file'}</Button>
                 {file && (

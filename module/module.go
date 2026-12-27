@@ -102,10 +102,10 @@ func (r *Registrar) Tax(provider tax.Provider) {
 	r.registry.taxes = append(r.registry.taxes, offered[tax.Provider]{r.info, provider})
 }
 
-// Desk adds the module's pages to the admin while it is on. The pages are part
-// of Slate, under /admin.
-func (r *Registrar) Desk() {
-	r.registry.desks = append(r.registry.desks, r.info.ID)
+// Desk adds pages to the admin while the module is on. The pages are part of
+// Slate, under /admin, and modules that do the same work share them.
+func (r *Registrar) Desk(name string) {
+	r.registry.desks = append(r.registry.desks, offered[string]{r.info, name})
 }
 
 // Cards adds a catalog of trading cards for staff to find singles in.
@@ -210,7 +210,7 @@ type Registry struct {
 	pricers  []offered[card.Pricer]
 
 	connectors []offered[connector.Connector]
-	desks      []string
+	desks      []offered[string]
 	networks   []offered[network.Network]
 	texts      []offered[texting.Provider]
 }
@@ -237,14 +237,14 @@ type PaymentOption struct {
 	Provider payment.Provider `json:"-"`
 }
 
-// Desks lists the modules with pages in the admin that are switched on.
+// Desks lists the pages in the admin whose modules are switched on.
 func (r *Registry) Desks(ctx context.Context) ([]string, error) {
 	on, err := enabledModules(ctx)
 
 	desks := []string{}
-	for _, id := range r.desks {
-		if on[id] {
-			desks = append(desks, id)
+	for _, offer := range r.desks {
+		if on[offer.info.ID] && !slices.Contains(desks, offer.provider) {
+			desks = append(desks, offer.provider)
 		}
 	}
 

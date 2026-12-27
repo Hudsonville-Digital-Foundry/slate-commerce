@@ -19,8 +19,8 @@ import (
 // attention points staff to an order on the home page.
 const attention = "Something went wrong with the 3D prints. See Prints on this page."
 
-// Work adds what is waiting to the print queue, and finds out how the rest is
-// doing. Only one process may run it at a time.
+// Work adds what is waiting to the print queue of Bambuddy, and finds out how
+// the rest is doing. Only one process may run it at a time.
 func Work(ctx context.Context) error {
 	client, settings, err := connect(ctx)
 	if err != nil {
@@ -28,7 +28,7 @@ func Work(ctx context.Context) error {
 	}
 
 	jobs, err := model.Query[models.PrintJob]().With("order", "order_item").
-		WhereRaw(`(status in ('waiting', 'canceling') or (status = 'queued' or status = 'failed' and batch_id is not null)
+		WhereEq("service", Bambuddy).WhereRaw(`(status in ('waiting', 'canceling') or (status = 'queued' or status = 'failed' and batch_id is not null)
 			and exists (select 1 from orders o where o.id = order_id and o.status = 'open'))`).
 		OrderBy("id").Get(ctx)
 	if err != nil {
@@ -50,14 +50,19 @@ func Work(ctx context.Context) error {
 		}
 
 		// The others would run into the same, so they wait for the next time...
-		slog.WarnContext(ctx, "The print queue couldn't be reached", "error", err)
-		_, err = model.Query[models.PrintJob]().WhereIn("status", []string{models.PrintWaiting, models.PrintCanceling}).
-			Update(ctx, db.Values{"problem": Explain(err) + " Slate keeps trying."})
-
-		return err
+		return postpone(ctx, Bambuddy, err)
 	}
 
 	return nil
+}
+
+// postpone says why nothing goes to the print queue right now.
+func postpone(ctx context.Context, service string, reason error) error {
+	slog.WarnContext(ctx, "The print queue couldn't be reached", "service", service, "error", reason)
+	_, err := model.Query[models.PrintJob]().WhereEq("service", service).WhereIn("status", []string{models.PrintWaiting, models.PrintCanceling}).
+		Update(ctx, db.Values{"problem": Explain(reason) + " Slate keeps trying."})
+
+	return err
 }
 
 func advance(ctx context.Context, client bambuddy.Client, start bool, job models.PrintJob) error {
