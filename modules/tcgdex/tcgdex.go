@@ -96,7 +96,7 @@ type full struct {
 
 func (Catalog) Search(ctx context.Context, query card.Query) ([]card.Card, error) {
 	filters := url.Values{"pagination:page": {"1"}, "pagination:itemsPerPage": {most}}
-	if name := strings.TrimSpace(query.Text); name != "" {
+	if name := strings.TrimSpace(cmp.Or(query.Text, query.Name)); name != "" {
 		filters.Set("name", name)
 	}
 	if set := strings.TrimSpace(query.Set); set != "" {

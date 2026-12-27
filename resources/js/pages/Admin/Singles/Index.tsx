@@ -72,6 +72,11 @@ export default function Index({
                         <Link href="/admin/singles/pricing">Prices and offers</Link>
                     </Button>
                 )}
+                {can('singles.manage') && (
+                    <Button asChild variant="outline">
+                        <Link href="/admin/singles/scans">Scan cards</Link>
+                    </Button>
+                )}
                 <Button asChild>
                     <Link href="/admin/singles/create">Add cards</Link>
                 </Button>

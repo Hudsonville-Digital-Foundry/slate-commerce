@@ -7,7 +7,7 @@ Each printing of a card is a product, and each condition and finish of it is a v
 An owner switches on **Singles** under **Modules**, on the **Game stores** tab. If you switch it off later, your cards stay for sale like any other product, but their prices stop following the market.
 
 > [!NOTE]
-> Slate was tested against simulated versions of Scryfall, TCGdex, and JustTCG, not the real ones. Try a few cards first.
+> Slate was tested against simulated versions of Scryfall, TCGdex, JustTCG, and TCGGraph, not the real ones. Try a few cards first.
 
 ## Where cards come from
 
@@ -18,6 +18,8 @@ Switch on the catalogs of your games on the same tab:
 | **Scryfall** | Magic | Free |
 | **TCGdex** | Pokémon | Free |
 | **JustTCG** | Many others, and market prices for all of them | Needs an API key, and a paid plan for a shop |
+
+To [add cards with a camera](#scanning-cards), switch on **TCGGraph card scanner** too.
 
 You can also enter a card by hand, or [import a file](#importing-what-you-have).
 
@@ -38,6 +40,34 @@ The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played,
 **Graded cards** go under **Add a graded copy**. Each has its own certification number and price, because no two are the same. You always price them yourself. Add photos of the slab while you're at it, front and back, since that's what people look at first.
 
 A graded copy is [one of a kind](products.md#things-that-are-one-of-a-kind), so it leaves your shop once it sells and comes back if it's returned.
+
+## Scanning cards
+
+Typing names is fine for ten cards. For a whole box, hold them in front of a camera. Slate works out which card and which printing it is, and you check the pile before anything goes into your stock.
+
+A service called [TCGGraph](https://tcggraph.com/recognition) does the recognizing. Make an account there, then enter its API key with the **TCGGraph card scanner** module. When we last looked, in December 2026, it cost 1.2 cents for each card it recognizes, or from $29 a month for 6,000 cards. A photo it can't read is free. Your photos go to TCGGraph, so keep anything private out of the picture.
+
+1. Open **Singles**, then **Scan cards**. Your phone works well for this, and so does a webcam that looks down at the table.
+2. Choose the game and the condition of what you're about to scan. You can change both for each card later.
+3. Select **Start the camera** while the table is empty.
+4. Lay down a card and take your hand away. Slate takes the photo by itself. Put the next card on top, and go on like that. If you'd rather do it yourself, use **Take photo**.
+5. Go through **Your pile**. Your photo is next to the card that Slate found, so mistakes are easy to spot. Set the condition and price where they differ.
+6. Select **Add to stock**.
+
+A few things that help:
+
+- **Foils.** A photo doesn't show them well enough. Scan your foils separately, with **These are foils** checked.
+- **The same card twice in a row.** The camera sees no difference, so it takes one photo. Raise **How many** instead.
+- **Cards that look alike.** When several printings fit, Slate says so. Check the set and the number, and select **Not this one** to choose another.
+- **Cards it doesn't know.** Select **Find it** and search by name. This needs a catalog of that game.
+- **A sheet-fed scanner.** Let it save a picture of each card, then select **Choose photos** and pick them all at once.
+- **Slabs.** Reading the grade and the certification number takes TCGGraph's Growth plan, which cost $89 a month in December 2026. Without it, choose **Graded** as the condition and type them in.
+
+If your internet drops, keep scanning. The photos wait on the page and Slate reads them when you're back online. Just don't close the page until it's done.
+
+Everyone on your staff has their own pile, for up to 1,000 photos. It's still there when you come back tomorrow, or open the page on another computer. Slate keeps a small copy of each photo with it, and removes that when the card leaves your pile.
+
+You can also scan cards into a [lot](#buying-and-selling-lots) from the lot's page. And when someone brings in cards to sell, scan them and select **Make a trade-in offer**. Slate fills in [what you pay](#what-you-pay-for-cards), and the cards only go into your stock once they [accept](trade-ins.md). If they don't, a card you never had before stays in your products, with none in stock.
 
 ## Prices that follow the market
 
@@ -67,7 +97,7 @@ Someone brings in three binders and wants one price for all of it. Or a buyer ca
 
 You can fill it in two ways, and mix them as you like:
 
-- **Add cards that came with the lot** is for a collection you bought. Enter what you paid for it under **Change**. Did you take it in as a [trade-in](trade-ins.md)? Then open the trade-in and choose **Put in lot**, and the cards and what you paid fill themselves in.
+- **Add cards that came with the lot**, or **Scan cards that came with it**, is for a collection you bought. Enter what you paid for it under **Change**. Did you take it in as a [trade-in](trade-ins.md)? Then open the trade-in and choose **Put in lot**, and the cards and what you paid fill themselves in.
 - **Add cards from your stock** searches what you already have. Add cards one by one, or add everything that matches at once. You choose how many copies of each stay in the store, how many go in the lot at most, and the highest price to include.
 
 Cards in a lot are still in your stock, but they're held, so nobody can buy them in your shop. Want to keep the good cards from a collection? Lower how many copies are in the lot, and the rest go on sale in your store.

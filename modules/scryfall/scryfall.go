@@ -77,6 +77,9 @@ func (Catalog) Search(ctx context.Context, query card.Query) ([]card.Card, error
 		// Brackets keep an "or" in the text from undoing the other terms...
 		terms = append(terms, "("+text+")")
 	}
+	if name := unquoted(query.Name); name != "" {
+		terms = append(terms, `!"`+name+`"`)
+	}
 	if set := unquoted(query.Set); set != "" {
 		terms = append(terms, `set:"`+set+`"`)
 	}

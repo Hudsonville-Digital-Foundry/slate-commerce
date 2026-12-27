@@ -45,6 +45,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/stripe"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcgdex"
+	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcggraph"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tcgplayer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/testpayments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/modules/tradeins"
@@ -100,6 +101,7 @@ func Options() laravel.Options {
 				scryfall.New(),
 				tcgdex.New(),
 				justtcg.New(),
+				tcggraph.New(),
 				tcgplayer.New(),
 				bambuddy.New(),
 				printago.New(),

@@ -92,6 +92,10 @@ func forget(ctx context.Context, rules models.CardPricing) error {
 		return err
 	}
 
+	if _, err = model.Query[models.CardScan]().WhereNotNull("quote").Update(ctx, db.Values{"quote": nil}); err != nil {
+		return err
+	}
+
 	if _, err = model.Query[models.Card]().WhereNotNull("price_checked_at").Update(ctx, db.Values{"price_checked_at": nil}); err != nil || rules.Problem == "" {
 		return err
 	}

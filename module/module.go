@@ -118,6 +118,11 @@ func (r *Registrar) CardPrices(pricer card.Pricer) {
 	r.registry.pricers = append(r.registry.pricers, offered[card.Pricer]{r.info, pricer})
 }
 
+// CardRecognizer tells from a photo which trading card it shows.
+func (r *Registrar) CardRecognizer(recognizer card.Recognizer) {
+	r.registry.recognizers = append(r.registry.recognizers, offered[card.Recognizer]{r.info, recognizer})
+}
+
 // Connector adds a system to sync with. The module's settings are asked for
 // each connection, so one module can connect several accounts, and the module
 // has no switch of its own.
@@ -208,6 +213,8 @@ type Registry struct {
 	taxes    []offered[tax.Provider]
 	cards    []offered[card.Catalog]
 	pricers  []offered[card.Pricer]
+
+	recognizers []offered[card.Recognizer]
 
 	connectors []offered[connector.Connector]
 	desks      []offered[string]
@@ -434,6 +441,22 @@ func (r *Registry) CardPricer(ctx context.Context) (card.Pricer, error) {
 	}
 
 	for _, offer := range r.pricers {
+		if on[offer.info.ID] {
+			return offer.provider, nil
+		}
+	}
+
+	return nil, nil
+}
+
+// CardRecognizer returns the first recognizer that is switched on, or nil.
+func (r *Registry) CardRecognizer(ctx context.Context) (card.Recognizer, error) {
+	on, err := enabledModules(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, offer := range r.recognizers {
 		if on[offer.info.ID] {
 			return offer.provider, nil
 		}
