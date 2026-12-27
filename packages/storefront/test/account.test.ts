@@ -17,7 +17,7 @@ function fakeSlate() {
 
         switch (`${init?.method} ${path}`) {
             case 'POST /account/sign-ins':
-                return answer(201, { token: 'asked' });
+                return answer(201, { token: 'asked', can_text: true });
             case 'POST /account/sessions': {
                 const { token, code } = JSON.parse(init?.body as string) as Record<string, string>;
 
@@ -70,6 +70,7 @@ describe('the account', () => {
         expect(calls).toEqual([]);
 
         await account.requestCode('robin@example.com');
+        expect(account.getState().canText).toBe(true);
         await expect(account.signIn('000000')).rejects.toThrow("That isn't the code.");
         expect(account.getState().error).not.toBeNull();
 

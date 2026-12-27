@@ -22,6 +22,10 @@ interface Settings {
     birthday_text: string;
     reward_since: string | null;
     reward_text: string;
+    /** A second number for texts that aren't marketing, or empty. */
+    updates_number: string;
+    order_updates: boolean;
+    repair_updates: boolean;
 }
 
 interface Campaign {
@@ -137,7 +141,7 @@ function Joining({
                 <p>
                     <span className="block text-2xl font-semibold tabular-nums">{subscribers.toLocaleString()}</span>
                     <span className="text-muted-foreground">
-                        {subscribers === 1 ? 'phone number has' : 'phone numbers have'} joined.
+                        {subscribers === 1 ? 'phone number has' : 'phone numbers have'} joined your marketing.
                     </span>
                 </p>
                 {service?.number && (
@@ -389,6 +393,9 @@ function SettingsForm({ settings, ownNumber }: { settings: Settings; ownNumber: 
         birthday_text: settings.birthday_text,
         rewards: settings.reward_since !== null,
         reward_text: settings.reward_text,
+        updates_number: settings.updates_number,
+        order_updates: settings.order_updates,
+        repair_updates: settings.repair_updates,
     });
     const { data, errors } = form;
 
@@ -416,6 +423,26 @@ function SettingsForm({ settings, ownNumber }: { settings: Settings; ownNumber: 
                             onChange={(value) => form.setData('number', value)}
                         />
                     )}
+                    <CheckField
+                        label="Offer texts about orders at checkout"
+                        help="Shoppers tick a box and get a text when their order is confirmed, sent, or refunded."
+                        checked={data.order_updates}
+                        onChange={(value) => form.setData('order_updates', value)}
+                    />
+                    <CheckField
+                        label="Offer texts about repairs"
+                        help="You ask the customer when you take in their device."
+                        checked={data.repair_updates}
+                        onChange={(value) => form.setData('repair_updates', value)}
+                    />
+                    <TextField
+                        label="Second number, for orders, repairs, and codes (optional)"
+                        help="With one number, STOP ends everything it sends. With two, someone can stop your marketing and still hear that their repair is ready."
+                        type="tel"
+                        value={data.updates_number}
+                        error={errors.updates_number}
+                        onChange={(value) => form.setData('updates_number', value)}
+                    />
                     <CheckField
                         label="Text customers on their birthday"
                         checked={data.birthdays}
@@ -534,6 +561,9 @@ const kinds: Record<string, string> = {
     birthday: 'Birthday',
     reward: 'Reward',
     campaign: 'Your text',
+    order: 'Order',
+    repair: 'Repair',
+    code: 'Sign-in code',
 };
 
 function Messages({ messages }: { messages: Message[] }) {

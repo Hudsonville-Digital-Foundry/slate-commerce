@@ -14,7 +14,7 @@ var (
 	}
 	textKinds = []Option{
 		{"campaign", "Campaign"}, {"birthday", "Birthday"}, {"reward", "Reward"}, {"invite", "Invitation"}, {"joined", "Welcome"},
-		{"stopped", "Goodbye"}, {"help", "Help"},
+		{"stopped", "Goodbye"}, {"help", "Help"}, {"order", "Order"}, {"repair", "Repair"}, {"code", "Code"},
 	}
 	postStates = []Option{{"draft", "Draft"}, {"waiting", "Waiting"}, {"posted", "Posted"}, {"failed", "Failed"}}
 	syncKinds  = []Option{{"full", "Read everything"}, {"changes", "Read changes"}, {"send", "Sent changes"}}
@@ -76,7 +76,7 @@ var reachSources = []Source{
 		ID: "signups", Name: "Marketing signups", Help: "One row each time that someone agreed to your marketing or stopped it.", Group: marketingGroup,
 		needs: access.ViewMarketing, store: "y.store_id", Date: "created_at",
 		from: "(select store_id, email as contact, granted, source, created_at, 'email' as channel from marketing_consents " +
-			"union all select store_id, phone, granted, source, created_at, 'text' from text_consents) y",
+			"union all select store_id, phone, granted, source, created_at, 'text' from text_consents where kind = 'marketing') y",
 		joins:  map[string]string{"store": ofRecord["store"]},
 		tables: []string{"marketing_consents", "text_consents"},
 		Figures: []Figure{

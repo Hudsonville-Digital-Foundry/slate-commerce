@@ -292,6 +292,13 @@ add_action(
 				'textsJoined'   => __( 'You\'re getting our texts at %s.', 'slate-commerce' ),
 				/* translators: 1: phone number, 2: the store's phone number */
 				'textsStopped'  => __( 'You\'ve stopped our texts to %1$s. Changed your mind? Text START to %2$s from that phone.', 'slate-commerce' ),
+				/* translators: %s: email address */
+				'codeEmailed'   => __( 'We sent a code to %s. It works for 15 minutes.', 'slate-commerce' ),
+				'codeTexted'    => __( 'If you\'ve added a phone number to your account, we\'ve texted you a new code. If not, it\'s in your email. It works for 15 minutes.', 'slate-commerce' ),
+				/* translators: %s: phone number */
+				'codePhone'     => __( 'When you sign in, you can get your code by text at %s. We can still email it too.', 'slate-commerce' ),
+				'codePhoneSent' => __( 'We\'ve texted you a code. Enter it here to confirm that the number is yours.', 'slate-commerce' ),
+				'noCodePhone'   => __( 'Want your sign-in codes by text? Add your number.', 'slate-commerce' ),
 				'gettingReady'  => __( 'Getting ready', 'slate-commerce' ),
 				'partlySent'    => __( 'Partly sent', 'slate-commerce' ),
 				'sent'          => __( 'Sent', 'slate-commerce' ),

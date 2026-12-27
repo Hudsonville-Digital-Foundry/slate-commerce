@@ -9,11 +9,11 @@ Take in devices, send estimates, and let customers approve and pay on their phon
 
 Open **Repairs** and choose **New repair**. Write down whose it is, what is wrong with it, and what came with it. You can add labor and parts now or later.
 
-The customer gets an email with a link to a page about their repair. For someone without an email address, open **Customer's page** and send them its address in a text message.
+The customer gets an email with a link to a page about their repair. If they'd rather get a text, ask them, check **They want texts about this repair**, and enter their mobile number. The box shows up once you've switched on [texts about repairs](texts.md#orders-repairs-and-codes). For someone who gets neither, open **Customer's page** and send them its address yourself.
 
 ## The estimate
 
-Add labor and parts with their prices, and a deposit if you want one. Then change the status to **Waiting for approval**. The customer gets an email, and can approve or decline on their page. When they approve, the status changes to **Being repaired**.
+Add labor and parts with their prices, and a deposit if you want one. Then change the status to **Waiting for approval**. The customer gets an email or a text, and can approve or decline on their page. When they approve, the status changes to **Being repaired**.
 
 If the repair becomes more expensive than what they approved, Slate says so. Ask them again in the same way.
 
@@ -25,12 +25,14 @@ Someone who approves at the counter or on the phone doesn't need the page. Chang
 
 | Status | The customer |
 | :-- | :-- |
-| Received | Gets an email if you leave that checked |
-| Waiting for approval | Gets an email, and can approve or decline |
+| Received | Gets an email or a text if you leave that checked |
+| Waiting for approval | Gets an email or a text, and can approve or decline |
 | Being repaired | Can pay the deposit |
 | Waiting for parts | Sees that on their page |
-| Ready to pick up | Gets an email, and can pay the rest |
+| Ready to pick up | Gets an email or a text, and can pay the rest |
 | Picked up, Canceled | Sees that on their page |
+
+Someone with an email address who asked for texts too gets both.
 
 ## Payments
 

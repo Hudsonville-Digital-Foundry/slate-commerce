@@ -30,6 +30,8 @@ interface Props {
     taxable: Record<RepairItem['kind'], boolean>;
     /** Whether the prices of a new repair have the tax in them. */
     taxes_included: boolean;
+    /** What a customer agrees to when they want texts. Empty when the store sends none. */
+    texts: string;
 }
 
 const back = { href: '/admin/repairs', label: 'Repairs' };
@@ -80,7 +82,16 @@ export default function Show(props: Props) {
 
 type DraftItem = Omit<RepairItem, 'id' | 'tax'> & { key: string };
 
-function TicketForm({ repair, locations, staff, supplies, guides, taxable, taxes_included: taxesIncluded }: Props) {
+function TicketForm({
+    repair,
+    locations,
+    staff,
+    supplies,
+    guides,
+    taxable,
+    taxes_included: taxesIncluded,
+    texts,
+}: Props) {
     const { currency } = useMoney();
     const [person, setPerson] = useState<Person | null>(repair?.customer ? personOf(repair.customer) : null);
     const [key] = useState(newKey);
@@ -111,7 +122,9 @@ function TicketForm({ repair, locations, staff, supplies, guides, taxable, taxes
             }),
         ),
         notify: true,
+        text_phone: repair?.text_phone ?? '',
     });
+    const [wantsTexts, setWantsTexts] = useState(form.data.text_phone !== '');
     const errors = form.errors as Record<string, string | undefined>;
     const { items } = form.data;
     const locked = repair !== null && isOver(repair);
@@ -341,17 +354,48 @@ function TicketForm({ repair, locations, staff, supplies, guides, taxable, taxes
                                     ? undefined
                                     : (chosen) => {
                                           setPerson(chosen);
-                                          form.setData('customer_id', chosen?.id ?? 0);
+                                          // They agreed for themselves, not for whoever it is now...
+                                          setWantsTexts(false);
+                                          form.setData((now) => ({
+                                              ...now,
+                                              customer_id: chosen?.id ?? 0,
+                                              text_phone: '',
+                                          }));
                                       }
                             }
                         />
+                        {person && (texts || form.data.text_phone) && !locked && (
+                            <div className="grid gap-4 pt-4">
+                                <CheckField
+                                    label="They want texts about this repair"
+                                    help={texts && `Ask them first. This is what they agree to: ${texts}`}
+                                    checked={wantsTexts}
+                                    onChange={(wants) => {
+                                        setWantsTexts(wants);
+                                        form.setData('text_phone', wants ? (person.phone ?? '') : '');
+                                    }}
+                                />
+                                {wantsTexts && (
+                                    <TextField
+                                        label="Mobile number"
+                                        type="tel"
+                                        form="ticket"
+                                        required
+                                        maxLength={30}
+                                        value={form.data.text_phone}
+                                        error={errors.text_phone}
+                                        onChange={(phone) => form.setData('text_phone', phone)}
+                                    />
+                                )}
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
                 <Card>
                     <CardContent className="grid gap-4 text-sm">
-                        {!repair && person?.email && (
+                        {!repair && (person?.email || form.data.text_phone) && (
                             <CheckField
-                                label="Email them a link to follow it"
+                                label={`${waysToTell(person?.email, form.data.text_phone)} them a link to follow it`}
                                 checked={form.data.notify}
                                 onChange={(notify) => form.setData('notify', notify)}
                             />
@@ -546,9 +590,13 @@ const steps: [Repair['status'], string][] = [
     ['canceled', 'Canceled'],
 ];
 
+/** How the customer hears about their repair, or nothing when they have to be called. */
+const waysToTell = (email: string | null | undefined, phone: string) =>
+    [email && 'Email', phone && (email ? 'text' : 'Text')].filter(Boolean).join(' and ');
+
 function Progress({ repair }: { repair: Repair }) {
     const form = useForm<{ status: string; notify: boolean }>({ status: repair.status, notify: true });
-    const email = repair.customer?.email;
+    const way = waysToTell(repair.customer?.email, repair.text_phone);
     const tells = ['estimated', 'ready'].includes(form.data.status);
 
     const submit = (event: FormEvent) => {
@@ -568,15 +616,17 @@ function Progress({ repair }: { repair: Repair }) {
                 options={steps}
                 onChange={(status) => form.setData('status', status)}
             />
-            {tells && email && (
+            {tells && way && (
                 <CheckField
-                    label={form.data.status === 'ready' ? 'Email them that it is ready' : 'Email them the estimate'}
+                    label={form.data.status === 'ready' ? `${way} them that it's ready` : `${way} them the estimate`}
                     checked={form.data.notify}
                     onChange={(notify) => form.setData('notify', notify)}
                 />
             )}
-            {tells && !email && (
-                <p className="text-muted-foreground">This customer has no email address, so call them.</p>
+            {tells && !way && (
+                <p className="text-muted-foreground">
+                    This customer has no email address and gets no texts about this repair, so call them.
+                </p>
             )}
             <Button
                 variant="outline"

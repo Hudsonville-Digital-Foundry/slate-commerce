@@ -19,6 +19,7 @@ function render_account(): string {
 		. '<div data-slate-part="rewards" hidden><h2>' . esc_html__( 'Your rewards', 'slate-commerce' ) . '</h2><p data-slate-part="points"></p><p class="slate-quiet" data-slate-part="standing" hidden></p><ul class="slate-rows" data-slate-part="offers"></ul>'
 		. reward_forms() . '</div>'
 		. texts_form()
+		. code_phone_forms()
 		. '<h2>' . esc_html__( 'Your orders', 'slate-commerce' ) . '</h2><ul class="slate-rows" data-slate-part="orders"></ul>'
 		. text_button( __( 'Show older orders', 'slate-commerce' ), 'data-slate-part="more-orders" hidden' )
 		. '<h2>' . esc_html__( 'Your addresses', 'slate-commerce' ) . '</h2><ul class="slate-addresses" data-slate-part="addresses"></ul>'
@@ -55,16 +56,28 @@ function texts_form(): string {
 		. text_button( __( 'Stop texts', 'slate-commerce' ), 'data-slate-part="stop-texts" hidden' ) . '</div>';
 }
 
+function code_phone_forms(): string {
+	return '<div data-slate-part="code-phone" hidden><h2>' . esc_html__( 'Sign in by text', 'slate-commerce' ) . '</h2><p data-slate-part="code-phone-status"></p>'
+		. '<form class="slate-form" data-slate-part="code-phone-form">'
+		. field( __( 'Mobile number', 'slate-commerce' ), 'name="phone" type="tel" autocomplete="tel" maxlength="30" required' )
+		. '<p class="slate-wide slate-quiet">' . esc_html__( 'We\'ll text you a code now, and whenever you ask for one to sign in. Message and data rates may apply.', 'slate-commerce' ) . '</p>'
+		. '<div class="slate-wide">' . button( __( 'Text me a code', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
+		. '<form class="slate-form" data-slate-part="code-phone-confirm" hidden>'
+		. field( __( 'Code from the text', 'slate-commerce' ), 'name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required' )
+		. '<div class="slate-wide">' . button( __( 'Confirm my number', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
+		. text_button( __( 'Stop texting me codes', 'slate-commerce' ), 'data-slate-part="remove-code-phone" hidden' ) . '</div>';
+}
+
 function sign_in_forms(): string {
 	return '<div data-slate-part="guest" hidden>'
 		. '<p>' . esc_html__( 'Enter your email address and we’ll send you a code to sign in with. You don’t need a password, and it works the same when you’re new here.', 'slate-commerce' ) . '</p>'
 		. '<form class="slate-form" data-slate-part="email">'
 		. field( __( 'Email', 'slate-commerce' ), 'name="email" type="email" autocomplete="email" maxlength="255" required' )
 		. '<div class="slate-wide">' . button( __( 'Send me a code', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
-		. '<form class="slate-form" data-slate-part="code" hidden><p class="slate-wide">'
-		. esc_html__( 'We sent a code. It works for 15 minutes. Look in the inbox of', 'slate-commerce' ) . ' <strong data-slate-part="sent-to"></strong></p>'
+		. '<form class="slate-form" data-slate-part="code" hidden><p class="slate-wide" data-slate-part="sent"></p>'
 		. field( __( 'Code', 'slate-commerce' ), 'name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required' )
 		. '<div class="slate-wide">' . button( __( 'Sign in', 'slate-commerce' ), 'type="submit"' )
+		. ' ' . text_button( __( 'Text me a code instead', 'slate-commerce' ), 'data-slate-part="text-me" hidden' )
 		. ' ' . text_button( __( 'Use another email address, or get a new code', 'slate-commerce' ), 'data-slate-part="again"' ) . '</div></form></div>';
 }
 

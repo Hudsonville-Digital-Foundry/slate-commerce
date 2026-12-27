@@ -1,6 +1,7 @@
 package texts
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"strconv"
@@ -38,6 +39,7 @@ const (
 )
 
 // answers are the kinds of texts that someone waits for, at any time of the day.
+// So are all those that aren't marketing.
 var answers = []string{models.TextInvite, models.TextJoined, models.TextStopped, models.TextHelp}
 
 // sender is a store that can text people. Its context is about that store.
@@ -45,6 +47,8 @@ type sender struct {
 	ctx      context.Context
 	settings models.TextSettings
 	number   string
+	// updates is the number for texts that aren't marketing.
+	updates string
 	// opened says that it is a time of the day to write to people.
 	opened bool
 }
@@ -68,6 +72,7 @@ func senders(ctx context.Context, provider texting.Provider) ([]sender, error) {
 		if s.settings, err = LoadSettings(s.ctx); err != nil {
 			return nil, err
 		}
+		s.updates = cmp.Or(s.settings.UpdatesNumber, s.number)
 		if s.opened, err = open(s.ctx, s.settings); err != nil {
 			return nil, err
 		}
@@ -121,7 +126,7 @@ func Backlog(ctx context.Context) (monitor.Counts, error) {
 		counts, err := db.SelectOne[monitor.Counts](ctx, `
 			select count(*) filter (where status = 'waiting') as waiting, count(*) filter (where status = 'sending') as running,
 				count(*) filter (where status = 'failed') as failed,
-				min(next_attempt_at) filter (where status = 'waiting' and next_attempt_at <= ? and ?) as oldest
+				min(next_attempt_at) filter (where status = 'waiting' and next_attempt_at <= ? and (? or updates)) as oldest
 			from text_messages where store_id = ? and (status in ('waiting', 'sending') or status = 'failed' and updated_at > ?)`,
 			date.Now(ctx), s.opened, store.From(s.ctx).ID, date.Now(ctx).Add(-latest))
 		if err != nil {
@@ -162,9 +167,9 @@ func plan(ctx context.Context, message models.TextMessage) error {
 	now := date.Now(ctx)
 
 	_, err := db.Exec(ctx, `
-		insert into text_messages (store_id, key, phone, kind, body, next_attempt_at, expires_at, created_at, updated_at)
-		values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (store_id, key) do nothing`,
-		store.From(ctx).ID, message.Key, message.Phone, message.Kind, message.Body, now, message.ExpiresAt, now, now)
+		insert into text_messages (store_id, key, phone, kind, body, updates, next_attempt_at, expires_at, created_at, updated_at)
+		values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (store_id, key) do nothing`,
+		store.From(ctx).ID, message.Key, message.Phone, message.Kind, message.Body, message.Updates, now, message.ExpiresAt, now, now)
 
 	return err
 }
@@ -268,7 +273,7 @@ func sendDue(ctx context.Context, service string, provider texting.Provider, rea
 			}
 
 			busy = true
-			if err := deliver(s.ctx, service, provider, s.number, *message); err != nil {
+			if err := deliver(s, service, provider, *message); err != nil {
 				return err
 			}
 		}
@@ -283,7 +288,7 @@ func claim(ctx context.Context, opened bool) (*models.TextMessage, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (*models.TextMessage, error) {
 		due := model.Query[models.TextMessage]().WhereEq("store_id", store.From(ctx).ID).WhereEq("status", models.TextWaiting).WhereLe("next_attempt_at", date.Now(ctx))
 		if !opened {
-			due = due.WhereIn("kind", answers)
+			due = due.WhereRaw("(updates or kind = any(?))", answers)
 		}
 
 		message, err := due.OrderByRaw("(text_campaign_id is null) desc, id").LockForUpdate().SkipLocked().First(ctx)
@@ -298,7 +303,12 @@ func claim(ctx context.Context, opened bool) (*models.TextMessage, error) {
 	})
 }
 
-func deliver(ctx context.Context, service string, provider texting.Provider, from string, message models.TextMessage) error {
+func deliver(s sender, service string, provider texting.Provider, message models.TextMessage) error {
+	ctx, from := s.ctx, s.number
+	if message.Updates {
+		from = s.updates
+	}
+
 	body, unwanted, err := write(ctx, message)
 	if err != nil {
 		return err
@@ -307,12 +317,7 @@ func deliver(ctx context.Context, service string, provider texting.Provider, fro
 		return finish(ctx, message, db.Values{"status": models.TextSkipped, "reason": unwanted})
 	}
 
-	text := texting.Text{From: from, To: message.Phone, Body: body}
-	if strings.HasPrefix(store.First(ctx).URL, "https://") {
-		text.Webhook = WebhookURL(ctx, service) + "?message=" + strconv.FormatInt(message.ID, 10)
-	}
-
-	err = provider.Send(ctx, text)
+	err = provider.Send(ctx, address(ctx, service, from, message, body))
 
 	switch refused, _ := errors.AsType[*texting.Refused](err); {
 	case err == nil:
@@ -333,6 +338,15 @@ func deliver(ctx context.Context, service string, provider texting.Provider, fro
 	return finish(ctx, message, db.Values{"status": models.TextFailed, "reason": unsure + " " + err.Error()})
 }
 
+func address(ctx context.Context, service, from string, message models.TextMessage, body string) texting.Text {
+	text := texting.Text{From: from, To: message.Phone, Body: body}
+	if strings.HasPrefix(store.First(ctx).URL, "https://") {
+		text.Webhook = WebhookURL(ctx, service) + "?message=" + strconv.FormatInt(message.ID, 10)
+	}
+
+	return text
+}
+
 // finish leaves a text alone that the service has reported on already.
 func finish(ctx context.Context, message models.TextMessage, values db.Values) error {
 	_, err := model.Query[models.TextMessage]().WhereEq("id", message.ID).WhereEq("status", models.TextSending).Update(ctx, values)
@@ -345,7 +359,17 @@ func blocked(ctx context.Context, message models.TextMessage, is bool) error {
 		return nil
 	}
 
-	return Stop(ctx, message.Phone, SourceService)
+	settings, err := LoadSettings(ctx)
+	if err != nil {
+		return err
+	}
+
+	from := mainLine(settings)
+	if message.Updates && settings.UpdatesNumber != "" {
+		from = line{updates: true}
+	}
+
+	return stopLine(ctx, from, message.Phone, SourceService)
 }
 
 // failed takes in that a text didn't arrive after all.
@@ -372,6 +396,13 @@ func write(ctx context.Context, message models.TextMessage) (body, unwanted stri
 	switch message.Kind {
 	case models.TextStopped, models.TextHelp:
 		return message.Body, "", nil
+	case models.TextOrder, models.TextRepair:
+		stopped, err := stoppedUpdates(ctx, message.Phone)
+		if stopped {
+			return "", unsubscribed, err
+		}
+
+		return message.Body, "", err
 	case models.TextInvite, models.TextJoined:
 		// They may have texted STOP while this waited...
 		stopped, err := subscriptions(ctx).WhereEq("phone", message.Phone).WhereEq("granted", false).WhereNotNull("stopped_at").Exists(ctx)

@@ -92,6 +92,10 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Delete("/account/texts", storefront.DestroyTexts)
 	// This texts a phone...
 	route.Post("/storefront/account/texts", storefront.StoreTexts).Middleware(middleware.ThrottlePerMinute(5).WithBucket("text-invites"))
+	shop.Get("/account/code-phone", storefront.ShowCodePhone)
+	signIns.Put("/account/code-phone", storefront.UpdateCodePhone)
+	shop.Delete("/account/code-phone", storefront.DestroyCodePhone)
+	route.Post("/storefront/account/code-phone", storefront.StoreCodePhone).Middleware(middleware.ThrottlePerMinute(5).WithBucket("text-invites"))
 	shop.Get("/account/reviews", storefront.IndexOwnReviews)
 	shop.Delete("/account/reviews/{review}", storefront.DestroyOwnReview)
 

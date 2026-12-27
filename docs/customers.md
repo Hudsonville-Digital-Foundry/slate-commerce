@@ -21,13 +21,16 @@ In their account they can:
 - Save addresses, which the checkout then fills in
 - Change their name and phone number, and choose whether they want marketing emails
 - See their points and level, use their points, and enter their birthday or the code of a friend, if you give [rewards](rewards.md)
-- Ask for [text messages](texts.md), or stop them, if you send any
+- Ask for marketing [text messages](texts.md), or stop them, if you send any
+- Add their mobile number, to get the codes they sign in with by text
 - Read and delete their [reviews](reviews.md)
 
 Nobody has to sign in to order. Each order has a page of its own, which the emails link to, where the customer sees what they bought and follows the delivery.
 
 > [!IMPORTANT]
 > Codes go out by email, so nobody can sign in until your store [sends emails](emails.md#sending-them).
+
+If you've connected a [text service](texts.md), customers can choose to get their code by text. They sign in by email once, add their number, and confirm it with a code. After that, they can ask for either. When a text can't be sent, the code goes to their email.
 
 A code works for 15 minutes and can be tried five times. Someone stays signed in on their device until they sign out, or for 90 days after their last visit.
 

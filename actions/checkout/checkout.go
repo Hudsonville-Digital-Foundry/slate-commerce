@@ -51,6 +51,8 @@ type Details struct {
 	// AgreesToRenew says that the shopper agreed to the orders that follow when
 	// they subscribe to something.
 	AgreesToRenew bool
+	// Texts is set when the shopper wants texts about the order.
+	Texts *models.TextAgreement
 }
 
 // Place turns a cart into an order that waits for payment, and returns where
@@ -164,6 +166,9 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 			return err
 		}
 		order.CartID = &cart.ID
+		if err := agreeToTexts(ctx, &order, details.Texts); err != nil {
+			return err
+		}
 		if later {
 			owe(&order, quote.PaymentDays())
 		}
@@ -202,6 +207,16 @@ func place(ctx context.Context, cart models.Cart, details Details) (order models
 	}
 
 	return order, items, err
+}
+
+func agreeToTexts(ctx context.Context, order *models.Order, agreed *models.TextAgreement) error {
+	if agreed == nil {
+		return nil
+	}
+
+	order.TextPhone = agreed.Phone
+
+	return model.Create(ctx, agreed.Consent(order.StoreID))
 }
 
 func payWithCredit(ctx context.Context, order models.Order, amount int64) error {

@@ -50,9 +50,11 @@ type Repair struct {
 	Note string `json:"note"`
 	// Findings is what was wrong and what helped, for whoever repairs the next
 	// one. It is for staff only.
-	Findings string     `json:"findings"`
-	DueAt    *time.Time `json:"due_at"`
-	Currency string     `json:"currency"`
+	Findings string `json:"findings"`
+	// TextPhone is the number that the customer wants texts about it on, or empty.
+	TextPhone string     `json:"text_phone"`
+	DueAt     *time.Time `json:"due_at"`
+	Currency  string     `json:"currency"`
 	// Deposit is what the customer is asked to pay before the work starts.
 	Deposit  int64 `json:"deposit"`
 	TaxTotal int64 `json:"tax_total"`

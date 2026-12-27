@@ -224,10 +224,14 @@ paths:
   /account/sign-ins:
     post:
       operationId: startSignIn
-      summary: Email someone a code to sign in with
+      summary: Send someone a code to sign in with
       description: |
         Anyone with an email address can sign in. Someone who hasn't ordered
         before becomes a customer. The code works for 15 minutes.
+
+        With by_text, someone who confirmed a phone number gets the code there.
+        Everyone else still gets an email. The answer is the same for both, so
+        say that the code is in one of the two.
       requestBody:
         required: true
         content:
@@ -237,9 +241,10 @@ paths:
               required: [email]
               properties:
                 email: { type: string, format: email, maxLength: 255 }
+                by_text: { type: boolean, default: false }
       responses:
         '201':
-          description: The email was sent
+          description: The code was sent
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SignIn' }
@@ -506,6 +511,60 @@ paths:
         '200': { $ref: '#/components/responses/Texts' }
         '401': { $ref: '#/components/responses/SignedOut' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /account/code-phone:
+    get:
+      operationId: getCodePhone
+      summary: The phone that the customer gets codes to sign in with on
+      description: Not found when the store doesn't text codes.
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/CodePhone' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: requestCodePhone
+      summary: Text a code to a phone, to confirm that it is the customer's
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, maxLength: 30, description: With + and the code of its country, or a number in North America }
+      responses:
+        '200': { $ref: '#/components/responses/CodePhone' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    put:
+      operationId: confirmCodePhone
+      summary: Confirm the phone with the code that it got
+      description: A code can be tried five times, and works for 15 minutes.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 20 }
+      responses:
+        '200': { $ref: '#/components/responses/CodePhone' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: removeCodePhone
+      summary: Only get codes by email from now on
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/CodePhone' }
+        '401': { $ref: '#/components/responses/SignedOut' }
   /account/reviews:
     get:
       operationId: listOwnReviews
@@ -883,6 +942,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Texts' }
+    CodePhone:
+      description: Where the customer gets codes by text
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/CodePhone' }
     SignedOut:
       description: The session doesn't exist or has ended
       content:
@@ -1085,10 +1149,11 @@ components:
           items: { type: integer }
     SignIn:
       type: object
-      required: [token, expires_at]
+      required: [token, expires_at, can_text]
       properties:
         token: { type: string, description: Send it with the code }
         expires_at: { type: string, format: date-time }
+        can_text: { type: boolean, description: Whether the store can text codes to people who confirmed their phone }
     Session:
       type: object
       required: [token, account]
@@ -1165,6 +1230,12 @@ components:
         number: { type: string, description: "The store's number" }
         keyword: { type: string, description: What a phone replies to agree }
         wording: { type: string, description: 'What the customer agrees to, which has to be shown with the form' }
+    CodePhone:
+      type: object
+      required: [phone, sent]
+      properties:
+        phone: { type: string, description: 'The confirmed number, or empty' }
+        sent: { type: boolean, description: A code is on its way to a number that isn't confirmed yet }
     Account:
       type: object
       required: [email, first_name, last_name, phone, accepts_marketing, store_credit, currency, addresses, company]

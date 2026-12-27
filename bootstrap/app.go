@@ -59,6 +59,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/services"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/webhooks"
 )
@@ -71,6 +72,7 @@ func Options() laravel.Options {
 			store.Package{},
 			mailers.Package{},
 			mails.Package{},
+			texts.Package{},
 			events.Package{},
 			marketing.Package{},
 			webhooks.Package{},

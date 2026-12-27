@@ -34,7 +34,7 @@ type fakeTwilio struct {
 	*httpclienttest.Fake
 	client  *laraveltest.Client
 	status  int
-	code    int
+	refusal int
 	sent    []obj
 	replies int
 }
@@ -48,7 +48,7 @@ func newTwilio(t testing.TB, client *laraveltest.Client) *fakeTwilio {
 		Respond("api.twilio.com/2010-04-01/Accounts/AC1/Messages.json", httpclienttest.AnswerFunc(func(r *httpclienttest.Request) httpclienttest.Answer {
 			f.sent = append(f.sent, r.Data())
 
-			return httpclienttest.JSON(obj{"sid": "SM1", "code": f.code, "message": "No."}).WithStatus(f.status)
+			return httpclienttest.JSON(obj{"sid": "SM1", "code": f.refusal, "message": "No."}).WithStatus(f.status)
 		}))
 
 	enable(t, client.Context(), "twilio", module.Settings{"account": "AC1", "token": "secret", "number": "+1 (260) 555-0100"})
@@ -157,7 +157,7 @@ func TestPeopleJoinAndStopByText(t *testing.T) {
 	gets(t, client, samsPhone, false)
 	twilio.wantSent(t, "You get no more texts")
 
-	consents, err := model.Query[models.TextConsent]().OrderBy("id").Get(client.Context())
+	consents, err := model.Query[models.TextConsent]().WhereEq("kind", models.ConsentMarketing).OrderBy("id").Get(client.Context())
 	must(t, err)
 	if len(consents) != 4 || !consents[0].Granted || !strings.Contains(consents[0].Wording, "By texting JOIN") || consents[1].Granted {
 		t.Fatalf("the record of consent: %+v", consents)
@@ -360,7 +360,7 @@ func TestATextNeverGoesOutTwice(t *testing.T) {
 	twilio.wantSent(t, "you get our texts")
 
 	// Someone whom the service blocks doesn't get texts...
-	twilio.status, twilio.code = 400, 21610
+	twilio.status, twilio.refusal = 400, 21610
 	twilio.texted(t, "+12605550105", "JOIN")
 	twilio.wantSent(t, "you get our texts")
 	gets(t, client, "+12605550105", false)

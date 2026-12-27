@@ -129,7 +129,7 @@ const usedGoodsLaw =
 const ownersPortal =
     'A page where consignment owners can follow their sales, bank transfers to them, and printed agreements.';
 const untested =
-    "A track record with real accounts. eBay, Etsy, Square, Lightspeed, and the payment services are new, and so far we've only tried them against stand-ins. You can help us test them.";
+    "A track record with real accounts. eBay, Etsy, Square, Lightspeed, text messages, and the payment services are new, and so far we've only tried them against stand-ins. You can help us test them.";
 
 export const useCases: UseCase[] = [
     {
@@ -372,7 +372,6 @@ export const useCases: UseCase[] = [
             noRegister,
             'Parts taken out of stock by a repair. You lower the count yourself.',
             'Appointments, technician schedules, and time tracking.',
-            'Text messages about a repair. Customers get emails, and you can send them the link to their page.',
             untested,
         ],
     },
