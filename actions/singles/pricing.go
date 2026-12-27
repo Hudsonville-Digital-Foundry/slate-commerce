@@ -243,11 +243,17 @@ type Suggestion struct {
 // Suggest looks up today's prices of a card in all its conditions. It has no
 // suggestions without a price source, or when that doesn't know the card.
 func Suggest(ctx context.Context, c card.Card) ([]Suggestion, error) {
-	quote, err := quoteFor(ctx, c)
+	quote, err := QuoteFor(ctx, c)
 	if err != nil || quote == nil {
 		return []Suggestion{}, err
 	}
 
+	return SuggestFrom(ctx, c, *quote)
+}
+
+// SuggestFrom works out what a card should cost from prices that were read
+// before.
+func SuggestFrom(ctx context.Context, c card.Card, quote card.Quote) ([]Suggestion, error) {
 	rules, err := LoadPricing(ctx)
 	if err != nil {
 		return nil, err
@@ -278,7 +284,8 @@ func Suggest(ctx context.Context, c card.Card) ([]Suggestion, error) {
 	return suggestions, nil
 }
 
-func quoteFor(ctx context.Context, c card.Card) (*card.Quote, error) {
+// QuoteFor reads the prices of a card, or nil when no price source knows it.
+func QuoteFor(ctx context.Context, c card.Card) (*card.Quote, error) {
 	pricer, err := module.From(ctx).CardPricer(ctx)
 	if err != nil || pricer == nil || c.Refs == (card.Refs{}) {
 		return nil, err

@@ -237,9 +237,14 @@ function AddCards({ lot, path, games, conditions, filters, found, matches }: Pro
             <CardHeader>
                 <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                     <h2>Add cards from your stock</h2>
-                    <Button asChild variant="outline" size="sm">
-                        <Link href={`/admin/singles/create?lot=${lot.id}`}>Add cards that came with the lot</Link>
-                    </Button>
+                    <span className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline" size="sm">
+                            <Link href={`/admin/singles/scans?lot=${lot.id}`}>Scan cards that came with it</Link>
+                        </Button>
+                        <Button asChild variant="outline" size="sm">
+                            <Link href={`/admin/singles/create?lot=${lot.id}`}>Add cards that came with it</Link>
+                        </Button>
+                    </span>
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">

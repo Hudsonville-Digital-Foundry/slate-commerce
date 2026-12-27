@@ -10,6 +10,8 @@ Buy things from customers for cash or store credit, and put them into stock. An 
 4. Enter what you will sell it for. Slate fills in what you pay in credit and in cash, and you can change both.
 5. Save the offer.
 
+For a stack of trading cards, there's a quicker way: [scan them](singles.md#scanning-cards), then select **Make a trade-in offer**.
+
 A saved offer can wait while the customer thinks about it. When they decide, choose **Pay in store credit**, **Pay in cash**, **Pay by check**, or **They declined**.
 
 Once they accept, the items are in stock at the location you chose, and store credit is on their account. This can't be undone. Slate only writes down that you paid cash or a check, so take the money from your drawer as you do now.

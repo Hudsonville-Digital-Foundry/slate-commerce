@@ -35,7 +35,8 @@ func (p *Problem) Error() string { return p.Message }
 var Options = []string{"Condition", "Finish"}
 
 const (
-	productType = "Trading card"
+	// ProductType is what the product of every card is.
+	ProductType = "Trading card"
 	// A card in a sleeve weighs about this much.
 	weightGrams = 2
 	mostCopies  = 100_000
@@ -79,6 +80,8 @@ type Intake struct {
 	UserID *int64
 	// Counted says that the quantities are all there is, and not what came in.
 	Counted bool
+	// Quote has the prices of the card when they were read already.
+	Quote *card.Quote
 }
 
 // Added is the outcome of an intake. VariantIDs are in the order of the copies.
@@ -112,11 +115,11 @@ func Add(ctx context.Context, intake Intake) (Added, error) {
 }
 
 func quoteIfNeeded(ctx context.Context, intake Intake) (*card.Quote, error) {
-	if !slices.ContainsFunc(intake.Copies, func(c Copies) bool { return c.FollowsMarket }) {
-		return nil, nil
+	if intake.Quote != nil || !slices.ContainsFunc(intake.Copies, func(c Copies) bool { return c.FollowsMarket }) {
+		return intake.Quote, nil
 	}
 
-	quote, err := quoteFor(ctx, intake.Card)
+	quote, err := QuoteFor(ctx, intake.Card)
 	// Copies that have a price can go in stock without the market's...
 	if err != nil && slices.ContainsFunc(intake.Copies, func(c Copies) bool { return c.Price == nil }) {
 		return nil, &Problem{"copies", "The market price couldn't be looked up. Enter a price, or try again."}
@@ -311,7 +314,7 @@ func find(ctx context.Context, c card.Card) (models.Card, catalog.Product, error
 	}
 
 	input := catalog.Product{
-		Title: Title(c), Status: models.ProductActive, Vendor: c.Game.Name, ProductType: productType, Tags: []string{},
+		Title: Title(c), Status: models.ProductActive, Vendor: c.Game.Name, ProductType: ProductType, Tags: []string{},
 		Options: slices.Clone(Options), Metafields: map[string]string{}, Media: pictures(c), CollectionIDs: []int64{},
 	}
 	input.Handle, err = freeHandle(ctx, catalog.Handle(input.Title))

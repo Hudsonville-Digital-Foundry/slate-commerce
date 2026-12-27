@@ -19,7 +19,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Store credit](store-credit.md) that customers spend at checkout
 - [Trade-ins](trade-ins.md), [consignment](consignment.md), and [repairs](repairs.md), with an online estimate and payment
 - [Repair parts](repair-parts.md) that repairs take from stock, with orders at suppliers, and [guides](repair-guides.md) for your staff that you can share with your customers
-- [Trading card singles](singles.md) by condition and finish, with buy offers
+- [Trading card singles](singles.md) by condition and finish, with buy offers and scanning with a camera
 - [Product reviews](reviews.md) that you publish and answer
 - [Wholesale](wholesale.md) prices, case quantities, tax exemption, and paying later for business accounts, which businesses can apply for
 - [Subscriptions](subscriptions.md) that place and pay for orders by themselves, with a page where customers skip, pause, or cancel
@@ -57,6 +57,7 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2, or a real CDN.
 - **YouTube and Vimeo.** Links, their covers, and their players were tried without reaching the real sites.
 - **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG, and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
+- **Scanning cards.** Slate has never talked to TCGGraph itself, only to made-up answers, and the camera was tried with a video of invented cards. [Scan a few cards first](singles.md#scanning-cards) and check the printing of each.
 - **Selling on TCGplayer.** Slate's file has never been uploaded to TCGplayer itself. [Start with a few cards](tcgplayer.md).
 - **Tickets in wallets.** No ticket has been opened in Apple Wallet or Google Wallet itself. [Try one on your own phone first](wallet-tickets.md). The codes, and scanning them, don't depend on it.
 - **Ticket scanning.** We tried it in a desktop browser with a pretend camera, not with real phones at a real door. [Run through it once](events.md#check-people-in) before your event.

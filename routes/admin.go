@@ -45,6 +45,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reviews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/roles"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/scans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/singles"
@@ -93,6 +94,9 @@ func admin(route *routing.Router) {
 
 // cardFileLimits leaves room for everything that TCGplayer sells of a game.
 var cardFileLimits = web.Limits{Uploads: 100 << 20}
+
+// scanTimeout covers asking the scanner, a card catalog, and a price source.
+const scanTimeout = 2 * time.Minute
 
 // tradeInLimits leaves room for a box full of single cards.
 var tradeInLimits = web.Limits{Fields: 20_000}
@@ -256,6 +260,16 @@ func singleRoutes(route *routing.Router) {
 	sell.Post("/singles/lots/{lot}/order-quotes", lots.StoreQuote)
 	sell.Post("/singles/lots/{lot}/order", lots.StoreOrder)
 	changeLot.Post("/singles/lots/{lot}/copies", lots.StoreCopy)
+	change.Get("/singles/scans", scans.Index)
+	change.Post("/singles/scans", scans.Store).Timeout(scanTimeout)
+	change.Delete("/singles/scans", scans.DestroyAll)
+	change.Get("/singles/scans/cards", scans.SearchCards)
+	change.Post("/singles/scans/intake", scans.StoreIntake).Timeout(scanTimeout)
+	change.Put("/singles/scans/{scan}", scans.Update)
+	change.Put("/singles/scans/{scan}/card", scans.UpdateCard)
+	change.Delete("/singles/scans/{scan}", scans.Destroy)
+	route.Middleware(policies.WhileOn("trade_ins"), policies.Require(access.ManageSingles, access.TakeTradeIns)).
+		Post("/singles/scans/offer", scans.StoreOffer).Timeout(scanTimeout)
 	change.Put("/singles/{single}", singles.Update)
 
 	tcg := change.Middleware(policies.WhileOn("tcgplayer"))

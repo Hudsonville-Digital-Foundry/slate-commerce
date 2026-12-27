@@ -58,8 +58,10 @@ type Refs struct {
 }
 
 type Query struct {
-	Game     string
+	Game string
+	// Text is what staff typed, and Name the exact name when something knows it.
 	Text     string
+	Name     string
 	Set      string
 	Number   string
 	Language string
@@ -72,6 +74,33 @@ type Catalog interface {
 	// as the finishes.
 	Search(ctx context.Context, query Query) ([]Card, error)
 	Find(ctx context.Context, sourceID, language string) (Card, error)
+}
+
+// Recognizer tells from a photo which card is in it.
+type Recognizer interface {
+	Games(ctx context.Context) ([]Game, error)
+	// Recognize looks for a card of the game, or of any game when it is empty.
+	Recognize(ctx context.Context, photo []byte, game string) (Sighting, error)
+}
+
+// Sighting is what a recognizer made of a photo.
+type Sighting struct {
+	// Card is nil when there is no card that it dares to name. Its Source is the
+	// recognizer.
+	Card *Card
+	// Sure says that no other printing looks the same.
+	Sure   bool
+	Others []Card
+	Slab   *Slab
+	// Problem tells staff why there is no card.
+	Problem string
+}
+
+// Slab is what the label of a graded card says. What couldn't be read is empty.
+type Slab struct {
+	Grader     string
+	Grade      string
+	CertNumber string
 }
 
 // Lookup asks for the prices of a card by the names that are known. Without a
@@ -261,12 +290,27 @@ var (
 	trailingNumber = regexp.MustCompile(`\s+-\s+\S*\d\S*$`)
 )
 
+// SameNumber compares numbers that one catalog writes as 4 and another as 004/102.
+func SameNumber(a, b string) bool { return plainNumber(a) == plainNumber(b) }
+
+func plainNumber(number string) string {
+	number, _, _ = strings.Cut(number, "/")
+
+	return strings.TrimLeft(strings.ToLower(strings.TrimSpace(number)), "0")
+}
+
+// SameSet compares sets by their code or name.
+func (c Card) SameSet(other Card) bool {
+	name := func(c Card) string { return slug(inBrackets.ReplaceAllString(c.SetName, "")) }
+
+	return c.SetCode != "" && strings.EqualFold(c.SetCode, other.SetCode) || name(c) != "" && name(c) == name(other)
+}
+
 // Key is the same for a card in catalogs that write its number and set
 // differently. It is empty for a card without a number, whose name alone
 // doesn't say which printing it is.
 func (c Card) Key() string {
-	number, _, _ := strings.Cut(c.Number, "/")
-	number = strings.TrimLeft(strings.ToLower(strings.TrimSpace(number)), "0")
+	number := plainNumber(c.Number)
 	if number == "" {
 		return ""
 	}

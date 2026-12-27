@@ -142,7 +142,7 @@ func (Source) Search(ctx context.Context, query card.Query) ([]card.Card, error)
 
 	filters := url.Values{"game": {known[at].ID}, "limit": {"20"}, "include_null_prices": {"true"}}
 	for name, value := range map[string]string{
-		"q": strings.TrimSpace(strings.Join([]string{query.Text, query.Set}, " ")), "number": query.Number,
+		"q": strings.TrimSpace(strings.Join([]string{cmp.Or(query.Text, query.Name), query.Set}, " ")), "number": query.Number,
 	} {
 		if value != "" {
 			filters.Set(name, value)
