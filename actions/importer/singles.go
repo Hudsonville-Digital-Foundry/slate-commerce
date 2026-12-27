@@ -84,7 +84,7 @@ func (j *job) single(ctx context.Context, r row) (singles.Intake, error) {
 	language := r.get("language")
 
 	if copies.Grader == "" {
-		condition, finish, named := readCondition(r.get("condition"))
+		condition, finish, named := card.SplitCondition(r.get("condition"))
 		if condition == "" {
 			return singles.Intake{}, &rowProblem{r, fmt.Sprintf("%q isn't a condition of a single card.", r.get("condition"))}
 		}
@@ -109,24 +109,4 @@ func (j *job) single(ctx context.Context, r row) (singles.Intake, error) {
 	c.SourceID = catalog.Handle(strings.Join([]string{c.Game.ID, c.SetName, c.Number, c.Name}, " "))
 
 	return singles.Intake{Card: c, Copies: []singles.Copies{copies}, Key: fmt.Sprintf("import:%d:%d", j.ID, r.line), Source: "import", Counted: true}, nil
-}
-
-// readCondition takes apart what TCGplayer writes as one, such as Lightly
-// Played Holofoil or Near Mint Foil - Japanese.
-func readCondition(text string) (condition, finish, language string) {
-	if before, after, ok := strings.Cut(text, " - "); ok && card.LanguageCode(after) != "" {
-		text, language = before, after
-	}
-
-	if condition = card.ConditionCode(text); condition != "" {
-		return condition, card.Normal, language
-	}
-
-	for _, c := range card.Conditions {
-		if len(text) > len(c.Name) && strings.EqualFold(text[:len(c.Name)], c.Name) && text[len(c.Name)] == ' ' {
-			return c.Code, strings.TrimSpace(text[len(c.Name):]), language
-		}
-	}
-
-	return "", "", language
 }

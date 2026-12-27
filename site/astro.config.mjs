@@ -55,6 +55,7 @@ export default defineConfig({
                         'docs/bundles',
                         'docs/inventory',
                         'docs/singles',
+                        'docs/tcgplayer',
                         'docs/orders',
                         'docs/shipping-labels',
                         'docs/bambuddy',

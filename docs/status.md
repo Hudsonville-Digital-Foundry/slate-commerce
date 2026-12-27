@@ -57,6 +57,7 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **Images and videos in a bucket.** Tried with an S3-compatible server on the same machine, not with Amazon S3, Cloudflare R2, or a real CDN.
 - **YouTube and Vimeo.** Links, their covers, and their players were tried without reaching the real sites.
 - **Card catalogs and market prices.** Scryfall, TCGdex, JustTCG, and TCGplayer's file were tried with made-up answers. [Try a few cards first](singles.md).
+- **Selling on TCGplayer.** Slate's file has never been uploaded to TCGplayer itself. [Start with a few cards](tcgplayer.md).
 - **Tickets in wallets.** No ticket has been opened in Apple Wallet or Google Wallet itself. [Try one on your own phone first](wallet-tickets.md). The codes, and scanning them, don't depend on it.
 - **Ticket scanning.** We tried it in a desktop browser with a pretend camera, not with real phones at a real door. [Run through it once](events.md#check-people-in) before your event.
 - **Google Shopping.** The feed hasn't been through Merchant Center yet.

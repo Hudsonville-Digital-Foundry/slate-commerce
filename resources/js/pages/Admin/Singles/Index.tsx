@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { SearchX, SquareStack, TrendingUp } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -46,6 +46,7 @@ export default function Index({
 }: Props) {
     const { money } = useMoney();
     const can = useCan();
+    const { desks } = usePage().props;
     const filtered = Object.values(filters).some(Boolean);
     const names = Object.fromEntries(conditions.map(({ code, name }) => [code, name]));
     const none = games.length === 0;
@@ -59,6 +60,11 @@ export default function Index({
                 {can('costs.view') && (
                     <Button asChild variant="outline">
                         <Link href="/admin/singles/lots">Lots</Link>
+                    </Button>
+                )}
+                {can('singles.manage') && desks?.includes('tcgplayer') && (
+                    <Button asChild variant="outline">
+                        <Link href="/admin/singles/tcgplayer">TCGplayer</Link>
                     </Button>
                 )}
                 {can('singles.manage') && (
