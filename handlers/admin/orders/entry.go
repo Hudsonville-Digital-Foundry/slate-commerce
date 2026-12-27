@@ -14,6 +14,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
+	adminlots "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -41,6 +42,10 @@ func Create(r *web.Request) *web.Response {
 
 	if f.Lot != 0 {
 		if err := auth.Allow(access.From(r).Can(access.ManageSingles, access.ViewCosts)); err != nil {
+			return web.Fail(err)
+		}
+
+		if err := adminlots.MayUse(r, f.Lot); err != nil {
 			return web.Fail(err)
 		}
 

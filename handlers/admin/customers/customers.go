@@ -1,6 +1,7 @@
 package customers
 
 import (
+	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -50,7 +51,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	orders, err := model.Query[models.Order]().WhereEq("customer_id", customer.ID).OrderByDesc("placed_at").Paginate(r, r.Page(25))
+	orders, err := model.Query[models.Order]().WhereRaw(access.From(r).Within(0)).WhereEq("customer_id", customer.ID).OrderByDesc("placed_at").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -153,7 +154,7 @@ type subscription struct {
 }
 
 func subscriptionsOf(r *web.Request, customer models.Customer) ([]subscription, error) {
-	stores, err := store.All(r)
+	stores, err := store.Theirs(r)
 	if err != nil || customer.Email == nil {
 		return []subscription{}, err
 	}
@@ -192,6 +193,10 @@ func UpdateSubscription(r *web.Request) *web.Response {
 
 	f, err := r.Validate[subscriptionForm]()
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Allow(access.From(r).InStore(f.StoreID)); err != nil {
 		return web.Fail(err)
 	}
 

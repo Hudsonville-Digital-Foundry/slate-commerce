@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reportemails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
@@ -184,8 +185,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	emails, err := reportemails.Props(r, viewer, "report_id", report.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Reports/Show", inertia.Props{
-		"report": report, "periods": reports.Periods, "mine": viewer.Owns(report.UserID, report.Shared),
+		"report": report, "periods": reports.Periods, "mine": viewer.Owns(report.UserID, report.Shared), "mailing": emails,
 	})
 }
 

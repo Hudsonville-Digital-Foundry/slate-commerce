@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/reportemails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -71,10 +72,15 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
+	emails, err := reportemails.Props(r, viewer, "dashboard_id", dashboard.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Reports/Dashboard", inertia.Props{
 		"dashboard": map[string]any{"id": dashboard.ID, "name": dashboard.Name, "shared": dashboard.Shared},
 		"tiles":     tiles, "choices": choices, "mine": mine, "can_share": viewer.Can(access.ManageReports),
-		"periods": reports.Periods, "filters": f,
+		"periods": reports.Periods, "filters": f, "mailing": emails,
 	})
 }
 

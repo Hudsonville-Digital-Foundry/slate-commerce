@@ -2,6 +2,7 @@ package staff
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // person is someone in the list, with whether whoever looks at it may change
@@ -110,6 +112,8 @@ type form struct {
 	Email    string `json:"email"`
 	Role     string `json:"role"`
 	Password string `json:"password"`
+	// StoreIDs are the only stores that they work on, or nil for all of them.
+	StoreIDs []int64 `json:"store_ids"`
 }
 
 func (f *form) Rules() validation.Rules {
@@ -148,6 +152,10 @@ func save(r *web.Request, user models.User) *web.Response {
 	}
 	if user.ID == models.CurrentUser(r).ID && access.RoleOf(user) != before {
 		return web.Invalid("role", "You can't change your own role. Ask an owner.")
+	}
+
+	if refusal := limit(r, &user, f.StoreIDs); refusal != nil {
+		return refusal
 	}
 
 	email := strings.ToLower(f.Email)
@@ -213,6 +221,39 @@ func assign(r *web.Request, user *models.User, chosen string) *web.Response {
 	if !may(r, user.Role, theirs) {
 		return web.Invalid("role", "This role can do more than you can, so an owner has to hand it out.")
 	}
+
+	return nil
+}
+
+// limit keeps someone to the stores that were chosen in the form, or gives them
+// every store when that is nil.
+func limit(r *web.Request, user *models.User, chosen []int64) *web.Response {
+	if chosen == nil || user.Role == models.RoleOwner {
+		user.StoreIDs = nil
+
+		return nil
+	}
+
+	if user.ID == models.CurrentUser(r).ID {
+		return web.Invalid("store_ids", "You can't limit your own account. Ask an owner.")
+	}
+
+	stores, err := store.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	ids := []int64{}
+	for _, s := range stores {
+		if slices.Contains(chosen, s.ID) {
+			ids = append(ids, s.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return web.Invalid("store_ids", "Choose at least one store.")
+	}
+
+	user.StoreIDs = new(db.NewJSON(ids))
 
 	return nil
 }

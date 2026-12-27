@@ -42,7 +42,7 @@ Slate hasn't had a security review by an outside party.
 
 ## People
 
-- Give everyone an account of their own, with the lowest [role](staff.md) that lets them do their work. People who only pack orders need **Fulfillment**, and you can [make a role](staff.md#making-your-own-roles) that allows even less.
+- Give everyone an account of their own, with the lowest [role](staff.md) that lets them do their work. People who only pack orders need **Fulfillment**, and you can [make a role](staff.md#making-your-own-roles) that allows even less. With several stores, you can also [limit someone to certain ones](staff.md#limiting-someone-to-certain-stores).
 - Keep the number of owners small. Owners can add staff, create API keys, and deploy a site.
 - Use a password manager, and a password that isn't used anywhere else.
 - Remove the account on the day someone leaves.

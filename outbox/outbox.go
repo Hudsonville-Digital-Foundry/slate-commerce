@@ -64,6 +64,9 @@ const (
 	SyncStopped = "sync.stopped"
 	SyncResumed = "sync.resumed"
 
+	// ReportDue emails a report to one person.
+	ReportDue = "report.due"
+
 	StaffInvited       = "staff.invited"
 	StaffPasswordAsked = "staff.password_asked"
 

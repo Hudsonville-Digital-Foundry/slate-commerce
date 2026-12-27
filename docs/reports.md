@@ -72,9 +72,31 @@ Fill in **What it costs you** on your [products](products.md#what-a-product-cost
 2. Choose **Build a report**, or **Add one you have**.
 3. Choose **Edit** to change the order and the width of each report. Drag them, or use the arrows.
 
-The menus at the top change the period or the store for everything on the dashboard at once. That's only for you, and only for now. The reports keep the period you saved.
+The menus at the top change the period or the store for everything on the dashboard at once. That's only for you, and only for now. The reports keep the period you saved. A report that's set to all time, such as the orders you still have to send, stays that way.
 
 A dashboard looks for changes every few seconds. When you ring up a sale, it shows up without reloading the page.
+
+## Getting a report by email
+
+Some people would rather read last week's numbers over coffee than open another page. Slate can send any report or dashboard on a schedule.
+
+1. Open the report or the dashboard, and find **By email** at the bottom.
+2. Choose **Send it by email**.
+3. Choose how often it goes out and at what time.
+4. Choose the period. For an email in the morning, a period that's over makes the most sense, such as yesterday, last week, or last month. On a dashboard, reports set to all time stay that way.
+5. Choose who gets it, and choose **Save**.
+
+**Send me one now** sends one to you alone, so you can see what it looks like.
+
+The email has the numbers in it, up to 12 rows for each report. A spreadsheet with all the rows is attached, unless the files are too big together for most mail servers.
+
+- **People on your staff** get the numbers their [role](staff.md) lets them see. If you send a sales report to someone who can't see sales, the email tells them so instead.
+- **Other addresses**, such as your accountant's, get what you see. Check them twice.
+- Without the permission **Share and email reports**, you can only send a report to yourself.
+- It stops by itself when the person who set it up leaves, or can't see the report anymore. Someone who leaves your staff also stops getting the ones they were on.
+- Was your server off when an email was due? It still goes out within 12 hours. After that, Slate waits for the next one.
+
+Slate uses your [email settings](emails.md) for these. Owners and managers can stop any email, but only the person who set it up can change it.
 
 ## Opening a report in a spreadsheet
 

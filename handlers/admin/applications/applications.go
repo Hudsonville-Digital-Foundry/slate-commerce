@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -36,7 +37,7 @@ func Index(r *web.Request) *web.Response {
 	type query = *model.Builder[models.CompanyApplication]
 
 	found, err := model.Query[models.CompanyApplication]().
-		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
+		WhereRaw(access.From(r).Within(f.StoreID)).
 		When(f.Status != "", func(q query) query { return q.WhereEq("status", f.Status) }).
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {

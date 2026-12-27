@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -43,7 +44,7 @@ func jobsOf(all []models.PrintJob) []job {
 
 // Index shows the open orders with prints, the oldest first.
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.Order]().WhereEq("status", models.OrderOpen).
+	found, err := model.Query[models.Order]().WhereRaw(access.From(r).Within(0)).WhereEq("status", models.OrderOpen).
 		WhereRaw("exists (select 1 from print_jobs j where j.order_id = orders.id)").
 		OrderBy("placed_at").OrderBy("id").Paginate(r, r.Page(50))
 	if err != nil {
