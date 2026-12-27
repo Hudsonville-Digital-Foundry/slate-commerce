@@ -68,7 +68,7 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	// Stock, products and reviews belong to every store...
-	const chosen = " and (? = 0 or store_id = ?) "
+	chosen := " and " + access.From(r).Within(f.StoreID) + " "
 
 	summary, err := db.SelectOne[numbers](r, `
 		select
@@ -89,22 +89,21 @@ func Show(r *web.Request) *web.Response {
 			(select count(*) from products where deleted_at is null) as products,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,
 			(select count(*) from reviews where status = 'pending') as reviews,
-			(select count(*) from company_applications where status = 'pending' and (? = 0 or store_id = ?)
+			(select count(*) from company_applications where status = 'pending'`+chosen+`
 				and exists(select from module_installs where module = 'wholesale' and enabled)) as applications`,
-		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID, date.Now(r).AddDate(0, 0, -30), f.StoreID, f.StoreID,
-		f.StoreID, f.StoreID, f.StoreID, f.StoreID, f.StoreID, f.StoreID)
+		store.From(r).Currency, date.Now(r).AddDate(0, 0, -30), date.Now(r).AddDate(0, 0, -30))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if summary.Overdue, err = checkout.Overdue(model.Query[models.Order]().WhereEqIf(f.StoreID != 0, "store_id", f.StoreID), date.Now(r)).Count(r); err != nil {
+	if summary.Overdue, err = checkout.Overdue(model.Query[models.Order]().WhereRaw(access.From(r).Within(f.StoreID)), date.Now(r)).Count(r); err != nil {
 		return web.Fail(err)
 	}
 
 	may := access.From(r)
 	summary.keepTo(may)
 
-	recent, err := model.Query[models.Order]().WhereNe("status", models.OrderCanceled).WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).OrderByDesc("placed_at").Limit(8).Get(r)
+	recent, err := model.Query[models.Order]().WhereNe("status", models.OrderCanceled).WhereRaw(access.From(r).Within(f.StoreID)).OrderByDesc("placed_at").Limit(8).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}

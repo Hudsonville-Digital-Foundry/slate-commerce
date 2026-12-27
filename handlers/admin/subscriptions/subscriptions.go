@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -48,7 +49,7 @@ func Index(r *web.Request) *web.Response {
 	type query = *model.Builder[models.Subscription]
 
 	found, err := model.Query[models.Subscription]().With("customer", "items.variant.product").
-		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
+		WhereRaw(access.From(r).Within(f.StoreID)).
 		WhereEqIf(f.Status != "" && f.Status != troubled, "status", f.Status).
 		When(f.Status == troubled, func(q query) query {
 			return q.WhereNe("trouble", "").WhereNe("status", models.SubscriptionCanceled)

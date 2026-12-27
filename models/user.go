@@ -22,6 +22,9 @@ type User struct {
 	// they may do.
 	Role   string `json:"role"`
 	RoleID *int64 `json:"role_id"`
+	// StoreIDs are the only stores they work on, or nil for all of them. Owners
+	// always work on all.
+	StoreIDs *db.JSON[[]int64] `json:"store_ids"`
 	// InvitedAt is set until they accept their invitation and choose a password.
 	InvitedAt *time.Time `json:"invited_at"`
 	// Alerts are the kinds of emails they want, or nil when they haven't chosen.

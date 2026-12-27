@@ -38,7 +38,7 @@ func Index(r *web.Request) *web.Response {
 	type query = *model.Builder[models.Repair]
 
 	found, err := model.Query[models.Repair]().With("customer", "technician", "items", "payments").
-		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
+		WhereRaw(access.From(r).Within(f.StoreID)).
 		When(f.Status == "" && f.Search == "", func(q query) query {
 			return q.WhereNotIn("status", []string{models.RepairPickedUp, models.RepairCanceled})
 		}).

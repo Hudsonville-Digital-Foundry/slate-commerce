@@ -105,6 +105,10 @@ func (p *Plan) checkPeople(ctx context.Context, viewer Viewer) error {
 	}
 
 	if p.StoreID != nil {
+		if viewer.Stores != nil && !slices.Contains(viewer.Stores, *p.StoreID) {
+			return &Problem{"store_id", "Choose one of your stores."}
+		}
+
 		exists, err := model.Query[models.Store]().WhereEq("id", *p.StoreID).Exists(ctx)
 		if err != nil {
 			return err

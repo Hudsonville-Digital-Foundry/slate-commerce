@@ -21,5 +21,5 @@ func (v Viewer) may(needs ...access.Permission) bool {
 
 // ViewerOf says what a member of staff may see.
 func ViewerOf(user models.User, may *access.Access) Viewer {
-	return Viewer{UserID: user.ID, Can: may.Can}
+	return Viewer{UserID: user.ID, Can: may.Can, Stores: may.Stores()}
 }

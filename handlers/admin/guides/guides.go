@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/guides"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
@@ -74,7 +75,7 @@ func Show(r *web.Request) *web.Response {
 
 	lessons, err := db.Select[guides.Lesson](r, `
 		select id, number, device, problem, findings from repairs
-		where id in (select repair_id from repair_guide_uses where repair_guide_id = ?)
+		where id in (select repair_id from repair_guide_uses where repair_guide_id = ?) and `+access.From(r).Within(0)+`
 		order by id desc limit 50`, guide.ID)
 	if err != nil {
 		return web.Fail(err)

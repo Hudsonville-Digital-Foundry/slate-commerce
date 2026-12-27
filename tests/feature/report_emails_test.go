@@ -209,3 +209,17 @@ func TestStaffWhoCantShareOnlyMailThemselves(t *testing.T) {
 	boss.Delete(bosses).AssertRedirectContains("")
 	client.AssertDatabaseCount("report_emails", 1)
 }
+
+func TestReportEmailsStayInTheSendersStores(t *testing.T) {
+	client := tests.New(t)
+	second, _ := secondStore(t, client)
+	user := limitedTo(client, models.RoleManager, second.ID)
+	staff := client.NewBrowser().ActingAs(&user)
+
+	question := obj{"source": "orders", "figures": []obj{{"id": "placed"}}}
+	staff.PostJSON("/admin/reports", draft("Orders", "number", question)).AssertRedirectContains("/admin/reports/")
+	path := "/admin/reports/" + text(lastReport(t, client).ID) + "/emails"
+
+	staff.PostJSON(path, mailPlan(obj{"store_id": models.FirstStore, "staff_ids": []int64{user.ID}})).AssertInvalid("store_id")
+	staff.PostJSON(path, mailPlan(obj{"store_id": second.ID, "staff_ids": []int64{user.ID}})).AssertRedirectContains("")
+}

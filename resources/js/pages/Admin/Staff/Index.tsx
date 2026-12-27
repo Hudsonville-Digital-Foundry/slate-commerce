@@ -2,7 +2,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, Notice } from '@/components/admin';
-import { SelectField, TextField } from '@/components/field';
+import { CheckField, SelectField, TextField } from '@/components/field';
 import { StaffHeader } from '@/components/staff';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +18,8 @@ interface User {
     has: string;
     /** Whether you may change their account. */
     mine: boolean;
+    /** The only stores they work on, or null for all. */
+    store_ids: number[] | null;
     invited_at: string | null;
 }
 
@@ -37,7 +39,8 @@ interface Props {
 }
 
 export default function Staff({ users, roles, only_logged }: Props) {
-    const { auth, errors } = usePage().props;
+    const { auth, errors, stores = [] } = usePage().props;
+    const several = stores.length > 1;
 
     return (
         <>
@@ -64,6 +67,7 @@ export default function Staff({ users, roles, only_logged }: Props) {
                                 <TableHead>Name</TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Role</TableHead>
+                                {several && <TableHead>Stores</TableHead>}
                                 <TableHead>
                                     <span className="sr-only">Actions</span>
                                 </TableHead>
@@ -82,6 +86,16 @@ export default function Staff({ users, roles, only_logged }: Props) {
                                     </TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>{roles.find(({ id }) => id === user.has)?.name}</TableCell>
+                                    {several && (
+                                        <TableCell>
+                                            {user.store_ids && user.has !== 'owner'
+                                                ? stores
+                                                      .filter(({ id }) => user.store_ids?.includes(id))
+                                                      .map(({ name }) => name)
+                                                      .join(', ')
+                                                : 'All'}
+                                        </TableCell>
+                                    )}
                                     <TableCell className="text-right">
                                         {user.mine && user.invited_at && !only_logged && (
                                             <Button
@@ -137,6 +151,7 @@ interface StaffFormProps {
 }
 
 function StaffForm({ user, roles, emails, close }: StaffFormProps) {
+    const { stores = [] } = usePage().props;
     const offered = roles.filter(({ id, mine }) => mine || id === user?.has);
     const [typing, setTyping] = useState(!!user || !emails);
     const form = useForm({
@@ -144,7 +159,9 @@ function StaffForm({ user, roles, emails, close }: StaffFormProps) {
         email: user?.email ?? '',
         role: user?.has ?? (offered.find(({ id }) => id === 'fulfillment') ?? offered[0])?.id ?? '',
         password: '',
+        store_ids: user?.store_ids ?? null,
     });
+    const chosen = form.data.store_ids;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -177,6 +194,43 @@ function StaffForm({ user, roles, emails, close }: StaffFormProps) {
                 options={offered.map(({ id, name }): [string, string] => [id, name])}
                 onChange={(role) => form.setData('role', role)}
             />
+            {(stores.length > 1 || chosen) && form.data.role !== 'owner' && (
+                <fieldset className="grid gap-3">
+                    <legend className="mb-2 text-sm font-medium">Stores</legend>
+                    <CheckField
+                        label="All stores"
+                        checked={!chosen}
+                        onChange={(all) => form.setData('store_ids', all ? null : [])}
+                    />
+                    {chosen &&
+                        stores.map(({ id, name }) => (
+                            <CheckField
+                                key={id}
+                                label={name}
+                                checked={chosen.includes(id)}
+                                onChange={(on) =>
+                                    form.setData(
+                                        'store_ids',
+                                        on ? [...chosen, id] : chosen.filter((other) => other !== id),
+                                    )
+                                }
+                            />
+                        ))}
+                    {chosen && (
+                        <p className="text-xs text-muted-foreground">
+                            They'll only see orders and other work from these stores. Your stores share products, stock,
+                            and customers, so they still see those if their role lets them. They can't use sync,
+                            modules, staff, API keys, the system monitor, or updates, because those are about every
+                            store.
+                        </p>
+                    )}
+                    {form.errors.store_ids && (
+                        <p role="alert" className="text-xs text-destructive">
+                            {form.errors.store_ids}
+                        </p>
+                    )}
+                </fieldset>
+            )}
             {typing ? (
                 <TextField
                     label={user ? 'New password' : 'Password'}

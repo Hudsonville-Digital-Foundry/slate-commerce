@@ -7,9 +7,18 @@ import (
 	"strconv"
 
 	"go.laravel.com/web"
+
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 )
 
 type managedKey struct{}
+
+// Theirs returns the stores that whoever is signed in works on.
+func Theirs(ctx context.Context) ([]*Store, error) {
+	stores, err := All(ctx)
+
+	return slices.DeleteFunc(stores, func(s *Store) bool { return !access.From(ctx).InStore(s.ID) }), err
+}
 
 // Managed returns the store that a member of staff is working on in the admin.
 func Managed(ctx context.Context) *Store {
@@ -39,9 +48,12 @@ func (Choose) Handle(r *web.Request, next web.Next) *web.Response {
 		return next(r)
 	}
 
-	stores, err := All(r)
+	stores, err := Theirs(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+	if len(stores) == 0 {
+		return web.Abortf(http.StatusForbidden, "The stores you worked on are gone. Ask an owner for another one.")
 	}
 
 	find := func(id int64) *Store {
@@ -72,7 +84,7 @@ func (Choose) Handle(r *web.Request, next web.Next) *web.Response {
 		}
 	}
 
-	ctx := context.WithValue(With(r.Context(), stores[0]), managedKey{}, managed)
+	ctx := context.WithValue(With(r.Context(), First(r)), managedKey{}, managed)
 
 	return next(r.WithContext(ctx))
 }

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path"
+	"slices"
 	"strconv"
 
 	"go.laravel.com/inertia"
@@ -100,7 +101,7 @@ func Edit(r *web.Request) *web.Response {
 }
 
 func edit(r *web.Request, product catalog.Product) *web.Response {
-	collections, err := model.Query[models.Collection]().OrderBy("title").Get(r)
+	collections, err := model.Query[models.Collection]().WhereRaw(access.From(r).Within(0)).OrderBy("title").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -131,7 +132,12 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 		return web.Fail(err)
 	}
 
-	if !access.From(r).Can(access.ViewCosts) {
+	theirs := access.From(r)
+	marketplaces = slices.DeleteFunc(marketplaces, func(c models.SyncConnection) bool { return !theirs.InStore(c.StoreID) })
+	listings = slices.DeleteFunc(listings, func(l models.SyncListing) bool {
+		return !slices.ContainsFunc(marketplaces, func(c models.SyncConnection) bool { return c.ID == l.SyncConnectionID })
+	})
+	if !theirs.Can(access.ViewCosts) {
 		product.HideCosts()
 	}
 
@@ -162,6 +168,10 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	input.ID = 0
+	if err := keepOthers(r, &input, models.Product{}); err != nil {
+		return web.Fail(err)
+	}
+
 	product, err := catalog.Save(r, input)
 
 	return respond.Moved(r, err, "/admin/products/"+strconv.FormatInt(product.ID, 10), "Product created.")
@@ -183,9 +193,62 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	input.ID = product.ID
+	if err := keepOthers(r, &input, product); err != nil {
+		return web.Fail(err)
+	}
+
 	_, err = catalog.Save(r, input)
 
 	return respond.Saved(r, err, "Product saved.")
+}
+
+// keepOthers leaves the stores that someone doesn't work on, and the collections in
+// them, the way they are.
+func keepOthers(r *web.Request, input *catalog.Product, product models.Product) error {
+	theirs := access.From(r)
+	if theirs.Stores() == nil {
+		return nil
+	}
+
+	var stores, collections []int64
+	if product.ID != 0 {
+		found := []models.Product{product}
+		if err := catalog.Load(r, found, "stores", "collections"); err != nil {
+			return err
+		}
+
+		stores = found[0].SoldBy()
+		for _, c := range found[0].Collections {
+			collections = append(collections, c.ID)
+		}
+	}
+
+	mine, err := model.Query[models.Collection]().WhereRaw(theirs.Within(0)).Pluck[int64](r, "id")
+	if err != nil {
+		return err
+	}
+
+	input.StoreIDs = merge(stores, input.StoreIDs, theirs.InStore)
+	input.CollectionIDs = merge(collections, input.CollectionIDs, func(id int64) bool { return slices.Contains(mine, id) })
+
+	return nil
+}
+
+// merge takes what someone may change from wanted, and the rest from before.
+func merge(before, wanted []int64, mine func(int64) bool) []int64 {
+	merged := []int64{}
+	for _, id := range before {
+		if !mine(id) {
+			merged = append(merged, id)
+		}
+	}
+	for _, id := range wanted {
+		if mine(id) {
+			merged = append(merged, id)
+		}
+	}
+
+	return merged
 }
 
 func Destroy(r *web.Request) *web.Response {
