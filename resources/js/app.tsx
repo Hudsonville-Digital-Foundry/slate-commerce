@@ -7,6 +7,6 @@ void createInertiaApp({
     serverHead: true,
     layout: (name) => (name.startsWith('Admin/') ? AdminLayout : undefined),
     progress: {
-        color: '#8a9c2c',
+        color: 'var(--ring)',
     },
 });

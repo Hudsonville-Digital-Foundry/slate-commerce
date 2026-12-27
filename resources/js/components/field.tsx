@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useId, useState } from 'react';
 
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,6 +14,26 @@ interface FieldProps {
     help?: string;
     error?: string;
     className?: string;
+}
+
+/** What is wrong with a field, or else its help. The icon tells them apart for people who don't see the red. */
+export function FieldNote({ id, error, help }: { id: string; error?: string; help?: string }) {
+    if (error) {
+        return (
+            <p id={id} className="flex gap-1.5 text-xs text-destructive">
+                <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+                <span className="min-w-0">{error}</span>
+            </p>
+        );
+    }
+
+    return (
+        help && (
+            <p id={id} className="text-xs text-muted-foreground">
+                {help}
+            </p>
+        )
+    );
 }
 
 function Field({
@@ -33,11 +54,7 @@ function Field({
                 {label}
             </Label>
             {children({ id, 'aria-invalid': !!error, 'aria-describedby': note ? `${id}-note` : undefined })}
-            {note && (
-                <p id={`${id}-note`} className={cn('text-xs text-muted-foreground', error && 'text-destructive')}>
-                    {note}
-                </p>
-            )}
+            <FieldNote id={`${id}-note`} error={error} help={help} />
         </div>
     );
 }
@@ -119,7 +136,7 @@ export function Select({ options, className, ...props }: ComponentProps<'select'
         <select
             {...props}
             className={cn(
-                'field-arrow h-9 rounded-md border border-input bg-background pl-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive',
+                'field-arrow h-9 rounded-md border border-input bg-background pl-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive',
                 className,
             )}
         >

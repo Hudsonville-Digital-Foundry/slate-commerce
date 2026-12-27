@@ -7,6 +7,8 @@
     --ink: #1f292e;
     --quiet: #55626a;
     --line: #dce1e0;
+    /* The edges of fields and choices, which people with low vision need to see. */
+    --edge: #7d8a8e;
     --soft: #e9eddc;
     --button: #34474f;
     --button-ink: #ffffff;
@@ -32,6 +34,7 @@
         --ink: #f0f3f1;
         --quiet: #b1bcc0;
         --line: #2f3a3f;
+        --edge: #6f7f86;
         --soft: #2a3421;
         --button: #c8d96f;
         --button-ink: #1f292e;
@@ -509,7 +512,7 @@ button.plain {
 .signup input {
     min-width: 16rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--radius);
     background: var(--paper);
     color: var(--ink);
@@ -883,7 +886,7 @@ legend,
     display: block;
     min-width: 3rem;
     padding: 0.5rem 0.9rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--radius);
     background: var(--surface);
     text-align: center;
@@ -914,7 +917,7 @@ legend,
 .stepper {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--radius);
     background: var(--surface);
 }
@@ -1050,7 +1053,7 @@ legend,
 
 .signup select {
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--radius);
     background: var(--paper);
     color: var(--ink);
@@ -1115,7 +1118,7 @@ legend,
     }
 }
 
-.cart[aria-busy='true'] {
+.cart.filled[aria-busy='true'] {
     opacity: 0.6;
     transition: opacity 0.2s 0.15s;
 }
@@ -1272,7 +1275,7 @@ legend,
     width: 100%;
     min-height: 2.75rem;
     padding: 0.6rem 0.8rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--ink);
@@ -1405,7 +1408,7 @@ legend,
 
 .stars {
     display: inline-block;
-    background: linear-gradient(90deg, var(--accent) calc(var(--rating) * 20%), var(--line) 0);
+    background: linear-gradient(90deg, var(--accent) calc(var(--rating) * 20%), var(--edge) 0);
     background-clip: text;
     color: transparent;
     font-size: 1.05em;
@@ -1550,7 +1553,7 @@ legend,
     width: 100%;
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--ink);

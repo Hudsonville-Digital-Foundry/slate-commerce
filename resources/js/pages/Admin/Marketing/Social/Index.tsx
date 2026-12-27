@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, ImageIcon, Mail, Plus, Share2 } from 'lucide-react';
 
-import { Empty, Notice, PageHeader, Status } from '@/components/admin';
+import { Empty, Notice, PageHeader, Status, ToneIcon, toneOf } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
@@ -126,7 +126,7 @@ export default function Index({ month, posts, unplanned, campaigns, accounts, ne
                                 <Link
                                     key={post.id}
                                     href={`${root}/posts/${post.id}`}
-                                    className="grid rounded-md border p-3 text-sm outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    className="grid rounded-md border p-3 text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     <span className="truncate font-medium">{titleOf(post)}</span>
                                     <span className="text-muted-foreground">{networksOf(post)}</span>
@@ -266,7 +266,7 @@ function Day({ day, today, outside, entries }: { day: Date; today: string; outsi
                     <Link
                         href={`${root}/posts/create?at=${encodeURIComponent(at.toISOString())}`}
                         aria-label={`New post on ${label}`}
-                        className="rounded p-0.5 text-muted-foreground opacity-0 outline-none group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="rounded p-0.5 text-muted-foreground opacity-0 outline-none group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <Plus className="size-4" aria-hidden />
                     </Link>
@@ -297,7 +297,7 @@ function EntryLink({ entry, small = false }: { entry: Entry; small?: boolean }) 
         <Link
             href={entry.href}
             className={cn(
-                'flex min-w-0 items-center gap-2 rounded-md border border-l-4 bg-background outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                'flex min-w-0 items-center gap-2 rounded-md border border-l-4 bg-background outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring',
                 edges[entry.status] ?? 'border-l-border',
                 small ? 'p-1 text-xs' : 'p-3 text-sm',
             )}
@@ -317,7 +317,14 @@ function EntryLink({ entry, small = false }: { entry: Entry; small?: boolean }) 
                     {time}, {small && entry.status === 'draft' ? 'draft' : entry.note}
                 </span>
             </span>
-            {small ? <span className="sr-only">{entry.status}</span> : <Status value={entry.status} />}
+            {small ? (
+                <>
+                    <ToneIcon tone={toneOf(entry.status)} className="size-3.5 shrink-0" />
+                    <span className="sr-only">{entry.status}</span>
+                </>
+            ) : (
+                <Status value={entry.status} />
+            )}
         </Link>
     );
 }

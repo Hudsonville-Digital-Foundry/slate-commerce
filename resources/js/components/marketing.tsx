@@ -3,7 +3,6 @@ import { useState } from 'react';
 
 import { Notice } from '@/components/admin';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ProductChoice } from '@/lib/campaigns';
@@ -35,13 +34,11 @@ export function ResultCards({ results, note = 'in the last 30 days' }: { results
     return (
         <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {cards.map(([label, value, detail]) => (
-                <Card key={label}>
-                    <CardContent>
-                        <dt className="text-sm text-muted-foreground">{label}</dt>
-                        <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-                        <dd className="text-xs text-muted-foreground">{detail}</dd>
-                    </CardContent>
-                </Card>
+                <div key={label} className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+                    <dd className="text-xs text-muted-foreground">{detail}</dd>
+                </div>
             ))}
         </dl>
     );

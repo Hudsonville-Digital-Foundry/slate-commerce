@@ -263,7 +263,7 @@ function StaffForm({ user, roles, emails, close }: StaffFormProps) {
                     We'll email them a link to choose their own password.{' '}
                     <button
                         type="button"
-                        className="rounded underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="rounded underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() => setTyping(true)}
                     >
                         Choose one for them instead

@@ -40,7 +40,7 @@ export default function Connect({
                         aria-pressed={network?.id === option.id}
                         onClick={() => setNetwork(option)}
                         className={cn(
-                            'rounded-xl border bg-card p-4 text-left shadow-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                            'rounded-xl border bg-card p-4 text-left shadow-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
                             network?.id === option.id && 'border-foreground',
                         )}
                     >

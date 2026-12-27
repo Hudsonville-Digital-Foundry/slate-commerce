@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { type KeyboardEvent, useId, useState } from 'react';
 
-import { TextField } from '@/components/field';
+import { FieldNote, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { playerOf } from '@/lib/embeds';
@@ -172,11 +172,7 @@ export function RichTextField({
                     </>
                 )}
             </div>
-            {note && (
-                <p id={`${id}-note`} className={cn('text-xs text-muted-foreground', error && 'text-destructive')}>
-                    {note}
-                </p>
-            )}
+            <FieldNote id={`${id}-note`} error={error} help={help} />
         </div>
     );
 }

@@ -148,7 +148,7 @@ function LiveTile({ tile, marks, filters, periods }: LiveTileProps) {
                 <CardTitle className="text-sm">
                     <Link
                         href={`/admin/reports/${tile.report_id}`}
-                        className="rounded outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {tile.name}
                     </Link>

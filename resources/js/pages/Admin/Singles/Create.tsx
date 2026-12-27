@@ -152,7 +152,7 @@ export default function Create(props: Props) {
                                         type="button"
                                         disabled={http.processing}
                                         onClick={() => choose(card)}
-                                        className="grid h-full w-full content-start gap-2 rounded-lg border bg-card p-3 text-left text-sm outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60"
+                                        className="grid h-full w-full content-start gap-2 rounded-lg border bg-card p-3 text-left text-sm outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                                     >
                                         <Picture card={card} className="aspect-[5/7] w-full" />
                                         <span className="font-medium">{card.name}</span>

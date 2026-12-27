@@ -74,7 +74,7 @@ func Create(r *web.Request) *web.Response {
 	return edit(r, catalog.Product{
 		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Media: []catalog.Medium{}, CollectionIDs: []int64{}, PlanIDs: []int64{},
 		StoreIDs: []int64{store.Managed(r).ID},
-		Variants: []catalog.Variant{{OptionValues: []string{}, TrackInventory: true, RequiresShipping: true, Taxable: true}},
+		Variants: []catalog.Variant{{OptionValues: []string{}, OneOfAKind: new(false), TrackInventory: true, RequiresShipping: true, Taxable: true}},
 	})
 }
 

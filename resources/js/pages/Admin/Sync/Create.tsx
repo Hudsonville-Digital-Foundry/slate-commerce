@@ -43,7 +43,7 @@ export default function Create({ systems, first }: { systems: System[]; first: b
                         aria-pressed={system?.id === option.id}
                         onClick={() => setSystem(option)}
                         className={cn(
-                            'rounded-xl border bg-card p-4 text-left shadow-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                            'rounded-xl border bg-card p-4 text-left shadow-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
                             system?.id === option.id && 'border-foreground',
                         )}
                     >

@@ -130,7 +130,7 @@ function List({
                             <span className="min-w-0">
                                 <Link
                                     href={`${path}/${entry.id}`}
-                                    className="rounded font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    className="rounded font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     {entry.name}
                                 </Link>
@@ -164,7 +164,7 @@ function ReadyMade({ id, name, help }: Ready) {
                 variant="outline"
                 size="sm"
                 className="w-fit"
-                aria-label={`Use the dashboard ${name}`}
+                aria-label={`Use this one: ${name}`}
                 disabled={form.processing}
                 onClick={() => form.post('/admin/dashboards')}
             >

@@ -883,7 +883,7 @@ function VariantImage({
                 {[{ url: '', alt: '', thumbnail_url: '' }, ...images].map((image, index) => (
                     <label
                         key={image.url}
-                        className="grid size-14 cursor-pointer place-items-center overflow-hidden rounded-md border text-xs text-muted-foreground has-checked:border-brand-strong has-checked:ring-1 has-checked:ring-brand-strong has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                        className="grid size-14 cursor-pointer place-items-center overflow-hidden rounded-md border text-xs text-muted-foreground has-checked:border-brand-strong has-checked:ring-1 has-checked:ring-brand-strong has-focus-visible:ring-2 has-focus-visible:ring-ring"
                     >
                         <input
                             type="radio"

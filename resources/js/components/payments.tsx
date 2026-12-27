@@ -21,7 +21,7 @@ export function PaymentChoice({ payments, value, onChange }: PaymentChoiceProps)
             {payments.map((payment) => (
                 <label
                     key={payment.id}
-                    className="flex cursor-pointer items-center gap-3 rounded-md border p-3 hover:bg-muted/50 has-checked:border-brand-strong has-checked:bg-accent/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                    className="flex cursor-pointer items-center gap-3 rounded-md border p-3 hover:bg-muted/50 has-checked:border-brand-strong has-checked:bg-accent/50 has-focus-visible:ring-2 has-focus-visible:ring-ring"
                 >
                     <input
                         type="radio"

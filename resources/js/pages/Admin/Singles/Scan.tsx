@@ -252,7 +252,7 @@ export default function Scan(props: Props) {
                                 >
                                     {camera ? 'Stop the camera' : 'Start the camera'}
                                 </Button>
-                                <label className="w-fit cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent">
+                                <label className="w-fit cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium shadow-xs focus-within:ring-2 focus-within:ring-ring hover:bg-accent">
                                     Choose photos
                                     <input
                                         type="file"
@@ -653,7 +653,7 @@ function Row({
                         </Button>
                     </div>
                 </div>
-                {scan.note && <p className="text-sm font-medium text-amber-700 dark:text-amber-400">{scan.note}</p>}
+                {scan.note && <p className="text-sm font-medium text-warning">{scan.note}</p>}
                 {(scan.problem || problem) && (
                     <p role="alert" className="text-sm text-destructive">
                         {scan.problem || problem}
@@ -843,7 +843,7 @@ function FindCard({ scan, games, languages, onChoose }: FindCardProps) {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => attempt(onChoose(card))}
-                                className="grid h-full w-full content-start gap-1 rounded-lg border p-2 text-left text-sm outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60"
+                                className="grid h-full w-full content-start gap-1 rounded-lg border p-2 text-left text-sm outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                             >
                                 {card.image_url && (
                                     <img

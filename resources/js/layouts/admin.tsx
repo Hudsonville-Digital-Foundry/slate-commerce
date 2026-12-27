@@ -195,7 +195,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                                                         href={to}
                                                         aria-current={active ? 'page' : undefined}
                                                         className={cn(
-                                                            'relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                                            'relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
                                                             active &&
                                                                 'bg-accent font-medium text-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r before:bg-brand-strong hover:bg-accent',
                                                         )}
@@ -215,7 +215,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         href={props.store.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-4 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="mt-4 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <ExternalLink className="size-4" aria-hidden />
                         View your store
@@ -225,7 +225,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                             href="/admin/account"
                             aria-current={path === '/admin/account' ? 'page' : undefined}
                             title={`Your account, ${props.auth?.email}`}
-                            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-1.5 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-accent"
+                            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-1.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent"
                         >
                             <span
                                 aria-hidden
@@ -315,7 +315,7 @@ function Flash({ message, secret, dismiss }: { message: string; secret?: string;
                 <button
                     type="button"
                     aria-label="Dismiss"
-                    className="rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={dismiss}
                 >
                     <X className="size-4" aria-hidden />

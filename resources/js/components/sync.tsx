@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-import { PageHeader } from '@/components/admin';
+import { PageHeader, type Tone, ToneBadge } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCan } from '@/lib/access';
@@ -68,20 +68,16 @@ export function SyncHeader({ title, children }: { title: string; children?: Reac
     );
 }
 
-const listingTones: Record<Listing['status'], string> = {
-    waiting: 'bg-warning-soft text-warning',
-    live: 'bg-success-soft text-success',
-    refused: 'bg-danger-soft text-destructive',
-    ending: 'bg-warning-soft text-warning',
-    ended: 'bg-secondary text-muted-foreground',
+const listingTones: Record<Listing['status'], Tone> = {
+    waiting: 'waiting',
+    live: 'good',
+    refused: 'bad',
+    ending: 'waiting',
+    ended: 'quiet',
 };
 
 export function ListingBadge({ status }: { status: Listing['status'] }) {
-    return (
-        <Badge variant="secondary" className={listingTones[status]}>
-            {listingStates[status]}
-        </Badge>
-    );
+    return <ToneBadge tone={listingTones[status]}>{listingStates[status]}</ToneBadge>;
 }
 
 const states: Record<State, string> = {
@@ -101,17 +97,15 @@ export function StateBadge({ connection }: { connection: ConnectionRow }) {
     const behind = state === 'live' && !stuck && waiting.products + waiting.levels + waiting.additions > 0;
     const text = busy ? 'Syncing now' : behind ? 'Sending changes' : stuck ? 'Needs a person' : states[state];
 
+    if (['failing', 'held'].includes(state) || stuck) {
+        return <ToneBadge tone="bad">{text}</ToneBadge>;
+    }
+    if (state === 'live' && !behind && !busy) {
+        return <ToneBadge tone="good">{text}</ToneBadge>;
+    }
+
     return (
-        <Badge
-            variant="secondary"
-            className={
-                ['failing', 'held'].includes(state) || stuck
-                    ? 'bg-danger-soft text-destructive'
-                    : state === 'live' && !behind
-                      ? 'bg-success-soft text-success'
-                      : undefined
-            }
-        >
+        <Badge variant="secondary">
             {(running || behind) && <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />}
             {text}
         </Badge>
@@ -121,17 +115,9 @@ export function StateBadge({ connection }: { connection: ConnectionRow }) {
 const troubled: Standing[] = ['alike', 'no_sku', 'refused'];
 
 export function StandingBadge({ standing }: { standing: Standing }) {
-    return (
-        <Badge
-            variant="secondary"
-            className={cn(
-                standing === 'there' && 'bg-success-soft text-success',
-                troubled.includes(standing) && 'bg-warning-soft text-warning',
-            )}
-        >
-            {standings[standing]}
-        </Badge>
-    );
+    const tone = standing === 'there' ? 'good' : troubled.includes(standing) ? 'waiting' : 'quiet';
+
+    return <ToneBadge tone={tone}>{standings[standing]}</ToneBadge>;
 }
 
 export function JobTable({ jobs, connections }: { jobs: SyncJob[]; connections: SyncConnection[] }) {
@@ -177,7 +163,7 @@ export function JobTable({ jobs, connections }: { jobs: SyncJob[]; connections: 
 
 export function JobStatus({ job }: { job: SyncJob }) {
     if (job.status === 'failed') {
-        return <Badge variant="destructive">Failed</Badge>;
+        return <ToneBadge tone="bad">Failed</ToneBadge>;
     }
 
     return (
