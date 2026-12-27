@@ -9,6 +9,7 @@
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
+        "test": "vp test run resources/js",
         "check": "vp check",
         "check:fix": "vp check --fix",
         "e2e": "playwright test --config tests/e2e",

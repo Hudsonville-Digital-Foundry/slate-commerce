@@ -23,6 +23,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -w .`
 - Typecheck frontend: `npm run types:check`
+- Run frontend tests: `npm test`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
 

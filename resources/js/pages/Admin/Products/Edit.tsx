@@ -1,8 +1,8 @@
 import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
-import { Confirm, PageHeader } from '@/components/admin';
+import { Confirm, Notice, PageHeader } from '@/components/admin';
 import { CopyPhotos } from '@/components/copy-photos';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { FileButton, Gallery } from '@/components/gallery';
@@ -10,6 +10,7 @@ import { VariantFinder } from '@/components/lookups';
 import { RichTextField } from '@/components/rich-text';
 import { useStoreName } from '@/components/stores';
 import { ListingBadge } from '@/components/sync';
+import { AllVariants, OptionFields } from '@/components/variant-options';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,6 +20,7 @@ import { useMoney } from '@/lib/money';
 import type { Listing, SyncConnection } from '@/lib/sync';
 import { describePlan } from '@/lib/subscriptions';
 import { formatBytes } from '@/lib/units';
+import { addOption, type Choices, copyVariant, removed, removeOption, variantName } from '@/lib/variants';
 import type { BundleItem, Download, Medium, Photo, ProductInput, SubscriptionPlan, VariantInput } from '@/types';
 
 interface Props {
@@ -31,7 +33,15 @@ interface Props {
     plans: SubscriptionPlan[];
     /** The IDs of one-of-a-kind variants that sold. */
     gone: number[];
+    /** Whether this is a trading card, whose options Slate sets itself. */
+    is_card: boolean;
 }
+
+const fill = (product: ProductInput): ProductInput => ({
+    ...product,
+    options: product.options ?? [],
+    media: product.media ?? [],
+});
 
 export default function Edit({
     product,
@@ -41,24 +51,48 @@ export default function Edit({
     listings,
     plans,
     gone,
+    is_card: isCard,
 }: Props) {
     const { currency } = useMoney();
     const { stores = [] } = usePage().props;
     const storeName = useStoreName();
-    const form = useForm<ProductInput>({ ...product, options: product.options ?? [], media: product.media ?? [] });
+    const form = useForm<ProductInput>(fill(product));
     const errors = form.errors as Record<string, string | undefined>;
     const { data } = form;
     const [showsGone, setShowsGone] = useState(false);
     const sold = data.variants.filter(({ id }) => gone.includes(id)).length;
 
+    // Rows that show everything about a variant. A shop with a single one sees it all anyway...
+    const [open, setOpen] = useState<number[]>([]);
+    const [priced, setPriced] = useState(0);
+    const inRows = data.variants.length > 1;
+    const leaving = removed(product.variants, data.variants);
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
 
+        form.transform((now) => ({ ...now, variants: now.variants.map((v) => ({ ...v, id: Math.max(0, v.id) })) }));
+
+        // From here on, new variants go by the IDs they were saved with...
+        const onSuccess = ({ props }: { props: unknown }) => {
+            const { product: saved } = props as Partial<Props>;
+
+            if (saved) {
+                form.setData(fill(saved));
+            }
+        };
+
         if (product.id === 0) {
-            form.post('/admin/products');
+            form.post('/admin/products', { onSuccess });
         } else {
-            form.put(`/admin/products/${product.id}`, { preserveScroll: true });
+            form.put(`/admin/products/${product.id}`, { preserveScroll: true, onSuccess });
         }
+    };
+
+    // What the server said was about variants by their place, which may be another one now...
+    const choose = (change: (now: Choices) => Partial<Choices>) => {
+        form.clearErrors();
+        form.setData((now) => ({ ...now, ...change(now) }));
     };
 
     const setVariant = (index: number, change: Partial<VariantInput>) =>
@@ -86,36 +120,20 @@ export default function Edit({
             };
         });
 
-    // Every variant keeps one value for each option...
-    const addOption = () =>
-        form.setData((now) => ({
-            ...now,
-            options: [...now.options, ''],
-            variants: now.variants.map((v) => ({ ...v, option_values: [...v.option_values, ''] })),
-        }));
-    const removeOption = (index: number) =>
-        form.setData((now) => ({
-            ...now,
-            options: now.options.filter((_, i) => i !== index),
-            variants: now.variants.map((v) => ({ ...v, option_values: v.option_values.filter((_, i) => i !== index) })),
-        }));
     const addVariant = () => {
         const last = data.variants[data.variants.length - 1];
 
         if (last) {
-            form.setData('variants', [
-                ...data.variants,
-                {
-                    ...last,
-                    id: 0,
-                    sku: '',
-                    barcode: '',
-                    option_values: last.option_values.map(() => ''),
-                    image_url: '',
-                    photos: [],
-                    downloads: [],
-                },
-            ]);
+            const added = {
+                ...copyVariant(
+                    data.variants,
+                    last,
+                    last.option_values.map(() => ''),
+                ),
+                one_of_a_kind: last.one_of_a_kind,
+            };
+            choose(({ variants }) => ({ variants: [...variants, added] }));
+            setOpen([...open, added.id]);
         }
     };
 
@@ -172,38 +190,57 @@ export default function Edit({
                         </CardHeader>
                         <CardContent className="grid gap-6">
                             {data.options.map((option, index) => (
-                                <div key={index} className="flex items-end gap-2">
-                                    <TextField
-                                        className="flex-1"
-                                        label={`Option ${index + 1}`}
-                                        placeholder="Size, color or material"
-                                        required
-                                        value={option}
-                                        error={errors.options}
-                                        onChange={(name) =>
-                                            form.setData(
-                                                'options',
-                                                data.options.map((o, i) => (i === index ? name : o)),
-                                            )
-                                        }
-                                    />
-                                    {(data.variants.length === 1 || data.options.length > 1) && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label={`Remove option ${index + 1}`}
-                                            onClick={() => removeOption(index)}
-                                        >
-                                            <Trash2 />
-                                        </Button>
-                                    )}
-                                </div>
+                                <OptionFields
+                                    key={index}
+                                    index={index}
+                                    choices={data}
+                                    saved={product.variants}
+                                    error={errors.options}
+                                    namesOnly={isCard}
+                                    onName={(name) => form.setData('options', data.options.with(index, name))}
+                                    onVariants={(variants) => choose(() => ({ variants }))}
+                                    onRemove={
+                                        data.options.length > 1 || !data.variants.some((v) => v.one_of_a_kind)
+                                            ? () => choose((now) => removeOption(now, index))
+                                            : undefined
+                                    }
+                                />
                             ))}
                             {data.options.length < 3 && (
-                                <Button type="button" variant="outline" size="sm" className="w-fit" onClick={addOption}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-fit"
+                                    onClick={() => choose(addOption)}
+                                >
                                     Add option
                                 </Button>
+                            )}
+                            {inRows && !isCard && (
+                                <AllVariants
+                                    choices={data}
+                                    saved={product.variants}
+                                    title={data.title}
+                                    currency={currency}
+                                    onChange={(variants) => choose(() => ({ variants }))}
+                                    onPrice={(price) => {
+                                        form.setData(
+                                            'variants',
+                                            data.variants.map((v) => (v.one_of_a_kind ? v : { ...v, price })),
+                                        );
+                                        setPriced(priced + 1);
+                                    }}
+                                />
+                            )}
+                            {leaving.length > 0 && (
+                                <Notice>
+                                    When you save, {nameSome(leaving.map((v) => variantName(v.option_values)))}{' '}
+                                    {leaving.length === 1
+                                        ? 'goes away, along with its stock'
+                                        : 'go away, along with their stock'}
+                                    . Orders that have {leaving.length === 1 ? 'it' : 'them'} stay as they are.
+                                </Notice>
                             )}
                             {sold > 0 && (
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
@@ -220,30 +257,48 @@ export default function Edit({
                                     </Button>
                                 </div>
                             )}
-                            {data.variants.map((variant, index) =>
-                                !showsGone && gone.includes(variant.id) && !hasError(errors, index) ? null : (
+                            {data.variants.map((variant, index) => {
+                                const broken = hasError(errors, index);
+
+                                if (!showsGone && gone.includes(variant.id) && !broken) {
+                                    return null;
+                                }
+
+                                const shared = {
+                                    variant,
+                                    currency,
+                                    onChange: (change: Partial<VariantInput>) => setVariant(index, change),
+                                    onRemove: inRows
+                                        ? () =>
+                                              choose(({ variants }) => ({
+                                                  variants: variants.filter(({ id }) => id !== variant.id),
+                                              }))
+                                        : undefined,
+                                };
+                                // An amount field keeps what was typed, so a price for all of them starts it over...
+                                const key = `${variant.id}-${priced}`;
+
+                                return inRows && !broken && !open.includes(variant.id) ? (
+                                    <VariantRow key={key} {...shared} onOpen={() => setOpen([...open, variant.id])} />
+                                ) : (
                                     <VariantFields
-                                        key={variant.id || `new-${index}`}
-                                        variant={variant}
+                                        key={key}
+                                        {...shared}
                                         options={data.options}
+                                        // The only variant takes its values from the options above it...
+                                        hidesValues={!inRows && !isCard && !variant.one_of_a_kind}
                                         images={data.media.filter((image) => !image.video)}
-                                        currency={currency}
                                         errors={errors}
                                         prefix={`variants.${index}`}
-                                        onChange={(change) => setVariant(index, change)}
                                         onPhotos={(change) => setPhotos(index, change)}
-                                        onRemove={
-                                            data.variants.length > 1
-                                                ? () =>
-                                                      form.setData(
-                                                          'variants',
-                                                          data.variants.filter((_, i) => i !== index),
-                                                      )
+                                        onClose={
+                                            inRows && !broken
+                                                ? () => setOpen(open.filter((id) => id !== variant.id))
                                                 : undefined
                                         }
                                     />
-                                ),
-                            )}
+                                );
+                            })}
                             {data.options.length > 0 && (
                                 <Button
                                     type="button"
@@ -437,6 +492,13 @@ export default function Edit({
     );
 }
 
+/** Names a few things in a sentence, such as "S / Red, S / Blue, and 4 more". */
+function nameSome(names: string[]) {
+    const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names;
+
+    return new Intl.ListFormat('en-US').format(shown);
+}
+
 /** Whether something is wrong with a variant, so that it can't stay out of sight. */
 function hasError(errors: Record<string, string | undefined>, index: number) {
     return Object.keys(errors).some((field) => field.startsWith(`variants.${index}.`));
@@ -483,9 +545,48 @@ function Marketplaces({
     );
 }
 
+interface VariantRowProps {
+    variant: VariantInput;
+    currency: string;
+    onChange: (change: Partial<VariantInput>) => void;
+    onRemove?: () => void;
+    onOpen: () => void;
+}
+
+/** The short version of a variant, for a list of many. */
+function VariantRow({ variant, currency, onChange, onRemove, onOpen }: VariantRowProps) {
+    const name = variantName(variant.option_values) || 'New variant';
+
+    return (
+        <div
+            role="group"
+            aria-label={name}
+            className="grid grid-cols-2 items-end gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,1fr)_8rem_12rem_auto]"
+        >
+            <p className="col-span-2 self-center text-sm font-medium break-words sm:col-span-1">{name}</p>
+            <MoneyField
+                label="Price"
+                currency={currency}
+                value={variant.price}
+                onChange={(price) => onChange({ price })}
+            />
+            <TextField label="SKU" value={variant.sku} onChange={(sku) => onChange({ sku })} />
+            <div className="col-span-2 flex justify-end sm:col-span-1">
+                <Button type="button" variant="ghost" size="icon" aria-label={`More about ${name}`} onClick={onOpen}>
+                    <ChevronDown />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${name}`} onClick={onRemove}>
+                    <Trash2 />
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 interface VariantFieldsProps {
     variant: VariantInput;
     options: string[];
+    hidesValues: boolean;
     images: Medium[];
     currency: string;
     errors: Record<string, string | undefined>;
@@ -493,11 +594,13 @@ interface VariantFieldsProps {
     onChange: (change: Partial<VariantInput>) => void;
     onPhotos: (change: (photos: Photo[]) => Photo[]) => void;
     onRemove?: () => void;
+    onClose?: () => void;
 }
 
 function VariantFields({
     variant,
     options,
+    hidesValues,
     images,
     currency,
     errors,
@@ -505,6 +608,7 @@ function VariantFields({
     onChange,
     onPhotos,
     onRemove,
+    onClose,
 }: VariantFieldsProps) {
     const can = useCan();
     const isBundle = !!variant.bundle?.length;
@@ -514,7 +618,7 @@ function VariantFields({
             <legend className="px-1 text-sm font-medium">
                 {variant.option_values.filter(Boolean).join(' / ') || 'Default'}
             </legend>
-            {options.map((option, index) => (
+            {(hidesValues ? [] : options).map((option, index) => (
                 <TextField
                     key={index}
                     label={option || `Option ${index + 1}`}
@@ -623,11 +727,19 @@ function VariantFields({
                 error={errors[`${prefix}.downloads`]}
                 onChange={(downloads) => onChange({ downloads })}
             />
-            {onRemove && (
-                <Button type="button" variant="ghost" size="sm" className="w-fit text-destructive" onClick={onRemove}>
-                    Remove variant
-                </Button>
-            )}
+            <div className="flex flex-wrap justify-between gap-2 sm:col-span-2">
+                {onRemove && (
+                    <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={onRemove}>
+                        Remove variant
+                    </Button>
+                )}
+                {onClose && (
+                    <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+                        <ChevronUp />
+                        Show less
+                    </Button>
+                )}
+            </div>
         </fieldset>
     );
 }

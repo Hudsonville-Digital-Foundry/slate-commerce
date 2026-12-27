@@ -42,6 +42,26 @@ A gallery mixes these in any order. Shoppers see the first one first. Describe w
 
 A product can have up to three options, such as size and color. Each combination you sell is a variant with its own price, SKU, barcode, and stock.
 
+Slate makes the variants for you:
+
+1. Choose **Add option** and name it, such as Size.
+2. Under **Values**, type `S, M, L` and press Enter.
+3. Do the same for the next option, such as Color. You get a variant for every combination.
+4. Set the prices and SKUs. **One price for all** and **Fill in** save you some typing, and the arrow on a variant shows the rest of what you can set.
+5. Remove the combinations you don't sell, and choose **Save**.
+6. Count your [stock](inventory.md) on the **Inventory** page. New variants start at zero.
+
+When you change the options later:
+
+- **A new value** makes only its own variants. The ones you have keep their stock and SKUs, and the ones you removed stay away. Each new variant copies its price and settings from the one that's most like it, so check those before you save.
+- **A new option** gives its first value to the variants you already have, along with their stock. If you add Color to a shirt you sell in three sizes and type Red first, everything you have in stock counts as red.
+- **To rename a value**, click it and type. Its variants keep their stock.
+- **Removing a value** removes its variants and their stock when you save. Slate says which ones first. Changed your mind? Type the value again before you save, and they come back as they were.
+
+Slate makes up to 250 variants for a product this way. It leaves [one-of-a-kind things](#things-that-are-one-of-a-kind) alone, and [trading cards](singles.md) get their variants from their conditions and finishes instead.
+
+What you can set for each variant:
+
 - **Price before a sale** is shown as the old price. Set the price itself to what shoppers pay now.
 - **What it costs you** is for [reports about your profit](reports.md#profit-and-margin). See [below](#what-a-product-costs-you).
 - **Count stock** keeps a count and stops sales at zero. Turn it off for things that never run out.
