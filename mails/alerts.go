@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/alerts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
@@ -37,6 +38,8 @@ type Alert struct {
 	SettingsURL string
 
 	from sender
+	// storeID is the store that it is about, or 0 for something that stores share.
+	storeID int64
 }
 
 type AlertLine struct{ Name, Value string }
@@ -84,6 +87,11 @@ func sendAlert(ctx context.Context, name string, event outbox.Event) error {
 		return err
 	}
 
+	may, err := access.Of(ctx, user)
+	if err != nil || message.storeID != 0 && !may.InStore(message.storeID) {
+		return err
+	}
+
 	// Staff sign in at the first store's address...
 	admin := store.First(ctx).URL + "/admin"
 	message.URL, message.SettingsURL = admin+message.URL, admin+"/account"
@@ -97,7 +105,7 @@ func newAlert(ctx context.Context, storeID int64) (*Alert, error) {
 		return nil, err
 	}
 
-	return &Alert{Store: shop.Name, from: sender{shop}}, nil
+	return &Alert{Store: shop.Name, from: sender{shop}, storeID: storeID}, nil
 }
 
 // aboutOrder tells about an order once, when it is certain: when it is paid, or
@@ -171,6 +179,7 @@ func aboutStock(ctx context.Context, _ models.User, event outbox.Event) (*Alert,
 		return nil, err
 	}
 
+	message.storeID = 0
 	message.Title, message.Text = fmt.Sprintf("%d items are almost gone", len(low)), "You may want to order more of these."
 	if len(low) == 1 {
 		message.Title, message.Text = low[0].Product+" is almost gone", "You may want to order more."

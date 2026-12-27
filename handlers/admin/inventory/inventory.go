@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -59,6 +60,14 @@ func Show(r *web.Request) *web.Response {
 		With("location", "order", "user").OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	// Stores share their stock, but not everyone may see the orders behind a change...
+	may := access.From(r)
+	for i, m := range movements.Items() {
+		if m.Order != nil && !(may.Can(access.ViewOrders) && may.InStore(m.Order.StoreID)) {
+			movements.Items()[i].Order = nil
+		}
 	}
 
 	return inertia.Render("Admin/Inventory/Show", inertia.Props{"variant": variant, "movements": movements})

@@ -41,7 +41,7 @@ func Index(r *web.Request) *web.Response {
 
 	found, err := model.Query[models.TradeIn]().With("customer", "items").
 		WhereEqIf(f.Status != "", "status", f.Status).
-		WhereEqIf(f.StoreID != 0, "store_id", f.StoreID).
+		WhereRaw(access.From(r).Within(f.StoreID)).
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {
 				return q.WhereContains("number", f.Search).
@@ -161,7 +161,7 @@ func lotsFor(r *web.Request, tradeIn *models.TradeIn) (bool, []models.Lot, error
 		return false, nil, err
 	}
 
-	found, err := model.Query[models.Lot]().WhereEq("status", models.LotOpen).OrderByDesc("id").Get(r)
+	found, err := model.Query[models.Lot]().WhereRaw(access.From(r).Within(0)).WhereEq("status", models.LotOpen).OrderByDesc("id").Get(r)
 
 	return true, found, err
 }

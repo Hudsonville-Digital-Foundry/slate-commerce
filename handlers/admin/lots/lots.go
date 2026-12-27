@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"strconv"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/card"
@@ -25,7 +27,7 @@ import (
 const path = "/admin/singles/lots"
 
 func Index(r *web.Request) *web.Response {
-	found, err := model.Query[models.Lot]().OrderBy("status").OrderByDesc("id").Paginate(r, r.Page(50))
+	found, err := model.Query[models.Lot]().WhereRaw(access.From(r).Within(0)).OrderBy("status").OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -368,6 +370,17 @@ type tradeInForm struct {
 	LotID int64 `json:"lot_id"`
 }
 
+// MayUse refuses the lot of a store that someone doesn't work on. A new one has no
+// ID yet.
+func MayUse(r *web.Request, id int64) error {
+	theirs, err := model.Query[models.Lot]().WhereEq("id", id).WhereRaw(access.From(r).Within(0)).Exists(r)
+	if err != nil {
+		return err
+	}
+
+	return auth.Allow(id == 0 || theirs)
+}
+
 // StoreTradeIn puts the cards of a trade-in in a lot.
 func StoreTradeIn(r *web.Request) *web.Response {
 	tradeIn, err := model.FromRoute[models.TradeIn](r)
@@ -377,6 +390,10 @@ func StoreTradeIn(r *web.Request) *web.Response {
 
 	f, err := r.JSON[tradeInForm]()
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := MayUse(r, f.LotID); err != nil {
 		return web.Fail(err)
 	}
 

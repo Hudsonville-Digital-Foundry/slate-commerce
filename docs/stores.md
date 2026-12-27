@@ -2,7 +2,7 @@
 
 Say you own a game shop, and you also sell craft sodas under another name. You don't need a second Slate for that. One installation can run both, each with its own address and website, and you look after them in one admin.
 
-They do have to belong to the same company. Payments go to one account, and everyone who works in your admin can see every store. If you're setting up Slate for somebody else's business, give them an installation of their own.
+They do have to belong to the same company. Payments go to one account, and your stores share their products, stock, and customers. You can [limit someone to certain stores](staff.md#limiting-someone-to-certain-stores), but they'll still see what the stores share if their role lets them. If you're setting up Slate for somebody else's business, give them an installation of their own.
 
 ## What each store has
 
@@ -14,7 +14,7 @@ They do have to belong to the same company. Payments go to one account, and ever
 | Collections and discount codes | [Price lists and business accounts](wholesale.md) |
 | Delivery rates, and whether [prices include tax](checkout.md#prices-that-include-tax) | Tax rates |
 | Orders and carts | Customers, their sign-in, and their [store credit](store-credit.md) |
-| [Applications](wholesale.md#applications) for a business account, and their form | Staff |
+| [Applications](wholesale.md#applications) for a business account, and their form | [Staff](staff.md), unless you limit someone to certain stores |
 | Site, pages, blog, and redirects | |
 | Connections to Shopify, Lightspeed, WooCommerce, and other systems | Currency |
 | [Rewards](rewards.md) and the points customers have | |
