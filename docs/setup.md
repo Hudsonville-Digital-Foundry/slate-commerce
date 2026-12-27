@@ -66,6 +66,7 @@ Place an order the way a customer would:
 | Orders | Send, refund, and cancel | [Orders](orders.md) |
 | Products, Collections | Describe what you sell | [Products and collections](products.md) |
 | Singles | Sell trading cards one by one, with the module on | [Trading card singles](singles.md) |
+| Singles, then TCGplayer | Sell your singles on TCGplayer with files, with the module on | [Selling on TCGplayer](tcgplayer.md) |
 | Inventory | Count stock | [Stock and locations](inventory.md) |
 | Customers | Look someone up | [Customers](customers.md) |
 | Discounts | Make codes | [Discount codes](discounts.md) |

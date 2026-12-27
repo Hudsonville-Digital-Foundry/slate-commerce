@@ -81,6 +81,10 @@ You can price a lot at a percentage of what its cards are worth, or set a fixed 
 
 Open the card's product and select **List on eBay**. Slate [fills in what it knows about the card](ebay.md#trading-cards).
 
+## Selling cards on TCGplayer
+
+TCGplayer doesn't let new software connect to it, so this one goes with files. [Slate makes the file with your stock and prices](tcgplayer.md), and takes what sold there off your stock.
+
 ## Importing what you have
 
 Under **Import**, use **Trading cards from TCGplayer** with the file that TCGplayer exports from your inventory, or [a file of your own](csv-files.md#trading-cards).

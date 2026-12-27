@@ -76,6 +76,7 @@ Running your store:
 - [Products and collections](docs/products.md)
 - [Stock and locations](docs/inventory.md)
 - [Trading card singles](docs/singles.md)
+- [Selling on TCGplayer](docs/tcgplayer.md)
 - [Orders](docs/orders.md)
 - [Shipping labels](docs/shipping-labels.md)
 - [3D printing with Bambuddy](docs/bambuddy.md)

@@ -21,6 +21,7 @@ var owned = map[string]string{
 	"/listings/{listing}":                           "select c.store_id from sync_listings l join sync_connections c on c.id = l.sync_connection_id where l.id = ?",
 	"/collections/{collection}":                     "select store_id from collections where id = ?",
 	"/singles/lots/{lot}":                           "select store_id from lots where id = ?",
+	"/singles/tcgplayer/files/{file}":               "select store_id from tcgplayer_files where id = ?",
 	"/discounts/{discount}":                         "select store_id from discounts where id = ?",
 	"/subscriptions/{subscription}":                 "select store_id from subscriptions where id = ?",
 	"/wholesale/applications/{company_application}": "select store_id from company_applications where id = ?",

@@ -54,6 +54,7 @@ import (
 	adminsubscriptions "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tcgplayer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/updates"
@@ -88,6 +89,9 @@ func admin(route *routing.Router) {
 	syncRoutes(route)
 	setupRoutes(route)
 }
+
+// cardFileLimits leaves room for everything that TCGplayer sells of a game.
+var cardFileLimits = web.Limits{Uploads: 100 << 20}
 
 // tradeInLimits leaves room for a box full of single cards.
 var tradeInLimits = web.Limits{Fields: 20_000}
@@ -245,6 +249,14 @@ func singleRoutes(route *routing.Router) {
 	sell.Post("/singles/lots/{lot}/order", lots.StoreOrder)
 	changeLot.Post("/singles/lots/{lot}/copies", lots.StoreCopy)
 	change.Put("/singles/{single}", singles.Update)
+
+	tcg := change.Middleware(policies.WhileOn("tcgplayer"))
+	tcg.Get("/singles/tcgplayer", tcgplayer.Index)
+	tcg.Put("/singles/tcgplayer/settings", tcgplayer.UpdateSettings)
+	tcg.Post("/singles/tcgplayer/files", tcgplayer.Store).Limits(cardFileLimits)
+	tcg.Put("/singles/tcgplayer/files/{file}", tcgplayer.Update)
+	tcg.Put("/singles/tcgplayer/files/{file}/sales", tcgplayer.UpdateSales).Limits(tradeInLimits)
+	tcg.Get("/singles/tcgplayer/files/{file}/upload.csv", tcgplayer.Download)
 }
 
 func discountRoutes(route *routing.Router) {
