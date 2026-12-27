@@ -160,7 +160,7 @@ func TestTheProductFormKnowsWhatIsACard(t *testing.T) {
 	red, _ := sellMugs(t, client.Context())
 	manager := signIn(client, models.RoleManager)
 
-	manager.Get("/admin/products/" + text(card.Product.ID)).AssertInertia("Admin/Products/Edit").AssertProp("is_card", true)
+	manager.Get("/admin/products/"+text(card.Product.ID)).AssertInertia("Admin/Products/Edit").AssertProp("is_card", true)
 	manager.Get("/admin/products/"+text(red.ProductID)).AssertProp("is_card", false)
 }
 
