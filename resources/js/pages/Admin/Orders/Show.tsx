@@ -12,6 +12,7 @@ import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
+import { buyerOf } from '@/lib/customers';
 import { formatDate, formatDay, useMoney } from '@/lib/money';
 import { fromGrams, usePreferredWeightUnit } from '@/lib/units';
 import type { Address, Order, OrderItem, PrintsDesk } from '@/types';
@@ -256,11 +257,11 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                         <CardContent className="grid gap-3 text-sm">
                             {order.customer_id && can('customers.view') ? (
                                 <Link href={`/admin/customers/${order.customer_id}`} className="break-all underline">
-                                    {order.email}
+                                    {buyerOf(order)}
                                 </Link>
                             ) : (
                                 <p className="break-all">
-                                    {order.email || (order.origin ? 'No email address' : 'Sold in person')}
+                                    {buyerOf(order) || (order.origin ? 'No email address' : 'Sold in person')}
                                 </p>
                             )}
                             {order.company &&

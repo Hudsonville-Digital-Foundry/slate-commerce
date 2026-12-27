@@ -5,6 +5,7 @@ import { EditDialog } from '@/components/admin';
 import { TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { customerLabel, realName } from '@/lib/customers';
 import { useMoney } from '@/lib/money';
 
 export interface Person {
@@ -136,8 +137,8 @@ export function CustomerField({ person, error, onChoose }: CustomerFieldProps) {
         return (
             <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
                 <div className="min-w-0">
-                    <p className="font-medium">{person.name || person.email || 'No name'}</p>
-                    {person.name && person.email && <p className="break-all">{person.email}</p>}
+                    <p className="font-medium">{customerLabel(person)}</p>
+                    {realName(person.name) && person.email && <p className="break-all">{person.email}</p>}
                     {person.phone && <p>{person.phone}</p>}
                     {person.store_credit !== 0 && (
                         <p className="text-muted-foreground">{money(person.store_credit)} of store credit</p>
@@ -156,14 +157,14 @@ export function CustomerField({ person, error, onChoose }: CustomerFieldProps) {
         <div className="grid gap-3">
             <Finder<Person>
                 path="/admin/lookups/customers"
-                label="Name, email, or phone"
+                label="Name, email, phone, or number"
                 nothing="Nobody matches. Add them as a new customer."
                 onChoose={(found) => onChoose?.(found)}
                 describe={(found) => (
                     <span className="min-w-0">
-                        <span className="font-medium">{found.name || found.email}</span>
+                        <span className="font-medium">{customerLabel(found)}</span>
                         <span className="block break-all text-muted-foreground">
-                            {[found.name && found.email, found.phone].filter(Boolean).join(', ')}
+                            {[realName(found.name) && found.email, found.phone].filter(Boolean).join(', ')}
                         </span>
                     </span>
                 )}

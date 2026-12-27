@@ -33,11 +33,15 @@ func Index(r *web.Request) *web.Response {
 	found, err := model.Query[models.Customer]().With("addresses").
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {
+				phone := models.PhoneDigits(f.Search)
+
 				return q.WhereContains("email", f.Search).
-					OrWhereRaw("(first_name || ' ' || last_name) ilike ?", "%"+f.Search+"%")
+					OrWhereRaw("(first_name || ' ' || last_name) ilike ?", "%"+f.Search+"%").
+					OrWhereEq("id", models.CustomerNumber(f.Search)).
+					OrWhereRaw(`? <> '' and strpos(regexp_replace(phone, '\D', '', 'g'), ?) > 0`, phone, phone)
 			})
 		}).
-		OrderByDesc("id").Paginate(r, r.Page(25))
+		OrderByRaw("id = ? desc", models.CustomerNumber(f.Search)).OrderByDesc("id").Paginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}

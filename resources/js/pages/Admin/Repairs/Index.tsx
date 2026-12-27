@@ -8,6 +8,7 @@ import { StoreFilter } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { customerLabel } from '@/lib/customers';
 import { formatDate, useMoney } from '@/lib/money';
 import { isOver, paidOf, type Repair, totalOf } from '@/lib/repairs';
 import type { Paginated } from '@/types';
@@ -87,8 +88,7 @@ export default function Index({ repairs, supplied, filters }: Props) {
                                         </TableCell>
                                         <TableCell className="max-w-60 truncate">{repair.device}</TableCell>
                                         <TableCell>
-                                            {repair.customer &&
-                                                (personOf(repair.customer).name || repair.customer.email)}
+                                            {repair.customer && customerLabel(personOf(repair.customer))}
                                         </TableCell>
                                         <TableCell>
                                             <Status value={repair.status} />

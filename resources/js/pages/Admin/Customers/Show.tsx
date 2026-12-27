@@ -4,11 +4,13 @@ import type { FormEvent } from 'react';
 import { ChangedWith, EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { StoreCredit } from '@/components/store-credit';
 import { TextAreaField } from '@/components/field';
+import { personOf } from '@/components/lookups';
 import { OrdersTable } from '@/components/orders-table';
 import { Stars } from '@/components/stars';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
+import { customerLabel, customerNumber } from '@/lib/customers';
 import { formatDate } from '@/lib/money';
 import { formatPoints } from '@/lib/rewards';
 import { AddressLines } from '@/pages/Admin/Orders/Show';
@@ -57,6 +59,8 @@ export default function Show({ customer, orders, reviews, subscriptions, credit,
     const can = useCan();
     const rewards = can('rewards.view') && desks?.includes('rewards');
     const form = useForm({ note: customer.note });
+    const label = customerLabel(personOf(customer));
+    const number = customerNumber(customer.id);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -66,7 +70,8 @@ export default function Show({ customer, orders, reviews, subscriptions, credit,
     return (
         <>
             <PageHeader
-                title={`${customer.first_name} ${customer.last_name}`.trim() || (customer.email ?? 'Customer')}
+                title={label}
+                description={label === number ? undefined : number}
                 back={{ href: '/admin/customers', label: 'Customers' }}
             >
                 {customer.email && can('orders.create') && (

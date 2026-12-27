@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCan } from '@/lib/access';
+import { customerLabel } from '@/lib/customers';
 import { formatDate, useMoney } from '@/lib/money';
 import { conditions, type Rate, type Rates, statuses, type TradeIn, worth } from '@/lib/trade-ins';
 import type { Paginated } from '@/types';
@@ -86,8 +87,7 @@ export default function Index({ trade_ins: tradeIns, filters, rates }: Props) {
                                             </p>
                                         </TableCell>
                                         <TableCell>
-                                            {tradeIn.customer &&
-                                                (personOf(tradeIn.customer).name || tradeIn.customer.email)}
+                                            {tradeIn.customer && customerLabel(personOf(tradeIn.customer))}
                                         </TableCell>
                                         <TableCell className="max-w-72 truncate">
                                             {tradeIn.items.map((item) => item.title).join(', ')}

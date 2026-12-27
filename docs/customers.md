@@ -1,6 +1,6 @@
 # Customers
 
-**Customers** lists everyone who ordered online or [signed in](#accounts) to your shop, everyone you [imported](moving.md), and buyers from [systems you sync with](sync.md) whose email address or phone number is known. Search by name or email.
+**Customers** lists everyone who ordered online or [signed in](#accounts) to your shop, everyone you [imported](moving.md), and buyers from [systems you sync with](sync.md) whose email address or phone number is known. Search by name, email address, phone number, or customer number.
 
 Open a customer to see their orders, their addresses, their [store credit](store-credit.md), their [reviews](reviews.md), when they last signed in, whether they agreed to marketing emails, and a note that only staff can read.
 
@@ -8,7 +8,7 @@ Open a customer to see their orders, their addresses, their [store credit](store
 
 Slate knows a customer by their email address. The first order with an address Slate doesn't know adds a customer, and later orders with the same address are listed with it. Someone who signs in before they order is added too, and so are people that you add at the counter for a [trade-in](trade-ins.md), [consignment](consignment.md), or a [repair](repairs.md). Capital letters make no difference.
 
-A sale that sync copies without an email address, such as one from a counter, adds a customer when it has a phone number. Slate then knows them by that number. Sales from Square don't add a customer.
+A sale that sync copies without an email address, such as one from a counter, adds a customer when it has a phone number. Slate then knows them by that number. If the sale has no name either, they show up as something like "Customer #1042", so you can still tell them apart. Everyone has a customer number, and it's at the top of their page. Sales from Square don't add a customer.
 
 ## Accounts
 

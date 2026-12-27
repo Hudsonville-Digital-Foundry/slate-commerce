@@ -7,6 +7,7 @@ import { CustomerField, personOf } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { type Consignment, stateOf } from '@/lib/consignment';
+import { customerLabel } from '@/lib/customers';
 import { formatDate, useMoney } from '@/lib/money';
 import { newKey } from '@/lib/utils';
 import type { Customer, Paginated } from '@/types';
@@ -47,10 +48,7 @@ export default function Owner({ customer, balance, entries, consignments }: Prop
 
     return (
         <>
-            <PageHeader
-                title={person.name || person.email || 'Owner'}
-                back={{ href: '/admin/consignors', label: 'Pay owners' }}
-            />
+            <PageHeader title={customerLabel(person)} back={{ href: '/admin/consignors', label: 'Pay owners' }} />
             {balance.owed < 0 && (
                 <Notice>
                     Something came back after you paid for it. The next sales make up for the {money(-balance.owed)}.

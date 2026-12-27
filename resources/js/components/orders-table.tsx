@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import { Status } from '@/components/admin';
 import { useStoreName } from '@/components/stores';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { buyerOf } from '@/lib/customers';
 import { formatDate, useMoney } from '@/lib/money';
 import type { Order } from '@/types';
 
@@ -68,7 +69,7 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                             )}
                         </TableCell>
                         <TableCell>{formatDate(order.placed_at)}</TableCell>
-                        {!compact && <TableCell>{order.email}</TableCell>}
+                        {!compact && <TableCell>{buyerOf(order)}</TableCell>}
                         {!compact && (
                             <TableCell>
                                 {order.origin || sourceName(order.source)}

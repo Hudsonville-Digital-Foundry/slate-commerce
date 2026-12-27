@@ -4,6 +4,7 @@ import { HandCoins } from 'lucide-react';
 import { Empty, PageHeader } from '@/components/admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { customerLabel } from '@/lib/customers';
 import { useMoney } from '@/lib/money';
 
 interface Props {
@@ -43,7 +44,7 @@ export default function Owners({ owners }: Props) {
                                                 href={`/admin/consignors/${owner.id}`}
                                                 className="font-medium underline-offset-4 hover:underline"
                                             >
-                                                {owner.name || owner.email}
+                                                {customerLabel(owner)}
                                             </Link>
                                         </TableCell>
                                         <TableCell className="text-right font-medium tabular-nums">

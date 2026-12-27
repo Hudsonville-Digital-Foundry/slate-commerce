@@ -1,7 +1,6 @@
 package rewards
 
 import (
-	"cmp"
 	"strconv"
 	"strings"
 	"time"
@@ -151,10 +150,6 @@ type friend struct {
 	Rewarded bool `json:"rewarded"`
 }
 
-func nameOf(c models.Customer) string {
-	return cmp.Or(strings.TrimSpace(c.FirstName+" "+c.LastName), emailOf(c), c.Phone, "Customer")
-}
-
 func emailOf(c models.Customer) string {
 	if c.Email == nil {
 		return ""
@@ -205,7 +200,7 @@ func Show(r *web.Request) *web.Response {
 
 	var referrer *friend
 	if referral != nil {
-		referrer = &friend{referral.ReferrerID, nameOf(*referral.Referrer), referral.RewardedAt != nil}
+		referrer = &friend{referral.ReferrerID, referral.Referrer.Label(), referral.RewardedAt != nil}
 	}
 
 	return inertia.Render("Admin/Rewards/Show", inertia.Props{
