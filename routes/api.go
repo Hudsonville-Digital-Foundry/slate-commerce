@@ -66,6 +66,7 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	route.Post("/storefront/wholesale-applications", storefront.StoreApplication).Middleware(middleware.ThrottlePerMinute(5).WithBucket("wholesale-applications"))
 
+	shop.Post("/copy-alerts", storefront.StoreCopyAlert).Middleware(middleware.ThrottlePerMinute(20).WithBucket("stock-alerts"))
 	shop.Post("/stock-alerts", storefront.StoreStockAlert).Middleware(middleware.ThrottlePerMinute(20).WithBucket("stock-alerts"))
 
 	shop.Get("/products/{product}/reviews", storefront.IndexReviews)

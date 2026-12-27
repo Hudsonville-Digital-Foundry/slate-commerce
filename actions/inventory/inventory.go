@@ -20,6 +20,17 @@ import (
 
 const SourceSlate = "slate"
 
+// SoldSQL is true for a one-of-a-kind row of variants that sold. One that never
+// had stock is still waiting for it.
+const SoldSQL = `(one_of_a_kind and track_inventory
+	and exists (select 1 from inventory_movements m where m.variant_id = variants.id and m.on_hand_delta < 0)
+	and not exists (select 1 from inventory_levels l where l.variant_id = variants.id and l.on_hand > 0))`
+
+// BuyableSQL is true for a variant v that a shopper can buy now.
+const BuyableSQL = `(v.deleted_at is null and (not v.track_inventory or exists (
+	select 1 from stock_levels l join locations o on o.id = l.location_id
+	where l.variant_id = v.id and o.sells_online and o.deleted_at is null and l.on_hand > l.committed)))`
+
 // Movement is a change to one variant's stock at one location.
 type Movement struct {
 	VariantID  int64

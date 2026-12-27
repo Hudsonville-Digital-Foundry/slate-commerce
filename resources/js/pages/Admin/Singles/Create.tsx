@@ -3,6 +3,7 @@ import { SearchX, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { Empty, Notice, PageHeader } from '@/components/admin';
+import { CopyPhotos } from '@/components/copy-photos';
 import { Select, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +20,7 @@ import {
     printing,
 } from '@/lib/singles';
 import { cn } from '@/lib/utils';
-import type { Location } from '@/types';
+import type { Location, Photo } from '@/types';
 
 interface Props {
     /** The games that a catalog has cards of. Empty without a catalog. */
@@ -276,6 +277,7 @@ interface Graded {
     cert_number: string;
     price: string;
     finish: string;
+    photos: Photo[];
 }
 
 interface Copies {
@@ -287,6 +289,7 @@ interface Copies {
     quantity: number;
     price: number | null;
     follows_market: boolean;
+    photos?: Photo[];
 }
 
 interface CopiesFormProps extends CopiesProps {
@@ -537,6 +540,17 @@ function CopiesForm({
                         >
                             <X />
                         </Button>
+                        <CopyPhotos
+                            photos={copy.photos}
+                            name={`${copy.grader} ${copy.grade}`.trim()}
+                            onChange={(change) =>
+                                setGraded((now) =>
+                                    now.map((other, i) =>
+                                        i === index ? { ...other, photos: change(other.photos) } : other,
+                                    ),
+                                )
+                            }
+                        />
                     </fieldset>
                 );
             })}
@@ -546,7 +560,10 @@ function CopiesForm({
                 size="sm"
                 className="w-fit"
                 onClick={() =>
-                    setGraded([...graded, { grader: graders[0] ?? '', grade: '', cert_number: '', price: '', finish }])
+                    setGraded([
+                        ...graded,
+                        { grader: graders[0] ?? '', grade: '', cert_number: '', price: '', finish, photos: [] },
+                    ])
                 }
             >
                 Add a graded copy

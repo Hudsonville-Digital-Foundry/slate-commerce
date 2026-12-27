@@ -24,12 +24,6 @@ const (
 	maxAlerts = 50
 	// Nobody still wants to hear about a product after this.
 	stale = 365 * 24 * time.Hour
-
-	// inStock is the condition that a variant v can be bought online now.
-	inStock = `(not v.track_inventory or exists (
-		select 1 from stock_levels l join locations o on o.id = l.location_id
-		where l.variant_id = v.id and l.on_hand > l.committed and o.sells_online and o.deleted_at is null
-	))`
 )
 
 // AskForStock remembers that someone wants one email when a variant is back.
@@ -76,7 +70,7 @@ func waitFor(ctx context.Context, email string, variantID int64) error {
 // variantForSale returns a variant of an active product, or nil, and whether
 // it can be bought now.
 func variantForSale(ctx context.Context, variantID int64) (*models.Variant, bool, error) {
-	variant, err := models.Kept[models.Variant]().WhereEq("id", variantID).With("product.media.stored_image", "product.media.video.poster").First(ctx)
+	variant, err := models.Kept[models.Variant]().WhereEq("id", variantID).With("product.media.stored_image", "product.media.video.poster", "photos.stored_image").First(ctx)
 	if db.IsNotFound(err) {
 		return nil, false, nil
 	}
@@ -110,7 +104,7 @@ func enrollAlerts(ctx context.Context) error {
 				select a.id from stock_alerts a
 				join variants v on v.id = a.variant_id and v.deleted_at is null
 				join products p on p.id = v.product_id and p.deleted_at is null and p.status = 'active' and `+models.SoldInSQL("p.id")+`
-				where a.store_id = ? and a.notified_at is null and `+inStock+`
+				where a.store_id = ? and a.notified_at is null and `+inventory.BuyableSQL+`
 				order by a.id limit ? for update of a skip locked
 			) returning id, email
 		)
@@ -140,6 +134,11 @@ func stockEmail(ctx context.Context, message models.MarketingMessage) (mail.Mail
 		return nil, "It sold out again before this was sent. They stay on the list.", waitFor(ctx, alert.Email, alert.VariantID)
 	}
 
+	return productEmail(ctx, message, *variant, nameOf(*variant))
+}
+
+// productEmail is an email about one variant, by the name that it gives it.
+func productEmail(ctx context.Context, message models.MarketingMessage, variant models.Variant, title string) (mail.Mailable, string, error) {
 	email, err := composeFor(ctx, message)
 	if err != nil {
 		return nil, "", err
@@ -150,15 +149,15 @@ func stockEmail(ctx context.Context, message models.MarketingMessage) (mail.Mail
 		return nil, "", err
 	}
 
-	shop, title := store.From(ctx), nameOf(*variant)
+	shop := store.From(ctx)
 	picture := pictureOf(ctx, *variant.Product)
-	if own := variant.Product.ImageOf(*variant); own != nil {
+	if own := images.Showing(*variant.Product, variant); own != nil {
 		picture = shop.Absolute(images.AtLeast(ctx, *own, pictureWidth))
 	}
 
 	email.name(title)
 	email.URL = link(ctx, message) + "/go"
-	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Format(terms.Price(*variant, 1), shop.Currency), URL: email.URL}}
+	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Format(terms.Price(variant, 1), shop.Currency), URL: email.URL}}
 	email.Code, err = working(ctx, message.MarketingFlowStep.DiscountCode)
 
 	return email, "", err
@@ -182,7 +181,12 @@ func followAlert(ctx context.Context, message models.MarketingMessage) (string, 
 		return "", err
 	}
 
-	address, err := productAddress(ctx, alert.Variant.ProductID)
+	return variantAddress(ctx, alert.Variant.ProductID, alert.VariantID)
+}
+
+// variantAddress is the page of a product with one of its variants chosen.
+func variantAddress(ctx context.Context, productID, variantID int64) (string, error) {
+	address, err := productAddress(ctx, productID)
 	if err != nil || address == store.From(ctx).SiteURL {
 		return address, err
 	}
@@ -192,7 +196,7 @@ func followAlert(ctx context.Context, message models.MarketingMessage) (string, 
 		separator = "&"
 	}
 
-	return address + separator + "variant=" + strconv.FormatInt(alert.VariantID, 10), nil
+	return address + separator + "variant=" + strconv.FormatInt(variantID, 10), nil
 }
 
 // Wanted is a variant that people wait for.

@@ -16,6 +16,7 @@ const (
 	FlowWinBack       = "win_back"
 	FlowBackInStock   = "back_in_stock"
 	FlowBirthday      = "birthday"
+	FlowNewCopy       = "new_copy"
 
 	// Who a flow writes to: people who agreed to marketing emails, or everyone
 	// who didn't unsubscribe.
@@ -166,6 +167,29 @@ type StockAlert struct {
 	UpdatedAt  time.Time
 
 	Variant *Variant `model:"belongs_to"`
+}
+
+// CopyAlert is someone who wants to hear when the store gets a copy of a product
+// that is good enough for them.
+type CopyAlert struct {
+	model.Model
+
+	ID        int64
+	StoreID   int64
+	Email     string
+	ProductID int64
+	// Condition is the worst one they want, from package card, or graded. It is
+	// empty when any copy will do.
+	Condition string
+	// Grader is empty for any, and MinimumGrade is ten times the lowest grade they
+	// want, or 0. Both only count for graded copies.
+	Grader       string
+	MinimumGrade int
+	NotifiedAt   *time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+
+	Product *Product `model:"belongs_to"`
 }
 
 // MarketingMessage is one email to one person. Its token is in the email's

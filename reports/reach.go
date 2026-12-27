@@ -10,7 +10,7 @@ const (
 var (
 	flowKinds = []Option{
 		{"abandoned_cart", "Abandoned cart"}, {"welcome", "Welcome"}, {"after_purchase", "After an order"}, {"review_request", "Review request"},
-		{"win_back", "Win back"}, {"back_in_stock", "Back in stock"}, {"birthday", "Birthday"}, {"campaign", "Campaign"},
+		{"win_back", "Win back"}, {"back_in_stock", "Back in stock"}, {"birthday", "Birthday"}, {"new_copy", "New copies"}, {"campaign", "Campaign"},
 	}
 	textKinds = []Option{
 		{"campaign", "Campaign"}, {"birthday", "Birthday"}, {"reward", "Reward"}, {"invite", "Invitation"}, {"joined", "Welcome"},

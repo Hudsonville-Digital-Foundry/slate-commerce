@@ -6,10 +6,12 @@ import {
     type Cart,
     createCart,
     createClient,
+    copyName,
     findVariant,
     formatMoney,
     type Product,
     SlateError,
+    splitCopies,
     srcset,
     mediaOf,
     planPrice,
@@ -239,6 +241,39 @@ it('finds the variant for a choice', () => {
 
     expect(findVariant(product, { Size: 'L' })?.id).toBe(2);
     expect(findVariant(product, {})).toBeUndefined();
+});
+
+describe('splitCopies', () => {
+    const variant = (id: number, condition: string, available = true, grader = '') => ({
+        id,
+        title: `${condition} / Normal`,
+        option_values: [condition, 'Normal'],
+        available,
+        one_of_a_kind: grader !== '',
+        card: { condition: '', finish: 'Normal', grader, grade: '9', cert_number: '1' },
+    });
+    const card = {
+        card: { name: 'Lightning Bolt' },
+        options: [
+            { name: 'Condition', values: ['Near Mint', 'Damaged', 'PSA 9 (1)'] },
+            { name: 'Finish', values: ['Normal'] },
+        ],
+        variants: [variant(1, 'Near Mint'), variant(2, 'Damaged', false), variant(3, 'PSA 9 (1)', true, 'PSA')],
+    } as unknown as Product;
+
+    it('lists graded copies by themselves, and leaves out what is sold out', () => {
+        const { regular, copies } = splitCopies(card);
+
+        expect(regular.variants.map(({ id }) => id)).toEqual([1]);
+        expect(regular.options.map(({ values }) => values)).toEqual([['Near Mint'], ['Normal']]);
+        expect(copies.map(copyName)).toEqual(['PSA 9']);
+    });
+
+    it('leaves other products whole', () => {
+        const shirt = { ...card, card: null, variants: card.variants.slice(0, 2) } as Product;
+
+        expect(splitCopies(shirt)).toEqual({ regular: shirt, copies: [] });
+    });
 });
 
 describe('srcset', () => {

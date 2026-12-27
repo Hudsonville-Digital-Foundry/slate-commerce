@@ -159,15 +159,39 @@ type Variant struct {
 	RequiresShipping bool              `json:"requires_shipping"`
 	Taxable          bool              `json:"taxable"`
 	WeightGrams      int64             `json:"weight_grams"`
-	CreatedAt        time.Time         `json:"created_at"`
-	UpdatedAt        time.Time         `json:"updated_at"`
-	DeletedAt        *time.Time        `json:"-"`
+	// OneOfAKind says that there is no other like it, such as a graded card. It
+	// leaves the shop when it sells, and comes back when it is returned.
+	OneOfAKind bool       `json:"one_of_a_kind"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+	DeletedAt  *time.Time `json:"-"`
 
 	Product   *Product         `json:"product,omitzero" model:"belongs_to"`
 	Levels    []InventoryLevel `json:"levels,omitzero" model:"has_many,scope=NotDeleted"`
 	Downloads []Download       `json:"downloads,omitzero" model:"has_many"`
 	// Contents is what is in the variant when it is a bundle.
 	Contents []BundleItem `json:"bundle,omitzero" model:"has_many,foreign_key=bundle_id"`
+	// Photos show this very copy, unlike the product's images.
+	Photos []VariantPhoto `json:"photos,omitzero" model:"has_many"`
+}
+
+// VariantPhoto is a photo of a variant that is one of a kind.
+type VariantPhoto struct {
+	model.Model
+
+	ID            int64     `json:"-"`
+	VariantID     int64     `json:"-"`
+	StoredImageID int64     `json:"-"`
+	Alt           string    `json:"alt"`
+	Position      int       `json:"-"`
+	CreatedAt     time.Time `json:"-"`
+	UpdatedAt     time.Time `json:"-"`
+
+	StoredImage *StoredImage `json:"-" model:"belongs_to"`
+
+	// catalog.Load fills in these.
+	URL       string `json:"url" db:"-"`
+	Thumbnail string `json:"thumbnail_url" db:"-"`
 }
 
 // BundleItem says how many of a variant are in one bundle, which is a variant

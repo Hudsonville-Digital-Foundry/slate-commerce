@@ -28,6 +28,7 @@ func Index(r *web.Request) *web.Response {
 
 	variants, err := models.Kept[models.Variant]().WhereEq("track_inventory", true).
 		WhereRaw("id not in (select bundle_id from bundle_items)").
+		When(f.Search == "", leaveOutSold).
 		When(f.Search != "", func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
 			return q.WhereGroup(func(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
 				return q.WhereContains("sku", f.Search).
@@ -47,6 +48,12 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Admin/Inventory/Index", inertia.Props{"variants": variants, "locations": locations, "filters": f})
+}
+
+// leaveOutSold keeps one-of-a-kind copies that sold from filling the list. A
+// search still finds them.
+func leaveOutSold(q *model.Builder[models.Variant]) *model.Builder[models.Variant] {
+	return q.WhereRaw("not " + inventory.SoldSQL)
 }
 
 // Show lists what happened to a variant's stock.

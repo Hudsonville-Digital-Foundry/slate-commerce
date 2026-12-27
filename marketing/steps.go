@@ -13,6 +13,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -81,6 +82,7 @@ var reasons = map[string]string{
 	models.FlowReviewRequest: "you ordered from ",
 	models.FlowWinBack:       "you ordered from ",
 	models.FlowBackInStock:   "you asked to hear about a product at ",
+	models.FlowNewCopy:       "you asked to hear about a product at ",
 	models.FlowBirthday:      "you told your birthday to ",
 }
 
@@ -114,7 +116,7 @@ func composeFor(ctx context.Context, message models.MarketingMessage) (Email, er
 func flowEmail(ctx context.Context, message models.MarketingMessage) (mail.Mailable, string, error) {
 	flow := *message.MarketingFlow
 
-	if flow.Audience == models.AudienceSubscribers && flow.Kind != models.FlowBackInStock {
+	if flow.Audience == models.AudienceSubscribers && !asked(flow.Kind) {
 		subscribed, err := Subscribed(ctx, message.Email)
 		if err != nil || !subscribed {
 			return nil, notAnymore, err
@@ -123,6 +125,9 @@ func flowEmail(ctx context.Context, message models.MarketingMessage) (mail.Maila
 
 	if flow.Kind == models.FlowBackInStock {
 		return stockEmail(ctx, message)
+	}
+	if flow.Kind == models.FlowNewCopy {
+		return copyEmail(ctx, message)
 	}
 
 	order, unwanted, err := orderOf(ctx, message)
@@ -211,7 +216,7 @@ func suggest(ctx context.Context, email string, address func(models.Product) str
 			where o.store_id = ? and o.paid_at > ? and o.status <> 'canceled' group by i.product_id
 		) s on s.product_id = p.id
 		where p.status = 'active' and p.deleted_at is null and `+models.SoldInSQL("p.id")+`
-		and exists (select 1 from variants v where v.product_id = p.id and v.deleted_at is null and `+inStock+`)
+		and exists (select 1 from variants v where v.product_id = p.id and v.deleted_at is null and `+inventory.BuyableSQL+`)
 		and not exists (
 			select 1 from order_items i join orders o on o.id = i.order_id
 			where i.product_id = p.id and o.email = ? and o.paid_at is not null
@@ -291,6 +296,8 @@ func Follow(ctx context.Context, message models.MarketingMessage) (string, error
 		return followCart(ctx, message)
 	case message.MarketingFlow.Kind == models.FlowBackInStock:
 		return followAlert(ctx, message)
+	case message.MarketingFlow.Kind == models.FlowNewCopy:
+		return followCopyAlert(ctx, message)
 	case message.MarketingFlow.Kind == models.FlowReviewRequest:
 		order, err := model.Query[models.Order]().WhereEq("id", message.AboutID).First(ctx)
 		if db.IsNotFound(err) {
@@ -356,7 +363,7 @@ func Sample(ctx context.Context, kind string, step models.MarketingFlowStep, fir
 		}
 	case models.FlowReviewRequest:
 		email.Products, err = tiles(ctx, ids, home)
-	case models.FlowBackInStock:
+	case models.FlowBackInStock, models.FlowNewCopy:
 		if email.Products, err = tiles(ctx, ids[:min(1, len(ids))], home); len(email.Products) > 0 {
 			email.name(email.Products[0].Title)
 		}

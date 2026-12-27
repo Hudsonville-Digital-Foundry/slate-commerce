@@ -161,7 +161,7 @@ func TestEachStoreHasItsOwnAutomaticEmails(t *testing.T) {
 	must(t, addDiscount(ctx, models.Discount{Kind: models.DiscountPercentage, Value: 1000, Active: true}, "GAMES10"))
 
 	signIn(client.NewBrowser(), models.RoleManager).Get("/admin/marketing?store="+text(second.ID)).
-		AssertPropCount("flows", 7).AssertProp("flows.0.kind", "abandoned_cart").AssertProp("flows.0.active", false)
+		AssertPropCount("flows", 8).AssertProp("flows.0.kind", "abandoned_cart").AssertProp("flows.0.active", false)
 	welcome := switchOn(t, there, models.FlowWelcome, models.AudienceSubscribers)
 	switchOn(t, there, models.FlowBackInStock, models.AudienceSubscribers)
 	carts := switchOn(t, there, models.FlowAbandonedCart, models.AudienceSubscribers)

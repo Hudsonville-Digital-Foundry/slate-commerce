@@ -4,6 +4,7 @@ package images
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"fmt"
@@ -179,6 +180,34 @@ func Of(p models.Product) []models.ProductMedium {
 	}
 
 	return pictures
+}
+
+// PhotosOf returns the photos of a variant's own copy, like images of a product.
+// The variant has to be loaded with them.
+func PhotosOf(v models.Variant) []models.ProductMedium {
+	photos := make([]models.ProductMedium, 0, len(v.Photos))
+	for _, photo := range v.Photos {
+		if photo.StoredImage != nil {
+			photos = append(photos, models.ProductMedium{
+				ProductID: v.ProductID, URL: URL(*photo.StoredImage), Alt: photo.Alt, Position: photo.Position,
+				StoredImageID: &photo.StoredImageID, StoredImage: photo.StoredImage,
+			})
+		}
+	}
+
+	slices.SortStableFunc(photos, func(a, b models.ProductMedium) int { return cmp.Compare(a.Position, b.Position) })
+
+	return photos
+}
+
+// Showing returns the image that shows a variant best: a photo of it, or the one
+// of the product's images that staff chose. It is nil when it has neither.
+func Showing(p models.Product, v models.Variant) *models.ProductMedium {
+	if photos := PhotosOf(v); len(photos) > 0 {
+		return &photos[0]
+	}
+
+	return p.ImageOf(v)
 }
 
 // Cover is the image that stands for a video until it plays: the one that

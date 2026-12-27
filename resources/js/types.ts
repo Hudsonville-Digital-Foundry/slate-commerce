@@ -76,11 +76,22 @@ export interface VariantInput {
     requires_shipping: boolean;
     taxable: boolean;
     weight_grams: number;
+    /** Whether there is no other like it. It then leaves the shop when it sells. */
+    one_of_a_kind: boolean;
+    /** Photos of this very copy. */
+    photos: Photo[] | null;
     /** One of the product's images, or empty. */
     image_url: string;
     downloads: Download[] | null;
     /** What one of these is made of. Usual variants have nothing here. */
     bundle: BundleItem[] | null;
+}
+
+/** A photo of something that is one of a kind. */
+export interface Photo {
+    url: string;
+    alt: string;
+    thumbnail_url: string;
 }
 
 export interface BundleItem {

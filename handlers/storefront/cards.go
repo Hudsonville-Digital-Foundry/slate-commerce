@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -39,10 +40,7 @@ type CardQuery struct {
 	InStock   bool   `json:"in_stock"`
 }
 
-// sellable is true for a variant v that a shopper can buy now.
-const sellable = `(v.deleted_at is null and (not v.track_inventory or exists (
-	select 1 from stock_levels l join locations o on o.id = l.location_id
-	where l.variant_id = v.id and o.sells_online and o.deleted_at is null and l.on_hand > l.committed)))`
+const sellable = inventory.BuyableSQL
 
 func (q CardQuery) narrow(query *model.Builder[models.Product]) *model.Builder[models.Product] {
 	switch q.Singles {

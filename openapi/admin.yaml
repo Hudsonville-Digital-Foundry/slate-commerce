@@ -384,6 +384,17 @@ components:
               requires_shipping: { type: boolean, default: false }
               taxable: { type: boolean, default: false }
               weight_grams: { type: integer, minimum: 0, default: 0 }
+              one_of_a_kind: { type: boolean, description: 'Whether there is no other like it, such as a graded card. It then leaves the shop when it sells, and comes back when it is returned. Leave it out to keep what it is.' }
+              photos:
+                type: array
+                maxItems: 12
+                description: Photos of this very copy. Leave it out to keep them.
+                items:
+                  type: object
+                  required: [url]
+                  properties:
+                    url: { type: string, description: An image that Slate has }
+                    alt: { type: string }
               image_url: { type: string, description: The url of the one of the product's media that shows this variant }
               downloads:
                 type: array
@@ -454,7 +465,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, title, sku, barcode, price, compare_at_price, option_values, position, track_inventory, requires_shipping, taxable, weight_grams, image_id, downloads, bundle]
+            required: [id, title, sku, barcode, price, compare_at_price, option_values, position, track_inventory, requires_shipping, taxable, weight_grams, one_of_a_kind, photos, image_id, downloads, bundle]
             properties:
               id: { type: integer }
               product_id: { type: integer }
@@ -464,6 +475,16 @@ components:
               price: { type: integer }
               compare_at_price: { type: [integer, 'null'] }
               option_values: { type: array, items: { type: string } }
+              one_of_a_kind: { type: boolean, description: 'Whether it leaves the shop when it sells, because there is no other like it' }
+              photos:
+                type: array
+                items:
+                  type: object
+                  required: [url, alt, thumbnail_url]
+                  properties:
+                    url: { type: string }
+                    alt: { type: string }
+                    thumbnail_url: { type: string }
               position: { type: integer }
               track_inventory: { type: boolean }
               requires_shipping: { type: boolean }

@@ -1,0 +1,30 @@
+---
+import { copyName, formatMoney, type Variant } from '@slate-commerce/storefront';
+
+interface Props {
+    /** Left out for the blank one that the page's script fills in. */
+    copy?: Variant;
+    currency: string;
+}
+
+const { copy, currency } = Astro.props;
+const name = copy ? copyName(copy) : '';
+---
+
+<li>
+    <div>
+        <span class="name">{name}</span>
+        <span class="cert quiet">{copy?.card?.cert_number && `Cert ${copy.card.cert_number}`}</span>
+    </div>
+    <span class="price">{copy && formatMoney(copy.price, currency)}</span>
+    <button type="button" disabled>Add to cart</button>
+    <div class="photos">
+        {
+            copy?.photos.map((photo, index) => (
+                <a href={photo.url}>
+                    <img src={photo.sources[0]?.url ?? photo.url} alt={photo.alt || `Photo ${index + 1} of ${name}`} loading="lazy" />
+                </a>
+            ))
+        }
+    </div>
+</li>

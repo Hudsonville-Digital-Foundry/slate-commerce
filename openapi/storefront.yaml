@@ -100,6 +100,30 @@ paths:
       responses:
         '204': { description: Slate remembers it }
         '422': { $ref: '#/components/responses/Invalid' }
+  /copy-alerts:
+    post:
+      operationId: askForCopy
+      summary: Email someone once when the store gets a copy of a product
+      description: >-
+        For products whose copies come and go, such as trading cards. Show a form for this when the store's copy_alerts is
+        true. It is refused while there is a copy that will do. The answer doesn't say whether the address already waits for
+        it, or gets no marketing emails.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, product_id]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+                product_id: { type: integer }
+                condition: { type: string, enum: ['', nm, lp, mp, hp, dmg, graded], default: '', description: 'The worst condition of a trading card that will do, or graded. Empty means any copy.' }
+                grader: { type: string, maxLength: 50, default: '', description: 'Such as PSA. Empty means any. Only counts for graded cards.' }
+                minimum_grade: { type: number, minimum: 0, maximum: 10, default: 0, description: 'The lowest grade that will do, or 0 for any. Only counts for graded cards.' }
+      responses:
+        '204': { description: Slate remembers it }
+        '422': { $ref: '#/components/responses/Invalid' }
   /products:
     get:
       operationId: listProducts
@@ -899,7 +923,7 @@ components:
         total: { type: integer }
     Store:
       type: object
-      required: [name, currency, prices_include_tax, signup_text, stock_alerts, wholesale_text]
+      required: [name, currency, prices_include_tax, signup_text, stock_alerts, copy_alerts, wholesale_text]
       properties:
         name: { type: string }
         currency: { type: string, examples: [USD] }
@@ -908,6 +932,7 @@ components:
           type: [string, 'null']
           description: What people agree to when they sign up for emails, to show with the form. Null when the store takes no signups.
         stock_alerts: { type: boolean, description: Whether shoppers can ask for an email when a variant is back in stock }
+        copy_alerts: { type: boolean, description: 'Whether shoppers can ask for an email when the store gets a copy of a product, such as a trading card' }
         wholesale_text:
           type: [string, 'null']
           description: What to show above the form where a business applies for an account. Null when the store takes no applications.
@@ -1356,7 +1381,7 @@ components:
               count: { type: integer, description: How many different cards of the set can be bought now }
     Variant:
       type: object
-      required: [id, title, sku, price, compare_at_price, option_values, available, units_left, weight_grams, image, card, bundle]
+      required: [id, title, sku, price, compare_at_price, option_values, available, units_left, weight_grams, one_of_a_kind, photos, image, card, bundle]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -1369,8 +1394,15 @@ components:
           type: [integer, 'null']
           description: How many can be bought now. Null when the store doesn't show it, when there are too many to mention, or when Slate doesn't count this variant.
         weight_grams: { type: integer, description: Zero when nobody entered it }
+        one_of_a_kind:
+          type: boolean
+          description: |
+            Whether there is no other like it, such as a graded card. List these with their photos instead of making them a
+            choice among the options. One that sold isn't in the answer anymore, and a return brings it back. Only when a
+            product has nothing else does the newest one that sold stay, with available set to false.
+        photos: { type: array, description: 'Photos of this very copy, when it is one of a kind', items: { $ref: '#/components/schemas/Image' } }
         image:
-          description: The one of the product's images that shows this variant
+          description: 'What shows this variant: its first photo, or the one of the product''s images that staff chose'
           oneOf: [{ $ref: '#/components/schemas/Image' }, { type: 'null' }]
         card:
           description: Null for anything but copies of a trading card

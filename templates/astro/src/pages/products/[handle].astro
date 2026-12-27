@@ -1,6 +1,7 @@
 ---
-import { formatMoney, mediaOf, type Product } from '@slate-commerce/storefront';
+import { formatMoney, hasCopies, mediaOf, type Product, splitCopies } from '@slate-commerce/storefront';
 
+import Copy from '../../components/Copy.astro';
 import Icon from '../../components/Icon.astro';
 import Gallery from '../../components/Gallery.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
@@ -27,6 +28,18 @@ interface Props {
 const { product, others } = Astro.props;
 const [image] = product.images;
 const { average, count } = product.rating;
+const { regular, copies } = splitCopies(product);
+const differs = hasCopies(product);
+const conditions = [
+    ['', 'Any copy'],
+    ['nm', 'Near Mint'],
+    ['lp', 'Lightly Played or better'],
+    ['mp', 'Moderately Played or better'],
+    ['hp', 'Heavily Played or better'],
+    ['graded', 'Graded'],
+];
+const graders = ['PSA', 'BGS', 'CGC', 'SGC', 'TAG', 'ACE'];
+const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
 
 // Search engines show these stars next to the page.
 const facts = {
@@ -71,12 +84,14 @@ const facts = {
                         )
                     }
                 </div>
-                <p id="price" class="price">{formatMoney(product.price_min, product.currency)}</p>
+                <p id="price" class="price" hidden={differs && !product.available}>{formatMoney(product.price_min, product.currency)}</p>
                 {store.prices_include_tax && <p class="quiet">Any tax is included.</p>}
                 <p id="terms" class="quiet" hidden></p>
-                <form id="buy" data-handle={product.handle}>
+                <p id="none" class="quiet" hidden={!differs || product.available}>We don't have one of these right now.</p>
+                <form id="buy" data-handle={product.handle} hidden={regular.variants.length === 0}>
+                    <div id="options">
                     {
-                        product.options.map((option) => (
+                        regular.options.map((option) => (
                             <fieldset>
                                 <legend>{option.name}</legend>
                                 <div class="pills">
@@ -90,6 +105,7 @@ const facts = {
                             </fieldset>
                         ))
                     }
+                    </div>
                     <fieldset id="plans" hidden>
                         <legend>How often</legend>
                         <div class="pills"></div>
@@ -107,7 +123,60 @@ const facts = {
                     <p id="message" role="status"></p>
                 </form>
                 {
-                    store.stock_alerts && (
+                    differs && (
+                      <>
+                        <section id="copies" class="copies" aria-labelledby="copies-title" hidden={copies.length === 0}>
+                            <h2 id="copies-title">{product.card ? 'Graded copies' : 'One of a kind'}</h2>
+                            <ul>
+                                {copies.map((copy) => (
+                                    <Copy copy={copy} currency={product.currency} />
+                                ))}
+                            </ul>
+                            <template>
+                                <Copy currency={product.currency} />
+                            </template>
+                        </section>
+                        <p id="copies-message" role="status" />
+                      </>
+                    )
+                }
+                {
+                    differs && store.copy_alerts && (
+                        <form class="signup" id="wanted">
+                            <p>
+                                <strong>Waiting for the right one?</strong> We'll send you one email when we get it.
+                            </p>
+                            {product.card && (
+                                <div>
+                                    <select name="condition" aria-label="Which copies">
+                                        {conditions.map(([value, label]) => (
+                                            <option value={value}>{label}</option>
+                                        ))}
+                                    </select>
+                                    <select name="grader" aria-label="Graded by" hidden disabled>
+                                        <option value="">Any grader</option>
+                                        {graders.map((grader) => (
+                                            <option>{grader}</option>
+                                        ))}
+                                    </select>
+                                    <select name="minimum_grade" aria-label="Lowest grade" hidden disabled>
+                                        <option value="0">Any grade</option>
+                                        {grades.map((grade) => (
+                                            <option value={grade}>{grade === 10 ? '10' : `${grade} or better`}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+                            <div>
+                                <input name="email" type="email" aria-label="Email address" autocomplete="email" placeholder="Email address" required />
+                                <button>Tell me</button>
+                            </div>
+                            <p role="status" />
+                        </form>
+                    )
+                }
+                {
+                    store.stock_alerts && !differs && (
                         <form class="signup" id="alert" hidden>
                             <label for="alert-email">Get one email when this is back in stock.</label>
                             <div>
@@ -168,7 +237,7 @@ const facts = {
 </Page>
 
 <script>
-    import { createGallery, findVariant, formatMoney, type OwnPrice, planPrice, SlateError, withPrices } from '@slate-commerce/storefront';
+    import { copyName, type CopyWish, createGallery, findVariant, formatMoney, type OwnPrice, planPrice, type Product, SlateError, splitCopies, type Variant, withPrices } from '@slate-commerce/storefront';
 
     import { cart, make, ownPrices, slate } from '../../lib/browser';
 
@@ -210,7 +279,9 @@ const facts = {
         // This page was built a while ago, so prices and stock come from Slate now...
         const found = await slate.products.get(form.dataset.handle!);
         const prices = await ownPrices([found.id]);
-        const product = withPrices(found, prices);
+        const whole = withPrices(found, prices);
+        const { regular: product, copies } = splitCopies(whole);
+        showOptions(product);
         const choice = () =>
             Object.fromEntries(product.options.map((option) => [option.name, String(new FormData(form).get(option.name))]));
         const chosen = () => findVariant(product, choice());
@@ -265,6 +336,10 @@ const facts = {
         };
 
         const show = () => {
+            if (product.variants.length === 0) {
+                return;
+            }
+
             const variant = chosen();
             const now = choice();
             showTerms(prices.find((price) => price.variant_id === variant?.id));
@@ -358,11 +433,159 @@ const facts = {
                 send.disabled = false;
             }
         });
+        form.hidden = product.variants.length === 0;
         show();
+        showCopies(whole, copies, asked);
 
-        if (asked) {
+        if (asked && !form.hidden && chosen()?.id === asked) {
             showOwnPicture();
         }
+    };
+
+    // Conditions come and go, so the ones from when this page was built can be wrong...
+    const showOptions = ({ options }: Product) => {
+        const root = form.querySelector('#options')!;
+        const values = (inputs: Iterable<HTMLInputElement>) => [...inputs].map(({ name, value }) => `${name}: ${value}`).join('\n');
+        const now = options.flatMap(({ name, values }) => values.map((value) => `${name}: ${value}`)).join('\n');
+
+        if (values(root.querySelectorAll('input')) === now) {
+            return;
+        }
+
+        root.replaceChildren(
+            ...options.map((option) => {
+                const set = make('fieldset');
+                const pills = make('div', 'pills');
+                pills.append(
+                    ...option.values.map((value, index) => {
+                        const pill = make('label');
+                        const input = make('input');
+                        input.type = 'radio';
+                        input.name = option.name;
+                        input.value = value;
+                        input.defaultChecked = index === 0;
+                        pill.append(input, make('span', '', value));
+
+                        return pill;
+                    }),
+                );
+                set.append(make('legend', '', option.name), pills);
+
+                return set;
+            }),
+        );
+    };
+
+    const showCopies = (product: Product, copies: Variant[], asked: number) => {
+        const section = document.querySelector<HTMLElement>('#copies');
+
+        if (!section) {
+            return;
+        }
+
+        const status = document.querySelector('#copies-message')!;
+        const blank = section.querySelector('template')!.content.querySelector('li')!;
+        const items = copies.map((copy) => {
+            const item = blank.cloneNode(true) as HTMLLIElement;
+            const name = copyName(copy);
+            const add = item.querySelector('button')!;
+            item.classList.toggle('asked', copy.id === asked);
+            item.querySelector('.name')!.textContent = name;
+            item.querySelector('.cert')!.textContent = copy.card?.cert_number ? `Cert ${copy.card.cert_number}` : '';
+            item.querySelector('.price')!.textContent = formatMoney(copy.price, product.currency);
+            item.querySelector('.photos')!.append(
+                ...copy.photos.map((photo, index) => {
+                    const link = make('a');
+                    const image = make('img');
+                    link.href = photo.url;
+                    image.src = photo.sources[0]?.url ?? photo.url;
+                    image.alt = photo.alt || `Photo ${index + 1} of ${name}`;
+                    link.append(image);
+                    link.addEventListener('click', (event) => {
+                        // Without a picture of the product there is nothing to show it in...
+                        if (document.querySelector('.gallery img[data-slate-slide]')) {
+                            event.preventDefault();
+                            gallery.showImage(photo);
+                            document.querySelector('.gallery')!.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                        }
+                    });
+
+                    return link;
+                }),
+            );
+            add.disabled = false;
+            add.setAttribute('aria-label', `Add ${name} to cart`);
+            add.addEventListener('click', async () => {
+                add.disabled = true;
+
+                try {
+                    await cart.add(copy.id, 1);
+                    add.textContent = 'In your cart';
+                    status.classList.remove('wrong');
+                    status.innerHTML = 'Added to your cart. <a href="/cart">Go to your cart</a>';
+                } catch (error) {
+                    add.disabled = false;
+                    status.classList.add('wrong');
+                    status.textContent = error instanceof Error ? error.message : 'Something went wrong. Try again.';
+                }
+            });
+
+            return item;
+        });
+
+        section.querySelector('ul')!.replaceChildren(...items);
+        section.hidden = copies.length === 0;
+
+        const none = form.hidden && copies.length === 0;
+        document.querySelector<HTMLElement>('#none')!.hidden = !none;
+        (price as HTMLElement).hidden = none;
+
+        if (form.hidden && !none) {
+            const cheapest = formatMoney(Math.min(...copies.map((copy) => copy.price)), product.currency);
+            price.textContent = copies.length > 1 ? `From ${cheapest}` : cheapest;
+        }
+
+        const wanted = copies.find((copy) => copy.id === asked);
+
+        if (wanted) {
+            const [photo] = wanted.photos;
+            section.scrollIntoView({ block: 'nearest' });
+
+            if (photo) {
+                gallery.showImage(photo);
+            }
+        } else if (asked && !product.variants.some((variant) => variant.id === asked && variant.available)) {
+            status.textContent = 'The one you were looking for has sold.';
+        }
+
+        const looking = document.querySelector<HTMLFormElement>('#wanted');
+        const details = looking?.querySelectorAll<HTMLSelectElement>('[name=grader], [name=minimum_grade]') ?? [];
+        looking?.querySelector('[name=condition]')?.addEventListener('change', (event) => {
+            const graded = (event.target as HTMLSelectElement).value === 'graded';
+            details.forEach((select) => {
+                select.hidden = select.disabled = !graded;
+            });
+        });
+        looking?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const answer = looking.querySelector('[role=status]')!;
+            const send = looking.querySelector('button')!;
+            const { email, condition, grader, minimum_grade: grade } = Object.fromEntries(new FormData(looking)) as Record<string, string>;
+            send.disabled = true;
+
+            try {
+                await slate.askForCopy(email!, product.id, {
+                    condition: condition as CopyWish['condition'],
+                    grader,
+                    minimum_grade: grade ? Number(grade) : undefined,
+                });
+                answer.textContent = "We'll email you when we get one.";
+            } catch (error) {
+                answer.textContent = error instanceof SlateError && error.status === 422 ? error.message : "That didn't work. Please try again later.";
+            } finally {
+                send.disabled = false;
+            }
+        });
     };
 
     start().catch(() => say("We can't reach the store right now. Try again in a moment.", true));

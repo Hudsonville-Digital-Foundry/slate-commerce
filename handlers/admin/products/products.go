@@ -132,6 +132,11 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 		return web.Fail(err)
 	}
 
+	gone, err := soldCopies(r, product.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	theirs := access.From(r)
 	marketplaces = slices.DeleteFunc(marketplaces, func(c models.SyncConnection) bool { return !theirs.InStore(c.StoreID) })
 	listings = slices.DeleteFunc(listings, func(l models.SyncListing) bool {
@@ -143,7 +148,14 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 
 	return inertia.Render("Admin/Products/Edit", inertia.Props{
 		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings, "plans": ways,
+		"gone": gone,
 	})
+}
+
+// soldCopies are the one-of-a-kind variants of a product that have left the
+// store, which the form keeps out of the way.
+func soldCopies(r *web.Request, productID int64) ([]int64, error) {
+	return models.Kept[models.Variant]().WhereEq("product_id", productID).WhereRaw(inventory.SoldSQL).OrderBy("id").Pluck[int64](r, "id")
 }
 
 // read takes what staff filled in. Those who can't see costs can't change them
