@@ -35,17 +35,57 @@ The preview changes along as you build, so you can try things out. If a chart is
 
 | Look at | One row for each |
 | :-- | :-- |
+| **Orders** | |
 | Orders | Order, wherever it came from |
 | Items sold | Line of an order |
 | Payments | Payment, with how it was paid |
 | Refunds | Refund |
+| Discounts used | Discount on an order |
+| Tax | Tax on a paid order |
+| Parcels sent | Parcel, with how long the order waited |
+| Shipping labels | Label you bought |
+| 3D prints | File that had to be printed for an order |
+| **Products and stock** | |
 | Products | Variant, with its stock and when it last sold |
 | Stock by location | Variant at each location |
 | Stock changes | Time that stock went up or down |
+| **Customers** | |
 | Customers | Customer |
-| Discounts used | Discount on an order |
+| Business accounts | Business, with what it spent and still has to pay |
+| Store credit | Time that someone's credit went up or down |
+| Reward points | Time that someone earned or spent points |
+| Subscriptions | Subscription |
+| Events | Date of an event, with how full it was |
+| Event tickets | Ticket, and whether they came |
+| Reviews | Review of a product |
+| **At the counter** | |
+| Trade-ins, and Items traded in | Offer, or thing you bought |
+| Consigned items, and Money for consignment owners | Thing you sell for someone, or change in what you owe them |
+| Repairs, Repair parts and labor, and Repair payments | Repair, line on it, or payment for it |
+| Repair parts ordered | Part on an order to a supplier |
+| Singles | Condition and finish of a card |
+| Lots of cards | Lot you bought or sold |
+| **Marketing** | |
+| Marketing emails | Email that went out to someone |
+| Texts | Text that went out to someone |
+| Marketing signups | Time that someone signed up or stopped |
+| Social posts | Post on one of your accounts |
+| **Sync** | |
+| Sync runs | Time that Slate synced and there was something to do |
+| Sync problems | Product that has a problem in another system |
 
-Trade-ins, consignment, repairs, rewards, and the other modules aren't in here yet.
+You only see what your [role](staff.md) lets you see, and what belongs to a module shows up once that module is on. If you turn a module off, the reports you already made about it keep working.
+
+### Making a figure of your own
+
+Say you want to know what an average customer spends, or how much of your sales went back as refunds. You can work that out from two figures:
+
+1. Add both figures to your report.
+2. Choose **Work one out from two others**.
+3. Pick the first figure, what to do with them, and the second one. You can divide, add, subtract, multiply, or take a percentage.
+4. Give it a name, or keep the one Slate suggests.
+
+You can make up to 3 of these in a report. When there's nothing to divide by, such as a day without any orders, the figure stays empty.
 
 ### Profit and margin
 
@@ -56,7 +96,7 @@ Fill in **What it costs you** on your [products](products.md#what-a-product-cost
 - An item without a cost is left out of both, so it can't make your numbers look better than they are. **Cost known** tells you how much of your sales the numbers are about.
 - Each order remembers what its items cost on the day they sold. When your supplier's price goes up, last month's profit stays the same.
 - Orders from before you filled in a cost don't have one. The same goes for older orders that you [import](moving.md) or that [sync](sync-rules.md) brings in. Those that arrive through sync or [Square](square.md) within a week of the sale get today's cost.
-- Repairs, tickets, consignment, trade-ins, and [lots of cards](singles.md#buying-and-selling-lots) keep track of their own costs, and those aren't part of these reports yet.
+- Repairs, tickets, consignment, trade-ins, and [lots of cards](singles.md#buying-and-selling-lots) aren't part of your profit here. What you paid for trade-ins, lots, and repair parts has reports of its own.
 
 ### Good to know
 
@@ -65,6 +105,8 @@ Fill in **What it costs you** on your [products](products.md#what-a-product-cost
 - Days start at midnight where you were when you made the report.
 - **Compare with the period before** stops at the same point. At noon, today is compared with yesterday until noon.
 - Only amounts in your store's own currency are added up.
+- **Tax** shows what you charged. It doesn't take refunds off, so use the numbers from your payment or tax service when you file.
+- For events that are still to come, choose **All time**, and add a filter on **Starts**.
 
 ## Making a dashboard of your own
 

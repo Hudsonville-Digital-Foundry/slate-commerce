@@ -3,6 +3,7 @@ package reports
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"strconv"
 
@@ -115,9 +116,8 @@ func Create(r *web.Request) *web.Response {
 	}
 
 	viewer := viewerOf(r)
-	props := builder(viewer, nil)
-	props["dashboard"] = nil
 
+	var from *models.Report
 	if q.Copy != 0 {
 		original, err := reports.Seen(viewer).Find(r, q.Copy)
 		if err != nil {
@@ -126,7 +126,12 @@ func Create(r *web.Request) *web.Response {
 
 		original.ID, original.Shared = 0, false
 		original.Name = str.Limit(original.Name, 100) + " (copy)"
-		props["report"] = original
+		from = &original
+	}
+
+	props, err := builder(r, viewer, from)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	if q.Dashboard != 0 {
@@ -140,10 +145,20 @@ func Create(r *web.Request) *web.Response {
 	return inertia.Render("Admin/Reports/Form", props)
 }
 
-func builder(viewer reports.Viewer, report *models.Report) inertia.Props {
-	return inertia.Props{
-		"report": report, "sources": reports.Offered(viewer), "periods": reports.Periods, "can_share": viewer.Can(access.ManageReports),
+func builder(ctx context.Context, viewer reports.Viewer, report *models.Report) (inertia.Props, error) {
+	var current reports.Question
+	if report != nil {
+		var err error
+		if current, err = reports.Of(*report); err != nil {
+			return nil, err
+		}
 	}
+
+	sources, err := reports.Offered(ctx, viewer, current.Source)
+
+	return inertia.Props{
+		"report": report, "sources": sources, "periods": reports.Periods, "can_share": viewer.Can(access.ManageReports), "dashboard": nil,
+	}, err
 }
 
 type form struct {
@@ -201,8 +216,10 @@ func Edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	props := builder(viewer, &report)
-	props["dashboard"] = nil
+	props, err := builder(r, viewer, &report)
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	return inertia.Render("Admin/Reports/Form", props)
 }

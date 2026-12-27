@@ -400,7 +400,7 @@ func (a *Answers) Suggestions(ctx context.Context, viewer Viewer, sourceID, fiel
 	names := []string{}
 
 	src, ok := source(sourceID)
-	if !ok || !viewer.may(src.needs) {
+	if !ok || !viewer.may(src.needs, src.also) {
 		return names, nil
 	}
 

@@ -14,6 +14,7 @@ import (
 
 const (
 	maxFigures = 6
+	maxMade    = 3
 	maxGroups  = 2
 	maxColumns = 15
 	maxFilters = 10
@@ -28,8 +29,10 @@ const (
 // Question is what a report asks. It either has figures, which may be grouped,
 // or columns, which list the records themselves.
 type Question struct {
-	Source  string   `json:"source"`
-	Figures []Ask    `json:"figures"`
+	Source  string `json:"source"`
+	Figures []Ask  `json:"figures"`
+	// Made are figures worked out from two of the others.
+	Made    []Made   `json:"made,omitempty"`
 	Groups  []Group  `json:"groups"`
 	Columns []string `json:"columns"`
 	Filters []Filter `json:"filters"`
@@ -47,6 +50,15 @@ type Ask struct {
 	ID string `json:"id"`
 	// By is empty for a ready-made figure.
 	By string `json:"by"`
+}
+
+// Made is a figure that staff made themselves. Left and Right are places in
+// the list of figures, counted from 0.
+type Made struct {
+	Name     string `json:"name"`
+	Left     int    `json:"left"`
+	Operator string `json:"operator"`
+	Right    int    `json:"right"`
 }
 
 type Group struct {
@@ -153,7 +165,7 @@ func (q Question) compile(s setting, at span) (query, error) {
 	if !ok {
 		return query{}, &Problem{"source", "Choose what the report is about."}
 	}
-	if !s.viewer.may(src.needs) {
+	if !s.viewer.may(src.needs, src.also) {
 		return query{}, &Hidden{strings.ToLower(src.Name)}
 	}
 	if !currencyCode.MatchString(s.currency) || !zoneName.MatchString(s.zone.String()) {
@@ -286,6 +298,8 @@ func (b *builder) find(id, problem string) (Field, error) {
 		f.sql = "case when " + b.source.currency + " = '" + b.currency + "' then " + f.sql + " end"
 	case f.Kind == Text:
 		f.sql = "nullif(" + f.sql + ", '')"
+	case f.Kind != List:
+		f.sql = "(" + f.sql + ")"
 	}
 
 	return f, nil
@@ -365,13 +379,28 @@ func (b *builder) total(q Question, made *query) (selected []string, order strin
 		made.columns = append(made.columns, column)
 	}
 
+	exact, columns := []string{}, []Column{}
 	for _, ask := range q.Figures {
 		sql, column, err := b.figure(ask)
 		if err != nil {
 			return nil, "", err
 		}
+		exact, columns = append(exact, sql), append(columns, column)
+	}
 
-		selected = append(selected, sql)
+	if len(q.Made) > maxMade {
+		return nil, "", &Problem{"made", "You can make up to 3 figures of your own."}
+	}
+	for _, m := range q.Made {
+		sql, column, err := m.build(exact[:len(q.Figures)], columns)
+		if err != nil {
+			return nil, "", err
+		}
+		exact, columns = append(exact, sql), append(columns, column)
+	}
+
+	for i, column := range columns {
+		selected = append(selected, rounded(exact[i], column.Kind))
 		made.columns = append(made.columns, column)
 	}
 
@@ -403,7 +432,7 @@ func (b *builder) figure(ask Ask) (string, Column, error) {
 
 		b.join(f.join)
 
-		return rounded(b.fill.Replace(f.sql), f.Kind), Column{Name: f.Name, Kind: f.Kind, Adds: f.Adds}, nil
+		return b.fill.Replace(f.sql), Column{Name: f.Name, Kind: f.Kind, Adds: f.Adds}, nil
 	}
 
 	f, err := b.find(ask.ID, "figures")
@@ -425,7 +454,52 @@ func (b *builder) figure(ask Ask) (string, Column, error) {
 		column.Kind = Number
 	}
 
-	return rounded(fmt.Sprintf(by.sql, f.sql), column.Kind), column, nil
+	return fmt.Sprintf(by.sql, f.sql), column, nil
+}
+
+// build works out a figure from two exact ones, before anything is rounded.
+func (m Made) build(exact []string, columns []Column) (string, Column, error) {
+	if m.Left < 0 || m.Left >= len(exact) || m.Right < 0 || m.Right >= len(exact) {
+		return "", Column{}, &Problem{"made", "Choose two figures to work with."}
+	}
+
+	name := strings.TrimSpace(m.Name)
+	if name == "" || len([]rune(name)) > 60 {
+		return "", Column{}, &Problem{"made", "Give your own figure a name of up to 60 letters."}
+	}
+
+	a, b := columns[m.Left], columns[m.Right]
+	left, right := "("+exact[m.Left]+")::numeric", "("+exact[m.Right]+")::numeric"
+	column := Column{Name: name, Kind: a.Kind}
+
+	if m.Operator != "times" && m.Operator != "each" && a.Kind != b.Kind {
+		return "", Column{}, &Problem{"made", name + " needs two figures of the same kind, such as two amounts of money."}
+	}
+
+	switch m.Operator {
+	case "plus":
+		column.Adds = a.Adds && b.Adds
+		return left + " + " + right, column, nil
+	case "minus":
+		column.Adds = a.Adds && b.Adds
+		return left + " - " + right, column, nil
+	case "share":
+		column.Kind = Percent
+		return "100 * " + left + " / nullif(" + right + ", 0)", column, nil
+	case "times", "each":
+		if b.Kind != Number && (m.Operator != "each" || a.Kind != b.Kind) {
+			return "", Column{}, &Problem{"made", name + " can only use a number there, such as a count of orders."}
+		}
+		if m.Operator == "times" {
+			return left + " * " + right, column, nil
+		}
+		if a.Kind == b.Kind {
+			column.Kind = Number
+		}
+		return left + " / nullif(" + right + ", 0)", column, nil
+	}
+
+	return "", Column{}, &Problem{"made", "Choose what to do with the two figures."}
 }
 
 func lowerFirst(name string) string {
