@@ -171,7 +171,12 @@ Developers:
 - [Writing a module](docs/modules.md)
 - [Writing a connector](docs/connectors.md)
 - [Testing a deployed store](docs/e2e.md)
+- [How Slate gets built](docs/how-slate-gets-built.md)
 - [Trademarks](docs/trademarks.md)
+
+## Built with AI
+
+Most of Slate's code and docs are written by Claude, Anthropic's AI. A professional engineer runs the project, decides what gets built, and checks the result and the automated tests, but doesn't read the code line by line. [How Slate gets built](docs/how-slate-gets-built.md) has the details.
 
 ## Working on Slate
 
