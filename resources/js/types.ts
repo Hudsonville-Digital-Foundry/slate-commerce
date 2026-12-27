@@ -273,6 +273,8 @@ export interface Order {
     placed_at: string;
     /** What the customer's own books know the order by. */
     po_number: string;
+    /** Where the customer gets texts about it, or empty. */
+    text_phone: string;
     /** The subscription that placed it, or null. */
     subscription_id: number | null;
     /** The member of staff who entered it. */

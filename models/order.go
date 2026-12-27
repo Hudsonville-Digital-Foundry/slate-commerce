@@ -83,9 +83,12 @@ type Customer struct {
 	Birthday string `json:"-"`
 	// ReferralCode is what the customer gives to friends. It is made when they
 	// first need it.
-	ReferralCode *string   `json:"-"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ReferralCode *string `json:"-"`
+	// CodePhone is a number that the customer confirmed, to get codes to sign in
+	// with. It is empty for most.
+	CodePhone string    `json:"-"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 
 	Orders    []Order           `json:"orders,omitzero" model:"has_many"`
 	Addresses []CustomerAddress `json:"addresses,omitzero" model:"has_many"`
@@ -202,6 +205,8 @@ type Order struct {
 	Note      string `json:"note"`
 	// PONumber is what the customer's own books know the order by.
 	PONumber string `json:"po_number" db:"po_number"`
+	// TextPhone is the number that the customer wants texts about it on, or empty.
+	TextPhone string `json:"text_phone"`
 	// PlacedByID is the member of staff who entered the order, or nil.
 	PlacedByID *int64 `json:"placed_by_id"`
 	// SubscriptionID is set for an order that a subscription placed by itself.

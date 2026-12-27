@@ -9,6 +9,8 @@ export interface AccountState {
     ready: boolean;
     /** True while something is on its way. */
     busy: boolean;
+    /** Whether the store can text a code to someone who confirmed their phone. Known once a code was requested. */
+    canText: boolean;
     /** What went wrong last. */
     error: Error | null;
 }
@@ -19,8 +21,8 @@ export interface AccountStore {
     subscribe: (listener: () => void) => () => void;
     /** Finds out whether the customer is still signed in. Call it once in the browser. */
     load: () => Promise<void>;
-    /** Emails a code. New customers do the same. */
-    requestCode: (email: string) => Promise<void>;
+    /** Emails a code, or texts it to someone who confirmed their phone. New customers do the same. */
+    requestCode: (email: string, options?: { byText?: boolean }) => Promise<void>;
     /** Signs in with the code that was requested last. */
     signIn: (code: string) => Promise<void>;
     signOut: () => Promise<void>;
@@ -45,7 +47,7 @@ export function createAccount(
 ): AccountStore {
     const memory = storage ?? browserStorage();
     const listeners = new Set<() => void>();
-    let state: AccountState = { account: null, ready: false, busy: false, error: null };
+    let state: AccountState = { account: null, ready: false, busy: false, canText: false, error: null };
     let requested = '';
 
     client.setSession(memory.getItem(key));
@@ -110,11 +112,13 @@ export function createAccount(
                     throw error;
                 }
             }),
-        requestCode: (email) =>
+        requestCode: (email, options) =>
             run(async () => {
-                requested = (await client.account.requestCode(email)).token;
+                const { token, can_text: canText } = await client.account.requestCode(email, options);
+                requested = token;
 
-                return {};
+                // An older Slate doesn't say...
+                return { canText: canText ?? false };
             }),
         signIn: (code) =>
             run(async () => {

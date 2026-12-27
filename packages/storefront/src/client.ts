@@ -33,6 +33,8 @@ export type ReviewInput = operations['submitReview']['requestBody']['content']['
 /** A customer's points, and what they can get for them. */
 export type Rewards = components['schemas']['Rewards'];
 export type Texts = components['schemas']['Texts'];
+/** Where a customer gets codes to sign in with by text. */
+export type CodePhone = components['schemas']['CodePhone'];
 export type Account = components['schemas']['Account'];
 export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
 /** The business account that a customer buys for. */
@@ -183,8 +185,12 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
                 own<OwnReview>('POST', `/products/${part(handle)}/reviews`, review),
         },
         account: {
-            /** Emails a code. Pass the token of the answer to signIn, with the code. */
-            requestCode: (email: string) => call<SignIn>('POST', '/account/sign-ins', { email }),
+            /**
+             * Emails a code. Pass the token of the answer to signIn, with the code. With byText, someone who
+             * confirmed a phone number gets it there instead.
+             */
+            requestCode: (email: string, { byText = false }: { byText?: boolean } = {}) =>
+                call<SignIn>('POST', '/account/sign-ins', { email, ...(byText && { by_text: true }) }),
             signIn: (token: string, code: string) => call<Session>('POST', '/account/sessions', { token, code }),
             signOut: () => own<null>('DELETE', '/account/sessions'),
             get: () => own<Account>('GET', '/account'),
@@ -238,6 +244,22 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
             /** Texts the phone, whose owner agrees by replying. Show the wording next to your form. */
             requestTexts: (phone: string) => own<Texts>('POST', '/account/texts', { phone }),
             stopTexts: () => own<Texts>('DELETE', '/account/texts'),
+            /** Where the customer gets codes by text, or null when the store doesn't text any. */
+            codePhone: async (): Promise<CodePhone | null> => {
+                try {
+                    return await own<CodePhone>('GET', '/account/code-phone');
+                } catch (error) {
+                    if (error instanceof SlateError && error.status === 404) {
+                        return null;
+                    }
+
+                    throw error;
+                }
+            },
+            /** Texts a code to a phone. Pass it to confirmCodePhone to get codes there from then on. */
+            requestCodePhone: (phone: string) => own<CodePhone>('POST', '/account/code-phone', { phone }),
+            confirmCodePhone: (code: string) => own<CodePhone>('PUT', '/account/code-phone', { code }),
+            removeCodePhone: () => own<CodePhone>('DELETE', '/account/code-phone'),
             reviews: (params: { page?: number } = {}) =>
                 own<Page<OwnReview>>('GET', `/account/reviews${query(params)}`),
             deleteReview: (id: number) => own<null>('DELETE', `/account/reviews/${id}`),

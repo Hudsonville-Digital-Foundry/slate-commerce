@@ -48,6 +48,8 @@ export interface Repair {
     note: string;
     /** What was wrong and what helped, for staff. */
     findings: string;
+    /** Where the customer gets texts about it, or empty. */
+    text_phone: string;
     due_at: string | null;
     currency: string;
     deposit: number;

@@ -63,11 +63,12 @@ func Heard(ctx context.Context, service, query string, header http.Header, body 
 	}
 
 	if event.Reply != nil {
-		if ctx, err = storeAt(ctx, event.Reply.To); err != nil {
+		ctx, to, err := lineAt(ctx, event.Reply.To)
+		if err != nil {
 			return err
 		}
 
-		return replied(ctx, service, *event.Reply)
+		return replied(ctx, service, *event.Reply, to)
 	}
 
 	if event.Failure != nil {
@@ -79,7 +80,7 @@ func Heard(ctx context.Context, service, query string, header http.Header, body 
 	return nil
 }
 
-func replied(ctx context.Context, service string, reply texting.Reply) error {
+func replied(ctx context.Context, service string, reply texting.Reply, to line) error {
 	phone := ParsePhone(reply.From)
 	if phone == "" {
 		return nil
@@ -107,21 +108,35 @@ func replied(ctx context.Context, service string, reply texting.Reply) error {
 				return nil
 			}
 
-			return plan(ctx, models.TextMessage{Key: kind + ":" + service + ":" + reply.Ref, Phone: phone, Kind: kind, Body: body, ExpiresAt: date.Now(ctx).Add(within)})
+			return plan(ctx, models.TextMessage{Key: kind + ":" + service + ":" + reply.Ref, Phone: phone, Kind: kind, Body: body, Updates: !to.marketing, ExpiresAt: date.Now(ctx).Add(within)})
 		}
 
 		switch word := meaning(reply.Body); {
 		case word == stop:
-			if err := Stop(ctx, phone, SourceText); err != nil {
+			if err := stopLine(ctx, to, phone, SourceText); err != nil {
 				return err
 			}
 
-			return answer(models.TextStopped, "You get no more texts from "+name+".", stoppedWithin)
+			gone := "You get no more texts from " + name + "."
+			if !to.marketing {
+				gone = "You get no more texts from " + name + " about your orders, your repairs, or signing in."
+			}
+
+			return answer(models.TextStopped, gone, stoppedWithin)
 
 		case word == help:
 			return answer(models.TextHelp, name+": see "+store.From(ctx).SiteURL+" or ask us in the store. Message and data rates may apply. Reply STOP to stop.", answerWithin)
 
-		case word == start, strings.EqualFold(strings.Trim(reply.Body, " .!\"'\n"), settings.Keyword):
+		case word == start && !to.marketing:
+			return allowUpdates(ctx, phone)
+
+		case to.marketing && (word == start || strings.EqualFold(strings.Trim(reply.Body, " .!\"'\n"), settings.Keyword)):
+			if word == start && to.updates {
+				if err := allowUpdates(ctx, phone); err != nil {
+					return err
+				}
+			}
+
 			joined, err := join(ctx, phone, Wording(ctx, settings), word == start)
 			if err != nil || !joined {
 				return err
@@ -143,6 +158,11 @@ func join(ctx context.Context, phone, wording string, again bool) (bool, error) 
 	}
 
 	if subscription.Granted && subscription.InvitedCustomerID == nil {
+		return false, nil
+	}
+
+	// Someone who only got texts about an order never agreed to marketing...
+	if again && subscription.JoinedAt == nil && subscription.InvitedAt == nil && subscription.InvitedCustomerID == nil {
 		return false, nil
 	}
 
@@ -189,8 +209,28 @@ func lock(ctx context.Context, phone string, add bool) (*models.TextSubscription
 	return &subscription, err
 }
 
-// Stop ends the texts of the store that ctx is about to a number, also when it
-// never got any.
+// StopAll ends everything that the store that ctx is about texts to a number.
+func StopAll(ctx context.Context, phone, source string) error {
+	return stopLine(ctx, line{marketing: true, updates: true}, phone, source)
+}
+
+func stopLine(ctx context.Context, from line, phone, source string) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if from.updates {
+			if err := stopUpdates(ctx, phone, source); err != nil {
+				return err
+			}
+		}
+		if from.marketing {
+			return Stop(ctx, phone, source)
+		}
+
+		return nil
+	})
+}
+
+// Stop ends the marketing texts of the store that ctx is about to a number, also
+// when it never got any.
 func Stop(ctx context.Context, phone, source string) error {
 	if phone = ParsePhone(phone); phone == "" {
 		return &Problem{"phone", "Enter a phone number, with its country if it isn't in North America."}

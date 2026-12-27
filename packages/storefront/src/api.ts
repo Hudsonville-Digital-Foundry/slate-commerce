@@ -189,9 +189,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Email someone a code to sign in with
+         * Send someone a code to sign in with
          * @description Anyone with an email address can sign in. Someone who hasn't ordered
          *     before becomes a customer. The code works for 15 minutes.
+         *
+         *     With by_text, someone who confirmed a phone number gets the code there.
+         *     Everyone else still gets an email. The answer is the same for both, so
+         *     say that the code is in one of the two.
          */
         post: operations["startSignIn"];
         delete?: never;
@@ -430,6 +434,32 @@ export interface paths {
         post: operations["requestTexts"];
         /** End the customer's text messages */
         delete: operations["stopTexts"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/code-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The phone that the customer gets codes to sign in with on
+         * @description Not found when the store doesn't text codes.
+         */
+        get: operations["getCodePhone"];
+        /**
+         * Confirm the phone with the code that it got
+         * @description A code can be tried five times, and works for 15 minutes.
+         */
+        put: operations["confirmCodePhone"];
+        /** Text a code to a phone, to confirm that it is the customer's */
+        post: operations["requestCodePhone"];
+        /** Only get codes by email from now on */
+        delete: operations["removeCodePhone"];
         options?: never;
         head?: never;
         patch?: never;
@@ -970,6 +1000,8 @@ export interface components {
             token: string;
             /** Format: date-time */
             expires_at: string;
+            /** @description Whether the store can text codes to people who confirmed their phone */
+            can_text: boolean;
         };
         Session: {
             /** @description A secret. It works until 90 days after it was last used. */
@@ -1045,6 +1077,12 @@ export interface components {
             keyword: string;
             /** @description What the customer agrees to, which has to be shown with the form */
             wording: string;
+        };
+        CodePhone: {
+            /** @description The confirmed number, or empty */
+            phone: string;
+            /** @description A code is on its way to a number that isn't confirmed yet */
+            sent: boolean;
         };
         Account: {
             email: string;
@@ -1452,6 +1490,15 @@ export interface components {
                 "application/json": components["schemas"]["Texts"];
             };
         };
+        /** @description Where the customer gets codes by text */
+        CodePhone: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CodePhone"];
+            };
+        };
         /** @description The session doesn't exist or has ended */
         SignedOut: {
             headers: {
@@ -1850,11 +1897,13 @@ export interface operations {
                 "application/json": {
                     /** Format: email */
                     email: string;
+                    /** @default false */
+                    by_text?: boolean;
                 };
             };
         };
         responses: {
-            /** @description The email was sent */
+            /** @description The code was sent */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2215,6 +2264,76 @@ export interface operations {
             200: components["responses"]["Texts"];
             401: components["responses"]["SignedOut"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getCodePhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["CodePhone"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    confirmCodePhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["CodePhone"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    requestCodePhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description With + and the code of its country */
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["CodePhone"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    removeCodePhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["CodePhone"];
+            401: components["responses"]["SignedOut"];
         };
     };
     listOwnReviews: {

@@ -23,6 +23,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
 type account struct {
@@ -93,14 +94,16 @@ func private(res *web.Response) *web.Response {
 
 type signInForm struct {
 	Email string `json:"email" transform:"lowercase"`
+	// ByText asks for the code by text. It is emailed after all when that can't be.
+	ByText bool `json:"by_text"`
 }
 
 func (f *signInForm) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
 }
 
-// StoreSignIn emails a code. It answers the same for everyone, so it doesn't
-// tell who is a customer.
+// StoreSignIn sends a code. It answers the same for everyone, so it doesn't
+// tell who is a customer, or whether they get codes by text.
 func StoreSignIn(r *web.Request) *web.Response {
 	f, err := r.Validate[signInForm]()
 	if err != nil {
@@ -123,6 +126,30 @@ func StoreSignIn(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	number, err := texts.UpdatesNumber(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	answer := private(web.Created(map[string]any{
+		"token": token, "expires_at": date.Now(r).Add(accounts.CodeLifetime), "can_text": number != "",
+	}))
+
+	if f.ByText && number != "" {
+		phone, err := accounts.CodePhone(r, email)
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		if phone != "" {
+			if err := texts.TextCode(r, phone, code, accounts.CodeLifetime); err == nil {
+				return answer
+			} else if _, ok := errors.AsType[*texts.Problem](err); !ok {
+				r.Report(err)
+			}
+		}
+	}
+
 	message := mails.NewSignIn(store.From(r), code, int(accounts.CodeLifetime/time.Minute))
 	if err := mail.To(mail.Addr(email)).Send(r, message); err != nil {
 		r.Report(err)
@@ -130,7 +157,7 @@ func StoreSignIn(r *web.Request) *web.Response {
 		return web.Abortf(http.StatusServiceUnavailable, "We couldn't send the email. Try again in a moment.")
 	}
 
-	return private(web.Created(map[string]any{"token": token, "expires_at": date.Now(r).Add(accounts.CodeLifetime)}))
+	return answer
 }
 
 type sessionForm struct {

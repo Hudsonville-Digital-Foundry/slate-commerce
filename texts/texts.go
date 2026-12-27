@@ -46,18 +46,47 @@ func Number(ctx context.Context, provider texting.Provider) (string, error) {
 	return settings.Number, err
 }
 
-// storeAt returns ctx for the store that has a number. Texts to a number that
-// Slate doesn't know, such as an earlier one, are for the first store.
-func storeAt(ctx context.Context, number string) (context.Context, error) {
-	settings, err := model.Query[models.TextSettings]().WhereEq("number", ParsePhone(number)).WhereRaw("number <> ''").First(ctx)
+// line is one of the numbers of a store. Someone who sends STOP to a number
+// stops what comes from it, because the text service blocks that and nothing
+// else.
+type line struct {
+	marketing bool
+	updates   bool
+}
+
+// lineAt returns ctx for the store that has a number, and what comes from it.
+// Texts to a number that Slate doesn't know, such as an earlier one, are for the
+// first store.
+func lineAt(ctx context.Context, number string) (context.Context, line, error) {
+	number = ParsePhone(number)
+
+	settings, err := model.Query[models.TextSettings]().WhereRaw("? <> '' and ? in (number, updates_number)", number, number).First(ctx)
 	if db.IsNotFound(err) {
-		return store.On(ctx, models.FirstStore)
+		if ctx, err = store.On(ctx, models.FirstStore); err != nil {
+			return nil, line{}, err
+		}
+		settings, err = LoadSettings(ctx)
+
+		return ctx, mainLine(settings), err
 	}
 	if err != nil {
-		return nil, err
+		return nil, line{}, err
 	}
 
-	return store.On(ctx, settings.StoreID)
+	if ctx, err = store.On(ctx, settings.StoreID); err != nil {
+		return nil, line{}, err
+	}
+	if settings.UpdatesNumber == number {
+		return ctx, line{updates: true}, nil
+	}
+
+	return ctx, mainLine(settings), nil
+}
+
+// mainLine is the number that marketing comes from, and everything else too
+// while there is no second number.
+func mainLine(settings models.TextSettings) line {
+	return line{marketing: true, updates: settings.UpdatesNumber == ""}
 }
 
 // suggested are the settings of a store until staff save them. The migration
@@ -120,8 +149,17 @@ func SaveSettings(ctx context.Context, changed models.TextSettings) error {
 		}
 	}
 
-	if changed.Number, err = ownNumber(ctx, settings.Number, changed.Number); err != nil {
+	if store.From(ctx).ID == models.FirstStore {
+		changed.Number = ""
+	}
+	if changed.Number, err = ownNumber(ctx, "number", settings.Number, changed.Number); err != nil {
 		return err
+	}
+	if changed.UpdatesNumber, err = ownNumber(ctx, "updates_number", settings.UpdatesNumber, changed.UpdatesNumber); err != nil {
+		return err
+	}
+	if changed.UpdatesNumber != "" && changed.UpdatesNumber == changed.Number {
+		return &Problem{"updates_number", "Use another number than the one for marketing, or leave this empty."}
 	}
 
 	changed.ID, changed.StoreID, changed.CreatedAt = settings.ID, settings.StoreID, settings.CreatedAt
@@ -130,16 +168,16 @@ func SaveSettings(ctx context.Context, changed models.TextSettings) error {
 	return models.Save(ctx, settings.ID, &changed)
 }
 
-// ownNumber checks the number that staff chose for a store. Two stores can't
+// ownNumber checks a number that staff chose for a store. Two stores can't
 // share one, because nobody could tell whose texts a STOP is about.
-func ownNumber(ctx context.Context, before, typed string) (string, error) {
-	if store.From(ctx).ID == models.FirstStore || strings.TrimSpace(typed) == "" {
+func ownNumber(ctx context.Context, field, before, typed string) (string, error) {
+	if strings.TrimSpace(typed) == "" {
 		return "", nil
 	}
 
 	number := ParsePhone(typed)
 	if number == "" {
-		return "", &Problem{"number", "Enter the number with its country, such as +12605550100."}
+		return "", &Problem{field, "Enter the number with its country, such as +12605550100."}
 	}
 	if number == before {
 		return number, nil
@@ -150,7 +188,7 @@ func ownNumber(ctx context.Context, before, typed string) (string, error) {
 		return "", err
 	}
 	if provider == nil {
-		return "", &Problem{"number", "Switch on a text service under Modules first."}
+		return "", &Problem{field, "Switch on a text service under Modules first."}
 	}
 
 	firsts, err := provider.Number(ctx)
@@ -158,20 +196,20 @@ func ownNumber(ctx context.Context, before, typed string) (string, error) {
 		return "", err
 	}
 
-	taken, err := model.Query[models.TextSettings]().WhereEq("number", number).Exists(ctx)
+	taken, err := model.Query[models.TextSettings]().WhereRaw("? in (number, updates_number)", number).Exists(ctx)
 	if err != nil {
 		return "", err
 	}
 	if taken || number == ParsePhone(firsts) {
-		return "", &Problem{"number", "Another store has this number. Each store needs its own."}
+		return "", &Problem{field, "This number is in use already, for marketing or for another store. Choose a different one."}
 	}
 
 	owned, err := provider.Owns(ctx, number)
 	if err != nil {
-		return "", &Problem{"number", "We couldn't check this number with your text service. Try again in a minute."}
+		return "", &Problem{field, "We couldn't check this number with your text service. Try again in a minute."}
 	}
 	if !owned {
-		return "", &Problem{"number", "This number isn't in your account at the text service."}
+		return "", &Problem{field, "This number isn't in your account at the text service."}
 	}
 
 	return number, nil

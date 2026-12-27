@@ -52,8 +52,13 @@ type Ticket struct {
 	DueAt   *time.Time
 	Deposit int64
 	Items   []Item
-	// Notify emails the customer a link to follow a new repair.
+	// Notify tells the customer that the store has the device, by email and by
+	// text if they want that.
 	Notify bool
+	// TextPhone is the number for texts about it, or empty. Texts is set when the
+	// customer has just agreed to them.
+	TextPhone string
+	Texts     *models.TextAgreement
 	// UserID is the member of staff who wrote it down.
 	UserID *int64
 }
@@ -279,8 +284,14 @@ func fill(ctx context.Context, repair *models.Repair, t Ticket, taxes checkout.T
 		return err
 	}
 
+	if t.Texts != nil {
+		if err := model.Create(ctx, t.Texts.Consent(repair.StoreID)); err != nil {
+			return err
+		}
+	}
+
 	return model.Update(ctx, repair, db.Values{
-		"customer_id": t.CustomerID, "location_id": t.LocationID, "technician_id": t.TechnicianID, "device": strings.TrimSpace(t.Device),
+		"text_phone": t.TextPhone, "customer_id": t.CustomerID, "location_id": t.LocationID, "technician_id": t.TechnicianID, "device": strings.TrimSpace(t.Device),
 		"serial": strings.TrimSpace(t.Serial), "belongings": strings.TrimSpace(t.Belongings), "problem": strings.TrimSpace(t.Problem),
 		"note": strings.TrimSpace(t.Note), "findings": strings.TrimSpace(t.Findings), "due_at": t.DueAt, "deposit": t.Deposit, "tax_total": total, "tax_pending": taxes.Pending,
 		"tax_provider": taxes.Provider, "tax_reference": taxes.Reference, "tax_estimated": taxes.Estimated, "taxes_included": taxes.Included,
@@ -336,8 +347,8 @@ func AddNote(ctx context.Context, id int64, body string, userID *int64) error {
 	return log(ctx, id, userID, strings.TrimSpace(body))
 }
 
-// SetStatus moves a repair along. With notify, the customer gets an email about
-// an estimate, or that they can pick their device up.
+// SetStatus moves a repair along. With notify, the customer hears about an
+// estimate, or that they can pick their device up.
 func SetStatus(ctx context.Context, id int64, status string, notify bool, userID *int64) error {
 	name, known := names[status]
 	if !known {

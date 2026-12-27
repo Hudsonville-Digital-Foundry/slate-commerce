@@ -2,6 +2,7 @@ package repairs
 
 import (
 	"cmp"
+	"context"
 	"slices"
 	"strconv"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	settings "github.com/hudsonville-digital-foundry/slate-commerce/modules/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
 type filters struct {
@@ -103,10 +105,10 @@ func form(r *web.Request, repair *models.Repair) *web.Response {
 		Title string `json:"title"`
 	}
 
+	ctx := store.Managing(r)
 	url, supplies, guides := "", []repairs.Supply{}, []used{}
 	if repair != nil {
-		ctx, err := store.On(r, repair.StoreID)
-		if err != nil {
+		if ctx, err = store.On(r, repair.StoreID); err != nil {
 			return web.Fail(err)
 		}
 		url = repairs.URL(ctx, *repair)
@@ -127,6 +129,11 @@ func form(r *web.Request, repair *models.Repair) *web.Response {
 		guides = append(guides, helped...)
 	}
 
+	wording, err := texts.RepairWording(ctx)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	included, err := store.PricesIncludeTax(store.Managing(r))
 	if err != nil {
 		return web.Fail(err)
@@ -135,7 +142,7 @@ func form(r *web.Request, repair *models.Repair) *web.Response {
 	return inertia.Render("Admin/Repairs/Show", inertia.Props{
 		"repair": repair, "url": url, "locations": locations, "staff": staff, "supplies": supplies, "guides": guides,
 		"taxable":        map[string]bool{models.RepairPart: usual.On("tax_parts"), models.RepairLabor: usual.On("tax_labor")},
-		"taxes_included": included,
+		"taxes_included": included, "texts": wording,
 	})
 }
 
@@ -155,6 +162,7 @@ type ticketForm struct {
 	Deposit      int64          `json:"deposit"`
 	Items        []repairs.Item `json:"items"`
 	Notify       bool           `json:"notify"`
+	TextPhone    string         `json:"text_phone"`
 }
 
 func (f *ticketForm) Rules() validation.Rules {
@@ -166,7 +174,29 @@ func (f *ticketForm) Rules() validation.Rules {
 		rule.Field(&f.Problem, rule.Max(5000)),
 		rule.Field(&f.Note, rule.Max(5000)),
 		rule.Field(&f.Findings, rule.Max(5000)),
+		rule.Field(&f.TextPhone, rule.Max(30)),
 	)
+}
+
+// textsOn works out where a repair is texted about. The store of ctx may have
+// switched that off since the customer agreed, or they may have sent STOP, so a
+// number that was there before just stays.
+func (f ticketForm) textsOn(ctx context.Context, before string) (phone string, agreed *models.TextAgreement, err error) {
+	if phone = texts.ParsePhone(f.TextPhone); phone != "" && phone == before {
+		return phone, nil, nil
+	}
+
+	wording, err := texts.RepairWording(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+
+	agreed, err = texts.Agree(ctx, "text_phone", f.TextPhone, wording, texts.SourceStaff)
+	if err != nil || agreed == nil {
+		return "", nil, err
+	}
+
+	return agreed.Phone, agreed, nil
 }
 
 func (f ticketForm) ticket(r *web.Request) (repairs.Ticket, error) {
@@ -199,6 +229,10 @@ func Store(r *web.Request) *web.Response {
 		return problems.Fail(err)
 	}
 
+	if t.TextPhone, t.Texts, err = f.textsOn(store.Managing(r), ""); err != nil {
+		return problems.Fail(err)
+	}
+
 	repair, err := repairs.Create(store.Managing(r), t)
 	if err != nil {
 		return problems.Fail(err)
@@ -220,6 +254,14 @@ func Update(r *web.Request) *web.Response {
 
 	t, err := f.ticket(r)
 	if err != nil {
+		return problems.Fail(err)
+	}
+
+	ctx, err := store.On(r, repair.StoreID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if t.TextPhone, t.Texts, err = f.textsOn(ctx, repair.TextPhone); err != nil {
 		return problems.Fail(err)
 	}
 

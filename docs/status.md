@@ -25,7 +25,7 @@ Slate is in early development and isn't ready for live stores yet. This page say
 - [Subscriptions](subscriptions.md) that place and pay for orders by themselves, with a page where customers skip, pause, or cancel
 - [Marketing emails](marketing.md): campaigns, segments, abandoned carts, and other automatic emails
 - [Rewards](rewards.md): points for orders online and in person, birthdays and friends, levels, and what customers get for their points
-- [Text messages](texts.md) to customers who asked for them
+- [Text messages](texts.md) to customers who asked for them: marketing, news about their order or repair, and codes to sign in
 - Imports of Shopify's CSV exports
 - [Imports from a WooCommerce store](woocommerce.md)
 - [Redirects](redirects.md) from your old store's addresses

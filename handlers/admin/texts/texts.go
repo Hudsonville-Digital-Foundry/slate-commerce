@@ -91,11 +91,16 @@ type settingsForm struct {
 	BirthdayText string `json:"birthday_text"`
 	Rewards      bool   `json:"rewards"`
 	RewardText   string `json:"reward_text"`
+
+	UpdatesNumber string `json:"updates_number"`
+	OrderUpdates  bool   `json:"order_updates"`
+	RepairUpdates bool   `json:"repair_updates"`
 }
 
 func (f *settingsForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Number, rule.Max(30)),
+		rule.Field(&f.UpdatesNumber, rule.Max(30)),
 		rule.Field(&f.Keyword, rule.Required, rule.Max(20)),
 		rule.Field(&f.ConsentText, rule.Required, rule.Max(1000)),
 		rule.Field(&f.TimeZone, rule.Required, rule.Max(100)),
@@ -121,6 +126,7 @@ func UpdateSettings(r *web.Request) *web.Response {
 	return respond.Saved(r, texts.SaveSettings(store.Managing(r), models.TextSettings{
 		Number: f.Number, Keyword: f.Keyword, ConsentText: f.ConsentText, TimeZone: f.TimeZone, FromHour: f.FromHour, UntilHour: f.UntilHour,
 		BirthdaySince: on(f.Birthdays), BirthdayText: f.BirthdayText, RewardSince: on(f.Rewards), RewardText: f.RewardText,
+		UpdatesNumber: f.UpdatesNumber, OrderUpdates: f.OrderUpdates, RepairUpdates: f.RepairUpdates,
 	}), "Settings saved.")
 }
 
@@ -139,7 +145,7 @@ func StoreStop(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return respond.Saved(r, texts.Stop(store.Managing(r), f.Phone, texts.SourceStaff), "Done. This number won't get any more texts.")
+	return respond.Saved(r, texts.StopAll(store.Managing(r), f.Phone, texts.SourceStaff), "Done. This number won't get any more texts.")
 }
 
 type campaignForm struct {

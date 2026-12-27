@@ -115,6 +115,8 @@ await account.signIn('123456');
 
 `account.getState().account` is `null` for a guest. `update`, `saveAddress`, `deleteAddress`, and `signOut` change it. While someone is signed in, `slate.account.orders()` and `slate.account.reviews()` list what is theirs. In React, use `useAccount(account)`.
 
+Customers can get their code by text once they've confirmed a phone number. While someone is signed in, `slate.account.requestCodePhone(phone)` texts them a code, and `slate.account.confirmCodePhone(code)` saves the number. After that, `account.requestCode(email, { byText: true })` texts the code instead of emailing it. Offer that when `account.getState().canText` is true, and tell people to look at their email too, because the code goes there when it can't be texted.
+
 Someone who buys for a business account can have other prices. When `account.company?.own_prices` is true, ask for them and show those instead. The cart and the checkout have them already.
 
 A business can ask for such an account with `slate.applyForWholesale(...)`. Show a form for it when the store's `wholesale_text` isn't null.

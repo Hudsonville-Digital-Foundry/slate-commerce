@@ -129,6 +129,17 @@ func hash(secret string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// CodePhone is the number that someone confirmed to get their codes on. It is
+// empty for everyone else.
+func CodePhone(ctx context.Context, email string) (string, error) {
+	customer, err := model.Query[models.Customer]().WhereEq("email", strings.ToLower(strings.TrimSpace(email))).First(ctx)
+	if db.IsNotFound(err) {
+		return "", nil
+	}
+
+	return customer.CodePhone, err
+}
+
 // Authenticate finds the customer that a session belongs to.
 func Authenticate(ctx context.Context, secret string) (models.Customer, error) {
 	if secret == "" {

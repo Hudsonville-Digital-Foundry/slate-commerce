@@ -10,7 +10,7 @@ export function useCart(store: CartStore): CartState {
     return useSyncExternalStore(store.subscribe, store.getState, () => empty);
 }
 
-const guest: AccountState = { account: null, ready: false, busy: false, error: null };
+const guest: AccountState = { account: null, ready: false, busy: false, canText: false, error: null };
 
 /** Renders a component again whenever someone signs in or out, or changes their account. */
 export function useAccount(store: AccountStore): AccountState {

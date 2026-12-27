@@ -275,6 +275,7 @@ export default function Show({ order, desk, prints }: { order: Order; desk: Pack
                                     <p>{order.company.name}</p>
                                 ))}
                             {order.po_number && <p>PO number {order.po_number}</p>}
+                            {order.text_phone && <p>Wants texts at {order.text_phone}</p>}
                             {owed && order.due_at && (
                                 <p>
                                     {later

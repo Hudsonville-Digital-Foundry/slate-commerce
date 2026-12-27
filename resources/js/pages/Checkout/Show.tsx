@@ -22,6 +22,8 @@ interface Props {
     days: number;
     /** What the box for marketing emails says. Empty when the store doesn't ask. */
     consent: string;
+    /** What the box for texts about the order says. Empty when the store sends none. */
+    texts: string;
     /** Whether the store writes to people who leave without paying. */
     reminds: boolean;
     store: { name: string; url: string };
@@ -41,6 +43,7 @@ export default function Show({
     days,
     consent,
     reminds,
+    texts,
     store,
 }: Props) {
     const choices = [...(days > 0 ? [{ id: payLater, label: `Pay later, within ${days} days` }] : []), ...payments];
@@ -51,6 +54,7 @@ export default function Show({
     const [offline, setOffline] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [code, setCode] = useState(initial.discount_code);
+    const [wantsTexts, setWantsTexts] = useState(false);
     const form = useForm({
         email: customer?.email ?? '',
         address: addresses[0] ?? { ...emptyAddress, country: countries.length === 1 ? (countries[0] ?? '') : '' },
@@ -63,6 +67,7 @@ export default function Show({
         expected_credit: 0,
         accepts_marketing: false,
         agrees_to_renew: false,
+        text_phone: '',
     });
     const { data } = form;
     const { country, region, postal_code: postalCode, city, address1 } = data.address;
@@ -139,6 +144,7 @@ export default function Show({
             shipping_rate_id: quote.shipping_rate?.id ?? '',
             expected_total: quote.total,
             expected_credit: quote.store_credit,
+            text_phone: wantsTexts ? now.text_phone : '',
         }));
         form.post(`/checkout/${cart}`, { onError: () => setAttempt((n) => n + 1) });
     };
@@ -147,7 +153,7 @@ export default function Show({
     const problems = quote.problems.filter((problem) => problem.field !== 'discount_code');
     const codeProblem = quote.problems.find((problem) => problem.field === 'discount_code');
     const refused = Object.entries(errors).filter(
-        ([key]) => !['email', 'po_number'].includes(key) && !/^(billing_)?address\./.test(key),
+        ([key]) => !['email', 'po_number', 'text_phone'].includes(key) && !/^(billing_)?address\./.test(key),
     );
     // Not a mistake yet, so the place where the delivery options go says it...
     const stateMissing = quote.problems.find((problem) => problem.field === 'shipping_address.region');
@@ -225,6 +231,32 @@ export default function Show({
                         errorOf={(key) => errors[`address.${key}`]}
                         onChange={(address) => form.setData('address', address)}
                     />
+                    {texts && (
+                        <div className="grid gap-4">
+                            <CheckField
+                                label={texts}
+                                checked={wantsTexts}
+                                onChange={(wants) => {
+                                    setWantsTexts(wants);
+                                    if (wants && !data.text_phone) {
+                                        form.setData('text_phone', data.address.phone);
+                                    }
+                                }}
+                            />
+                            {wantsTexts && (
+                                <TextField
+                                    label="Mobile number"
+                                    type="tel"
+                                    autoComplete="tel"
+                                    required
+                                    maxLength={30}
+                                    value={data.text_phone}
+                                    error={errors.text_phone}
+                                    onChange={(phone) => form.setData('text_phone', phone)}
+                                />
+                            )}
+                        </div>
+                    )}
                     <div className="grid gap-6">
                         <CheckField
                             label="Use another billing address"

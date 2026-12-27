@@ -17,12 +17,13 @@ import Page from '../layouts/Page.astro';
                 <button>Send me a code</button>
             </form>
             <form id="code-form" class="fields" hidden>
-                <p>We sent a code to <strong id="sent-to"></strong>. It works for 15 minutes.</p>
+                <p id="sent"></p>
                 <label>
                     Code
                     <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="20" class="code" />
                 </label>
                 <button>Sign in</button>
+                <button type="button" class="plain" id="text-me" hidden>Text me a code instead</button>
                 <button type="button" class="plain" id="again">Use another email address, or get a new code</button>
             </form>
         </section>
@@ -69,6 +70,26 @@ import Page from '../layouts/Page.astro';
                     <button>Text me to confirm</button>
                 </form>
                 <button type="button" class="light" id="stop-texts">Stop texts</button>
+            </section>
+            <section class="section" id="code-phone" aria-labelledby="code-phone-title" hidden>
+                <h2 id="code-phone-title">Sign in by text</h2>
+                <p id="code-phone-status"></p>
+                <form id="code-phone-form" class="fields">
+                    <label>Mobile number <input name="phone" type="tel" autocomplete="tel" required maxlength="30" /></label>
+                    <p class="quiet">
+                        We'll text you a code now, and whenever you ask for one to sign in. Message and data rates may
+                        apply.
+                    </p>
+                    <button>Text me a code</button>
+                </form>
+                <form id="code-phone-confirm" class="fields" hidden>
+                    <label>
+                        Code
+                        <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="20" class="code" />
+                    </label>
+                    <button>Confirm my number</button>
+                </form>
+                <button type="button" class="light" id="remove-code-phone" hidden>Stop texting me codes</button>
             </section>
             <section class="section" id="subscriptions" aria-labelledby="subscriptions-title" hidden>
                 <h2 id="subscriptions-title">Your subscriptions</h2>
@@ -133,7 +154,7 @@ import Page from '../layouts/Page.astro';
 </Page>
 
 <script>
-    import { formatMoney, type Order, type Rewards, type SavedAddress, type Texts } from '@slate-commerce/storefront';
+    import { type CodePhone, formatMoney, type Order, type Rewards, type SavedAddress, type Texts } from '@slate-commerce/storefront';
 
     import { account, make, slate } from '../lib/browser';
 
@@ -147,6 +168,7 @@ import Page from '../layouts/Page.astro';
     const addressForm = find<HTMLFormElement>('#address-form');
     const birthdayForm = find<HTMLFormElement>('#birthday-form');
     const referralForm = find<HTMLFormElement>('#referral-form');
+    const textMe = find<HTMLButtonElement>('#text-me');
     const message = find('#message');
     const date = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
     let editing: number | undefined;
@@ -197,9 +219,19 @@ import Page from '../layouts/Page.astro';
 
     onSubmit(emailForm, async () => {
         await account.requestCode(text(emailForm, 'email'));
-        find('#sent-to').textContent = text(emailForm, 'email');
+        find('#sent').textContent = `We sent a code to ${text(emailForm, 'email')}. It works for 15 minutes.`;
+        textMe.hidden = !account.getState().canText;
         askForCode(true);
     });
+    textMe.addEventListener('click', () =>
+        attempt(textMe, async () => {
+            await account.requestCode(text(emailForm, 'email'), { byText: true });
+            find('#sent').textContent =
+                "If you've added a phone number to your account, we've texted you a new code. If not, it's in your email. It works for 15 minutes.";
+            textMe.hidden = true;
+            askForCode(true);
+        }),
+    );
     onSubmit(codeForm, async () => {
         await account.signIn(text(codeForm, 'code'));
         codeForm.reset();
@@ -418,6 +450,39 @@ import Page from '../layouts/Page.astro';
         attempt(event.currentTarget as HTMLButtonElement, async () => showTexts(await slate.account.stopTexts())),
     );
 
+    // Codes by text
+
+    const codePhoneForm = find<HTMLFormElement>('#code-phone-form');
+    const codePhoneConfirm = find<HTMLFormElement>('#code-phone-confirm');
+    const removeCodePhone = find<HTMLButtonElement>('#remove-code-phone');
+
+    const showCodePhone = (found: CodePhone | null) => {
+        find('#code-phone').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        const { phone, sent } = found;
+        find('#code-phone-status').textContent = sent
+            ? "We've texted you a code. Enter it here to confirm that the number is yours."
+            : phone
+              ? `When you sign in, you can get your code by text at ${phone}. We can still email it too.`
+              : 'Want your sign-in codes by text? Add your number.';
+        codePhoneForm.hidden = sent || phone !== '';
+        codePhoneConfirm.hidden = !sent;
+        removeCodePhone.hidden = sent || phone === '';
+    };
+
+    onSubmit(codePhoneForm, async () => showCodePhone(await slate.account.requestCodePhone(text(codePhoneForm, 'phone'))));
+    onSubmit(codePhoneConfirm, async () => {
+        showCodePhone(await slate.account.confirmCodePhone(text(codePhoneConfirm, 'code')));
+        codePhoneConfirm.reset();
+    });
+    removeCodePhone.addEventListener('click', () =>
+        attempt(removeCodePhone, async () => showCodePhone(await slate.account.removeCodePhone())),
+    );
+
     // Reviews
 
     const verdicts = { pending: 'Waiting for the store', published: 'Published', rejected: 'Not shown' };
@@ -573,12 +638,14 @@ import Page from '../layouts/Page.astro';
             input(profileForm, 'phone').value = found.phone;
             input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
             input(textsForm, 'phone').value = found.phone;
+            input(codePhoneForm, 'phone').value = found.phone;
             Promise.all([
                 showOrders(1),
                 showSubscriptions(),
                 showReviews(),
                 slate.account.rewards().then(showRewards),
                 slate.account.texts().then(showTexts),
+                slate.account.codePhone().then(showCodePhone),
             ]).catch(() => say("We couldn't load your orders. Reload the page to try again.", true));
         }
     });

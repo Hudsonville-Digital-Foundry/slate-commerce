@@ -1,4 +1,4 @@
-import type { Order, Rewards, SavedAddress, Texts } from '@slate-commerce/storefront';
+import type { CodePhone, Order, Rewards, SavedAddress, Texts } from '@slate-commerce/storefront';
 
 import { element, link, say, textButton, value } from './dom.js';
 import type { Shop } from './shared.js';
@@ -15,6 +15,7 @@ export function showAccount(root: HTMLElement, shop: Shop) {
     const addressForm = part<HTMLFormElement>('address');
     const birthdayForm = part<HTMLFormElement>('birthday');
     const referralForm = part<HTMLFormElement>('referral');
+    const textMe = part<HTMLButtonElement>('text-me');
     const message = part('message');
     let editing: number | undefined;
     let shownFor = '';
@@ -62,9 +63,18 @@ export function showAccount(root: HTMLElement, shop: Shop) {
     onSubmit(emailForm, async () => {
         const email = value(emailForm, 'email');
         await account.requestCode(email);
-        part('sent-to').textContent = email;
+        part('sent').textContent = messages.codeEmailed.replace('%s', email);
+        textMe.hidden = !account.getState().canText;
         askForCode(true);
     });
+    textMe.addEventListener('click', () =>
+        attempt(textMe, async () => {
+            await account.requestCode(value(emailForm, 'email'), { byText: true });
+            part('sent').textContent = messages.codeTexted;
+            textMe.hidden = true;
+            askForCode(true);
+        }),
+    );
     onSubmit(codeForm, async () => {
         await account.signIn(value(codeForm, 'code'));
         codeForm.reset();
@@ -239,6 +249,39 @@ export function showAccount(root: HTMLElement, shop: Shop) {
         attempt(stopTexts, async () => showTexts(await slate.account.stopTexts())),
     );
 
+    const codePhoneForm = part<HTMLFormElement>('code-phone-form');
+    const codePhoneConfirm = part<HTMLFormElement>('code-phone-confirm');
+    const removeCodePhone = part<HTMLButtonElement>('remove-code-phone');
+
+    const showCodePhone = (found: CodePhone | null) => {
+        part('code-phone').hidden = found === null;
+
+        if (!found) {
+            return;
+        }
+
+        const { phone, sent } = found;
+        part('code-phone-status').textContent = sent
+            ? messages.codePhoneSent
+            : phone
+              ? messages.codePhone.replace('%s', phone)
+              : messages.noCodePhone;
+        codePhoneForm.hidden = sent || phone !== '';
+        codePhoneConfirm.hidden = !sent;
+        removeCodePhone.hidden = sent || phone === '';
+    };
+
+    onSubmit(codePhoneForm, async () =>
+        showCodePhone(await slate.account.requestCodePhone(value(codePhoneForm, 'phone'))),
+    );
+    onSubmit(codePhoneConfirm, async () => {
+        showCodePhone(await slate.account.confirmCodePhone(value(codePhoneConfirm, 'code')));
+        codePhoneConfirm.reset();
+    });
+    removeCodePhone.addEventListener('click', () =>
+        attempt(removeCodePhone, async () => showCodePhone(await slate.account.removeCodePhone())),
+    );
+
     const showOwnReviews = async () => {
         const { data } = await slate.account.reviews();
         part('own-reviews').hidden = data.length === 0;
@@ -379,11 +422,13 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             input(profileForm, 'phone').value = found.phone;
             input(profileForm, 'accepts_marketing').checked = found.accepts_marketing;
             input(textsForm, 'phone').value = found.phone;
+            input(codePhoneForm, 'phone').value = found.phone;
             Promise.all([
                 showOrders(1),
                 showOwnReviews(),
                 slate.account.rewards().then(showRewards),
                 slate.account.texts().then(showTexts),
+                slate.account.codePhone().then(showCodePhone),
             ]).catch((error) => say(message, explain(error), true));
         }
     });

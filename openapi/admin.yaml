@@ -571,7 +571,7 @@ components:
     Order:
       type: object
       required:
-        [id, number, store_id, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, tip_total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, po_number, placed_by_id, subscription_id, placed_at, due_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
+        [id, number, store_id, source, status, external_id, origin, origin_place, external_number, external_url, external_buyer, customer_id, company_id, tax_exempt, tax_certificate, email, currency, subtotal, discount_total, shipping_total, tax_total, total, tip_total, refunded_total, taxes_included, shipping_method, shipping_rate_id, shipping_address, billing_address, payment_status, fulfillment_status, attention, note, po_number, text_phone, placed_by_id, subscription_id, placed_at, due_at, paid_at, canceled_at, updated_at, items, fulfillments, refunds, payments, tax_lines, discounts]
       properties:
         id: { type: integer }
         number: { type: string }
@@ -609,6 +609,7 @@ components:
         attention: { type: string, description: 'Why a person has to look at this order, or empty' }
         note: { type: string }
         po_number: { type: string, description: What the customer's own books know it by }
+        text_phone: { type: string, description: 'The number that the customer wants texts about it on, or empty' }
         subscription_id: { type: [integer, 'null'], description: 'The subscription that placed it by itself, or null' }
         placed_by_id: { type: [integer, 'null'], description: The member of staff who entered it for the customer }
         placed_at: { type: string, format: date-time }

@@ -28,6 +28,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/payment"
 	"github.com/hudsonville-digital-foundry/slate-commerce/regions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -75,6 +76,11 @@ func Show(r *web.Request) *web.Response {
 		consent = settings.ConsentText
 	}
 
+	wording, err := texts.OrderWording(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	reminds, err := marketing.Active(r, models.FlowAbandonedCart)
 	if err != nil {
 		return web.Fail(err)
@@ -83,6 +89,7 @@ func Show(r *web.Request) *web.Response {
 	return private(inertia.Render("Checkout/Show", inertia.Props{
 		"consent":   consent,
 		"reminds":   reminds,
+		"texts":     wording,
 		"cart":      cart.Token,
 		"customer":  customer,
 		"quote":     quote,
@@ -161,12 +168,15 @@ type form struct {
 	AcceptsMarketing bool `json:"accepts_marketing"`
 	// AgreesToRenew is true when they agreed to the orders of a subscription.
 	AgreesToRenew bool `json:"agrees_to_renew"`
+	// TextPhone is where they want texts about the order, or empty.
+	TextPhone string `json:"text_phone"`
 }
 
 func (f *form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
 		rule.Field(&f.PONumber, rule.Max(100)),
+		rule.Field(&f.TextPhone, rule.Max(30)),
 	)
 }
 
@@ -194,6 +204,14 @@ func Store(r *web.Request) *web.Response {
 	}
 	if f.Billing != nil {
 		details.Billing = new(f.Billing.Tidy())
+	}
+
+	wording, err := texts.OrderWording(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if details.Texts, err = texts.Agree(r, "text_phone", f.TextPhone, wording, texts.SourceCheckout); err != nil {
+		return problems.Fail(err)
 	}
 
 	next, err := checkout.Place(r, cart, details)
