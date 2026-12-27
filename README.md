@@ -3,7 +3,9 @@
 Slate is open-source commerce for a business that sells online, at the counter, and everywhere in between. It runs your online store and keeps your products, stock, and orders in step with your counter and the other places you sell. If you've used Shopify, it should feel familiar. It runs on a server you choose, so your data stays yours.
 
 > [!WARNING]
-> Slate is in early development and is not ready for live stores. It has never taken a real payment, and it is built on Laravel Go, which is itself still in beta.
+> Slate is an early beta, and it isn't ready for live stores. It has never taken a real payment, and it's built on Laravel Go, which is itself still in beta. [What's ready](docs/status.md) has the details, and you can [help test it](docs/help-test.md) without writing code.
+
+![The admin's home page, with sales, orders to send, low stock, and the latest orders](site/src/assets/shots/dashboard.webp)
 
 ## What it does today
 
@@ -12,10 +14,13 @@ Slate is open-source commerce for a business that sells online, at the counter, 
 - **Orders**: fulfillment, [shipping labels](docs/shipping-labels.md), refunds, cancellation, and emails.
 - **3D printing**: paid orders go to your print queue, through [Bambuddy](docs/bambuddy.md) for Bambu Lab printers or [Printago](docs/printago.md) for many other brands.
 - **Wholesale**: [business accounts](docs/wholesale.md) with their own prices and case quantities, from the same stock.
+- **Bundles**: [several products sold as one](docs/bundles.md), with the stock taken from each.
 - **Subscriptions**: [orders that repeat](docs/subscriptions.md) every week, every month, or as often as you like, on a card that Stripe keeps.
-- **Marketing**: [campaigns, segments, and automatic emails](docs/marketing.md), and a [social media calendar](docs/social-media.md).
+- **Marketing**: [campaigns, segments, and automatic emails](docs/marketing.md), [text messages](docs/texts.md), and a [social media calendar](docs/social-media.md).
 - **Customers**: accounts without passwords, saved addresses, order history, and [product reviews](docs/reviews.md) that you moderate. [Rewards](docs/rewards.md) give them points for what they buy.
 - **At the counter**: [store credit](docs/store-credit.md), [trade-ins](docs/trade-ins.md), [consignment](docs/consignment.md), and [repairs](docs/repairs.md) with an online estimate.
+- **Trading cards**: [singles](docs/singles.md) by condition, with market prices, buying rules, lots, and scanning with a camera. They also sell on [TCGplayer](docs/tcgplayer.md), with files.
+- **Reports**: [dashboards and reports](docs/reports.md) on what sold and what it earned, on screen or by email.
 - **Selling in person**: products, stock, and sales stay in step with [Square](docs/square.md) and [Lightspeed R-Series](docs/sync.md). Slate has no register of its own.
 - **Sync**: run your store from Slate while you sell with [Shopify, Lightspeed R-Series, or WooCommerce](docs/sync.md). Products and stock stay in step, and their orders are copied in.
 - **eBay**: [list products](docs/ebay.md) there, with price and stock kept in step and orders copied in.
@@ -33,21 +38,22 @@ One installation runs one store, or [several](docs/stores.md) of the same compan
 
 ## Try it
 
-You need Docker.
+You need Docker and Git. This gives you a demo store on your own computer, with an admin and a shop:
 
 ```shell
 git clone https://github.com/Hudsonville-Digital-Foundry/slate-commerce.git
 cd slate-commerce
 cp .env.example .env
 docker compose build
-docker compose run --rm --no-deps slate key:generate --show   # put this in .env as APP_KEY
+echo "APP_KEY=$(docker compose run --rm --no-deps slate key:generate --show)" >> .env
 docker compose up -d
 docker compose exec slate ./slate db:seed demo
+docker compose run --rm shop
 ```
 
-Open <http://localhost:8000/admin> and sign in as `owner@example.com` with the password `password`. The demo store has products and test payments, so you can go through a whole order. To see a shop, build the [Astro starter](templates/astro). [Trying Slate](docs/trying-slate.md) has the steps.
+The shop is at <http://localhost:8000>, and the admin is at <http://localhost:8000/admin>. Sign in as `owner@example.com` with the password `password`. Payments are pretend, so you can go through a whole order. [Trying Slate](docs/trying-slate.md) explains each step and what to look at first.
 
-To run a store on your server, see [Installing Slate](docs/install.md). The first release is coming soon.
+To run a store on your server, see [Installing Slate](docs/install.md). Every version so far is a beta, and [the releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases) has the newest one.
 
 ## Documentation
 
@@ -56,8 +62,8 @@ The same pages are at <https://slate.hudsonvilledigital.com/docs/>, with search.
 Start here:
 
 - [What's ready](docs/status.md)
-- [Help test Slate](docs/help-test.md), no code needed
 - [Trying Slate](docs/trying-slate.md)
+- [Help test Slate](docs/help-test.md)
 - [Installing Slate](docs/install.md)
 - [Setting up your store](docs/setup.md)
 
@@ -71,58 +77,73 @@ Moving to Slate:
 - [Importing from other systems](docs/csv-files.md)
 - [Keeping old links working](docs/redirects.md)
 
-Running your store:
+Products and orders:
 
 - [Products and collections](docs/products.md)
+- [Bundles](docs/bundles.md)
 - [Stock and locations](docs/inventory.md)
-- [Trading card singles](docs/singles.md)
-- [Selling on TCGplayer](docs/tcgplayer.md)
+- [Checkout, delivery, and tax](docs/checkout.md)
 - [Orders](docs/orders.md)
 - [Shipping labels](docs/shipping-labels.md)
+- [Discount codes](docs/discounts.md)
+- [Subscriptions](docs/subscriptions.md)
 - [3D printing with Bambuddy](docs/bambuddy.md)
 - [3D printing with Printago](docs/printago.md)
-- [Customers](docs/customers.md)
-- [Rewards](docs/rewards.md)
-- [Product reviews](docs/reviews.md)
-- [Checkout, delivery, and tax](docs/checkout.md)
-- [Discount codes](docs/discounts.md)
-- [Wholesale](docs/wholesale.md)
-- [Subscriptions](docs/subscriptions.md)
+
+Payments and tax:
+
+- [Taking payments with Stripe](docs/stripe.md)
+- [Taking payments with PayPal](docs/paypal.md)
+- [Sales tax with Stripe Tax](docs/stripe-tax.md)
+
+At the counter:
+
+- [Selling with Square](docs/square.md)
 - [Store credit](docs/store-credit.md)
 - [Trade-ins](docs/trade-ins.md)
 - [Consignment](docs/consignment.md)
 - [Repairs](docs/repairs.md)
-- [Emails](docs/emails.md)
+- [Repair parts](docs/repair-parts.md)
+- [Repair guides](docs/repair-guides.md)
+- [Trading card singles](docs/singles.md)
+- [Selling on TCGplayer](docs/tcgplayer.md)
+
+Customers and marketing:
+
+- [Customers](docs/customers.md)
+- [Wholesale](docs/wholesale.md)
+- [Rewards](docs/rewards.md)
+- [Product reviews](docs/reviews.md)
 - [Marketing emails](docs/marketing.md)
 - [Text messages](docs/texts.md)
 - [Social media](docs/social-media.md)
-- [Reports and dashboards](docs/reports.md)
-- [Staff and roles](docs/staff.md)
-
-Payments:
-
-- [Taking payments with Stripe](docs/stripe.md)
-- [Sales tax with Stripe Tax](docs/stripe-tax.md)
-- [Taking payments with PayPal](docs/paypal.md)
 
 Selling in more places:
 
-- [Selling with Square](docs/square.md)
-- [Listing products on Google](docs/google-shopping.md)
 - [Selling on eBay](docs/ebay.md)
 - [Selling on Etsy](docs/etsy.md)
+- [Listing products on Google](docs/google-shopping.md)
 - [Setting up sync](docs/sync.md)
 - [Rules, stock, and orders](docs/sync-rules.md)
 - [Following your syncs](docs/sync-monitoring.md)
 
-Your shop:
+Your website:
 
 - [Building a storefront](docs/storefronts.md)
 - [Pages and your blog](docs/website.md)
+- [Events and tickets](docs/events.md)
+- [Tickets in Apple Wallet and Google Wallet](docs/wallet-tickets.md)
 - [Hosting your storefront](docs/hosting.md)
 - [Astro starter for Slate](templates/astro)
 - [Slate storefront SDK](packages/storefront)
 - [Selling on WordPress](docs/wordpress.md)
+
+Running your store:
+
+- [Reports and dashboards](docs/reports.md)
+- [Staff and roles](docs/staff.md)
+- [Emails](docs/emails.md)
+- [Several stores](docs/stores.md)
 
 Hosting Slate:
 
@@ -150,6 +171,7 @@ Developers:
 - [Writing a module](docs/modules.md)
 - [Writing a connector](docs/connectors.md)
 - [Testing a deployed store](docs/e2e.md)
+- [Trademarks](docs/trademarks.md)
 
 ## Working on Slate
 

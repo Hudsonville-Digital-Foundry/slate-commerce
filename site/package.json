@@ -7,7 +7,8 @@
         "dev": "npm run sync-docs && astro dev",
         "build": "npm run sync-docs && astro build && node scripts/check-links.mjs",
         "preview": "astro preview",
-        "screenshots": "node scripts/screenshots.mjs"
+        "screenshots": "node scripts/screenshots.mjs",
+        "social-images": "node scripts/social-images.mjs"
     },
     "dependencies": {
         "@astrojs/starlight": "^0.43.2",

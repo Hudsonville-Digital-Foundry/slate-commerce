@@ -13,12 +13,39 @@ const { src, alt, eager = false } = Astro.props;
 
 <figure class="shot">
     <div class="shot-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-    <Image
-        src={src}
-        alt={alt}
-        widths={[640, 960, 1280, 1600]}
-        sizes="(min-width: 1100px) 640px, 100vw"
-        loading={eager ? 'eager' : 'lazy'}
-        fetchpriority={eager ? 'high' : 'auto'}
-    />
+    <a class="zoom" href={src.src}>
+        <Image
+            src={src}
+            alt={alt}
+            widths={[640, 960, 1280, 1600]}
+            sizes="(min-width: 1100px) 640px, 100vw"
+            loading={eager ? 'eager' : 'lazy'}
+            fetchpriority={eager ? 'high' : 'auto'}
+        />
+        <span class="zoom-hint">Enlarge</span>
+    </a>
 </figure>
+
+<script>
+    // Opens a screenshot over the page. Without JavaScript, the link opens the picture itself.
+    const viewer = document.createElement('dialog');
+    viewer.className = 'viewer';
+    viewer.setAttribute('aria-label', 'Screenshot');
+    viewer.innerHTML = '<form method="dialog"><button class="button small">Close</button></form><div tabindex="0"><img /></div>';
+    document.body.append(viewer);
+    const picture = viewer.querySelector('img')!;
+
+    viewer.addEventListener('click', (event) => {
+        if (event.target === viewer) viewer.close();
+    });
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a.zoom')) {
+        link.addEventListener('click', (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            picture.src = link.href;
+            picture.alt = link.querySelector('img')!.alt;
+            viewer.showModal();
+        });
+    }
+</script>

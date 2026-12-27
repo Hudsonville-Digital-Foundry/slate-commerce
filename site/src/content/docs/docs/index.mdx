@@ -11,9 +11,42 @@ If you've used Shopify, you'll know your way around: products with variants, col
 
 Slate is headless. That means your shop is its own website, built in any framework you like, and it talks to Slate through an API. Slate can host that site for you too.
 
-:::caution
-Slate is in early development and isn't ready for live stores. It hasn't taken a real payment yet, so read [what's ready](status/) before you plan around it. A lot of it is new, and you can [help test it](help-test/) without writing any code.
+:::caution[Slate is an early beta]
+It hasn't taken a real payment yet, so please don't sell with it yet. Read [what's ready](status/) before you plan around it. A lot of it is new, and you can [help test it](help-test/) without writing any code.
 :::
+
+## Where to start
+
+<CardGrid>
+    <LinkCard
+        title="Try the demo"
+        description="A store on your own computer, with an admin and a shop to click around in."
+        href="trying-slate/"
+    />
+    <LinkCard
+        title="See what's ready"
+        description="What works, what's new, and what Slate doesn't do."
+        href="status/"
+    />
+    <LinkCard
+        title="Plan a move"
+        description="From Shopify, WooCommerce, Lightspeed, Square, or CSV files."
+        href="moving/"
+    />
+    <LinkCard
+        title="Build a storefront"
+        description="With the starter, the SDK, WordPress, or the API."
+        href="storefronts/"
+    />
+    <LinkCard title="Install it" description="A beta on a server of your own, with HTTPS." href="install/" />
+    <LinkCard
+        title="Help test it"
+        description="Pick a part, try it with a test account, and tell us how it went."
+        href="help-test/"
+    />
+</CardGrid>
+
+Once Slate is installed, [Setting up your store](setup/) goes from the first product to the first order, and [Hosting Slate on your own server](self-hosting/) has the setup we recommend, with backups and security.
 
 ## How it fits together
 
@@ -27,24 +60,6 @@ Slate is in early development and isn't ready for live stores. It hasn't taken a
 - **Wholesale** gives [business accounts](wholesale/) their own prices from the same stock.
 
 It runs as one program with a PostgreSQL database, on [one server](availability/). One installation runs one store, or [several](stores/) of the same company. Slate is [open source](license/) under the Apache License 2.0.
-
-## Where to start
-
-<CardGrid>
-    <LinkCard title="Try it" description="A demo store on your own computer, with Docker." href="trying-slate/" />
-    <LinkCard title="Install it" description="On a server, with HTTPS." href="install/" />
-    <LinkCard
-        title="Host it well"
-        description="The setup we recommend, with backups and security."
-        href="self-hosting/"
-    />
-    <LinkCard title="Set up your store" description="From the first product to the first order." href="setup/" />
-    <LinkCard
-        title="Build a storefront"
-        description="With the starter, the SDK, WordPress, or the API."
-        href="storefronts/"
-    />
-</CardGrid>
 
 ## Moving from another system
 

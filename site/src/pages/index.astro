@@ -11,11 +11,8 @@ import channels from '../assets/shots/channels.webp';
 import checkout from '../assets/shots/checkout.webp';
 import dashboard from '../assets/shots/dashboard.webp';
 import inventory from '../assets/shots/inventory.webp';
-import modules from '../assets/shots/modules.webp';
-import order from '../assets/shots/order.webp';
 import phoneCheckout from '../assets/shots/phone-checkout.webp';
 import phoneShop from '../assets/shots/phone-shop.webp';
-import product from '../assets/shots/product.webp';
 import shop from '../assets/shots/shop.webp';
 import social from '../assets/shots/social.webp';
 import sync from '../assets/shots/sync.webp';
@@ -62,19 +59,6 @@ const features = [
         link: 'Stock and locations',
     },
     {
-        title: 'Products the way you already think of them',
-        body: 'If you’ve used Shopify, you’ll know your way around. Variants, collections, vendors, tags, SKUs, and compare-at prices are where you’d look for them.',
-        points: [
-            'Galleries take photos, videos, and animations, and Slate makes smaller versions for phones',
-            'You can sell downloads, personalized items, and trading card singles by condition',
-            'Drafts and archived products stay out of shoppers’ sight',
-        ],
-        image: product,
-        alt: 'The product page in the admin, with title, description, images, variants, status, and collections',
-        doc: 'docs/products/',
-        link: 'Products and collections',
-    },
-    {
         title: 'A checkout that comes with the store',
         body: 'You don’t have to build a checkout. Slate hosts one for every storefront, and shoppers can order with or without an account. They pay on a page that Stripe or PayPal hosts, so card numbers never touch your server.',
         points: [
@@ -88,19 +72,6 @@ const features = [
         phoneAlt: 'The same checkout on a phone',
         doc: 'docs/checkout/',
         link: 'Checkout, delivery, and tax',
-    },
-    {
-        title: 'Orders from payment to doorstep',
-        body: 'Send an order in one parcel or a few, buy the shipping label and print it, refund part of it, and put items back in stock. Your customer gets an email at each step, so they don’t have to email you to ask.',
-        points: [
-            'See carrier prices side by side before you buy a label',
-            'A refund can’t go out twice by accident',
-            'There’s a role for the people who only pack and count',
-        ],
-        image: order,
-        alt: 'An order in the admin with its items, discount, delivery, tax, total, customer, and tracking history',
-        doc: 'docs/orders/',
-        link: 'Orders',
     },
     {
         title: 'Shops and shoppers from the same stock',
@@ -154,13 +125,13 @@ const files = [
             <div class="hero-copy">
                 <h1>Sell online, at the counter, and everywhere in between.</h1>
                 <p class="lede">
-                    You sell on your website, at the counter, and maybe on eBay, Etsy, or a second site too. Slate keeps your products, stock, and orders together, so you aren't updating three systems by hand and hoping they agree. It's open source and runs wherever you put it, so your data stays with you.
+                    Slate is an open source store for shops that sell in more than one place. It keeps your products, stock, and orders together, so you aren't updating three systems by hand and hoping they agree. You choose where it runs, so your data stays with you.
                 </p>
                 <div class="actions">
                     <a class="button" href={url('docs/trying-slate/')}>Try the demo store</a>
-                    <a class="button ghost" href={url('docs/')}>Read the docs</a>
+                    <a class="button ghost" href={url('features/')}>See what it does</a>
                 </div>
-                <p class="fine">Free under the Apache License 2.0. If you've used Shopify, it'll feel familiar.</p>
+                <p class="fine">The demo runs on your own computer, with Docker. Slate is free under the Apache License 2.0, and if you've used Shopify, it'll feel familiar.</p>
             </div>
             <div class="hero-art">
                 <Shot src={shop} alt="A demo shop built on Slate, with six products and their prices" eager />
@@ -172,17 +143,40 @@ const files = [
     <section class="notice" aria-label="Status">
         <div class="wrap">
             <p>
-                <strong>Slate is in early development.</strong> It hasn't taken a real payment yet. Try it, build on it, and tell us what's missing, but please don't sell with it yet. <a href={url('docs/status/')}>See what's ready</a>
+                <strong>Slate is an early beta.</strong> It hasn't taken a real payment yet. Try it, build on it, and tell us what's missing, but please don't sell with it yet. <a href={url('docs/status/')}>See what's ready</a>
             </p>
         </div>
     </section>
 
-    <section id="features" class="features">
+    <section id="shops" class="panels">
         <div class="wrap">
             <header class="section-head">
-                <h2>One store behind every channel</h2>
+                <h2>Made for shops like these</h2>
                 <p>
-                    Your products, stock, orders, and customers live in one place. Your website, your other channels, and your register all work from it, so there's only one of each to keep up to date.
+                    Slate fits best where selling online is only part of what you do. Pick the shop that's most like yours.
+                </p>
+            </header>
+            <ul class="cards">
+                {
+                    useCases.map((useCase) => (
+                        <li>
+                            <a href={url(`for/${useCase.slug}/`)}>
+                                <strong>{useCase.name.charAt(0).toUpperCase() + useCase.name.slice(1)}</strong>
+                                <span>{useCase.card}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </div>
+    </section>
+
+    <section id="features" class="features" style="padding-top: 0">
+        <div class="wrap">
+            <header class="section-head">
+                <h2>One store behind everywhere you sell</h2>
+                <p>
+                    Your products, stock, orders, and customers live in one place. Your website, your other channels, and your register all work from it, so there's only one of each to keep up to date. <a href={url('features/')}>See every feature</a>
                 </p>
             </header>
             {
@@ -207,31 +201,6 @@ const files = [
                     </article>
                 ))
             }
-        </div>
-    </section>
-
-    <section id="shops" class="panels" style="padding-top: 0">
-        <div class="wrap">
-            <header class="section-head">
-                <h2>Made for shops like these</h2>
-                <p>
-                    Slate fits best where selling online is only part of what you do. <a href={url('features/')}
-                        >See every feature</a
-                    >
-                </p>
-            </header>
-            <ul class="cards">
-                {
-                    useCases.map((useCase) => (
-                        <li>
-                            <a href={url(`for/${useCase.slug}/`)}>
-                                <strong>{useCase.name.charAt(0).toUpperCase() + useCase.name.slice(1)}</strong>
-                                <span>{useCase.card}</span>
-                            </a>
-                        </li>
-                    ))
-                }
-            </ul>
         </div>
     </section>
 
@@ -273,7 +242,7 @@ const files = [
                     A few things can't come along: your theme, gift cards, subscriptions, and passwords. Better to hear it now than on moving day.
                 </p>
                 <a class="more" href={url('docs/shopify/')}>Moving from Shopify</a>
-                <p>
+                <p class="also">
                     Coming from <a href={url('docs/woocommerce/')}>WooCommerce</a>, <a href={url('docs/lightspeed/')}
                         >Lightspeed</a
                     >, or <a href={url('docs/moving-from-square/')}>Square</a>? There are guides for those too.
@@ -372,7 +341,7 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
             <details>
                 <summary>Can I sell with it today?</summary>
                 <p>
-                    Not yet. Slate hasn't taken a real payment, its connections have only been tested against simulated services, and it's built on Laravel Go, which is still in beta. <a
+                    Not yet. Slate hasn't taken a real payment, most of its connections to other services have only been tested against simulated ones, and it's built on Laravel Go, which is still in beta. <a
                         href={url('docs/status/')}>What's ready</a
                     > has the details. If you'd like to speed that up, you can <a href={url('docs/help-test/')}>help us test it</a>, and you don't need to write code.
                 </p>
@@ -393,7 +362,7 @@ location.href = cart.getState().cart!.checkout_url;</code></pre>
             <details>
                 <summary>Do I need to be technical?</summary>
                 <p>
-                    To run the store day to day, no. To install it and build a storefront, yes, or you'll need someone who is. You look after the server, so updates and backups are yours too.
+                    To run the store day to day, no. To install it and build a storefront, yes, or you'll need someone who is. You look after the server, so updates and backups are yours too. If that isn't for you, there's a <a href="#managed-title">managed store</a>.
                 </p>
             </details>
             <details>

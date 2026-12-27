@@ -38,6 +38,49 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # The demo's shop. "docker compose run --rm shop" builds the Astro starter from
+  # the products that are in Slate now, and deploys it.
+  shop-build:
+    image: node:24-alpine
+    profiles: [shop]
+    # Slate only answers to its own address, which is localhost.
+    network_mode: service:slate
+    environment:
+      SLATE_URL: http://localhost:8000
+      ASTRO_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./packages/storefront:/repo/packages/storefront:ro
+      - ./templates/astro:/repo/templates/astro:ro
+      - shop:/shop
+    command:
+      - sh
+      - -ec
+      - |
+        until wget -qO /dev/null http://localhost:8000/up; do sleep 1; done
+        mkdir -p /work/packages /work/templates
+        cp -r /repo/packages/storefront /work/packages/
+        cp -r /repo/templates/astro /work/templates/
+        cd /work && rm -rf packages/storefront/node_modules templates/astro/node_modules templates/astro/dist
+        npm ci --no-fund --no-audit --prefix packages/storefront
+        cd templates/astro
+        npm ci --no-fund --no-audit
+        npm run build
+        rm -rf /shop/dist && cp -r dist /shop/dist
+    depends_on:
+      - slate
+
+  shop:
+    <<: *slate
+    profiles: [shop]
+    command: ["site:deploy", "/shop/dist"]
+    volumes:
+      - storage:/app/storage
+      - shop:/shop:ro
+    depends_on:
+      shop-build:
+        condition: service_completed_successfully
+
 volumes:
   db:
   storage:
+  shop:

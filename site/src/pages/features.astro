@@ -18,10 +18,14 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             ['Collections', 'Give one a rule, such as a tag or a price, and it fills itself. Or pick the products yourself.', 'docs/products/#collections'],
             ['Galleries', 'Photos, videos, and animations, made smaller for phones.', 'docs/images/'],
             ['Downloads', 'Files that shoppers get when they buy, alone or with something you send.', 'docs/products/'],
+            ['Bundles', 'Several products sold as one, with the stock taken from each.', 'docs/bundles/'],
+            ['Subscriptions', 'Orders that repeat and pay for themselves, until the customer skips, pauses, or cancels.', 'docs/subscriptions/', true],
             ['Hosted checkout', 'One checkout for every storefront, with or without an account.', 'docs/checkout/'],
             ['Discount codes', 'A percentage, an amount, or free delivery.', 'docs/discounts/'],
             ['Customer accounts', 'Sign-in with a code by email, saved addresses, and past orders.', 'docs/customers/'],
             ['Product reviews', 'Stars and words that you publish and answer.', 'docs/reviews/'],
+            ['Pages and a blog', 'Written in the admin, and shown on whatever site you build.', 'docs/website/'],
+            ['Events and tickets', 'A calendar with free or paid tickets, and check-in at the door with a phone.', 'docs/events/', true],
             ['Rewards', 'Points for orders online and at the counter, and what customers get for them.', 'docs/rewards/'],
         ],
     },
@@ -51,8 +55,11 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             ['Trade-ins', 'Buy from customers for cash or store credit, straight into stock.', 'docs/trade-ins/'],
             ['Consignment', 'Agreements, the owner’s part of each sale, and payouts.', 'docs/consignment/'],
             ['Repairs', 'Estimates that customers approve and pay on their phone.', 'docs/repairs/'],
+            ['Repair parts and guides', 'Parts held for a repair, orders at your suppliers, and guides your staff can follow.', 'docs/repair-parts/'],
             ['Store credit', 'One balance for each customer, spent at your online checkout.', 'docs/store-credit/'],
             ['Trading card singles', 'Cards by condition and finish, with market prices and buying rules.', 'docs/singles/', true],
+            ['Card scanning', 'Point a camera at a pile of cards, and add them to stock or to an offer.', 'docs/singles/#scanning-cards', true],
+            ['Lots', 'Buy or sell a whole collection of cards for one price.', 'docs/singles/#buying-and-selling-lots'],
         ],
     },
     {
@@ -67,6 +74,7 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             ['Shipping labels', 'Carrier prices side by side, bought and printed from the order.', 'docs/shipping-labels/', true],
             ['3D printing', 'A paid order goes to your print queue in Bambuddy or Printago, and Slate says when it’s ready to pack.', 'docs/bambuddy/', true],
             ['Refunds', 'All or part of an order, with items put back in stock.', 'docs/orders/'],
+            ['Reports and dashboards', 'What sold, what it earned, and what’s been sitting on the shelf, on screen or by email.', 'docs/reports/'],
             ['Emails', 'A message to customers at each step of an order, and alerts for your staff.', 'docs/emails/'],
         ],
     },
@@ -78,6 +86,8 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             ['Business accounts', 'A company with the people who order for it.', 'docs/wholesale/'],
             ['Price lists', 'A percentage off, or a price for each product, from a quantity up.', 'docs/wholesale/'],
             ['Cases', 'Whole cases for businesses, single units for everyone else.', 'docs/wholesale/'],
+            ['Applications', 'Shops ask for an account on your website, and you approve or decline.', 'docs/wholesale/#applications'],
+            ['Paying later', 'Days to pay for the accounts you trust.', 'docs/wholesale/#paying-later'],
             ['Tax exemption', 'Orders without tax for a business with a certificate.', 'docs/wholesale/'],
         ],
     },
@@ -90,6 +100,7 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             ['Segments', 'Groups by what customers bought, how much, and how long ago.', 'docs/marketing/'],
             ['Automatic emails', 'Abandoned carts, welcome, win-back, review requests, back in stock, and new copies of a card.', 'docs/marketing/'],
             ['Signup forms', 'On your storefront and at checkout, confirmed by email.', 'docs/marketing/'],
+            ['Text messages', 'Marketing, order news, and sign-in codes, for customers who asked for them.', 'docs/texts/', true],
             ['Social media calendar', 'Posts on Facebook, Instagram, Threads, and Bluesky.', 'docs/social-media/', true],
         ],
     },
@@ -130,6 +141,8 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
             ['System monitor', 'The server and the work in the background, in the admin.', 'docs/monitor/'],
             ['Images in a bucket', 'Product images and videos behind a CDN.', 'docs/images/', true],
             ['Staff roles', 'Three to start with, plus any you make yourself. You tick what each one can see and do.', 'docs/staff/'],
+            ['A second step at sign-in', 'A code from an app or by text, on top of the password.', 'docs/staff/#a-second-step-when-you-sign-in'],
+            ['Several stores', 'More than one store of the same company, with one stock count.', 'docs/stores/'],
             ['Apache License 2.0', 'Change it, host it for others, and sell modules for it.', 'docs/license/'],
         ],
     },
@@ -152,6 +165,7 @@ const groups: { id: string; title: string; intro: string; features: Feature[] }[
 <Marketing
     title="Features of Slate"
     description="Everything Slate does today for a business that sells online, on other channels, and at the counter, with a note on the new parts you can help us test."
+    image="features"
 >
     <section class="hero page-hero">
         <div class="wrap">

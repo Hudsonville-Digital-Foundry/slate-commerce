@@ -146,12 +146,17 @@ p {
 }
 
 .more {
+    display: inline-block;
     font-weight: 600;
     text-decoration: none;
 }
 
 .more::after {
     content: ' \2192';
+}
+
+.also {
+    margin-top: 1em;
 }
 
 .more:hover {
@@ -204,6 +209,52 @@ p {
 }
 
 .nav nav a:not(.button):hover {
+    color: var(--ink);
+}
+
+/* On smaller screens, the pages that don't fit in the bar */
+
+.menu {
+    display: none;
+    position: relative;
+    padding: 0;
+    border: 0;
+}
+
+.menu summary {
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu summary::after,
+.menu[open] summary::after {
+    content: '';
+    width: 20px;
+    height: 14px;
+    background:
+        linear-gradient(var(--ink) 0 0) top / 100% 2px no-repeat,
+        linear-gradient(var(--ink) 0 0) center / 100% 2px no-repeat,
+        linear-gradient(var(--ink) 0 0) bottom / 100% 2px no-repeat;
+}
+
+.menu > div {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: 240px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.nav .menu > div a {
+    display: block;
+    padding: 10px 14px;
     color: var(--ink);
 }
 
@@ -280,6 +331,83 @@ p {
     background: var(--line);
 }
 
+.zoom {
+    position: relative;
+    display: block;
+    cursor: zoom-in;
+}
+
+.zoom-hint {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--band);
+    color: var(--band-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.zoom:hover .zoom-hint,
+.zoom:focus-visible .zoom-hint {
+    opacity: 1;
+}
+
+.hero-art .zoom-hint,
+.with-phone .zoom-hint {
+    right: auto;
+    left: 12px;
+}
+
+.viewer {
+    width: min(1600px, 100vw - 32px);
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.viewer::backdrop {
+    background: rgb(13 17 19 / 75%);
+}
+
+.viewer form {
+    display: flex;
+    justify-content: flex-end;
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.viewer button {
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.viewer > div {
+    overflow: auto;
+    max-height: calc(100dvh - 96px);
+}
+
+/* On a phone, the picture stays large enough to read, and you pan around it. */
+.viewer img {
+    width: 100%;
+    min-width: 900px;
+    max-width: none;
+}
+
+@media (hover: none) {
+    .zoom-hint {
+        opacity: 1;
+    }
+}
+
 /* A modern phone in proportion: thin black bezel, a light metal edge, and corners that scale with
    its width. The shot itself carries the status bar, camera cutout, and home indicator. */
 .phone {
@@ -333,6 +461,10 @@ section {
     align-items: center;
     padding: 48px 0;
     scroll-margin-top: 80px;
+}
+
+.feature.flip {
+    grid-template-columns: 1.25fr 1fr;
 }
 
 .feature.flip .feature-copy {
@@ -593,7 +725,8 @@ details p {
 
 .footer nav {
     display: flex;
-    gap: 20px;
+    flex-wrap: wrap;
+    gap: 8px 20px;
 }
 
 .footer a {
@@ -603,8 +736,17 @@ details p {
 /* Smaller screens */
 
 @media (max-width: 960px) {
+    .wide {
+        display: none;
+    }
+
+    .menu {
+        display: block;
+    }
+
     .hero-grid,
     .feature,
+    .feature.flip,
     .two {
         grid-template-columns: 1fr;
         gap: 36px;
@@ -622,10 +764,6 @@ details p {
 @media (max-width: 640px) {
     body {
         font-size: 16px;
-    }
-
-    .hide-sm {
-        display: none;
     }
 
     .nav nav {
@@ -682,8 +820,8 @@ details p {
     color: var(--band-muted);
 }
 
-.feature-copy .more + .more {
-    margin-left: 20px;
+.feature-copy .more:has(+ .more) {
+    margin-right: 20px;
 }
 
 /* Pages besides the home page */
@@ -716,7 +854,7 @@ details p {
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
     gap: 16px;
 }
 

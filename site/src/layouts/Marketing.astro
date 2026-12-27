@@ -7,10 +7,20 @@ import { repo, url } from '../site';
 interface Props {
     title: string;
     description: string;
+    /** The picture that a shared link shows, from public/social. scripts/social-images.mjs makes them. */
+    image?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, image = 'home' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const picture = new URL(url(`social/${image}.jpg`), Astro.site);
+
+const menu = [
+    ['Features', url('features/')],
+    ["Who it's for", url('#shops')],
+    ['Moving from Shopify', url('#shopify')],
+    ["What's ready", url('docs/status/')],
+];
 ---
 
 <!doctype html>
@@ -26,6 +36,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         <meta property="og:description" content={description} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={canonical} />
+        <meta property="og:site_name" content="Slate" />
+        <meta property="og:image" content={picture} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={title} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="color-scheme" content="light dark" />
     </head>
     <body>
@@ -34,12 +50,21 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             <div class="wrap nav-inner">
                 <a class="brand" href={url()}><Fragment set:html={mark} />Slate</a>
                 <nav aria-label="Main">
-                    <a class="hide-sm" href={url('features/')}>Features</a>
-                    <a class="hide-sm" href={url('#shops')}>Who it's for</a>
-                    <a class="hide-sm" href={url('#yours')}>Your data</a>
-                    <a class="hide-sm" href={url('#shopify')}>Moving from Shopify</a>
+                    {
+                        menu.map(([name, href]) => (
+                            <a class="wide" href={href}>
+                                {name}
+                            </a>
+                        ))
+                    }
                     <a href={url('docs/')}>Docs</a>
                     <a class="button small" href={repo}>GitHub</a>
+                    <details class="menu">
+                        <summary aria-label="More pages"></summary>
+                        <div>
+                            {menu.map(([name, href]) => <a href={href}>{name}</a>)}
+                        </div>
+                    </details>
                 </nav>
             </div>
         </header>
@@ -62,5 +87,19 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
                 </nav>
             </div>
         </footer>
+        <script>
+            // A link in the phone menu can lead to a place on the same page, so close the menu behind it.
+            const menu = document.querySelector<HTMLDetailsElement>('.menu')!;
+            document.addEventListener('click', (event) => {
+                const target = event.target as Element;
+                if (!menu.contains(target) || target.closest('a')) menu.open = false;
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && menu.open) {
+                    menu.open = false;
+                    menu.querySelector('summary')!.focus();
+                }
+            });
+        </script>
     </body>
 </html>
