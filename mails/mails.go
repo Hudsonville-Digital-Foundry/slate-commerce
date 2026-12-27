@@ -152,6 +152,11 @@ func (Package) Register(app *laravel.Registrar) error {
 		Handle: sendStaffLink,
 	})
 	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
+		Name:   "report-emails",
+		Topics: []string{outbox.ReportDue},
+		Handle: sendReport,
+	})
+	laravel.Builder[outbox.Registry](app).Subscribe(outbox.Subscriber{
 		Name:   "low-stock",
 		Topics: []string{outbox.InventoryChanged},
 		Active: alerts.StockWatched,

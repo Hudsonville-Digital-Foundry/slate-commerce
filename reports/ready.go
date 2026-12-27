@@ -44,9 +44,9 @@ var (
 // ReadyMade lists the dashboards to start with.
 var ReadyMade = []Ready{
 	{ID: "sales", Name: "How sales are going", Help: "Today and the last 30 days, what sells best, and where it sells.", tiles: []readyTile{
-		{"Sales today", ChartNumber, 1, Question{Source: "orders", Figures: figures("sales"), Period: today, Compare: true}},
-		{"Paid orders today", ChartNumber, 1, Question{Source: "orders", Figures: figures("orders"), Period: today, Compare: true}},
-		{"Average order, last 30 days", ChartNumber, 1, Question{Source: "orders", Figures: figures("average"), Period: month, Compare: true}},
+		{"Sales", ChartNumber, 1, Question{Source: "orders", Figures: figures("sales"), Period: today, Compare: true}},
+		{"Paid orders", ChartNumber, 1, Question{Source: "orders", Figures: figures("orders"), Period: today, Compare: true}},
+		{"Average order", ChartNumber, 1, Question{Source: "orders", Figures: figures("average"), Period: month, Compare: true}},
 		{"Orders to send", ChartNumber, 1, Question{Source: "orders", Figures: figures("to_send"), Period: Period{ID: "all"}}},
 		{"Sales by day", ChartLine, 4, Question{Source: "orders", Figures: figures("sales", "orders"), Groups: every("day", "placed_at"), Period: month, Compare: true}},
 		{"Best sellers", ChartBars, 2, Question{Source: "items", Figures: figures("units", "sales"), Groups: by("product"), Period: month}},
@@ -55,8 +55,8 @@ var ReadyMade = []Ready{
 		{"Sales by product type", ChartBars, 2, Question{Source: "items", Figures: figures("sales", "units"), Groups: by("type"), Period: month}},
 	}},
 	{ID: "profit", Name: "What you're making", Help: "Your profit and margin, what earns the most, and which products still need a cost.", tiles: []readyTile{
-		{"Profit, last 30 days", ChartNumber, 1, Question{Source: "items", Figures: figures("profit"), Period: month, Compare: true}},
-		{"Margin, last 30 days", ChartNumber, 1, Question{Source: "items", Figures: figures("margin"), Period: month, Compare: true}},
+		{"Profit", ChartNumber, 1, Question{Source: "items", Figures: figures("profit"), Period: month, Compare: true}},
+		{"Margin", ChartNumber, 1, Question{Source: "items", Figures: figures("margin"), Period: month, Compare: true}},
 		{"Sales with a known cost", ChartNumber, 1, Question{Source: "items", Figures: figures("costed"), Period: month}},
 		{"Stock at what it cost you", ChartNumber, 1, Question{Source: "products", Figures: figures("cost"), Filters: []Filter{open}}},
 		{"Profit by week", ChartLine, 4, Question{Source: "items", Figures: figures("profit", "cost"), Groups: every("week", "placed_at"), Period: Period{ID: "last_12_months"}}},

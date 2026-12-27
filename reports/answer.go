@@ -79,6 +79,8 @@ type Scope struct {
 	Zone    string
 	// Rows is more than the usual limit for a file, or 0.
 	Rows int
+	// At is when the periods are looked at from, or zero for now.
+	At time.Time
 }
 
 // Answer is what a question comes to.
@@ -98,6 +100,8 @@ type Answer struct {
 	Mark string `json:"mark"`
 	// Source is what to compare the mark of.
 	Source string `json:"source"`
+	// Period says which days it is about, or is empty for all time.
+	Period string `json:"-"`
 }
 
 func settingOf(ctx context.Context, viewer Viewer, scope Scope) (setting, error) {
@@ -106,11 +110,14 @@ func settingOf(ctx context.Context, viewer Viewer, scope Scope) (setting, error)
 		return setting{}, &Problem{"time_zone", "Choose a time zone."}
 	}
 
-	first := store.First(ctx)
+	first, now := store.First(ctx), scope.At
+	if now.IsZero() {
+		now = date.Now(ctx)
+	}
 
 	return setting{
 		viewer: viewer, storeID: scope.StoreID, currency: first.Currency, firstStore: first.Name,
-		zone: zone, now: date.Now(ctx), rows: max(scope.Rows, maxRows),
+		zone: zone, now: now, rows: max(scope.Rows, maxRows),
 	}, nil
 }
 
@@ -144,6 +151,9 @@ func (a *Answers) Ask(ctx context.Context, viewer Viewer, q Question, scope Scop
 		Columns: asked.columns, Rows: found.rows, Cut: found.cut, Currency: s.currency, At: found.at, Mark: found.mark, Source: q.Source,
 	}
 	alone := len(q.Groups) == 1
+	if asked.source.Date != "" {
+		answer.Period = q.Period.describe(current)
+	}
 
 	if asked.step != "" {
 		answer.Buckets = bucketsOf(current, asked, found.rows, now)

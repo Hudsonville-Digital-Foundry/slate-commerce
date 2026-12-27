@@ -6,6 +6,7 @@ import { Confirm, PageHeader } from '@/components/admin';
 import { Select } from '@/components/field';
 import { PeriodPicker } from '@/components/report-builder';
 import { AskedChart, ReportTable } from '@/components/report-chart';
+import { type Mailing, ReportEmails } from '@/components/report-emails';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { answerPath, complete, type Option, type Period, type Report, useAnswer, useMarks } from '@/lib/reports';
@@ -14,9 +15,10 @@ interface Props {
     report: Report;
     periods: Option[];
     mine: boolean;
+    mailing: Mailing;
 }
 
-export default function ShowReport({ report, periods, mine }: Props) {
+export default function ShowReport({ report, periods, mine, mailing }: Props) {
     const { stores = [] } = usePage().props;
     const question = complete(report.question);
     const [period, setPeriod] = useState<Period>(question.period);
@@ -77,6 +79,11 @@ export default function ShowReport({ report, periods, mine }: Props) {
                     </CardContent>
                 </Card>
             )}
+            <ReportEmails
+                path={`/admin/reports/${report.id}`}
+                {...{ mailing, periods }}
+                allTime={question.period.id === 'all'}
+            />
             {mine && (
                 <div>
                     <Confirm

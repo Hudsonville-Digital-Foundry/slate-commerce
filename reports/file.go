@@ -2,10 +2,13 @@ package reports
 
 import (
 	"encoding/csv"
+	"fmt"
 	"io"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 )
@@ -85,4 +88,90 @@ func safe(text string) string {
 	}
 
 	return text
+}
+
+// Text writes a value the way people read it.
+func (a Answer) Text(column Column, value any) string {
+	switch value := value.(type) {
+	case nil:
+		if column.Group {
+			return "Not filled in"
+		}
+
+		return "–"
+	case int:
+		return a.Text(column, float64(value))
+	case float64:
+		if column.Kind == Money {
+			return grouped(money.Decimal(int64(math.Round(value)), a.Currency)) + " " + a.Currency
+		}
+
+		text := grouped(strconv.FormatFloat(math.Round(value*100)/100, 'f', -1, 64))
+		if column.Kind == Percent {
+			text += "%"
+		}
+
+		return text
+	case string:
+		if value == "" {
+			return a.Text(column, nil)
+		}
+		if column.Step == "hour_of_day" {
+			if hour, err := time.Parse("15", fmt.Sprintf("%02s", value)); err == nil {
+				return hour.Format("3 PM")
+			}
+		}
+		if column.Kind == Time && column.Step != "weekday" {
+			return readable(column.Step, value)
+		}
+	}
+
+	text := a.cell(column, value)
+	if text == "'"+fmt.Sprint(value) {
+		return text[1:]
+	}
+
+	return text
+}
+
+func readable(step, value string) string {
+	at, err := time.Parse(time.DateOnly, value)
+	if err != nil {
+		if at, err = time.Parse("2006-01-02T15:04", value[:min(len(value), 16)]); err != nil {
+			return value
+		}
+
+		return at.Format("Jan 2, 2006, 3:04 PM")
+	}
+
+	switch step {
+	case "week":
+		return "Week of " + at.Format("Jan 2, 2006")
+	case "month":
+		return at.Format("January 2006")
+	case "quarter":
+		return fmt.Sprintf("Q%d %d", (int(at.Month())+2)/3, at.Year())
+	case "year":
+		return at.Format("2006")
+	}
+
+	return at.Format("Mon, Jan 2, 2006")
+}
+
+// grouped puts commas in a number, such as 1,250.50.
+func grouped(number string) string {
+	whole, rest, cut := strings.Cut(number, ".")
+	sign := ""
+	if strings.HasPrefix(whole, "-") {
+		sign, whole = "-", whole[1:]
+	}
+
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + "," + whole[i:]
+	}
+	if cut {
+		whole += "." + rest
+	}
+
+	return sign + whole
 }
