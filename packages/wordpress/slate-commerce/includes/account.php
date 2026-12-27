@@ -63,7 +63,7 @@ function code_phone_forms(): string {
 		. '<p class="slate-wide slate-quiet">' . esc_html__( 'We\'ll text you a code now, and whenever you ask for one to sign in. Message and data rates may apply.', 'slate-commerce' ) . '</p>'
 		. '<div class="slate-wide">' . button( __( 'Text me a code', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
 		. '<form class="slate-form" data-slate-part="code-phone-confirm" hidden>'
-		. field( __( 'Code', 'slate-commerce' ), 'name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required' )
+		. field( __( 'Code from the text', 'slate-commerce' ), 'name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required' )
 		. '<div class="slate-wide">' . button( __( 'Confirm my number', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
 		. text_button( __( 'Stop texting me codes', 'slate-commerce' ), 'data-slate-part="remove-code-phone" hidden' ) . '</div>';
 }
