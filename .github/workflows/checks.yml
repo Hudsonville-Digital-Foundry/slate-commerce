@@ -81,6 +81,9 @@ jobs:
       - run: npm run types:check
       - run: npm run check
       - run: npm test
+        env:
+          # The tests load the Vite config, whose Laravel plugin otherwise expects a build in CI.
+          LARAVEL_BYPASS_ENV_CHECK: 1
       - run: npm run build
 
   storefront:
