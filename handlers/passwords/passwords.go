@@ -5,7 +5,6 @@ package passwords
 import (
 	"errors"
 
-	"go.laravel.com/auth"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
 	"go.laravel.com/rate"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/secondstep"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 )
 
@@ -86,8 +86,14 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := auth.Login(r, &user, false); err != nil {
+	next, err := secondstep.SignIn(r, &user, false)
+	if err != nil {
 		return web.Fail(err)
+	}
+	if next != nil {
+		inertia.Flash(r, "success", "Your password is set. Now enter a code to sign in.")
+
+		return next
 	}
 
 	return respond.Moved(r, nil, "/admin", "Your password is set, and you're signed in.")

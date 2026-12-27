@@ -23,8 +23,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	step, err := describe(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Account", inertia.Props{
-		"offered": offered, "chosen": alerts.Chosen(user), "only_logged": marketing.OnlyLogged(r),
+		"second_step": step, "offered": offered, "chosen": alerts.Chosen(user), "only_logged": marketing.OnlyLogged(r),
 	})
 }
 

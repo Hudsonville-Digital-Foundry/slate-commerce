@@ -72,6 +72,36 @@ Passwords need at least 12 characters. To change yours, select your name at the 
 
 If you forgot yours, choose **Forgot your password?** where you sign in, and Slate emails you a link that works for an hour. An owner, or someone else who manages staff, can also choose a new one for you under **Staff**.
 
+## A second step when you sign in
+
+Passwords get reused, guessed, and typed into fake sign-in pages. With a second step, Slate also asks for a code, so a stolen password isn't enough to get in. Everyone turns it on for themselves, and we'd start with the owners.
+
+1. Select your name at the bottom of the menu, and find **Second step when you sign in**.
+2. Choose **Use an authenticator app**, and enter your password.
+3. Scan the QR code with an app such as 1Password, Google Authenticator, or Microsoft Authenticator.
+4. Enter the code that the app shows, and choose **Turn it on**.
+5. Slate shows ten backup codes. Put them in your password manager, or print them and keep them somewhere safe. You won't see them again.
+
+Slate signs you out everywhere else when you turn it on. If you ticked **Keep me signed in**, that computer doesn't ask for a code every day.
+
+### Codes by text
+
+If your store has a [text service](texts.md), you can get your codes by text instead, or next to the app. An app is safer. People have been tricked out of their phone number, and whoever gets your number gets your texts. Texts also need a signal and a text service that's up. Still, a text beats having no second step.
+
+Codes come from your first store's number, and from its [second number](texts.md#a-second-number) if it has one. If you text STOP to that number, you won't get codes from it anymore.
+
+### If you lose your phone
+
+- **Use a backup code** where Slate asks for your code. Each one works once. You can make ten new ones under your name, and the old ones stop working.
+- **Ask an owner**, or someone else who manages staff. Under **Staff**, they choose **Turn off second step** next to your name. They should make sure it's really you who's asking.
+- **On the server**, this turns it off for anyone:
+
+```shell
+./slate staff:reset-second-step --email you@example.com
+```
+
+A new password doesn't get around the second step. Slate asks for a code after you've chosen one too.
+
 ## Alerts
 
 Slate can email you when something happens in the store. Select your name at the bottom of the menu, and tick what you want to hear about:
@@ -96,7 +126,7 @@ These emails are part of your work, so unsubscribing from the store's marketing 
 
 ## If nobody can sign in
 
-Create a new owner on the server:
+If it's only the code that's missing, [turn off the second step](#if-you-lose-your-phone) on the server. Otherwise, create a new owner there:
 
 ```shell
 ./slate staff:create

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
@@ -70,6 +71,37 @@ type StaffLink struct {
 	UpdatedAt time.Time
 
 	User *User `model:"belongs_to"`
+}
+
+// SecondStep is how someone proves that it's them after their password. It is on
+// when it has a secret or a phone.
+type SecondStep struct {
+	model.Model
+
+	ID     int64
+	UserID int64
+	// Secret is shared with their authenticator app. NewSecret is one that they
+	// haven't confirmed with a code yet.
+	Secret    *crypt.Encrypted[string]
+	NewSecret *crypt.Encrypted[string]
+	// LastStep is the period of the last code from the app, which works once.
+	LastStep  int64
+	Phone     string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (s SecondStep) On() bool { return s.Secret != nil || s.Phone != "" }
+
+// BackupCode gets someone in once without their phone. Only a hash is kept.
+type BackupCode struct {
+	model.Model
+
+	ID        int64
+	UserID    int64
+	Hash      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 func CurrentUser(ctx context.Context) *User {

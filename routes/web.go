@@ -13,6 +13,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/passwords"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/repairs"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/secondstep"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/signups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/site"
@@ -66,6 +67,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 	guest := route.Middleware(auth.RedirectIfAuthenticated{})
 	guest.Get("/login", sessions.Create).Name("login")
 	guest.Post("/login", sessions.Store)
+
+	coding := guest.Middleware(middleware.ThrottlePerMinute(10).WithBucket("second-step"))
+	guest.Get("/login/code", secondstep.Create)
+	coding.Post("/login/code", secondstep.Store)
+	coding.Post("/login/texts", secondstep.StoreText)
 
 	guest.Get("/admin/forgot-password", passwords.Create)
 	guest.Post("/admin/forgot-password", passwords.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("passwords"))

@@ -23,6 +23,7 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 | Command | |
 | :-- | :-- |
 | `./slate staff:create` | Create someone who can sign in. Add `--role manager` or `--role fulfillment` for [another role](staff.md) than owner. |
+| `./slate staff:reset-second-step` | Let someone sign in with only their password, when they [lost their phone](staff.md#if-you-lose-your-phone) |
 | `./slate import:shopify <kind> <file>` | Import a [CSV file](shopify.md). The kind is `products`, `inventory`, `customers`, `orders`, `redirects`, [`posts`, `pages`](csv-files.md#blog-posts-and-pages), or [`singles`](csv-files.md#trading-cards). |
 | `./slate import:woocommerce <address>` | Import a [WooCommerce store](woocommerce.md) |
 | `./slate resume` | Switch everything on in a [restored store](updating.md#switching-a-restored-store-on) |
