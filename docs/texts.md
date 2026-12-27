@@ -31,6 +31,8 @@ These texts go out at any time of day, since people are waiting for them. Each o
 
 Someone who asks for a code by text gets it by email instead if your text service is down or won't take their number. So nobody is locked out when Twilio is having a bad day.
 
+Your staff can get codes by text too, as the [second step](staff.md#a-second-step-when-you-sign-in) when they sign in.
+
 ### A second number
 
 If you send marketing too, get a second number for all of this. When someone texts STOP, Twilio blocks everything from the number they sent it to. With one number, a customer who has had enough of your marketing won't hear that their repair is ready either.

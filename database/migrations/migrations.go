@@ -98,4 +98,5 @@ var All = []db.Migration{
 	{Name: "2026_12_27_000200_add_one_of_a_kind_variants", Run: addOneOfAKindVariants},
 	{Name: "2026_12_27_000210_create_copy_alerts_table", Run: createCopyAlertsTable},
 	{Name: "2026_12_27_000300_add_text_updates", Run: addTextUpdates},
+	{Name: "2026_12_27_000400_create_second_step_tables", Run: createSecondStepTables},
 }

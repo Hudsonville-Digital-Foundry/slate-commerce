@@ -10,7 +10,7 @@ When you host your own store, you're the one holding your customers' details. No
 | HTTPS | The installed release gets a certificate for your domain and renews it by itself |
 | The database | Isn't reachable from outside the server |
 | Keys of your modules and connections | Are encrypted in the database with `APP_KEY` |
-| Staff | Have accounts of their own with [a role](staff.md) that says what they can see and do. They choose their own password, with a link that works once. Passwords need 12 characters, and Slate stops accepting sign-ins for a moment after five wrong ones. |
+| Staff | Have accounts of their own with [a role](staff.md) that says what they can see and do. They choose their own password, with a link that works once. Passwords need 12 characters, and Slate stops accepting sign-ins for a moment after five wrong ones. They can turn on a [second step](staff.md#a-second-step-when-you-sign-in), with a code from an app or by text. |
 | Customers | [Sign in with a code by email](customers.md#accounts), or by text if they choose to, so there are no customer passwords to leak |
 | Other software | Uses [API keys](admin-api.md#keys) with only the scopes you pick. A key is shown once. |
 | Webhooks | Are [signed](webhooks.md#checking-the-signature), so the receiver can check that they came from your store |
@@ -19,7 +19,7 @@ When you host your own store, you're the one holding your customers' details. No
 
 What Slate doesn't have yet:
 
-- A second step when staff sign in, such as a code from an app
+- A way to make every member of staff use a [second step](staff.md#a-second-step-when-you-sign-in). Each person turns it on for themselves, and the list under **Staff** shows who did.
 - A record of what each member of staff changed
 - Backups that are encrypted by themselves
 
@@ -44,6 +44,7 @@ Slate hasn't had a security review by an outside party.
 
 - Give everyone an account of their own, with the lowest [role](staff.md) that lets them do their work. People who only pack orders need **Fulfillment**, and you can [make a role](staff.md#making-your-own-roles) that allows even less. With several stores, you can also [limit someone to certain ones](staff.md#limiting-someone-to-certain-stores).
 - Keep the number of owners small. Owners can add staff, create API keys, and deploy a site.
+- Turn on the [second step](staff.md#a-second-step-when-you-sign-in) for every owner, and for anyone else who can do a lot.
 - Use a password manager, and a password that isn't used anywhere else.
 - Remove the account on the day someone leaves.
 - Delete API keys that nothing uses anymore, and make a new key for each piece of software, so that you can take one away without breaking the others.
@@ -70,7 +71,7 @@ You are also the one responsible for your customers' personal data under the pri
 
 1. Take a backup as it is, for later study, then close what was used to get in.
 2. Make new keys everywhere: at Stripe, PayPal, your email service, your storage service, and every system you sync with. Enter them in Slate.
-3. Set new passwords for all staff and delete all API keys.
+3. Set new passwords for all staff, have them set up their second step again, and delete all API keys.
 4. If the server itself was reached, don't clean it. Install a new one and [move the store](updating.md#moving-to-another-server) with a backup from before it happened, if you can tell when that was.
 5. Find out what you have to report, and to whom.
 

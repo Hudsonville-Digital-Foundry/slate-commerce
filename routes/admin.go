@@ -3,6 +3,7 @@ package routes
 import (
 	"time"
 
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -104,6 +105,13 @@ func everyoneRoutes(route *routing.Router) {
 	route.Get("/account", account.Show)
 	route.Put("/account/alerts", account.UpdateAlerts)
 	route.Put("/account/password", account.UpdatePassword)
+
+	proving := route.Middleware(middleware.ThrottlePerMinute(10).WithBucket("second-step"))
+	proving.Post("/account/second-step/setup", account.StoreSecondStepSetup)
+	route.Delete("/account/second-step/setup", account.DestroySecondStepSetup)
+	proving.Put("/account/second-step", account.UpdateSecondStep)
+	proving.Delete("/account/second-step", account.DestroySecondStep)
+	proving.Post("/account/backup-codes", account.StoreBackupCodes)
 }
 
 // lookupRoutes find things while staff fill in a form about something else.
@@ -678,6 +686,7 @@ func setupRoutes(route *routing.Router) {
 	staffing.Put("/staff/{user}", staff.Update)
 	staffing.Delete("/staff/{user}", staff.Destroy)
 	staffing.Post("/staff/{user}/invitations", staff.StoreInvitation)
+	staffing.Post("/staff/{user}/second-step-resets", staff.StoreSecondStepReset)
 
 	connecting.Get("/integrations", integrations.Index)
 	connecting.Post("/integrations/keys", integrations.StoreKey)

@@ -21,6 +21,8 @@ interface User {
     /** The only stores they work on, or null for all. */
     store_ids: number[] | null;
     invited_at: string | null;
+    /** Whether they need a code to sign in. */
+    second_step: boolean;
 }
 
 const emailGuide = 'https://slate.hudsonvilledigital.com/docs/emails/';
@@ -83,6 +85,11 @@ export default function Staff({ users, roles, only_logged }: Props) {
                                                 Invited {formatDate(user.invited_at)}
                                             </Badge>
                                         )}
+                                        {user.second_step && (
+                                            <Badge variant="secondary" className="ml-2">
+                                                Second step on
+                                            </Badge>
+                                        )}
                                     </TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>{roles.find(({ id }) => id === user.has)?.name}</TableCell>
@@ -124,6 +131,14 @@ export default function Staff({ users, roles, only_logged }: Props) {
                                                     />
                                                 )}
                                             </EditDialog>
+                                        )}
+                                        {user.mine && user.second_step && user.id !== auth?.id && (
+                                            <Confirm
+                                                label="Turn off second step"
+                                                question={`Let ${user.name} sign in with only a password? Do this when they've lost their phone and their backup codes. Make sure it's really them who's asking.`}
+                                                method="post"
+                                                href={`/admin/staff/${user.id}/second-step-resets`}
+                                            />
                                         )}
                                         {user.mine && user.id !== auth?.id && (
                                             <Confirm

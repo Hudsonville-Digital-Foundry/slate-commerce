@@ -14,6 +14,6 @@ declare module '@inertiajs/core' {
             /** The modules with pages in the admin that are switched on. */
             desks?: string[];
         };
-        flashDataType: { success?: string; secret?: string; problem?: string };
+        flashDataType: { success?: string; secret?: string; problem?: string; backup_codes?: string[] };
     }
 }

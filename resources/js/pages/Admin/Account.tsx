@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 
 import { Notice, PageHeader } from '@/components/admin';
 import { CheckField, TextField } from '@/components/field';
+import { type SecondStep, SecondStepSettings } from '@/components/second-step';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -16,9 +17,10 @@ interface Props {
     offered: Kind[];
     chosen: string[];
     only_logged: boolean;
+    second_step: SecondStep;
 }
 
-export default function Account({ offered, chosen, only_logged }: Props) {
+export default function Account({ offered, chosen, only_logged, second_step }: Props) {
     const { auth } = usePage().props;
 
     return (
@@ -47,6 +49,16 @@ export default function Account({ offered, chosen, only_logged }: Props) {
                 </CardHeader>
                 <CardContent>
                     <PasswordForm />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        <h2>Second step when you sign in</h2>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <SecondStepSettings step={second_step} />
                 </CardContent>
             </Card>
         </>

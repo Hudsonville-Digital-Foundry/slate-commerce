@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/secondstep"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
@@ -30,6 +31,8 @@ type person struct {
 	// Has is the ID of their role in the list of options.
 	Has  string `json:"has"`
 	Mine bool   `json:"mine"`
+	// SecondStep is whether they need a code to sign in.
+	SecondStep bool `json:"second_step"`
 }
 
 // option is a role that someone can get. ID is what the form sends: the name of a
@@ -60,13 +63,18 @@ func Index(r *web.Request) *web.Response {
 		options = append(options, option{strconv.FormatInt(role.ID, 10), role.Name, may(r, models.RoleFulfillment, access.OfRole(role))})
 	}
 
+	guarded, err := secondstep.Guarded(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	people := make([]person, len(users))
 	for i, user := range users {
 		mine, err := mayChange(r, user)
 		if err != nil {
 			return web.Fail(err)
 		}
-		people[i] = person{user, access.RoleOf(user), mine}
+		people[i] = person{user, access.RoleOf(user), mine, slices.Contains(guarded, user.ID)}
 	}
 
 	return inertia.Render("Admin/Staff/Index", inertia.Props{"users": people, "roles": options, "only_logged": marketing.OnlyLogged(r)})
@@ -271,6 +279,21 @@ func StoreInvitation(r *web.Request) *web.Response {
 	}
 
 	return respond.Saved(r, staff.Invite(r, &user, models.CurrentUser(r).Name), "We're emailing "+user.Name+" a new invitation.")
+}
+
+// StoreSecondStepReset helps someone who lost their phone. For yourself, that takes
+// your password, under your own account.
+func StoreSecondStepReset(r *web.Request) *web.Response {
+	user, refusal := find(r)
+	if refusal != nil {
+		return refusal
+	}
+
+	if user.ID == models.CurrentUser(r).ID {
+		return web.Invalid("user", "Turn off your own second step under your name at the bottom of the menu.")
+	}
+
+	return respond.Saved(r, secondstep.TurnOff(r, user.ID), user.Name+" can sign in with only their password now.")
 }
 
 func Destroy(r *web.Request) *web.Response {
