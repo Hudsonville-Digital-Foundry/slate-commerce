@@ -93,4 +93,5 @@ var All = []db.Migration{
 	{Name: "2026_12_26_005000_add_stores_to_users", Run: addStoresToUsers},
 	{Name: "2026_12_26_006000_create_report_emails_table", Run: createReportEmailsTable},
 	{Name: "2026_12_26_007000_add_failing_since_to_sync_connections", Run: addFailingSinceToSyncConnections},
+	{Name: "2026_12_27_000000_create_tcgplayer_tables", Run: createTCGplayerTables},
 }

@@ -9,6 +9,7 @@ import product from './assets/shots/product.webp';
 import repair from './assets/shots/repair.webp';
 import singles from './assets/shots/singles.webp';
 import social from './assets/shots/social.webp';
+import tcgplayer from './assets/shots/tcgplayer.webp';
 import tradeIn from './assets/shots/trade-in.webp';
 import wholesale from './assets/shots/wholesale.webp';
 import wholesaleShop from './assets/shots/wholesale-shop.webp';
@@ -162,6 +163,19 @@ export const useCases: UseCase[] = [
                     'Bring credit balances over from your old system with a file',
                 ],
             },
+            {
+                title: 'Sell on TCGplayer, and keep the keys',
+                body: 'TCGplayer runs the marketplace and owns BinderPOS, a register for card shops. We don’t think one company should hold the place you sell, the counter you sell from, and the data from both. With Slate, your cards, prices, and customers live in your own database, and TCGplayer is one more place to list them.',
+                points: [
+                    'Slate makes the file with your stock and prices, and you upload it',
+                    'Give Slate TCGplayer’s file, and what sold there comes off your stock',
+                    'Keep a copy of each card back, in case one sells in both places',
+                ],
+                image: tcgplayer,
+                alt: 'The TCGplayer page in the admin, with the cards that are about to be listed, how many of each, and their prices',
+                doc: 'docs/tcgplayer/',
+                link: 'Selling on TCGplayer',
+            },
             repairs,
             consign,
             {
@@ -176,8 +190,7 @@ export const useCases: UseCase[] = [
         ],
         missing: [
             noRegister,
-            'Buying or selling cards as a lot.',
-            'A TCGplayer sales channel. Slate imports the inventory file that TCGplayer exports.',
+            'A live connection to TCGplayer. It isn’t giving new software access, so stock and sales go back and forth in files.',
             usedGoodsLaw,
             untested,
         ],

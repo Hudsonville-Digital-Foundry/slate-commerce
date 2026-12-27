@@ -37,7 +37,7 @@ func TestAnIndustryIsSwitchedOnAtOnce(t *testing.T) {
 
 	owner.Get("/admin").AssertProp("desks", []any{})
 	owner.PostJSON("/admin/modules/industries/games", nil).AssertOK().
-		AssertProp("desks", []any{"events", "singles", "trade_ins", "consignment", "repairs"})
+		AssertProp("desks", []any{"events", "singles", "trade_ins", "consignment", "repairs", "tcgplayer"})
 
 	for id, want := range map[string]bool{"scryfall": true, "justtcg": false, "bambuddy": false, "test_payments": false} {
 		on, err := module.Enabled(ctx, id)

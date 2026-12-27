@@ -155,6 +155,26 @@ func ConditionCode(text string) string {
 	return Conditions[i].Code
 }
 
+// SplitCondition takes apart what TCGplayer writes as one, such as Lightly
+// Played Holofoil or Near Mint Foil - Japanese.
+func SplitCondition(text string) (condition, finish, language string) {
+	if before, after, ok := strings.Cut(text, " - "); ok && LanguageCode(after) != "" {
+		text, language = before, after
+	}
+
+	if condition = ConditionCode(text); condition != "" {
+		return condition, Normal, language
+	}
+
+	for _, c := range Conditions {
+		if len(text) > len(c.Name) && strings.EqualFold(text[:len(c.Name)], c.Name) && text[len(c.Name)] == ' ' {
+			return c.Code, strings.TrimSpace(text[len(c.Name):]), language
+		}
+	}
+
+	return "", "", language
+}
+
 type Language struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
