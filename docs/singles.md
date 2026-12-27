@@ -35,7 +35,9 @@ Adding a card that you already have adds to its stock. With [several stores](sto
 
 The conditions are Near Mint, Lightly Played, Moderately Played, Heavily Played, and Damaged.
 
-**Graded cards** go under **Add a graded copy**. Each has its own certification number and price, because no two are the same. You always price them yourself.
+**Graded cards** go under **Add a graded copy**. Each has its own certification number and price, because no two are the same. You always price them yourself. Add photos of the slab while you're at it, front and back, since that's what people look at first.
+
+A graded copy is [one of a kind](products.md#things-that-are-one-of-a-kind), so it leaves your shop once it sells and comes back if it's returned.
 
 ## Prices that follow the market
 
@@ -97,5 +99,11 @@ The quantities replace what Slate has at your first location, so you can import 
 ## In your shop
 
 The Astro starter has a page for singles at `/singles`, where shoppers search and filter by game, set, and condition. It appears in the menu when you build the site with at least one card in stock. New cards are on that page right away. Their own product pages come with the next build.
+
+A card's page only shows what you have. Loose copies come first, by condition and finish. Graded copies follow in a list with the grade, price, certification number, and photos of each slab. When you're out of a card, its page stays up and says so.
+
+Shoppers who don't see the copy they want can ask to hear about the next one: any copy, a certain condition, or something like PSA 9 or better. Switch on the [New copies](marketing.md#new-copies) email to offer it, then build the site again.
+
+With the [WordPress plugin](wordpress.md), sold copies disappear too, and a graded copy shows its first photo when a shopper chooses it. It doesn't have the separate list or the form yet.
 
 For a shop of your own, see [the storefront API](storefront-api.md#trading-cards).

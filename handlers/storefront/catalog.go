@@ -47,6 +47,11 @@ func ShowStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	copyAlerts, err := marketing.Active(r, models.FlowNewCopy)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	terms, open, err := wholesale.Applications(r)
 	if err != nil {
 		return web.Fail(err)
@@ -64,7 +69,8 @@ func ShowStore(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(map[string]any{
-		"name": s.Name, "currency": s.Currency, "prices_include_tax": included, "signup_text": signup, "stock_alerts": alerts, "wholesale_text": introduction,
+		"name": s.Name, "currency": s.Currency, "prices_include_tax": included, "signup_text": signup, "stock_alerts": alerts, "copy_alerts": copyAlerts,
+		"wholesale_text": introduction,
 	})
 }
 
@@ -182,7 +188,13 @@ type variant struct {
 	// UnitsLeft is null unless the store shows it.
 	UnitsLeft   *int64 `json:"units_left"`
 	WeightGrams int64  `json:"weight_grams"`
-	// Image is the one of the product's images that shows this variant.
+	// OneOfAKind says that there is no other like it. It isn't in the answer
+	// anymore once it sold.
+	OneOfAKind bool `json:"one_of_a_kind"`
+	// Photos show this very copy.
+	Photos []image `json:"photos"`
+	// Image is what shows this variant: its first photo, or one of the product's
+	// images.
 	Image *image `json:"image"`
 	// Card is null for anything but copies of a trading card.
 	Card *cardCopies `json:"card"`
@@ -419,7 +431,12 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 		}
 	}
 
-	for i, v := range p.Variants {
+	shown := catalog.ForShoppers(p.Variants, stock)
+	if len(shown) < len(p.Variants) {
+		d.Options = catalog.OptionsOf(p, shown)
+	}
+
+	for i, v := range shown {
 		left, tracked := stock[v.ID]
 		available := !tracked || left > 0
 
@@ -432,11 +449,15 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 		described := variant{
 			ID: v.ID, Title: v.Title, SKU: v.SKU, Price: price, CompareAtPrice: v.CompareAtPrice,
 			OptionValues: v.OptionValues.V, Available: available, WeightGrams: v.WeightGrams,
+			OneOfAKind: v.OneOfAKind, Photos: []image{},
+		}
+		for _, photo := range images.PhotosOf(v) {
+			described.Photos = append(described.Photos, describeImage(ctx, photo))
 		}
 		if tracked {
 			described.UnitsLeft = settings.UnitsLeft(left)
 		}
-		if own := p.ImageOf(v); own != nil {
+		if own := images.Showing(p, v); own != nil {
 			picture := describeImage(ctx, *own)
 			described.Image = &picture
 		}

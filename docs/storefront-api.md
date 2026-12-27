@@ -7,6 +7,7 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 | `GET /store` | The store's name and currency, what a signup form should say, and whether to offer stock alerts |
 | `POST /signups` | Sign someone up for [marketing emails](marketing.md#a-storefront-of-your-own) |
 | `POST /stock-alerts` | Email someone once when a variant is [back in stock](marketing.md#back-in-stock) |
+| `POST /copy-alerts` | Email someone once when you get [a copy they'd like](marketing.md#new-copies) |
 | `GET /products` | Active products |
 | `GET /products/{handle}` | One product |
 | `GET /products/{handle}/reviews` | Its published reviews |
@@ -91,6 +92,12 @@ A [single card](singles.md) is a product with `card`, which has its game, set, n
 | `game`, `set` | As `GET /api/storefront/card-games` lists them, by `id` and by name |
 | `condition` | `nm`, `lp`, `mp`, `hp`, `dmg`, or `graded`, for cards that have a copy like that in stock |
 | `in_stock` | `true` for what can be bought now. Works for all products. |
+
+### Copies that come and go
+
+A variant with `one_of_a_kind` is a single thing, like a graded card or a used console, and `photos` shows that very copy. It leaves `variants` once it sells.
+
+A product still has at least one variant when everything has sold, so check `available` before you offer it. `splitCopies(product)` in the [SDK](../packages/storefront) keeps the one-of-a-kind copies apart from the regular variants, so you can list them with their photos.
 
 ### Images
 

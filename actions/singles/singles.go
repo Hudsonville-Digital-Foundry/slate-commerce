@@ -59,6 +59,9 @@ type Copies struct {
 	Price         *int64 `json:"price"`
 	FollowsMarket bool   `json:"follows_market"`
 
+	// Photos show a graded copy. Nil keeps the ones it has.
+	Photos []catalog.Photo `json:"photos"`
+
 	SKU          string `json:"-"`
 	TCGplayerSKU string `json:"-"`
 }
@@ -158,6 +161,8 @@ func check(intake *Intake) error {
 			return &Problem{field + ".cert_number", "Enter the certification number on the label, which tells graded copies apart."}
 		case copies.graded() && copies.Quantity > 1:
 			return &Problem{field + ".quantity", "Each graded card has its own certification number, so add them one at a time."}
+		case !copies.graded() && len(copies.Photos) > 0:
+			return &Problem{field + ".photos", "Only a graded copy has photos of its own."}
 		case !copies.graded() && card.ConditionName(copies.Condition) == "":
 			return &Problem{field + ".condition", "Choose a condition."}
 		case copies.Quantity < 0 || copies.Quantity > mostCopies:
@@ -225,8 +230,13 @@ func add(ctx context.Context, intake Intake, quote *card.Quote) (Added, error) {
 		if places[i] < 0 {
 			input.Variants = append(input.Variants, catalog.Variant{
 				OptionValues: optionsOf(copies), TrackInventory: true, RequiresShipping: true, Taxable: true, WeightGrams: weightGrams,
+				OneOfAKind: new(copies.graded()),
 			})
 			places[i] = len(input.Variants) - 1
+		}
+
+		if copies.Photos != nil {
+			input.Variants[places[i]].Photos = copies.Photos
 		}
 
 		isNew := input.Variants[places[i]].ID == 0

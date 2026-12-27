@@ -37,6 +37,11 @@ export type Account = components['schemas']['Account'];
 export type Profile = Pick<Account, 'first_name' | 'last_name' | 'phone' | 'accepts_marketing'>;
 /** The business account that a customer buys for. */
 export type Company = components['schemas']['Company'];
+/** Which copies of a product will do. Any, when it is empty. */
+export type CopyWish = Omit<
+    operations['askForCopy']['requestBody']['content']['application/json'],
+    'email' | 'product_id'
+>;
 /** What a business fills in to get an account. */
 export type WholesaleApplication = operations['applyForWholesale']['requestBody']['content']['application/json'];
 /** What the signed-in customer pays for a variant. */
@@ -148,6 +153,13 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
         /** Emails someone once when a variant is back in stock. Offer it when the store's stock_alerts is true. */
         askForStock: async (email: string, variantID: number) => {
             await call<null>('POST', '/stock-alerts', { email, variant_id: variantID });
+        },
+        /**
+         * Emails someone once when the store gets a copy of a product that is good enough for them. Offer it when the
+         * store's copy_alerts is true.
+         */
+        askForCopy: async (email: string, productID: number, wish: CopyWish = {}) => {
+            await call<null>('POST', '/copy-alerts', { ...wish, email, product_id: productID });
         },
         /** Asks for a business account. Offer it when the store's wholesale_text isn't null. */
         applyForWholesale: async (application: WholesaleApplication) => {

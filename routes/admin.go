@@ -111,7 +111,7 @@ func lookupRoutes(route *routing.Router) {
 	people := route.Middleware(policies.RequireAny(access.ViewCustomers, access.CreateOrders, access.TakeTradeIns, access.TakeConsignment, access.WorkOnRepairs, access.ViewRewards, access.WorkOnEvents, access.ManageWholesale))
 	adding := route.Middleware(policies.RequireAny(access.EditCustomers, access.CreateOrders, access.TakeTradeIns, access.TakeConsignment, access.WorkOnRepairs, access.UseRewards, access.WorkOnEvents, access.ManageWholesale))
 	things := route.Middleware(policies.RequireAny(access.ViewProducts, access.ViewInventory, access.CreateOrders, access.TakeTradeIns, access.TakeConsignment, access.WorkOnRepairs, access.ManagePrints))
-	pictures := route.Middleware(policies.RequireAny(access.EditProducts, access.ManageWebsite, access.ManageMarketing))
+	pictures := route.Middleware(policies.RequireAny(access.EditProducts, access.ManageSingles, access.ManageWebsite, access.ManageMarketing))
 
 	people.Get("/lookups/customers", lookups.IndexCustomers)
 	adding.Post("/lookups/customers", lookups.StoreCustomer)

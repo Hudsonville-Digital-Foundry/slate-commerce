@@ -173,7 +173,7 @@ type basket struct {
 // Price works out what a cart costs now.
 func Price(ctx context.Context, cart models.Cart, to Destination) (Quote, error) {
 	items, err := model.Query[models.CartItem]().WhereEq("cart_id", cart.ID).OrderBy("id").
-		With("variant.product.media.stored_image", "variant.product.media.video.poster").Get(ctx)
+		With("variant.product.media.stored_image", "variant.product.media.video.poster", "variant.photos.stored_image").Get(ctx)
 	if err != nil {
 		return Quote{}, err
 	}
@@ -368,7 +368,7 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 			first := slices.MinFunc(pictures, func(a, b models.ProductMedium) int { return cmp.Compare(a.Position, b.Position) })
 			line.ImageURL = images.AtLeast(ctx, first, cartImageWidth)
 		}
-		if own := product.ImageOf(variant); own != nil {
+		if own := images.Showing(product, variant); own != nil {
 			line.ImageURL = images.AtLeast(ctx, *own, cartImageWidth)
 		}
 

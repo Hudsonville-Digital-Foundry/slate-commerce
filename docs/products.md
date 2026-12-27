@@ -49,10 +49,23 @@ A product can have up to three options, such as size and color. Each combination
 - **Weight** is for [delivery rates](checkout.md#delivery) that depend on it. Enter it in grams, kilograms, ounces, or pounds. Slate rounds it to whole grams.
 - **Image** picks which of the product's images shows this variant. Your storefront switches to it when a shopper chooses the variant, and the cart and Google Shopping use it too.
 - **Charge tax** applies your [tax rates](checkout.md#tax).
+- **One of a kind** is for something there's only one of, like a graded card or a used console. See [below](#things-that-are-one-of-a-kind).
 
 Give every variant a SKU. Imports, [Square](square.md), and [sync](sync.md) match products by it.
 
 To sell several products together as one, make a [bundle](bundles.md).
+
+### Things that are one of a kind
+
+Some things you only ever have one of: a graded card, a signed comic, or the used console that came in this morning. Add a variant for each, turn on **One of a kind**, and give it 1 in stock under **Inventory**. You can add up to 12 photos of that very copy, so shoppers see the scratch on the lid before they buy it.
+
+When it sells, it leaves your shop. Orders and reports remember it, and the product's page in the admin tucks it away behind **Show what sold**. If the order is canceled, or you put the item back in stock with a refund, it's back on sale.
+
+The product's own page stays where it is, even when you've sold every copy. Links to it keep working, and so does its place in search engines.
+
+In the Astro starter, copies get a list of their own on the page, each with its price and photos. Shoppers can also leave their address to [hear about the next one](marketing.md#new-copies).
+
+Trade-ins and consignment don't turn this on for you, since they sometimes add to something you have several of. You can turn it on afterwards.
 
 ### What a product costs you
 

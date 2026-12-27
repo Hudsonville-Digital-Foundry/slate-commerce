@@ -56,6 +56,11 @@ var defaults = []struct {
 		Body:   "Hi {first_name|there},\n\nAll of us wish you a very happy birthday. We hope to see you soon.",
 		Button: "Visit the shop", ShowsProducts: true,
 	}}},
+	{models.FlowNewCopy, []models.MarketingFlowStep{{
+		Subject: "{product} just came in", PreviewText: "You asked us to tell you.", Heading: "We have one",
+		Body:   "You asked us to tell you when we get this one. {product} is in the shop now. We can't set it aside for you, so it goes to whoever buys it first.",
+		Button: "Take a look",
+	}}},
 }
 
 // Flows lists the flows of the store that ctx is about, and makes the ones that

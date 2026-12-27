@@ -65,14 +65,15 @@ Slate sends these by itself when something happens. Each is off until you open i
 | Win back | Customers who stopped ordering | 60 days after their last order |
 | Birthdays | Customers whose birthday you know | 9 in the morning on their birthday |
 | [Back in stock](#back-in-stock) | Shoppers who asked | As soon as the product is back |
+| [New copies](#new-copies) | Shoppers who asked | As soon as a copy they'd like comes in |
 
-You can edit the emails, delete them, change when they go out, and have up to ten of each. Back in stock has one.
+You can edit the emails, delete them, change when they go out, and have up to ten of each. Back in stock and new copies have one.
 
 - `{first_name|there}` becomes someone's first name, or the word after the line when Slate doesn't know it.
 - **Show popular products** adds up to three products that sold best in the last three months, are in stock, and that the person hasn't bought.
 - A [discount code](discounts.md) is shown as long as it works. Everyone gets the same code, so set a limit or an end date.
 
-They go to people who agreed to marketing emails. For all but the welcome and back in stock, you can [change that](#who-gets-them).
+They go to people who agreed to marketing emails. For all but the welcome, back in stock, and new copies, you can [change that](#who-gets-them).
 
 Review requests list the products that someone hasn't reviewed yet, and lead to the page of their order, where they can [write one](reviews.md) without signing in. Nobody is asked about an order that was canceled or refunded.
 
@@ -87,6 +88,14 @@ For texts, see [Text messages](texts.md).
 While this is on, the product pages of the [Astro starter](storefront-api.md) offer to email shoppers when a choice that is sold out is back. Build the site again after you switch it on or off. The admin lists what most people wait for, which helps to decide what to order.
 
 Shoppers get one email for each time that they ask, also when they never agreed to other marketing emails. Asking doesn't sign them up for those. `{product}` becomes the name of the product. If it sells out again before the email is sent, they stay on the list. Slate forgets requests after a year.
+
+### New copies
+
+This one is for [cards](singles.md) and other things that are [one of a kind](products.md#things-that-are-one-of-a-kind), where the next copy is never quite the same as the last. While it's on, their pages in the Astro starter ask shoppers what they're after: any copy, a condition, or a grade such as PSA 9 or better. Build the site again after you switch it on or off.
+
+When you put a copy like that in stock, they get one email with a link to it. After that they're off the list, and they can ask again. If the copy sells before the email goes out, they keep waiting. As with back in stock, asking doesn't sign them up for other emails, and Slate forgets requests after a year.
+
+`{product}` becomes the name with the state of the copy, such as Lightning Bolt, PSA 9. The admin lists the copies that most people wait for, which is good to know when someone walks in with a binder.
 
 ## Abandoned carts
 
@@ -167,5 +176,7 @@ Campaigns, automatic emails, stock alerts, and sign-up confirmations then come f
 To take signups, show the `signup_text` of `GET /store` with your form, and send the address to `POST /signups` in the [storefront API](storefront-api.md). In JavaScript, that is `slate.signUp(email)`. `signup_text` is null while signups are off.
 
 To offer [back in stock](#back-in-stock) emails when `stock_alerts` of `GET /store` is true, send the address and the variant to `POST /stock-alerts`, or call `slate.askForStock(email, variant.id)`. The link in the email adds `?variant=` with the variant's ID to the product's address.
+
+[New copies](#new-copies) work the same way. When `copy_alerts` of `GET /store` is true, send the address, the product, and what the shopper is after to `POST /copy-alerts`, or call `slate.askForCopy(email, product.id, { grader: 'PSA', minimum_grade: 9 })`.
 
 Slate's checkout does all of this for every storefront. If yours asks for an email address earlier, tell Slate with `PUT /carts/{token}/contact` in the [storefront API](storefront-api.md).

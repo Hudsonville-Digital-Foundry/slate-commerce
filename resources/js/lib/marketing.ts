@@ -104,7 +104,21 @@ const kinds: Record<string, FlowKind> = {
         shows: '{product} becomes the name of the product, which also comes below the text.',
         button: 'Go to the product',
     },
+    new_copy: {
+        name: 'New copies',
+        description:
+            'Tells shoppers who asked that you have a copy of a card, or of something else that comes and goes.',
+        who: '',
+        after: '',
+        counts: '',
+        empty: 'a copy comes in that someone waits for',
+        shows: '{product} becomes the name and the state of the copy, such as Lightning Bolt, PSA 9. It also comes below the text.',
+        button: 'Take a look',
+    },
 };
+
+/** Whether a flow sends the one email that a shopper asked for. */
+export const isAskedFor = (kind: string) => kind === 'back_in_stock' || kind === 'new_copy';
 
 /** What the admin says about a kind of flow. A newer version of Slate may have made one that this one doesn't know. */
 export function describeFlow(kind: string): FlowKind {

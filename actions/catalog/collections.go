@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -41,7 +42,9 @@ func Tagged(query *model.Builder[models.Product], tag string) *model.Builder[mod
 
 // Order sorts products. The price is an SQL expression for a variant v.
 func Order(query *model.Builder[models.Product], sort, price string) *model.Builder[models.Product] {
-	lowest := "(select min(" + price + ") from variants v where v.product_id = products.id and v.deleted_at is null)"
+	// One-of-a-kind copies that sold don't count, unless there is nothing else...
+	lowest := "(select coalesce(min(" + price + ") filter (where not v.one_of_a_kind or " + inventory.BuyableSQL + "), min(" + price + ")) from variants v " +
+		"where v.product_id = products.id and v.deleted_at is null)"
 
 	switch sort {
 	case models.SortOldest:

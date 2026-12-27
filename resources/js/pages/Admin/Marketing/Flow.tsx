@@ -13,6 +13,7 @@ import {
     describeDelay,
     describeFlow,
     type Flow as FlowData,
+    isAskedFor,
     type Results,
     share,
     splitDelay,
@@ -100,10 +101,10 @@ export default function Flow({ flow, steps, results, messages, codes, wanted, on
             <ResultCards results={total(results)} />
             <Card>
                 <CardHeader>
-                    <CardTitle>{flow.kind === 'back_in_stock' ? 'Who waits for what' : 'Who gets them'}</CardTitle>
+                    <CardTitle>{isAskedFor(flow.kind) ? 'Who waits for what' : 'Who gets them'}</CardTitle>
                 </CardHeader>
                 <CardContent className="max-w-xl">
-                    {flow.kind === 'back_in_stock' && <WaitingFor wanted={wanted} />}
+                    {isAskedFor(flow.kind) && <WaitingFor wanted={wanted} />}
                     {flow.kind === 'welcome' && (
                         <p className="text-sm text-muted-foreground">
                             People who agree to marketing emails from now on: at checkout, in their account or with the
@@ -131,7 +132,7 @@ export default function Flow({ flow, steps, results, messages, codes, wanted, on
             <Card>
                 <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                     <CardTitle>Emails</CardTitle>
-                    {(flow.kind !== 'back_in_stock' || steps.length === 0) && (
+                    {(!isAskedFor(flow.kind) || steps.length === 0) && (
                         <EditDialog
                             title="Add email"
                             trigger={
@@ -212,8 +213,8 @@ function WaitingFor({ wanted }: { wanted: Wanted[] }) {
     if (wanted.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                Nobody waits for a product now. Shoppers can ask on the page of a product that is sold out, when this is
-                on and your storefront offers it. They get one email, also if they never agreed to marketing emails.
+                Nobody waits for a product now. Shoppers can ask on a product's page, when this is on and your
+                storefront offers it. They get one email, also if they never agreed to marketing emails.
             </p>
         );
     }
@@ -256,8 +257,8 @@ function StepRow({ flow, step, codes, results }: { flow: FlowData; step: Step; c
         <li className="grid gap-3 rounded-md border p-4 sm:flex sm:items-center">
             <div className="min-w-0 flex-1">
                 <p className="text-xs text-muted-foreground">
-                    {flow.kind === 'back_in_stock'
-                        ? "As soon as it's back"
+                    {isAskedFor(flow.kind)
+                        ? 'As soon as you have it'
                         : `${describeDelay(step.delay_minutes)} ${describeFlow(flow.kind).after}`}
                 </p>
                 <p className="font-medium">{step.subject}</p>
@@ -345,7 +346,7 @@ function StepForm({ flow, step, codes, close }: { flow: FlowData; step?: Step; c
 
     return (
         <form onSubmit={submit} className="grid gap-4">
-            {flow.kind !== 'back_in_stock' && (
+            {!isAskedFor(flow.kind) && (
                 <div className="grid grid-cols-[1fr_auto] items-end gap-2">
                     <TextField
                         label="Send it after"
@@ -425,7 +426,7 @@ function StepForm({ flow, step, codes, close }: { flow: FlowData; step?: Step; c
                 ]}
                 onChange={(value) => form.setData('discount_code', value)}
             />
-            {flow.kind !== 'abandoned_cart' && flow.kind !== 'back_in_stock' && (
+            {flow.kind !== 'abandoned_cart' && !isAskedFor(flow.kind) && (
                 <CheckField
                     label="Show popular products"
                     help="Up to three that sold best in the last three months and that they haven't bought."

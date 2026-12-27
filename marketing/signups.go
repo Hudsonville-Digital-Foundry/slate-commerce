@@ -111,6 +111,11 @@ func Prune(ctx context.Context) error {
 	}
 
 	_, err = model.Query[models.StockAlert]().WhereLt("created_at", date.Now(ctx).Add(-stale)).Delete(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = model.Query[models.CopyAlert]().WhereLt("created_at", date.Now(ctx).Add(-stale)).Delete(ctx)
 
 	return err
 }

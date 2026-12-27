@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/connector"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -469,7 +470,7 @@ func (r *run) describeListing(ctx context.Context, l models.SyncListing) (connec
 			SKU: v.SKU, Barcode: v.Barcode, Price: cmp.Or(ours.Fields.V[connector.Price], connector.Amount(v.Price)),
 			Quantity: at.Quantity, Weight: v.WeightGrams, OptionValues: v.OptionValues.V,
 		}
-		if image := product.ImageOf(v); image != nil {
+		if image := images.Showing(product, v); image != nil {
 			described.Image = store.From(ctx).Absolute(image.URL)
 		}
 

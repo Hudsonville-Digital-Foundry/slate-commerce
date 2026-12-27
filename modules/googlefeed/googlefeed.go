@@ -170,7 +170,7 @@ func describe(ctx context.Context, p models.Product, stock map[int64]int64, hold
 	s := store.From(ctx)
 	entries := make([]entry, 0, len(p.Variants))
 
-	for _, v := range p.Variants {
+	for _, v := range catalog.ForShoppers(p.Variants, stock) {
 		e := entry{
 			ID:           strconv.FormatInt(v.ID, 10),
 			Title:        cut(p.Title, 150),
@@ -188,7 +188,7 @@ func describe(ctx context.Context, p models.Product, stock map[int64]int64, hold
 			e.ShippingWeight = strconv.FormatInt(v.WeightGrams, 10) + " g"
 		}
 
-		if own := p.ImageOf(v); own != nil {
+		if own := images.Showing(p, v); own != nil {
 			e.ImageLink = images.Address(ctx, *own)
 		}
 

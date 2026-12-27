@@ -133,6 +133,10 @@ type Variant struct {
 	RequiresShipping bool     `json:"requires_shipping"`
 	Taxable          bool     `json:"taxable"`
 	WeightGrams      int64    `json:"weight_grams"`
+	// OneOfAKind leaves it the way it is when it is nil.
+	OneOfAKind *bool `json:"one_of_a_kind"`
+	// Photos show this very copy. Nil leaves them alone.
+	Photos []Photo `json:"photos"`
 	// ImageURL is the one of the product's images that shows this variant, or empty.
 	ImageURL string `json:"image_url"`
 	// Downloads leaves the variant's files alone when it is nil.
@@ -476,6 +480,9 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 		variant.RequiresShipping = input.RequiresShipping
 		variant.Taxable = input.Taxable
 		variant.WeightGrams = input.WeightGrams
+		if input.OneOfAKind != nil {
+			variant.OneOfAKind = *input.OneOfAKind
+		}
 
 		variant.ImageID = nil
 		if imageID, ok := imageIDs[input.ImageURL]; ok {
@@ -488,6 +495,12 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 
 		if input.Downloads != nil {
 			if err := saveDownloads(ctx, variant.ID, input.Downloads, "variants."+strconv.Itoa(i)+".downloads"); err != nil {
+				return err
+			}
+		}
+
+		if input.Photos != nil {
+			if err := savePhotos(ctx, variant.ID, input.Photos, "variants."+strconv.Itoa(i)+".photos"); err != nil {
 				return err
 			}
 		}
@@ -596,7 +609,7 @@ func Delete(ctx context.Context, product models.Product) error {
 
 // Load fills in what a page about products shows, in the order staff chose.
 func Load(ctx context.Context, products []models.Product, relations ...string) error {
-	if err := model.LoadMany(ctx, products, append([]string{"media.stored_image", "media.video.poster", "media.video.conversion", "variants"}, relations...)...); err != nil {
+	if err := model.LoadMany(ctx, products, append([]string{"media.stored_image", "media.video.poster", "media.video.conversion", "variants.photos.stored_image"}, relations...)...); err != nil {
 		return err
 	}
 
@@ -607,6 +620,9 @@ func Load(ctx context.Context, products []models.Product, relations ...string) e
 		}
 
 		slices.SortFunc(p.Variants, func(a, b models.Variant) int { return cmp.Compare(a.Position, b.Position) })
+		for i := range p.Variants {
+			showPhotos(ctx, p.Variants[i].Photos)
+		}
 	}
 
 	return nil
@@ -692,7 +708,7 @@ func Describe(p models.Product) Product {
 		described := Variant{
 			ID: v.ID, SKU: v.SKU, Barcode: v.Barcode, Price: v.Price, CompareAtPrice: v.CompareAtPrice, Cost: Cost{true, v.Cost},
 			OptionValues: v.OptionValues.V, TrackInventory: v.TrackInventory, RequiresShipping: v.RequiresShipping, Taxable: v.Taxable,
-			WeightGrams: v.WeightGrams,
+			WeightGrams: v.WeightGrams, OneOfAKind: &v.OneOfAKind, Photos: describePhotos(v.Photos),
 		}
 		if image := p.ImageOf(v); image != nil {
 			described.ImageURL = image.URL

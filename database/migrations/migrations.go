@@ -95,4 +95,6 @@ var All = []db.Migration{
 	{Name: "2026_12_26_007000_add_failing_since_to_sync_connections", Run: addFailingSinceToSyncConnections},
 	{Name: "2026_12_27_000000_create_tcgplayer_tables", Run: createTCGplayerTables},
 	{Name: "2026_12_27_000100_add_services_to_prints", Run: addServicesToPrints},
+	{Name: "2026_12_27_000200_add_one_of_a_kind_variants", Run: addOneOfAKindVariants},
+	{Name: "2026_12_27_000210_create_copy_alerts_table", Run: createCopyAlertsTable},
 }

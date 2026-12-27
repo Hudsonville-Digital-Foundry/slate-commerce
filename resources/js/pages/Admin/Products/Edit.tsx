@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { Confirm, PageHeader } from '@/components/admin';
+import { CopyPhotos } from '@/components/copy-photos';
 import { CheckField, MoneyField, SelectField, TextAreaField, TextField, WeightField } from '@/components/field';
 import { FileButton, Gallery } from '@/components/gallery';
 import { VariantFinder } from '@/components/lookups';
@@ -18,7 +19,7 @@ import { useMoney } from '@/lib/money';
 import type { Listing, SyncConnection } from '@/lib/sync';
 import { describePlan } from '@/lib/subscriptions';
 import { formatBytes } from '@/lib/units';
-import type { BundleItem, Download, Medium, ProductInput, SubscriptionPlan, VariantInput } from '@/types';
+import type { BundleItem, Download, Medium, Photo, ProductInput, SubscriptionPlan, VariantInput } from '@/types';
 
 interface Props {
     product: ProductInput;
@@ -28,6 +29,8 @@ interface Props {
     listings: Listing[];
     /** The plans that a product can have. Empty while subscriptions are switched off. */
     plans: SubscriptionPlan[];
+    /** The IDs of one-of-a-kind variants that sold. */
+    gone: number[];
 }
 
 export default function Edit({
@@ -37,6 +40,7 @@ export default function Edit({
     marketplaces,
     listings,
     plans,
+    gone,
 }: Props) {
     const { currency } = useMoney();
     const { stores = [] } = usePage().props;
@@ -44,6 +48,8 @@ export default function Edit({
     const form = useForm<ProductInput>({ ...product, options: product.options ?? [], media: product.media ?? [] });
     const errors = form.errors as Record<string, string | undefined>;
     const { data } = form;
+    const [showsGone, setShowsGone] = useState(false);
+    const sold = data.variants.filter(({ id }) => gone.includes(id)).length;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -60,6 +66,11 @@ export default function Edit({
             'variants',
             data.variants.map((variant, i) => (i === index ? { ...variant, ...change } : variant)),
         );
+    const setPhotos = (index: number, change: (photos: Photo[]) => Photo[]) =>
+        form.setData((now) => ({
+            ...now,
+            variants: now.variants.map((v, i) => (i === index ? { ...v, photos: change(v.photos ?? []) } : v)),
+        }));
 
     // A variant can't show an image that the product doesn't have anymore...
     const setImages = (change: (images: Medium[]) => Medium[]) =>
@@ -101,6 +112,7 @@ export default function Edit({
                     barcode: '',
                     option_values: last.option_values.map(() => ''),
                     image_url: '',
+                    photos: [],
                     downloads: [],
                 },
             ]);
@@ -193,27 +205,45 @@ export default function Edit({
                                     Add option
                                 </Button>
                             )}
-                            {data.variants.map((variant, index) => (
-                                <VariantFields
-                                    key={variant.id || `new-${index}`}
-                                    variant={variant}
-                                    options={data.options}
-                                    images={data.media.filter((image) => !image.video)}
-                                    currency={currency}
-                                    errors={errors}
-                                    prefix={`variants.${index}`}
-                                    onChange={(change) => setVariant(index, change)}
-                                    onRemove={
-                                        data.variants.length > 1
-                                            ? () =>
-                                                  form.setData(
-                                                      'variants',
-                                                      data.variants.filter((_, i) => i !== index),
-                                                  )
-                                            : undefined
-                                    }
-                                />
-                            ))}
+                            {sold > 0 && (
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                                    {sold === 1
+                                        ? 'One copy sold, so it left your shop. It comes back if you put it in stock again.'
+                                        : `${sold} copies sold, so they left your shop. They come back if you put them in stock again.`}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setShowsGone(!showsGone)}
+                                    >
+                                        {showsGone ? 'Hide' : 'Show'} what sold
+                                    </Button>
+                                </div>
+                            )}
+                            {data.variants.map((variant, index) =>
+                                !showsGone && gone.includes(variant.id) && !hasError(errors, index) ? null : (
+                                    <VariantFields
+                                        key={variant.id || `new-${index}`}
+                                        variant={variant}
+                                        options={data.options}
+                                        images={data.media.filter((image) => !image.video)}
+                                        currency={currency}
+                                        errors={errors}
+                                        prefix={`variants.${index}`}
+                                        onChange={(change) => setVariant(index, change)}
+                                        onPhotos={(change) => setPhotos(index, change)}
+                                        onRemove={
+                                            data.variants.length > 1
+                                                ? () =>
+                                                      form.setData(
+                                                          'variants',
+                                                          data.variants.filter((_, i) => i !== index),
+                                                      )
+                                                : undefined
+                                        }
+                                    />
+                                ),
+                            )}
                             {data.options.length > 0 && (
                                 <Button
                                     type="button"
@@ -407,6 +437,11 @@ export default function Edit({
     );
 }
 
+/** Whether something is wrong with a variant, so that it can't stay out of sight. */
+function hasError(errors: Record<string, string | undefined>, index: number) {
+    return Object.keys(errors).some((field) => field.startsWith(`variants.${index}.`));
+}
+
 function Marketplaces({
     productId,
     marketplaces,
@@ -456,10 +491,21 @@ interface VariantFieldsProps {
     errors: Record<string, string | undefined>;
     prefix: string;
     onChange: (change: Partial<VariantInput>) => void;
+    onPhotos: (change: (photos: Photo[]) => Photo[]) => void;
     onRemove?: () => void;
 }
 
-function VariantFields({ variant, options, images, currency, errors, prefix, onChange, onRemove }: VariantFieldsProps) {
+function VariantFields({
+    variant,
+    options,
+    images,
+    currency,
+    errors,
+    prefix,
+    onChange,
+    onPhotos,
+    onRemove,
+}: VariantFieldsProps) {
     const can = useCan();
     const isBundle = !!variant.bundle?.length;
 
@@ -554,6 +600,24 @@ function VariantFields({ variant, options, images, currency, errors, prefix, onC
                     onChange={(taxable) => onChange({ taxable })}
                 />
             </div>
+            {!isBundle && (variant.track_inventory || variant.one_of_a_kind) && (
+                <div className="sm:col-span-2">
+                    <CheckField
+                        label="One of a kind"
+                        help="There's no other like it, such as a graded card or a used console. It leaves your shop when it sells, and comes back if it's returned."
+                        checked={variant.one_of_a_kind}
+                        onChange={(checked) => onChange({ one_of_a_kind: checked })}
+                    />
+                </div>
+            )}
+            {variant.one_of_a_kind && (
+                <CopyPhotos
+                    photos={variant.photos ?? []}
+                    name={variant.option_values.filter(Boolean).join(' / ') || 'this copy'}
+                    error={Object.entries(errors).find(([field]) => field.startsWith(`${prefix}.photos`))?.[1]}
+                    onChange={onPhotos}
+                />
+            )}
             <Downloads
                 downloads={variant.downloads ?? []}
                 error={errors[`${prefix}.downloads`]}

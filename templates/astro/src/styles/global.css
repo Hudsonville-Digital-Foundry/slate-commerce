@@ -970,6 +970,97 @@ legend,
     color: var(--danger);
 }
 
+#buy[hidden],
+#copies-message:empty {
+    display: none;
+}
+
+#options {
+    display: grid;
+    gap: 1.25rem;
+}
+
+#options:empty {
+    display: none;
+}
+
+.copies h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+}
+
+.copies ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.copies li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.copies li.asked {
+    border-color: var(--ink);
+}
+
+.copies .name,
+.copies .cert {
+    display: block;
+}
+
+.copies .name {
+    font-weight: 550;
+}
+
+.copies .cert {
+    font-size: 0.875rem;
+}
+
+.buy .copies .price {
+    font-size: 1rem;
+}
+
+.copies .photos {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 0.5rem;
+}
+
+.copies .photos:empty {
+    display: none;
+}
+
+.copies .photos img {
+    display: block;
+    width: 4.5rem;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--radius);
+    object-fit: cover;
+}
+
+.signup select {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+}
+
+.signup select[hidden] {
+    display: none;
+}
+
 .contents h2 {
     margin: 0 0 0.5rem;
     font-size: 1rem;

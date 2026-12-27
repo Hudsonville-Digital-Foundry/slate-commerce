@@ -81,6 +81,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/copy-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email someone once when the store gets a copy of a product
+         * @description For products whose copies come and go, such as trading cards. Show a form for this when the store's copy_alerts is true. It is refused while there is a copy that will do. The answer doesn't say whether the address already waits for it, or gets no marketing emails.
+         */
+        post: operations["askForCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products": {
         parameters: {
             query?: never;
@@ -806,6 +826,8 @@ export interface components {
             signup_text: string | null;
             /** @description Whether shoppers can ask for an email when a variant is back in stock */
             stock_alerts: boolean;
+            /** @description Whether shoppers can ask for an email when the store gets a copy of a product, such as a trading card */
+            copy_alerts: boolean;
             /** @description What to show above the form where a business applies for an account. Null when the store takes no applications. */
             wholesale_text: string | null;
         };
@@ -1245,7 +1267,15 @@ export interface components {
             units_left: number | null;
             /** @description Zero when nobody entered it */
             weight_grams: number;
-            /** @description The one of the product's images that shows this variant */
+            /**
+             * @description Whether there is no other like it, such as a graded card. List these with their photos instead of making them a
+             *     choice among the options. One that sold isn't in the answer anymore, and a return brings it back. Only when a
+             *     product has nothing else does the newest one that sold stay, with available set to false.
+             */
+            one_of_a_kind: boolean;
+            /** @description Photos of this very copy, when it is one of a kind */
+            photos: components["schemas"]["Image"][];
+            /** @description What shows this variant: its first photo, or the one of the product's images that staff chose */
             image: components["schemas"]["Image"] | null;
             /** @description Null for anything but copies of a trading card */
             card: components["schemas"]["CardCopies"] | null;
@@ -1602,6 +1632,49 @@ export interface operations {
                     /** Format: email */
                     email: string;
                     variant_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Slate remembers it */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    askForCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    product_id: number;
+                    /**
+                     * @description The worst condition of a trading card that will do, or graded. Empty means any copy.
+                     * @default
+                     * @enum {string}
+                     */
+                    condition?: "" | "nm" | "lp" | "mp" | "hp" | "dmg" | "graded";
+                    /**
+                     * @description Such as PSA. Empty means any. Only counts for graded cards.
+                     * @default
+                     */
+                    grader?: string;
+                    /**
+                     * @description The lowest grade that will do, or 0 for any. Only counts for graded cards.
+                     * @default 0
+                     */
+                    minimum_grade?: number;
                 };
             };
         };

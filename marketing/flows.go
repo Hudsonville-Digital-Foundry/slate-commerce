@@ -70,13 +70,13 @@ func SaveFlow(ctx context.Context, flow models.MarketingFlow, active bool, audie
 // didn't agree to marketing emails. Those who sign up did, and those who wait
 // for a product asked for that one email.
 func ChoosesAudience(kind string) bool {
-	return kind != models.FlowWelcome && kind != models.FlowBackInStock
+	return kind != models.FlowWelcome && !asked(kind)
 }
 
 // SaveStep adds an email to a flow, or changes one.
 func SaveStep(ctx context.Context, flow models.MarketingFlow, step models.MarketingFlowStep) error {
 	switch shortest, longest := delays(flow.Kind); {
-	case flow.Kind == models.FlowBackInStock:
+	case asked(flow.Kind):
 		step.DelayMinutes = 0
 	case step.DelayMinutes < shortest || step.DelayMinutes > longest:
 		return &Problem{"delay_minutes", fmt.Sprintf("Choose between %d minutes and %d days.", shortest, longest/day)}
@@ -97,7 +97,7 @@ func SaveStep(ctx context.Context, flow models.MarketingFlow, step models.Market
 		switch {
 		case err != nil:
 			return err
-		case flow.Kind == models.FlowBackInStock && count > 0:
+		case asked(flow.Kind) && count > 0:
 			return &Problem{"subject", "This sends one email."}
 		case count >= maxSteps:
 			return &Problem{"subject", "This can send up to 10 emails."}
@@ -108,6 +108,9 @@ func SaveStep(ctx context.Context, flow models.MarketingFlow, step models.Market
 
 	return models.Save(ctx, step.ID, &step)
 }
+
+// asked reports whether a flow sends the one email that someone asked for.
+func asked(kind string) bool { return kind == models.FlowBackInStock || kind == models.FlowNewCopy }
 
 func delays(kind string) (shortest, longest int) {
 	if kind == models.FlowAbandonedCart {
@@ -158,7 +161,11 @@ func enrollAll(ctx context.Context) error {
 		}
 	}
 
-	return enrollAlerts(ctx)
+	if err := enrollAlerts(ctx); err != nil {
+		return err
+	}
+
+	return enrollCopyAlerts(ctx)
 }
 
 // enrollCarts plans an email for each cart that was left behind long enough
