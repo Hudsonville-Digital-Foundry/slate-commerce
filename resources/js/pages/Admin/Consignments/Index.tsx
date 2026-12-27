@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCan } from '@/lib/access';
 import { type Consignment, endDay, left, stateOf } from '@/lib/consignment';
+import { customerLabel } from '@/lib/customers';
 import type { Paginated } from '@/types';
 
 interface Props {
@@ -93,8 +94,7 @@ export default function Index({ consignments, filters, ended }: Props) {
                                             </Link>
                                         </TableCell>
                                         <TableCell>
-                                            {agreement.customer &&
-                                                (personOf(agreement.customer).name || agreement.customer.email)}
+                                            {agreement.customer && customerLabel(personOf(agreement.customer))}
                                         </TableCell>
                                         <TableCell className="max-w-72 truncate">
                                             {agreement.items.map((item) => item.title).join(', ')}

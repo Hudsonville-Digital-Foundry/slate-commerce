@@ -36,26 +36,18 @@ func IndexCustomers(r *web.Request) *web.Response {
 	}
 
 	text := strings.TrimSpace(q.Search)
+	number, phone := models.CustomerNumber(text), models.PhoneDigits(text)
+
 	found, err := db.Select[customer](r, `
 		select `+columns+` from customers
 		where strpos(lower(first_name || ' ' || last_name), lower(?)) > 0 or strpos(lower(email), lower(?)) > 0
-			or (? <> '' and strpos(regexp_replace(phone, '\D', '', 'g'), ?) > 0)
-		order by updated_at desc, id desc limit 10`, text, text, digits(text), digits(text))
+			or (? <> '' and strpos(regexp_replace(phone, '\D', '', 'g'), ?) > 0) or id = ?
+		order by id = ? desc, updated_at desc, id desc limit 10`, text, text, phone, phone, number, number)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return web.JSON(map[string]any{"data": append([]customer{}, found...)})
-}
-
-func digits(s string) string {
-	return strings.Map(func(c rune) rune {
-		if c < '0' || c > '9' {
-			return -1
-		}
-
-		return c
-	}, s)
 }
 
 type customerForm struct {

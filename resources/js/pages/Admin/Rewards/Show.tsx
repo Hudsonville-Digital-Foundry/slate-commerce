@@ -7,6 +7,7 @@ import { CustomerField, type Person } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
+import { customerLabel, realName } from '@/lib/customers';
 import { formatDate, useMoney } from '@/lib/money';
 import {
     formatBirthday,
@@ -54,8 +55,8 @@ export default function Show({ customer, entries, rewards, standing, referrer, r
     return (
         <>
             <PageHeader
-                title={customer.name || customer.email || customer.phone || 'Customer'}
-                description={[customer.name && customer.email, customer.phone].filter(Boolean).join(', ')}
+                title={customerLabel(customer)}
+                description={[realName(customer.name) && customer.email, customer.phone].filter(Boolean).join(', ')}
                 back={{ href: '/admin/rewards', label: 'Rewards' }}
             >
                 {can('customers.view') && (

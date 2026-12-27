@@ -1,6 +1,9 @@
 package reports
 
-import "github.com/hudsonville-digital-foundry/slate-commerce/access"
+import (
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+)
 
 // counter is what goes on at the counter besides selling: things that a store
 // buys, sells for someone else, or repairs.
@@ -38,7 +41,7 @@ var (
 	aboutStore    = Field{ID: "store", Name: "Store", Kind: Text, sql: "coalesce(nullif(s.name, ''), {first_store})", join: "store"}
 	aboutPlace    = Field{ID: "location", Name: "Location", Kind: Text, sql: "a.name", join: "location"}
 	aboutCustomer = []Field{
-		{ID: "customer", Name: "Customer", Kind: Text, sql: "trim(c.first_name || ' ' || c.last_name)", join: "customer", needs: access.ViewCustomers},
+		{ID: "customer", Name: "Customer", Kind: Text, sql: models.CustomerLabel, join: "customer", needs: access.ViewCustomers},
 		{ID: "email", Name: "Customer's email", Kind: Text, sql: "c.email", join: "customer", needs: access.ViewCustomers},
 	}
 )

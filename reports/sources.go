@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
 const productGroup = "Products and stock"
@@ -59,7 +60,7 @@ var aboutOrder = []Field{
 	{ID: "payment_status", Name: "Payment status", Kind: Choice, Options: payment, sql: "o.payment_status"},
 	{ID: "country", Name: "Delivery country", Kind: Text, sql: "o.shipping_address->>'country'"},
 	{ID: "region", Name: "Delivery state or region", Kind: Text, sql: "o.shipping_address->>'region'"},
-	{ID: "customer", Name: "Customer", Kind: Text, sql: "trim(c.first_name || ' ' || c.last_name)", join: "customer", needs: access.ViewCustomers},
+	{ID: "customer", Name: "Customer", Kind: Text, sql: models.CustomerLabel, join: "customer", needs: access.ViewCustomers},
 	{ID: "email", Name: "Customer's email", Kind: Text, sql: "o.email", needs: access.ViewCustomers},
 	{ID: "company", Name: "Business account", Kind: Text, sql: "b.name", join: "company", needs: access.ViewCustomers},
 	{ID: "staff", Name: "Entered by", Kind: Text, sql: "u.name", join: "staff"},
@@ -291,6 +292,7 @@ var shopSources = []Source{
 		Fields: []Field{
 			{ID: "created_at", Name: "Customer since", Kind: Time, sql: "c.created_at"},
 			{ID: "name", Name: "Name", Kind: Text, sql: "trim(c.first_name || ' ' || c.last_name)"},
+			{ID: "number", Name: "Customer number", Kind: Number, sql: "c.id"},
 			{ID: "email", Name: "Email", Kind: Text, sql: "c.email"},
 			{ID: "phone", Name: "Phone", Kind: Text, sql: "c.phone"},
 			{ID: "company", Name: "Business account", Kind: Text, sql: "b.name", join: "company"},
