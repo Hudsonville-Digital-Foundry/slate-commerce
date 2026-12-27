@@ -38,7 +38,7 @@ Stripe protects its payment page against automated browsers and may show a captc
 | File | Checks |
 | :-- | :-- |
 | `storefront.spec.ts` | Products for sale and drafts, carts, discount codes, and that stock can't be oversold |
-| `admin.spec.ts` | Signing in, API keys, and that a product added in the admin goes on sale |
+| `admin.spec.ts` | Signing in, API keys, that a product added in the admin goes on sale, and that options make its variants |
 | `payment.spec.ts` | Totals, paying, a declined card, 3D Secure, leaving Stripe and coming back, canceling, and Stripe's webhook |
 | `orders.spec.ts` | Sending an order in two parcels, and refunding it in two parts |
 | `shop.spec.ts` | From the shop's home page to the checkout |

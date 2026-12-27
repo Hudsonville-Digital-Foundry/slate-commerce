@@ -80,6 +80,7 @@ jobs:
       - run: npm ci --prefix packages/storefront && npm ci --prefix packages/wordpress
       - run: npm run types:check
       - run: npm run check
+      - run: npm test
       - run: npm run build
 
   storefront:

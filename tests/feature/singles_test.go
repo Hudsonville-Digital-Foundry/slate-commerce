@@ -154,6 +154,16 @@ func TestAddingACardAgainRaisesItsStock(t *testing.T) {
 	}
 }
 
+func TestTheProductFormKnowsWhatIsACard(t *testing.T) {
+	client := tests.New(t)
+	card := addSingles(t, client.Context(), "a", bolt(), nearMint(2, 200))
+	red, _ := sellMugs(t, client.Context())
+	manager := signIn(client, models.RoleManager)
+
+	manager.Get("/admin/products/" + text(card.Product.ID)).AssertInertia("Admin/Products/Edit").AssertProp("is_card", true)
+	manager.Get("/admin/products/"+text(red.ProductID)).AssertProp("is_card", false)
+}
+
 func TestACardThatWasDeletedCanComeBack(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()

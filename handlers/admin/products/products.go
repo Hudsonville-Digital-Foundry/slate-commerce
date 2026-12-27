@@ -137,6 +137,11 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 		return web.Fail(err)
 	}
 
+	isCard, err := model.Query[models.Card]().WhereEq("product_id", product.ID).Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	theirs := access.From(r)
 	marketplaces = slices.DeleteFunc(marketplaces, func(c models.SyncConnection) bool { return !theirs.InStore(c.StoreID) })
 	listings = slices.DeleteFunc(listings, func(l models.SyncListing) bool {
@@ -148,7 +153,7 @@ func edit(r *web.Request, product catalog.Product) *web.Response {
 
 	return inertia.Render("Admin/Products/Edit", inertia.Props{
 		"product": product, "collections": collections, "has_tax_codes": classifies, "marketplaces": marketplaces, "listings": listings, "plans": ways,
-		"gone": gone,
+		"gone": gone, "is_card": isCard,
 	})
 }
 

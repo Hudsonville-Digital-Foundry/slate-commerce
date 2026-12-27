@@ -6,6 +6,7 @@ export interface Variant {
     id: number;
     sku: string;
     price: number;
+    option_values: string[];
 }
 
 export interface Product {
