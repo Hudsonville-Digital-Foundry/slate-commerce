@@ -143,6 +143,7 @@ function Values({ name, values, onAdd, onRename, onRemove }: ValuesProps) {
                 {values.map((value) => (
                     <Value
                         key={value}
+                        option={name}
                         value={value}
                         others={values.filter((other) => other !== value)}
                         onRename={(to) => onRename(value, to)}
@@ -195,11 +196,13 @@ function Values({ name, values, onAdd, onRename, onRemove }: ValuesProps) {
 
 /** One value, which can be renamed where it stands. */
 function Value({
+    option,
     value,
     others,
     onRename,
     onRemove,
 }: {
+    option: string;
     value: string;
     others: string[];
     onRename: (to: string) => void;
@@ -236,7 +239,13 @@ function Value({
                 }}
                 onBlur={rename}
             />
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${value}`} onClick={onRemove}>
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Remove ${value} from ${option}`}
+                onClick={onRemove}
+            >
                 <X />
             </Button>
         </span>

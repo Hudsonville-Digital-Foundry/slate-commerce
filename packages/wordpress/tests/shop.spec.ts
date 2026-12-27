@@ -100,6 +100,7 @@ test('choosing a variant shows its own picture', async ({ page }) => {
     await page.getByRole('link', { name: 'Products', exact: true }).click();
     await page.getByRole('link', { name: 'Everyday tee' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Everyday tee');
+    await page.getByRole('button', { name: 'More about Medium' }).click();
 
     const medium = page.getByRole('group', { name: 'Medium', exact: true });
     const worn = medium.getByRole('radio', { name: 'The tee, worn' });
