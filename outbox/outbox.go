@@ -60,6 +60,10 @@ const (
 	// SubscriptionNotice emails a customer about their subscription.
 	SubscriptionNotice = "subscription.notice"
 
+	// These tell staff that a connection stopped syncing, and that it works again.
+	SyncStopped = "sync.stopped"
+	SyncResumed = "sync.resumed"
+
 	// ReportDue emails a report to one person.
 	ReportDue = "report.due"
 

@@ -54,7 +54,7 @@ Once a minute, Slate compares what each system has with what your rules say it s
 
 You can look at one connection, or at stock alone. Only products that are matched count, so go through **Matches** first. The page shows 14 days.
 
-A system that Slate is reading from start to finish is a little behind until that's done. With a big catalog, that can make a difference look longer than it was.
+A new title or price can take longer while Slate reads a big catalog from start to finish, because those wait until it's done. Stock doesn't wait.
 
 ## When something goes wrong
 
@@ -66,6 +66,14 @@ Reading a big catalog for the first time can take a while. If you update or rest
 - **A product appears twice**, once for each system. The SKUs differ or are missing. Look under **Matches**, or select **Match by hand** on one of its variants and search for the other. If Slate says that one connection has both, Slate itself has two copies. Delete one of them under **Products**, wait for the next full read, and match them then.
 - **One product should be left alone.** Open it and select **Leave this product alone**.
 - **Something looks out of date.** Select **Check now** on the connection, or **Read everything now** in its settings.
+
+### An email when a sync stops
+
+You don't have to keep an eye on this page. When a system hasn't worked for 15 minutes, Slate emails you what went wrong, and it emails you again once everything arrives. If a sign-in has expired, you hear right away, because Slate can't fix that by itself. A hiccup that's over in a few minutes doesn't send anything.
+
+Owners get these emails unless they've picked their own alerts before. In that case, or if you're not an owner, select your name at the bottom of the menu and tick **Sync stopped**. You need a role that can see your syncs. See [Alerts](staff.md#alerts).
+
+The emails come from Slate itself, so if your whole server is down, you won't get one.
 
 ## How fast it is
 
@@ -80,7 +88,7 @@ Reading a big catalog for the first time can take a while. If you update or rest
 
 Because of Lightspeed's limit, a new price for 600 products takes well over an hour to arrive there. Stock goes first.
 
-Notifications need a store that runs in production at an `https://` address. Everything is also read again every six hours, to find deleted products and anything that was missed.
+Notifications need a store that runs in production at an `https://` address. Everything is also read again every six hours, to find deleted products and anything that was missed. For a big catalog that can take a long time, so with Shopify, WooCommerce, and Lightspeed, Slate stops in between to look for new sales and send new counts.
 
 ## What protects you
 

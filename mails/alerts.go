@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
@@ -19,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
+	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 )
 
 // maxLines keeps an email readable when a lot happened at once.
@@ -80,6 +82,7 @@ func sendAlert(ctx context.Context, name string, event outbox.Event) error {
 	describe := map[string]func(context.Context, models.User, outbox.Event) (*Alert, error){
 		outbox.OrderPaid: aboutOrder, outbox.OrderOwed: aboutOrder, outbox.StockLow: aboutStock,
 		outbox.RepairReceived: aboutRepair, outbox.RepairAnswered: aboutAnswer, outbox.ApplicationReceived: aboutApplication,
+		outbox.SyncStopped: aboutSync, outbox.SyncResumed: aboutSync,
 	}[event.Topic]
 
 	message, err := describe(ctx, user, event)
@@ -291,4 +294,61 @@ func aboutApplication(ctx context.Context, user models.User, event outbox.Event)
 	message.Action, message.URL = "Read and decide", "/wholesale/applications/"+strconv.FormatInt(application.ID, 10)
 
 	return message, nil
+}
+
+func aboutSync(ctx context.Context, user models.User, event outbox.Event) (*Alert, error) {
+	var about syncing.Outage
+	if err := json.Unmarshal(event.Data, &about); err != nil {
+		return nil, err
+	}
+
+	connection, err := model.Find[models.SyncConnection](ctx, about.ConnectionID)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	message, err := newAlert(ctx, connection.StoreID)
+	if err != nil {
+		return nil, err
+	}
+
+	may, err := access.Of(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+
+	message.Action, message.URL = "Open your syncs", "/sync"
+	if may.Can(access.SetUpSync) {
+		message.Action, message.URL = "Open the connection", "/sync/connections/"+strconv.FormatInt(connection.ID, 10)
+	}
+
+	switch {
+	case event.Topic == outbox.SyncResumed:
+		message.Title = connection.Name + " is syncing again"
+		message.Text = "It had stopped for about " + roughly(about.Lasted()) + ". Slate is catching up now, so give the counts a few minutes."
+	case about.SignIn:
+		message.Title = connection.Name + " stopped syncing"
+		message.Text = "The sign-in has expired, so someone has to sign in again under Sync. Until then, stock and prices may be out of date, and you could sell something online that's already gone."
+	default:
+		message.Title = connection.Name + " stopped syncing"
+		message.Text = "It hasn't worked for " + roughly(about.Lasted()) + ". Slate keeps trying by itself. Until it's back, stock and prices may be out of date, and you could sell something online that's already gone.\n\nThis is what went wrong: " + about.Reason
+	}
+
+	return message, nil
+}
+
+func roughly(d time.Duration) string {
+	for _, unit := range []struct {
+		length time.Duration
+		name   string
+	}{{24 * time.Hour, "day"}, {time.Hour, "hour"}} {
+		if d >= 2*unit.length {
+			return fmt.Sprintf("%d %ss", int(d/unit.length), unit.name)
+		}
+	}
+
+	return fmt.Sprintf("%d minutes", max(int(d.Minutes()), 2))
 }

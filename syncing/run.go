@@ -34,6 +34,9 @@ type run struct {
 	job        models.SyncJob
 	// advanced says that a read of everything got further.
 	advanced bool
+	// interludeAt is when a read of everything is next interrupted for what
+	// can't wait.
+	interludeAt time.Time
 }
 
 func syncNow(ctx context.Context, connectionID int64) error {
@@ -146,10 +149,12 @@ func (r *run) finish(ctx context.Context, failure error) error {
 	return model.Save(ctx, &r.job)
 }
 
+const signInExpired = "The sign-in has expired. Connect the account again."
+
 func explain(err error) string {
 	switch {
 	case errors.Is(err, connector.ErrSignIn):
-		return "The sign-in has expired. Connect the account again."
+		return signInExpired
 	case errors.Is(err, context.DeadlineExceeded):
 		return "The other system took too long to answer."
 	}
@@ -204,46 +209,18 @@ func (r *run) read(ctx context.Context) error {
 	}
 
 	err = read(func(batch connector.Batch) error {
-		for _, p := range batch.Products {
-			err := changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
-				if known, err := e.knows(ctx, c.ID, p); err != nil || !known {
-					return err
-				}
-
-				received, err := e.absorb(ctx, c.ID, p, delivery{})
-				r.job.Received += received
-
-				return err
-			})
-			if err != nil {
-				return err
-			}
-		}
-
-		for counts := range slices.Chunk(batch.Levels, 200) {
-			err := changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
-				received, err := e.count(ctx, c.ID, counts)
-				r.job.Received += received
-
-				return err
-			})
-			if err != nil {
-				return err
-			}
-		}
-
-		for _, p := range batch.Products {
-			if p.Ended {
-				if err := r.listingEnded(ctx, p.ID); err != nil {
-					return err
-				}
-			}
+		if err := r.take(ctx, batch); err != nil {
+			return err
 		}
 
 		r.job.Checked += len(batch.Products)
 
 		if full != nil {
 			if err := r.passed(ctx, full, batch); err != nil {
+				return err
+			}
+
+			if err := r.interlude(ctx, full); err != nil {
 				return err
 			}
 		}
@@ -270,12 +247,7 @@ func (r *run) read(ctx context.Context) error {
 		earlier = full.earlier
 	}
 
-	// A count that was sent without an answer would have been read by now,
-	// unless it was sent after an earlier part of this read...
-	if _, err := db.Exec(ctx, `
-		update sync_levels l set sending = null from sync_records r
-		where r.id = l.sync_record_id and r.sync_connection_id = ? and l.sending is not null
-			and not r.external_id = any(?::text[])`, c.ID, earlier); err != nil {
+	if err := r.confirm(ctx, earlier); err != nil {
 		return err
 	}
 
@@ -286,6 +258,58 @@ func (r *run) read(ctx context.Context) error {
 
 		return r.finished(ctx, full)
 	})
+}
+
+// confirm ends the wait for an answer after a count was sent. It would have
+// been read by now, unless it was sent after an earlier part of this read.
+func (r *run) confirm(ctx context.Context, earlier []string) error {
+	_, err := db.Exec(ctx, `
+		update sync_levels l set sending = null from sync_records r
+		where r.id = l.sync_record_id and r.sync_connection_id = ? and l.sending is not null
+			and not r.external_id = any(?::text[])`, r.connection.ID, append([]string{}, earlier...))
+
+	return err
+}
+
+// take brings in what a system has.
+func (r *run) take(ctx context.Context, batch connector.Batch) error {
+	for _, p := range batch.Products {
+		err := changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
+			if known, err := e.knows(ctx, r.connection.ID, p); err != nil || !known {
+				return err
+			}
+
+			received, err := e.absorb(ctx, r.connection.ID, p, delivery{})
+			r.job.Received += received
+
+			return err
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	for counts := range slices.Chunk(batch.Levels, 200) {
+		err := changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
+			received, err := e.count(ctx, r.connection.ID, counts)
+			r.job.Received += received
+
+			return err
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	for _, p := range batch.Products {
+		if p.Ended {
+			if err := r.listingEnded(ctx, p.ID); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 func (r *run) update(ctx context.Context, values db.Values) error {

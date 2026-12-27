@@ -68,8 +68,12 @@ type SyncConnection struct {
 	OrdersError  string     `json:"orders_error"`
 	Failures     int        `json:"failures"`
 	LastError    string     `json:"last_error"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"-"`
+	// FailingSince is when it stopped working, and FailureToldAt when staff
+	// were told.
+	FailingSince  *time.Time `json:"-"`
+	FailureToldAt *time.Time `json:"-"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"-"`
 }
 
 // Writes says whether Slate may change anything in the other system.
