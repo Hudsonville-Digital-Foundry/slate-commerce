@@ -41,7 +41,8 @@ interface Props {
 
 type Service = 'server' | 's3' | 'r2' | 'other';
 
-const isR2 = (endpoint: string) => endpoint.includes('.r2.cloudflarestorage.com');
+const isR2 = (endpoint: string) =>
+    URL.canParse(endpoint) && new URL(endpoint).hostname.endsWith('.r2.cloudflarestorage.com');
 
 export default function Storage({
     uses_bucket: usesBucket,
