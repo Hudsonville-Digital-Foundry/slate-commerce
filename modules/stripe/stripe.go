@@ -24,8 +24,11 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
+// A variable, so that the store tests can build Slate with a stand-in for Stripe. See
+// tests/e2e/run.sh.
+var apiURL = "https://api.stripe.com/v1"
+
 const (
-	apiURL           = "https://api.stripe.com/v1"
 	apiVersion       = "2026-12-16.endive"
 	webhookTolerance = 5 * time.Minute
 )

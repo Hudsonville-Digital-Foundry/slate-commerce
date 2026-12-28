@@ -39,6 +39,28 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends ffmpeg
       - run: go test ./...
 
+  # Slower, and looks for one more thing: code that touches the same memory at the same time.
+  race:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: slate
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/slate
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: The tests convert videos
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends ffmpeg
+      - run: go test -race -timeout 30m ./...
+
   migrations:
     runs-on: ubuntu-latest
     services:
@@ -174,3 +196,6 @@ jobs:
 
   scans:
     uses: ./.github/workflows/scans.yml
+
+  store:
+    uses: ./.github/workflows/store.yml

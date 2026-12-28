@@ -90,7 +90,11 @@ export class SlateError extends Error {
 export type Client = ReturnType<typeof createClient>;
 
 export function createClient({ url = '', headers: always = {}, fetch: send = globalThis.fetch }: ClientOptions = {}) {
-    const base = `${url.replace(/\/+$/, '')}/api/storefront`;
+    while (url.endsWith('/')) {
+        url = url.slice(0, -1);
+    }
+
+    const base = `${url}/api/storefront`;
 
     let session: string | null = null;
 

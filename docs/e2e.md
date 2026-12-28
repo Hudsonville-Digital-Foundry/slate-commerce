@@ -2,12 +2,14 @@
 
 The tests in `tests/e2e` drive a real browser against a store that is already running, and pay on the page that Stripe hosts with test cards. Run them after you deploy, and after you change anything about payments. They don't cover Square or Google Shopping.
 
+If you're working on Slate itself, you don't need a deployed store. See [Testing a change to Slate](#testing-a-change-to-slate).
+
 > [!WARNING]
 > Use a store that you test with. The tests change its settings while they run, and the orders and customers they make stay behind.
 
 ## Before the first run
 
-1. In the admin, open **Modules**, then **Stripe**. Paste a secret key that starts with `sk_test_` and switch it on.
+1. In the admin, open **Modules**, then **Stripe**. Paste a secret key that starts with `sk_test_` and switch it on. You can also put the key in `tests/e2e/.env` in step 4, and the tests do this for you.
 2. In Stripe, add a webhook in the same test account for the `checkout.session` events, with the address `https://your-store/api/webhooks/payments/stripe`. Paste its signing secret into the Stripe module too. Without a signing secret, the test for the webhook is skipped.
 3. On your own computer, get the tests ready. You need Node 22.18 or later.
 
@@ -42,6 +44,7 @@ Stripe protects its payment page against automated browsers and may show a captc
 | `payment.spec.ts` | Totals, paying, a declined card, 3D Secure, leaving Stripe and coming back, canceling, and Stripe's webhook |
 | `orders.spec.ts` | Sending an order in two parcels, and refunding it in two parts |
 | `shop.spec.ts` | From the shop's home page to the checkout |
+| `accessibility.spec.ts` | Contrast, names of fields and buttons, and everything else that [axe](https://github.com/dequelabs/axe-core) can check by itself, in light and dark, on each kind of page in the admin, the checkout, and the shop. It can't tell whether a page makes sense with a screen reader. |
 
 ## What they leave behind
 
@@ -50,3 +53,29 @@ Each run adds a delivery rate, a tax rate, a discount code, an API key, and a fe
 Orders and customers can't be deleted, so those stay. The customers' addresses end in `@resend.dev`, which Resend accepts and drops. Other services may count them as bounces.
 
 `tests/e2e/.env`, `.state`, `report`, and `results` can hold passwords, keys, and order details. Git ignores them. Look through a report before you share it.
+
+## Testing a change to Slate
+
+`tests/e2e/run.sh` starts a new demo store, runs the tests against it, and stops it again. You need Go, Node, and an empty Postgres database.
+
+```shell
+npm ci && npm ci --prefix packages/storefront && npm ci --prefix templates/astro
+npm run build
+npx playwright install chromium
+DATABASE_URL=postgres://postgres@127.0.0.1/slate_e2e tests/e2e/run.sh            # everything
+DATABASE_URL=postgres://postgres@127.0.0.1/slate_e2e tests/e2e/run.sh payment    # one file
+```
+
+Empty the database before you run it again. A stand-in takes Stripe's place, so you don't need an account, and nothing leaves your computer. GitHub runs the same script for every pull request.
+
+### With the real Stripe
+
+The stand-in only does what we think Stripe does. So before each release, GitHub also pays on Stripe's own page, in its test mode. That needs a key, which you add once:
+
+1. In Stripe, make a sandbox that nothing else uses, and copy its secret key. It starts with `sk_test_`.
+2. On GitHub, open the repository's **Settings**, then **Secrets and variables**, then **Actions**. Add a repository secret called `STRIPE_TEST_KEY` with that key.
+3. Open **Actions**, then **Store tests**, and choose **Run workflow** to see that it works.
+
+You don't need to add a webhook. Stripe's own command line tool passes the events on. While there's no key, a release goes ahead without this test and shows a warning.
+
+To do the same on your own computer, set `SLATE_E2E_STRIPE_KEY` when you start `run.sh`. That needs Docker too.

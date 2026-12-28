@@ -21,6 +21,14 @@ test('sign in and prepare the store', async ({ page }) => {
     mkdirSync(path.dirname(files.session), { recursive: true });
     await page.context().storageState({ path: files.session });
 
+    if (env.allModules) {
+        await switchOnModules(page);
+    }
+
+    if (env.stripe.secretKey) {
+        await connectStripe(page);
+    }
+
     const found = await look(page);
     await addRates(page, id, found.currency);
     await addDiscount(page, id);
@@ -28,6 +36,36 @@ test('sign in and prepare the store', async ({ page }) => {
     const run: Run = { id, ...found, apiKey: await addKey(page, id) };
     writeFileSync(files.run, JSON.stringify(run), { mode: 0o600 });
 });
+
+async function switchOnModules(page: Page): Promise<void> {
+    await page.goto('/admin/modules');
+    const { industries } = await pageProps<{ industries: { id: string }[] }>(page);
+
+    for (const { id } of industries) {
+        await page.goto(`/admin/modules?industry=${id}`);
+        const all = page.getByRole('button', { name: 'Switch all of these on' });
+
+        if (await all.isVisible()) {
+            await all.click();
+            await expect(all).toBeHidden();
+        }
+    }
+}
+
+async function connectStripe(page: Page): Promise<void> {
+    await page.goto('/admin/modules');
+
+    const stripe = page.locator('[data-slot=card]').filter({
+        has: page.getByRole('heading', { name: 'Stripe', exact: true }),
+    });
+    await stripe.getByRole('button', { name: /^(Set up|Settings of) Stripe$/ }).click();
+    await stripe.getByLabel('Secret key').fill(env.stripe.secretKey);
+    await stripe.getByLabel('Webhook signing secret').fill(env.stripe.webhookSecret);
+    const saved = page.waitForResponse((response) => response.request().method() === 'PUT');
+    await stripe.getByRole('button', { name: /^(Switch on|Save)$/ }).click();
+    await saved;
+    await expect(stripe.getByText('On', { exact: true }), 'Stripe should accept the key').toBeVisible();
+}
 
 async function look(page: Page): Promise<Omit<Run, 'id' | 'apiKey'>> {
     await page.goto('/admin/modules');

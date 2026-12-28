@@ -236,7 +236,7 @@ function Products({ path, products, hasRules }: { path: string; products: Pagina
                                             type="button"
                                             variant="ghost"
                                             size="sm"
-                                            aria-label={`Take ${product.title} out`}
+                                            aria-label={`Take out ${product.title}`}
                                             onClick={() =>
                                                 router.delete(`${path}/products/${product.id}`, {
                                                     preserveScroll: true,
