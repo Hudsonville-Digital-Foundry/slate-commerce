@@ -124,7 +124,14 @@ export async function authenticate(page: Page): Promise<void> {
 
 /** Waits until Stripe took the payment and sent the shopper back to their order. */
 export async function returnToOrder(page: Page): Promise<void> {
-    await expect(page, hint).toHaveURL(orderPage, { timeout: patience() });
+    try {
+        await expect(page, hint).toHaveURL(orderPage, { timeout: patience() });
+    } catch (error) {
+        // The page often says why, in a frame that the report doesn't show...
+        console.log((await outline(page)).join('\n'));
+
+        throw error;
+    }
 }
 
 const hint =
