@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -179,6 +180,29 @@ func TestSyncOnlyListensToGenuineNotifications(t *testing.T) {
 
 	s.want("status of a genuine one", notify(base64.StdEncoding.EncodeToString(mac.Sum(nil))), http.StatusNoContent)
 	s.want("next read is sooner", s.reload(shopify).DueAt.Before(before), true)
+}
+
+func TestSettingsShowTheAddressToGiveTheOtherSystem(t *testing.T) {
+	s := newSync(t)
+	owner := signIn(s.client, models.RoleOwner)
+
+	connect, modules := owner.Get("/admin/sync/connections/create").Body, owner.Get("/admin/modules").Body
+
+	for _, want := range []struct{ page, label, url string }{
+		{connect, "Callback URL", "/admin/sync/authorized"},
+		{connect, "Accepted URL", "/admin/sync/authorized"},
+		{connect, "Redirect URI", "/admin/sync/authorized"},
+		{connect, "Endpoint for account deletion notices", "/api/ebay/account-deletions/{client_id}"},
+		{modules, "Endpoint URL", "/api/webhooks/payments/stripe"},
+		{modules, "Webhook URL", "/api/webhooks/payments/paypal"},
+		{modules, "Notification URL", "/api/webhooks/square"},
+		{modules, "Webhook for incoming messages", "/api/webhooks/texts/twilio"},
+	} {
+		address := `"address":{"label":"` + want.label + `","url":"http://localhost:8000` + want.url + `"}`
+		if !strings.Contains(html.UnescapeString(want.page), address) {
+			t.Errorf("no page shows %s", address)
+		}
+	}
 }
 
 func TestModulesPageLeavesConnectionsToSync(t *testing.T) {

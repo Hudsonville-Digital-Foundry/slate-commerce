@@ -3,6 +3,7 @@ import { MessageSquareText } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, Empty, Notice, PageHeader, Status } from '@/components/admin';
+import { CopyAddress } from '@/components/copy-address';
 import { CheckField, SelectField, TextAreaField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -157,7 +158,7 @@ function Joining({
                             Set this address in {service.name} for incoming messages. Without it, nobody can join or
                             stop:
                         </p>
-                        <code className="rounded-md bg-muted px-2 py-1 text-xs break-all">{service.webhook_url}</code>
+                        <CopyAddress address={service.webhook_url} />
                     </>
                 )}
             </CardContent>

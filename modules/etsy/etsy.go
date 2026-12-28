@@ -35,7 +35,7 @@ func (Module) Info() module.Info {
 		// Etsy's terms ask for the last two sentences.
 		Description: "Lists the products you choose on Etsy, keeps their stock and prices in step, and copies the orders. The term 'Etsy' is a trademark of Etsy, Inc. This Application uses Etsy's API, but is not endorsed or certified by Etsy.",
 		Settings: []module.Setting{
-			{Key: "client_id", Label: "Keystring", Required: true, Help: "From your app at etsy.com/developers/your-apps. Give the app this store's address followed by /admin/sync/authorized as its callback URL."},
+			{Key: "client_id", Label: "Keystring", Required: true, Help: "From your app at etsy.com/developers/your-apps. Add the callback URL below in the app's settings. It has to match exactly.", Address: &module.Address{Label: "Callback URL", URL: "/admin/sync/authorized"}},
 			{Key: "client_secret", Label: "Shared secret", Kind: module.Secret, Required: true, Help: "It's next to the keystring."},
 			{Key: "markup", Label: "Add to prices, in percent", Default: "0", Help: "For Etsy's fees. With 10, a product of 20.00 costs 22.00 on Etsy."},
 		},

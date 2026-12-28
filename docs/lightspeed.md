@@ -18,8 +18,8 @@ This is for Lightspeed Retail R-Series. Slate connects to your account and copie
 
 ## Connecting
 
-1. Register an API client with Lightspeed. Its redirect URI is your store's address followed by `/admin/sync/authorized`.
-2. In Slate, open **Sync**, choose **Add connection** and **Lightspeed R-Series**. Enter the client ID and secret, and choose which number is your SKU.
+1. In Slate, open **Sync**, then choose **Add connection** and **Lightspeed R-Series**. Copy the **Redirect URI** you see there.
+2. Register an API client with Lightspeed, and give it that redirect URI. Back in Slate, enter the client ID and secret, and choose which number is your SKU.
 3. Select **Sign in to Lightspeed R-Series** and allow access.
 
 Slate starts to read. Products and stock come first, then sales, oldest first. Years of sales arrive in parts, which can take a while. **Sync** shows how far it is.

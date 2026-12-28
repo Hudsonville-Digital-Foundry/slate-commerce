@@ -71,6 +71,17 @@ type Setting struct {
 	Required bool     `json:"required"`
 	Default  string   `json:"default"`
 	Options  []string `json:"options"`
+	// Address is what staff paste into the other system to get this setting.
+	Address *Address `json:"address"`
+}
+
+// Address is a page of Slate that another system has to know about.
+type Address struct {
+	// Label is what the other system calls it.
+	Label string `json:"label"`
+	// URL is a path. Slate puts the store's address in front before it shows it,
+	// and the form replaces {key} with what that setting holds.
+	URL string `json:"url"`
 }
 
 // Registrar is what a module may add to Slate. It covers only what modules

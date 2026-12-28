@@ -48,7 +48,8 @@ func (Module) Info() module.Info {
 			{Key: "token", Label: "Auth token", Kind: module.Secret, Required: true, Help: "On the same page, under the account SID."},
 			{
 				Key: "number", Label: "Phone number", Kind: module.Text, Required: true,
-				Help: "The number that you bought at Twilio, such as +12605550100. In the US, Twilio has to register your business and this number before texts arrive.",
+				Help:    "The number that you bought at Twilio, such as +12605550100. In the US, Twilio has to register your business and this number before texts arrive. Give the number the address below for incoming messages. Without it, nobody can join or stop by text.",
+				Address: &module.Address{Label: "Webhook for incoming messages", URL: "/api/webhooks/texts/twilio"},
 			},
 		},
 	}

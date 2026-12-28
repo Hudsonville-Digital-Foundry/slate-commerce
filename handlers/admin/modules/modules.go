@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type row struct {
@@ -27,7 +28,7 @@ func Index(r *web.Request) *web.Response {
 	rows := []row{}
 
 	for _, m := range registry.Modules() {
-		info := m.Info()
+		info := m.Info().At(store.First(r).URL)
 
 		// These are set up under Sync or Marketing...
 		if registry.Connects(info.ID) {

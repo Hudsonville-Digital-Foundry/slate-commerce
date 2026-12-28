@@ -9,7 +9,7 @@ The Stripe module sends shoppers to a payment page that Stripe hosts. Card numbe
 
 1. In the Stripe dashboard, switch to test mode or a sandbox and copy the secret key. It starts with `sk_test_`. A restricted key works too, with write access to Checkout Sessions and Refunds. For [subscriptions](subscriptions.md), also give it write access to Customers, Payment Intents, Payment Methods, and Setup Intents.
 2. In Slate, open **Modules**, then **Stripe**. Paste the key and switch the module on.
-3. In Stripe, add a webhook for the `checkout.session` events, with the address `https://your-store/api/webhooks/payments/stripe`. When Stripe asks for the payload format, choose **Snapshot**. Stripe recommends **Thin**, but Slate can't read those. Paste the webhook's signing secret into the module.
+3. In Stripe, add a webhook for the `checkout.session` events, with the **Endpoint URL** that the module's settings show. When Stripe asks for the payload format, choose **Snapshot**. Stripe recommends **Thin**, but Slate can't read those. Paste the webhook's signing secret into the module.
 
 The webhook confirms an order within seconds even when the shopper closes the page. Without it, which only a test key allows, an order is confirmed when the shopper returns to your store, or after 35 minutes.
 

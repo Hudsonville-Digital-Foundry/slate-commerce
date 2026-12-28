@@ -1,3 +1,4 @@
+import { CopyAddress } from '@/components/copy-address';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 /** What Meta's apps have to know about this store before anyone can sign in. */
@@ -11,7 +12,7 @@ export function ReturnAddress({ address }: { address: string }) {
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">
                 <p>Add this address to the valid redirect addresses of your app, exactly as it is here:</p>
-                <code className="rounded-md bg-muted px-3 py-2 break-all">{address}</code>
+                <CopyAddress address={address} />
                 <p className="text-muted-foreground">
                     The{' '}
                     <a
