@@ -134,6 +134,18 @@ func TestEbayOnlySellsWhatStaffList(t *testing.T) {
 	s.want("new description", fmt.Sprint(product["description"], s.ebay.offer(card.SKU).body["listingDescription"]), `Mint & shiny<p>Mint &amp; shiny</p><img src="http://localhost:8000/storage/products/back.jpg" alt="Back">`)
 	s.want("the title that was made for eBay", product["title"], "Charizard Base Set Holo 4/102")
 	s.want("still for sale", s.ebay.left(card.SKU), int64(3))
+
+	_, err = syncing.Configure(s.ctx, s.reload(ebay), "", map[string]string{"end_in_99": "true"})
+	must(t, err)
+	s.run()
+	s.healthy()
+	s.want("price that ends in .99", s.ebay.price(card.SKU), "33.99")
+
+	s.ebay.writes = nil
+	_, err = syncing.Configure(s.ctx, s.reload(ebay), "", map[string]string{"postal_code": "49424"})
+	must(t, err)
+	s.run()
+	s.want("writes for a setting that doesn't change prices", len(s.ebay.writes), 0)
 }
 
 func (s *syncTest) slateConnection() models.SyncConnection {

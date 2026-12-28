@@ -70,7 +70,8 @@ func (Module) Info() module.Info {
 			{Key: "deletion_token", Label: "Verification token", Required: true, Help: "Make up 32 to 80 letters and digits, and enter the same at eBay for account deletion notices. Their endpoint is this store's address followed by /api/ebay/account-deletions/ and your App ID."},
 			{Key: "country", Label: "Country your items ship from", Required: true, Default: "US", Help: "Two letters, such as US."},
 			{Key: "postal_code", Label: "Postal code your items ship from", Required: true},
-			{Key: "markup", Label: "Add to prices, in percent", Default: "0", Help: "For eBay's fees. With 10, a product of 20.00 costs 22.00 on eBay."},
+			{Key: connector.MarkUpSetting, Label: "Add to prices, in percent", Default: "0", Help: "For eBay's fees. With 10, a product of 20.00 costs 22.00 on eBay."},
+			{Key: connector.EndIn99Setting, Label: "End prices in .99", Kind: module.Toggle, Default: "false", Help: "Rounds up after the percentage is added, so 22.00 becomes 22.99. Prices that end in .99 already stay as they are."},
 		},
 	}
 }
@@ -116,7 +117,7 @@ func (c *client) marketplace() marketplace {
 func (c *client) testing() bool { return c.account.Settings["environment"] == sandbox }
 
 func (c *client) Check(ctx context.Context) (connector.Profile, error) {
-	if _, err := connector.MarkUp("0", c.account.Settings["markup"]); err != nil {
+	if _, err := connector.MarkUp("0", c.account.Settings[connector.MarkUpSetting]); err != nil {
 		return connector.Profile{}, err
 	}
 
@@ -150,10 +151,10 @@ type amount struct {
 
 // price is what something costs on eBay.
 func (c *client) price(ours string) (amount, error) {
-	raised, err := connector.MarkUp(ours, c.account.Settings["markup"])
+	asked, err := connector.AskingPrice(ours, c.account)
 	if err != nil {
 		return amount{}, err
 	}
 
-	return amount{connector.Decimal(raised, c.account.Currency), c.account.Currency}, nil
+	return amount{connector.Decimal(asked, c.account.Currency), c.account.Currency}, nil
 }

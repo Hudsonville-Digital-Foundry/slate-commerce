@@ -20,7 +20,9 @@ Choose which products to list on Etsy, and Slate keeps their price, stock, descr
 3. In Slate, open **Sync**, choose **Add connection** and **Etsy**, and enter the app's keystring and shared secret.
 4. Select **Sign in to Etsy** on the connection's page, and let the app in.
 
-Etsy takes fees, so you can add a percentage to every price under **Add to prices**.
+Etsy takes fees, so you can add a percentage to every price under **Add to prices**. If you like your prices to end in .99, switch on **End prices in .99** too. Slate adds the percentage first and then rounds up, so a mug that's 20.00 in your store costs 22.99 on Etsy with 10 percent added. Your own store's prices don't change, and currencies without cents, such as the yen, aren't rounded.
+
+You can change both whenever you like, and the products you've already listed get their new prices within a few minutes. If that's more than 25 products, Slate waits for you to approve the changes on the connection's page first.
 
 If nobody uses the connection for 90 days, such as while your server is off, Etsy forgets the sign-in. Sign in again and it carries on.
 

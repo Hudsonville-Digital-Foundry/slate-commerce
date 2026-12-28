@@ -113,6 +113,38 @@ func TestEtsyOnlySellsWhatStaffList(t *testing.T) {
 	s.want("still for sale", s.etsy.left(mug.SKU), int64(3))
 }
 
+func TestMarketplacePricesCanEndIn99(t *testing.T) {
+	s := newSync(t)
+	mug := s.sellPictured("Mug", 2000, 3)
+	bowl := s.sellPictured("Bowl", 1999, 3)
+	etsy := s.connectEtsy()
+	s.listOnEtsy(etsy, mug.ProductID, mugDetails("Blue mug"))
+	s.listOnEtsy(etsy, bowl.ProductID, mugDetails("Blue bowl"))
+
+	asked := func(v models.Variant) any { return offeringOf(s.etsy.having(v.SKU).product(v.SKU))["price"] }
+	configure := func(values map[string]string) {
+		t.Helper()
+
+		_, err := syncing.Configure(s.ctx, s.reload(etsy), "", values)
+		must(t, err)
+		s.run()
+		s.healthy()
+	}
+
+	s.want("price before", asked(mug), 22.0)
+
+	configure(map[string]string{"end_in_99": "true"})
+	s.want("rounded up", asked(mug), 22.99)
+	s.want("ends in .99 already", asked(bowl), 21.99)
+	s.want("still for sale", s.etsy.left(mug.SKU), int64(3))
+
+	configure(map[string]string{"markup": "15"})
+	s.want("another percentage", fmt.Sprint(asked(mug), asked(bowl)), "23.99 22.99")
+
+	configure(map[string]string{"end_in_99": "false"})
+	s.want("switched off", asked(mug), 23.0)
+}
+
 func TestEtsyRenewsItsToken(t *testing.T) {
 	s := newSync(t)
 	etsy := s.connectEtsy()

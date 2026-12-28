@@ -34,10 +34,18 @@ func (r *run) send(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		changed := !maps.Equal(c.Settings.Value, r.connection.Settings.Value)
 		r.connection = c
 
 		if !maySend(c) {
 			return nil
+		}
+
+		// Staff may have changed what it asks for things...
+		if changed {
+			if r.client, err = Open(ctx, c); err != nil {
+				return err
+			}
 		}
 
 		sent, err := r.sendStock(ctx)
