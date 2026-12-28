@@ -192,6 +192,8 @@ type fakeBucket struct {
 	files   map[string][]byte
 	kinds   map[string]string
 	private bool
+	// arrived runs once, when the next file is there.
+	arrived func()
 }
 
 func newBucket(t testing.TB) *fakeBucket {
@@ -221,6 +223,10 @@ func (b *fakeBucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPut:
 		b.files[name], _ = io.ReadAll(r.Body)
 		b.kinds[name] = r.Header.Get("Content-Type")
+		if arrived := b.arrived; arrived != nil {
+			b.arrived = nil
+			arrived()
+		}
 	case http.MethodDelete:
 		delete(b.files, name)
 		w.WriteHeader(http.StatusNoContent)

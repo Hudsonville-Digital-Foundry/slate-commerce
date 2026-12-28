@@ -70,38 +70,49 @@ func Keep(ctx context.Context, contents []byte, extension string) (models.Stored
 
 // keep stores an image that was cleaned.
 func keep(ctx context.Context, name string, contents []byte) (models.StoredImage, error) {
-	to := CurrentDisk(ctx)
-	disk, err := Disk(ctx, to)
-	if err != nil {
-		return models.StoredImage{}, err
-	}
 	made := resize(ctx, contents)
 
-	if err := disk.Put(ctx, name, contents); err != nil {
+	stored, err := put(ctx, name, contents, made)
+	if errors.Is(err, ErrSwitched) {
+		return put(ctx, name, contents, made)
+	}
+
+	return stored, err
+}
+
+func put(ctx context.Context, name string, contents []byte, made resized) (stored models.StoredImage, err error) {
+	to, err := Current(ctx)
+	if err != nil {
+		return stored, err
+	}
+
+	if err := to.Put(ctx, name, contents); err != nil {
 		return models.StoredImage{}, fmt.Errorf("storing an image: %w", err)
 	}
 
 	for _, file := range made.files {
-		if err := disk.Put(ctx, resizedPath(name, file.width), file.contents); err != nil {
+		if err := to.Put(ctx, resizedPath(name, file.width), file.contents); err != nil {
 			return models.StoredImage{}, fmt.Errorf("storing a smaller image: %w", err)
 		}
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.StoredImage, error) {
-		stored, _, err := model.UpdateOrCreate[models.StoredImage](ctx, db.Values{"path": name}, db.Values{
-			"disk": to, "width": made.width, "height": made.height, "widths": db.NewJSON(made.widths()), "cleaned": true,
+	err = to.Record(ctx, func(ctx context.Context) error {
+		stored, _, err = model.UpdateOrCreate[models.StoredImage](ctx, db.Values{"path": name}, db.Values{
+			"disk": to.Name, "width": made.width, "height": made.height, "widths": db.NewJSON(made.widths()), "cleaned": true,
 		})
 		if err != nil {
-			return stored, err
+			return err
 		}
 
 		_, err = model.Query[models.ProductMedium]().WhereEq("url", URL(stored)).Update(ctx, db.Values{"stored_image_id": stored.ID})
 		if err != nil {
-			return stored, err
+			return err
 		}
 
-		return stored, queueAnimation(ctx, stored)
+		return queueAnimation(ctx, stored)
 	})
+
+	return stored, err
 }
 
 func resizedPath(name string, width int) string {

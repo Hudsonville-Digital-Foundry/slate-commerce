@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/filemoves"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/guides"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/imports"
@@ -684,7 +685,7 @@ func setupRoutes(route *routing.Router) {
 
 	switching.Get("/storage", storage.Show)
 	switching.Put("/storage", storage.Update).Timeout(3 * time.Minute)
-	switching.Post("/storage/moves", storage.StoreMove)
+	switching.Post("/storage/moves", filemoves.Store)
 
 	storing.Get("/stores", stores.Index)
 	storing.Post("/stores", stores.Store)

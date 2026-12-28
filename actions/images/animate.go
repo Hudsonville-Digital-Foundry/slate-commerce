@@ -43,7 +43,7 @@ func retryAnimation(ctx context.Context, stored models.StoredImage) (queued bool
 
 // Animate makes the smaller sizes of a GIF, as animated WebP files.
 func Animate(ctx context.Context, stored models.StoredImage, report func(percent int) error) error {
-	disk, err := Disk(ctx, stored.Disk)
+	disk, err := place(ctx, stored.Disk)
 	if err != nil {
 		return err
 	}
@@ -96,5 +96,7 @@ func Animate(ctx context.Context, stored models.StoredImage, report func(percent
 		made = append(made, output.Width)
 	}
 
-	return model.Update(ctx, &stored, db.Values{"width": info.Width, "height": info.Height, "widths": db.NewJSON(made)})
+	return disk.Record(ctx, func(ctx context.Context) error {
+		return model.Update(ctx, &stored, db.Values{"width": info.Width, "height": info.Height, "widths": db.NewJSON(made)})
+	})
 }

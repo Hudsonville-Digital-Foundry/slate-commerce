@@ -67,8 +67,3 @@ func Update(r *web.Request) *web.Response {
 
 	return respond.Saved(r, images.Save(r, f.UsesBucket, bucket), message)
 }
-
-// StoreMove brings the files that are somewhere else to where new ones go.
-func StoreMove(r *web.Request) *web.Response {
-	return respond.Saved(r, videos.StartMove(r), "Slate is moving your images and videos.")
-}

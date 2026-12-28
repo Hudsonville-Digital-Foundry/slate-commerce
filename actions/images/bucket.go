@@ -73,24 +73,26 @@ type connection struct {
 
 // Load reads the settings.
 func Load(ctx context.Context) (Settings, error) {
-	return laravel.ServicesOf[*connection](ctx).settings.Get(func() (Settings, error) {
-		row, err := model.Query[models.ModuleInstall]().WhereEq("module", Saved).First(ctx)
-		if db.IsNotFound(err) {
-			b := bucketInEnv(ctx)
+	return laravel.ServicesOf[*connection](ctx).settings.Get(func() (Settings, error) { return readSettings(ctx) })
+}
 
-			return Settings{UsesBucket: b.Name != "", Bucket: b, InEnv: true}, nil
-		}
-		if err != nil {
-			return Settings{}, err
-		}
+func readSettings(ctx context.Context) (Settings, error) {
+	row, err := model.Query[models.ModuleInstall]().WhereEq("module", Saved).First(ctx)
+	if db.IsNotFound(err) {
+		b := bucketInEnv(ctx)
 
-		values := row.Settings.Value
+		return Settings{UsesBucket: b.Name != "", Bucket: b, InEnv: true}, nil
+	}
+	if err != nil {
+		return Settings{}, err
+	}
 
-		return Settings{UsesBucket: row.Enabled, Bucket: Bucket{
-			Name: values["name"], URL: values["url"], Endpoint: values["endpoint"], Region: values["region"], PathStyle: values["path_style"] == "true",
-			AccessKey: values["access_key"], SecretKey: values["secret_key"],
-		}}, nil
-	})
+	values := row.Settings.Value
+
+	return Settings{UsesBucket: row.Enabled, Bucket: Bucket{
+		Name: values["name"], URL: values["url"], Endpoint: values["endpoint"], Region: values["region"], PathStyle: values["path_style"] == "true",
+		AccessKey: values["access_key"], SecretKey: values["secret_key"],
+	}}, nil
 }
 
 func load(ctx context.Context) Settings {
@@ -133,7 +135,10 @@ func Disk(ctx context.Context, name string) (*storage.Disk, error) {
 		return storage.Use(name), nil
 	}
 
-	b := load(ctx).Bucket
+	return connect(ctx, load(ctx).Bucket)
+}
+
+func connect(ctx context.Context, b Bucket) (*storage.Disk, error) {
 	if b.Name == "" {
 		return nil, errors.New("this file is in a bucket, and Slate has no settings for one")
 	}
@@ -157,14 +162,18 @@ func Disk(ctx context.Context, name string) (*storage.Disk, error) {
 // makes sure that images which should be in it already are. An empty secret key
 // keeps the one that is stored, because the form never shows it.
 func Save(ctx context.Context, usesBucket bool, b Bucket) error {
-	now, err := Load(ctx)
-	if err != nil {
-		return err
+	if !usesBucket {
+		return replace(ctx, func(ctx context.Context) (Settings, error) {
+			// Images that are still in the bucket have to be found there...
+			now, err := readSettings(ctx)
+
+			return Settings{Bucket: now.Bucket}, err
+		})
 	}
 
-	if !usesBucket {
-		// Images that are still in the bucket have to be found there...
-		return save(ctx, Settings{Bucket: now.Bucket})
+	now, err := readSettings(ctx)
+	if err != nil {
+		return err
 	}
 
 	if b, err = b.checked(now.Bucket); err != nil {
@@ -180,11 +189,27 @@ func Save(ctx context.Context, usesBucket bool, b Bucket) error {
 		return &Problem{"storage", err.Error()}
 	}
 
-	if err := holdsWhatIsStored(ctx, disk); err != nil {
-		return err
-	}
+	return replace(ctx, func(ctx context.Context) (Settings, error) {
+		return Settings{UsesBucket: true, Bucket: b}, holdsWhatIsStored(ctx, disk)
+	})
+}
 
-	return save(ctx, Settings{UsesBucket: true, Bucket: b})
+// replace saves other settings while nobody records files, as Place.Record does.
+func replace(ctx context.Context, choose func(ctx context.Context) (Settings, error)) error {
+	defer laravel.ServicesOf[*connection](ctx).settings.Forget()
+
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtext('slate-storage'))"); err != nil {
+			return err
+		}
+
+		settings, err := choose(ctx)
+		if err != nil {
+			return err
+		}
+
+		return save(ctx, settings)
+	})
 }
 
 func (b Bucket) checked(now Bucket) (Bucket, error) {
@@ -232,19 +257,28 @@ func isAddress(text string) bool {
 }
 
 // holdsWhatIsStored refuses a bucket without the files that are supposed to be
-// in it, as when staff change to another one.
+// in it, as when staff change to another one. It looks at what changed last,
+// because that is what a copy of the other bucket misses.
 func holdsWhatIsStored(ctx context.Context, disk *storage.Disk) error {
-	stored, err := model.Query[models.StoredImage]().WhereEq("disk", bucket).OrderByDesc("id").Limit(1).Pluck[string](ctx, "path")
+	images, err := model.Query[models.StoredImage]().WhereEq("disk", bucket).OrderByDesc("updated_at").OrderByDesc("id").Limit(1).Get(ctx)
 	if err != nil {
 		return err
 	}
 
-	clips, err := model.Query[models.Video]().WhereEq("disk", bucket).WhereNe("path", "").OrderByDesc("id").Limit(1).Pluck[string](ctx, "path")
+	names := []string{}
+	for _, image := range images {
+		names = append(names, image.Path)
+		for _, width := range image.Widths.V {
+			names = append(names, resizedPath(image.Path, width))
+		}
+	}
+
+	clips, err := model.Query[models.Video]().WhereEq("disk", bucket).WhereNe("path", "").OrderByDesc("updated_at").OrderByDesc("id").Limit(1).Pluck[string](ctx, "path")
 	if err != nil {
 		return err
 	}
 
-	for _, name := range append(stored, clips...) {
+	for _, name := range append(names, clips...) {
 		there, err := disk.Exists(ctx, name)
 		if err != nil {
 			return &Problem{"storage", "Slate can't read from the bucket: " + err.Error()}
@@ -270,7 +304,6 @@ func save(ctx context.Context, s Settings) error {
 	_, _, err := model.UpdateOrCreate[models.ModuleInstall](ctx, db.Values{"module": Saved}, db.Values{
 		"enabled": s.UsesBucket, "settings": crypt.NewEncrypted(values),
 	})
-	laravel.ServicesOf[*connection](ctx).settings.Forget()
 
 	return err
 }

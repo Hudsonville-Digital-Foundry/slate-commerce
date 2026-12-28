@@ -97,6 +97,36 @@ func TestOwnersChooseABucket(t *testing.T) {
 	}
 }
 
+func TestAnUploadFollowsASwitchToAnotherBucket(t *testing.T) {
+	before, after := newBucket(t), newBucket(t)
+	client := tests.New(t, laraveltest.FakeDisk("public", "local"), laraveltest.Env(before.settings()))
+	ctx := client.Context()
+
+	var problem error
+	before.arrived = func() {
+		problem = images.Save(ctx, true, images.Bucket{
+			Name: "shop", Endpoint: after.URL, PathStyle: true, URL: after.URL + "/cdn", AccessKey: "key", SecretKey: "secret",
+		})
+	}
+	sellWithImage(t, client, photo(t, 300, 300, 0))
+	must(t, problem)
+
+	got := shown(client)
+	if name, there := strings.CutPrefix(got.URL, after.URL+"/cdn/"); !there || !slices.Contains(after.names(), name) {
+		t.Fatalf("image: %+v, files: %v", got, after.names())
+	}
+
+	// A copy from before that upload misses it...
+	copied := newBucket(t)
+	maps.Copy(copied.files, before.files)
+	for name := range copied.files {
+		delete(copied.files, name)
+
+		break
+	}
+	signIn(client, models.RoleOwner).PutJSON(storagePath, copied.form(nil)).AssertInvalid("name")
+}
+
 func TestABucketInEnvKeepsWorkingUntilTheAdminSaysOtherwise(t *testing.T) {
 	bucket := newBucket(t)
 	client := tests.New(t, laraveltest.FakeDisk("public"), laraveltest.Env(bucket.settings()))
