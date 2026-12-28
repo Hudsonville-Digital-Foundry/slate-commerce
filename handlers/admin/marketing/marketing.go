@@ -67,9 +67,14 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	ownAccount, err := marketing.HasAccount(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Marketing/Index", inertia.Props{
 		"flows": flows, "campaigns": campaigns, "totals": totals, "settings": settings, "subscribers": subscribers, "segments": segments,
-		"only_logged": marketing.OnlyLogged(r), "own_account": marketing.HasAccount(r),
+		"only_logged": marketing.OnlyLogged(r), "own_account": ownAccount,
 		"webhooks": webhooks,
 	})
 }

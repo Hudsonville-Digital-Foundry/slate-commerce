@@ -42,7 +42,7 @@ Some things to know:
 
 Tick **Manage staff and roles** and that person can add people, change them, and make roles. They can't hand out anything they can't do themselves, and they can't change the account or role of someone who can do more than they can. So nobody can turn themselves into an owner.
 
-Be careful with **Manage API keys and webhooks**. An API key can read and change a lot of your store, whatever the role of the person who made it.
+Be careful with **Set up email**, because links to choose a new password go out by email, and with **Manage API keys and webhooks**. An API key can read and change a lot of your store, whatever the role of the person who made it.
 
 ## Limiting someone to certain stores
 
@@ -53,7 +53,7 @@ From then on, they only see the orders, repairs, trade-ins, consignments, subscr
 A few things to know:
 
 - **Your stores still share some things.** That goes for products, stock, locations, customers, store credit, companies, price lists, tax rates, parts, and reviews. If someone's role lets them change those, the change counts in every store. A customer's page only lists the orders from the stores that person works on.
-- **Some work is about every store**, so they can't do it, whatever their role says: sync, modules, staff, API keys and webhooks, the stores themselves, the system monitor, and updates.
+- **Some work is about every store**, so they can't do it, whatever their role says: sync, modules, email, staff, API keys and webhooks, the stores themselves, the system monitor, and updates.
 - **Owners always work on every store.**
 - **You can't delete a store** while it's the only one someone works on. Give them another one first.
 

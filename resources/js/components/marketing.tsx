@@ -1,19 +1,28 @@
-import { useHttp } from '@inertiajs/react';
+import { Link, useHttp } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Notice } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCan } from '@/lib/access';
 import type { ProductChoice } from '@/lib/campaigns';
 import { useMoney } from '@/lib/money';
 import { type Results, share } from '@/lib/marketing';
 
 export function OnlyLogged() {
+    const can = useCan();
+
     return (
         <Notice>
-            This installation only writes its emails to the log, so nobody gets them. Set up sending with{' '}
-            <code>MAIL_MAILER</code> first. SendGrid, Resend, and any mail server work.
+            Slate can&apos;t send emails yet, so nobody gets these.{' '}
+            {can('email.manage') ? (
+                <>
+                    <Link href="/admin/email">Set up email</Link> first.
+                </>
+            ) : (
+                'Ask an owner to set up email first.'
+            )}
         </Notice>
     );
 }

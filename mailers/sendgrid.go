@@ -67,7 +67,7 @@ type sendGridEmail struct {
 
 func (t SendGridTransport) Send(ctx context.Context, email *mail.Email) error {
 	if t.Key == "" {
-		return errors.New("sendgrid: there is no API key: set SENDGRID_API_KEY")
+		return errors.New("sendgrid: there is no API key")
 	}
 
 	body, err := t.write(ctx, email)

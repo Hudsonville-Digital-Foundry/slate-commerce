@@ -55,6 +55,7 @@ export type Permission =
     | 'sync.follow'
     | 'sync.setup'
     | 'modules.manage'
+    | 'email.manage'
     | 'site.publish'
     | 'api.manage'
     | 'stores.manage'

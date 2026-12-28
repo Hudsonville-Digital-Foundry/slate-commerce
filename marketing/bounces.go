@@ -61,8 +61,13 @@ func Webhooks(ctx context.Context) ([]Webhook, error) {
 		return nil, err
 	}
 
+	used, err := services(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	webhooks := []Webhook{}
-	for _, service := range services(ctx) {
+	for _, service := range used {
 		webhooks = append(webhooks, Webhook{
 			Service: service,
 			URL:     store.First(ctx).URL + "/api/webhooks/email/" + service,
