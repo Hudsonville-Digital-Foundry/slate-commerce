@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { Empty, PageHeader, Status } from '@/components/admin';
+import { CopyAddress } from '@/components/copy-address';
 import { CheckField, TextAreaField, TextField } from '@/components/field';
 import { OnlyLogged, ResultCards } from '@/components/marketing';
 import { Button } from '@/components/ui/button';
@@ -284,7 +285,7 @@ function WebhookForm({ webhooks, ownAccount }: { webhooks: Webhook[]; ownAccount
                         {webhooks.map(({ service, url }) => (
                             <div key={service} className="grid gap-2">
                                 <p className="text-sm text-muted-foreground">{services[service].where}</p>
-                                <code className="rounded-md bg-muted px-3 py-2 text-sm break-all">{url}</code>
+                                <CopyAddress address={url} />
                             </div>
                         ))}
                         {stores.length > 1 && !ownAccount && (

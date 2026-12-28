@@ -16,8 +16,8 @@ Choose which products to list on Etsy, and Slate keeps their price, stock, descr
 ## Connecting your shop
 
 1. Go to etsy.com/developers/register, signed in as the owner of the shop, and register a **Seller App**. Etsy reviews it, which it says is usually quick.
-2. In the app's settings at Etsy, add your store's address followed by `/admin/sync/authorized` as a callback URL. It has to match exactly. If you run [several stores](stores.md), use the address of the first one.
-3. In Slate, open **Sync**, choose **Add connection** and **Etsy**, and enter the app's keystring and shared secret.
+2. In Slate, open **Sync**, then choose **Add connection** and **Etsy**. Copy the **Callback URL** you see there, and add it in the app's settings at Etsy. It has to match exactly.
+3. Back in Slate, enter the app's keystring and shared secret, and select **Connect**.
 4. Select **Sign in to Etsy** on the connection's page, and let the app in.
 
 Etsy takes fees, so you can add a percentage to every price under **Add to prices**.

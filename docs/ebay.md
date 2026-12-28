@@ -16,8 +16,8 @@ Choose which products to list on eBay, and Slate keeps their price, stock, descr
 
 1. Join eBay's developer program at developer.ebay.com and create a keyset. It has an App ID and a Cert ID.
 2. In Slate, open **Sync**, choose **Add connection** and **eBay**. Enter both, and where your items ship from. Make up a verification token of 32 to 80 letters and digits.
-3. In your keyset, add a sign-in address (RuName) whose accepted URL is your store's address followed by `/admin/sync/authorized`. Enter the RuName in Slate.
-4. In your keyset, open the settings for account deletion notices. The endpoint is your store's address followed by `/api/ebay/account-deletions/` and your App ID, and the token is the one from step 2. Save the connection in Slate first, because eBay checks the endpoint right away. Production keys don't work without this.
+3. In your keyset, add a sign-in address (RuName) and give it the **Accepted URL** that Slate shows under **RuName**. Enter the RuName in Slate.
+4. In your keyset, open the settings for account deletion notices. Slate shows the endpoint under **Verification token** once you've filled in your App ID, and the token is the one from step 2. Save the connection in Slate first, because eBay checks the endpoint right away. Production keys don't work without this.
 5. Select **Sign in to eBay** on the connection's page.
 
 You can connect several eBay accounts. Connections that use the same App ID need the same verification token.

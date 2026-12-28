@@ -44,7 +44,7 @@ func (Module) Info() module.Info {
 		Description: "Takes card payments on a page that Stripe hosts.",
 		Settings: []module.Setting{
 			{Key: "secret_key", Label: "Secret key", Kind: module.Secret, Required: true, Help: "From your Stripe dashboard. A key that starts with sk_test_ takes no money. One that starts with sk_live_ does."},
-			{Key: "webhook_secret", Label: "Webhook signing secret", Kind: module.Secret, Help: "Needed with a live key. Add a webhook in Stripe for checkout.session events, pointing at /api/webhooks/payments/stripe, and paste its signing secret here."},
+			{Key: "webhook_secret", Label: "Webhook signing secret", Kind: module.Secret, Help: "Needed with a live key. Add a webhook in Stripe for checkout.session events with the endpoint URL below, and paste its signing secret here.", Address: &module.Address{Label: "Endpoint URL", URL: "/api/webhooks/payments/stripe"}},
 		},
 	}
 }

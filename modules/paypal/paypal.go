@@ -49,7 +49,7 @@ func (Module) Info() module.Info {
 			{Key: "environment", Label: "Environment", Kind: module.Select, Options: []string{"sandbox", "live"}, Default: "sandbox", Help: "The sandbox takes no money. Each environment has its own client ID, secret and webhook."},
 			{Key: "client_id", Label: "Client ID", Kind: module.Text, Required: true, Help: "From your app in the PayPal Developer Dashboard."},
 			{Key: "client_secret", Label: "Secret", Kind: module.Secret, Required: true, Help: "Next to the client ID."},
-			{Key: "webhook_id", Label: "Webhook ID", Kind: module.Text, Help: "Needed in the live environment. Add a webhook to the app for \"Checkout order approved\" and the \"Payment capture\" events, pointing at /api/webhooks/payments/paypal, and paste its ID here."},
+			{Key: "webhook_id", Label: "Webhook ID", Kind: module.Text, Help: "Needed in the live environment. Add a webhook to the app for \"Checkout order approved\" and the \"Payment capture\" events with the webhook URL below, and paste its ID here.", Address: &module.Address{Label: "Webhook URL", URL: "/api/webhooks/payments/paypal"}},
 		},
 	}
 }

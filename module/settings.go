@@ -121,6 +121,19 @@ func (i Info) Fill(stored, values map[string]string) (map[string]string, error) 
 	return settings, nil
 }
 
+// At completes the addresses that the form shows for a store at a URL.
+func (i Info) At(storeURL string) Info {
+	i.Settings = slices.Clone(i.Settings)
+
+	for at, field := range i.Settings {
+		if field.Address != nil {
+			i.Settings[at].Address = &Address{field.Address.Label, strings.TrimRight(storeURL, "/") + field.Address.URL}
+		}
+	}
+
+	return i
+}
+
 // Visible splits settings into what a form may show, and the names of the
 // secrets that are filled in.
 func (i Info) Visible(settings map[string]string) (values map[string]string, stored []string) {

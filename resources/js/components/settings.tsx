@@ -1,3 +1,4 @@
+import { CopyAddress } from '@/components/copy-address';
 import { CheckField, SelectField, TextField } from '@/components/field';
 
 export interface Setting {
@@ -8,6 +9,7 @@ export interface Setting {
     required: boolean;
     default?: string;
     options: string[] | null;
+    address: { label: string; url: string } | null;
 }
 
 interface Props {
@@ -53,7 +55,7 @@ export function SettingFields({ settings, values, stored, errors, onChange }: Pr
             );
         }
 
-        return (
+        const field = (
             <TextField
                 key={setting.key}
                 {...shared}
@@ -64,5 +66,41 @@ export function SettingFields({ settings, values, stored, errors, onChange }: Pr
                 onChange={set}
             />
         );
+
+        if (!setting.address) {
+            return field;
+        }
+
+        return (
+            <div key={setting.key} className="grid gap-3">
+                {field}
+                <SettingAddress address={setting.address} settings={settings} values={values} />
+            </div>
+        );
     });
+}
+
+function SettingAddress({
+    address,
+    settings,
+    values,
+}: Pick<Props, 'settings' | 'values'> & { address: NonNullable<Setting['address']> }) {
+    const missing = settings.find((s) => address.url.includes(`{${s.key}}`) && !values[s.key]?.trim());
+
+    if (missing) {
+        return (
+            <p className="text-xs text-muted-foreground">
+                {address.label}: fill in the {missing.label} and you&apos;ll see it here.
+            </p>
+        );
+    }
+
+    return (
+        <CopyAddress
+            label={address.label}
+            address={address.url.replace(/\{(\w+)\}/g, (_, key: string) =>
+                encodeURIComponent((values[key] ?? '').trim()),
+            )}
+        />
+    );
 }

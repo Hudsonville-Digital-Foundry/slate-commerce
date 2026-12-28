@@ -28,7 +28,12 @@ func CreateConnection(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Sync/Create", inertia.Props{"systems": module.From(r).Connectors(), "first": !connected})
+	systems := module.From(r).Connectors()
+	for i, info := range systems {
+		systems[i] = info.At(store.First(r).URL)
+	}
+
+	return inertia.Render("Admin/Sync/Create", inertia.Props{"systems": systems, "first": !connected})
 }
 
 type connectionForm struct {
@@ -77,7 +82,7 @@ func EditConnection(r *web.Request) *web.Response {
 	values, stored := info.Visible(c.Settings.Value)
 
 	return inertia.Render("Admin/Sync/Connection", inertia.Props{
-		"connection": rows[0], "info": info, "values": values, "stored": stored, "locations": locations, "places": places,
+		"connection": rows[0], "info": info.At(store.First(r).URL), "values": values, "stored": stored, "locations": locations, "places": places,
 		"signs_in": signsIn(r, c), "adding": syncing.AddingTo(c), "kinds": inertia.Defer(func(ctx context.Context) (any, error) { return syncing.KindsOf(ctx) }),
 	})
 }
