@@ -68,7 +68,7 @@ What you add belongs to the store you're working on. That goes for a new product
 
 ## Emails
 
-Order emails, repair updates, and sign-in codes carry the name and address of the store they're about. You can give each store its own sender under **Stores**, once your email provider has confirmed that domain. Until then they come from `MAIL_FROM_ADDRESS`, with the store's name.
+Order emails, repair updates, and sign-in codes carry the name and address of the store they're about. You can give each store its own sender under **Stores**, once your email provider has confirmed that domain. Until then they come from the address you chose under **Email**, with the store's name.
 
 ## Marketing
 

@@ -88,13 +88,18 @@ var reasons = map[string]string{
 
 func compose(ctx context.Context, kind string, step models.MarketingFlowStep, firstName string) (Email, error) {
 	settings, err := LoadSettings(ctx)
+	if err != nil {
+		return Email{}, err
+	}
+
+	around, err := envelopeOf(ctx, settings)
 	shop := store.From(ctx)
 
 	step.PreviewText, step.Heading, step.Body = Greet(step.PreviewText, firstName), Greet(step.Heading, firstName), Greet(step.Body, firstName)
 
 	return Email{
 		Subject: Greet(step.Subject, firstName), Step: step, Store: shop.Name, Currency: shop.Currency, Why: reasons[kind] + shop.Name,
-		PostalAddress: settings.PostalAddress, envelope: envelopeOf(ctx, settings),
+		PostalAddress: settings.PostalAddress, envelope: around,
 	}, err
 }
 

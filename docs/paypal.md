@@ -10,7 +10,7 @@ You need a PayPal business account.
 ## Connecting
 
 1. In the [PayPal Developer Dashboard](https://developer.paypal.com/dashboard/), switch to **Sandbox** and create an app. Copy its client ID and secret.
-2. In the app, add a webhook with the address `https://your-store/api/webhooks/payments/paypal`. Choose **Checkout order approved**, **Payment capture completed**, **Payment capture declined**, and **Payment capture denied**. Copy the webhook's ID.
+2. In the app, add a webhook with the **Webhook URL** that Slate shows under **Modules**, in PayPal's settings. Choose **Checkout order approved**, **Payment capture completed**, **Payment capture declined**, and **Payment capture denied**. Copy the webhook's ID.
 3. In Slate, open **Modules**, then **PayPal**. Leave **Environment** on `sandbox`, paste the client ID, secret, and webhook ID, and switch the module on. Slate checks them with PayPal.
 
 The webhook makes sure that shoppers who approve the payment and then close the page are still charged. Without it, which only the sandbox allows, their order is canceled after 35 minutes, and they aren't charged.

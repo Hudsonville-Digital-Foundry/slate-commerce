@@ -73,9 +73,14 @@ func SignUp(ctx context.Context, email string) error {
 		return err
 	}
 
+	around, err := envelopeOf(ctx, settings)
+	if err != nil {
+		return err
+	}
+
 	err = mailer.Send(ctx, Confirmation{
 		Store: shop.Name, Wording: settings.SignupText, URL: shop.URL + "/email-signup/" + tokens[0],
-		PostalAddress: settings.PostalAddress, envelope: envelopeOf(ctx, settings),
+		PostalAddress: settings.PostalAddress, envelope: around,
 	})
 	if err != nil {
 		// They can try again right away...

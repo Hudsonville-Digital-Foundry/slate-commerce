@@ -19,6 +19,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboard"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/email"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailtests"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/filemoves"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
@@ -31,6 +33,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketingaccounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
@@ -643,6 +646,7 @@ func setupRoutes(route *routing.Router) {
 	running := route.Middleware(policies.Require(access.ManageSettings))
 	importing := route.Middleware(policies.Require(access.RunImports))
 	switching := route.Middleware(policies.Require(access.ManageModules))
+	emailing := route.Middleware(policies.Require(access.ManageEmail))
 	publishing := route.Middleware(policies.Require(access.PublishSite))
 	storing := route.Middleware(policies.Require(access.ManageStores))
 	staffing := route.Middleware(policies.Require(access.ManageStaff))
@@ -674,6 +678,12 @@ func setupRoutes(route *routing.Router) {
 	switching.Get("/modules", modules.Index)
 	switching.Put("/modules/{module}", modules.Update)
 	switching.Post("/modules/industries/{industry}", modules.StoreIndustry)
+
+	emailing.Get("/email", email.Show)
+	emailing.Put("/email", email.Update)
+	emailing.Delete("/email", email.Destroy)
+	emailing.Put("/email/marketing", marketingaccounts.Update)
+	emailing.Post("/email/tests", emailtests.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("email-test"))
 
 	watching.Get("/monitor", monitor.Show)
 

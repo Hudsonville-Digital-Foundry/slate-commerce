@@ -28,7 +28,7 @@ func (Module) Info() module.Info {
 		Name:        "Lightspeed R-Series",
 		Description: "Keeps products and stock in step with Lightspeed Retail R-Series, and copies its sales.",
 		Settings: []module.Setting{
-			{Key: "client_id", Label: "Client ID", Required: true, Help: "Register an API client with Lightspeed, with this store's address followed by /admin/sync/authorized as its redirect URI."},
+			{Key: "client_id", Label: "Client ID", Required: true, Help: "Register an API client with Lightspeed, and give it the redirect URI below.", Address: &module.Address{Label: "Redirect URI", URL: "/admin/sync/authorized"}},
 			{Key: "client_secret", Label: "Client secret", Kind: module.Secret, Required: true},
 			{Key: "sku", Label: "Which number is your SKU?", Kind: module.Select, Options: []string{customSKU, manufacturerSKU, systemID}, Default: customSKU, Help: "Products are matched with your other systems by it. The system ID can be read but not changed."},
 		},

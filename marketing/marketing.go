@@ -5,13 +5,14 @@ package marketing
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"time"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -35,7 +36,6 @@ func (Package) Register(app *laravel.Registrar) error {
 		Topics: []string{outbox.OrderPaid},
 		Handle: orderPaid,
 	})
-	registerAccount(app)
 
 	return nil
 }
@@ -109,7 +109,12 @@ func LoadSettings(ctx context.Context) (models.MarketingSettings, error) {
 }
 
 // OnlyLogged reports whether emails are written to the log and go nowhere,
-// as in a new installation.
+// as in a new installation. When it can't tell, they aren't.
 func OnlyLogged(ctx context.Context) bool {
-	return config.From(ctx).Mail.Mailer == "log"
+	account, err := mailers.Main(ctx)
+	if err != nil {
+		slog.ErrorContext(ctx, "Slate couldn't look up how it sends email", "error", err)
+	}
+
+	return account.Service == mailers.Log
 }

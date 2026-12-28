@@ -379,10 +379,15 @@ func layOut(ctx context.Context, campaign models.MarketingCampaign, firstName st
 		return Newsletter{}, err
 	}
 
+	around, err := envelopeOf(ctx, settings)
+	if err != nil {
+		return Newsletter{}, err
+	}
+
 	shop := store.From(ctx)
 	newsletter := Newsletter{
 		Subject: Greet(campaign.Subject, firstName), PreviewText: Greet(campaign.PreviewText, firstName),
-		Store: shop.Name, PostalAddress: settings.PostalAddress, envelope: envelopeOf(ctx, settings),
+		Store: shop.Name, PostalAddress: settings.PostalAddress, envelope: around,
 	}
 
 	for i, block := range campaign.Blocks.V {

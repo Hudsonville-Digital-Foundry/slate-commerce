@@ -235,7 +235,7 @@ func TestAMailServerHasToEncrypt(t *testing.T) {
 	email := &mail.Email{ID: "1", From: receipt.From, To: []mail.Address{mail.Addr("robin@example.com")}, Subject: "Hi", Text: "Hi"}
 	transport := mailers.SMTPTransport{Host: "127.0.0.1", Port: server.port, Username: "shop", Password: "secret"}
 
-	if err := transport.Send(ctx, email); err == nil || !strings.Contains(err.Error(), "MAIL_ENCRYPTION") {
+	if err := transport.Send(ctx, email); err == nil || !strings.Contains(err.Error(), "switch encryption off") {
 		t.Errorf("without encryption: %v", err)
 	}
 

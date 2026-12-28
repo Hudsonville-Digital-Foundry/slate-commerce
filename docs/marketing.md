@@ -164,7 +164,7 @@ If you send a lot of marketing, you can give it an account of its own at SendGri
 
 1. In SendGrid, make a [subuser](https://www.twilio.com/docs/sendgrid/ui/account-and-settings/subusers), which needs one of their larger plans, or a second account. In Resend, make a second [team](https://resend.com/docs/dashboard/settings/team). Each has its own list of addresses it won't write to.
 2. Confirm a domain there that your first account doesn't use, such as `news.example.com`. Resend allows a domain in one account only.
-3. Make an API key there, and add it to [Slate's settings](configuration.md#email) as `MARKETING_SENDGRID_API_KEY` or `MARKETING_RESEND_API_KEY`. Leave your other email settings as they are. The two accounts don't have to be at the same service, and the first one can be a mail server. Then restart Slate with `./slate restart`.
+3. Make an API key there. In Slate, open **Email**, choose the service under **A second account for marketing**, and paste the key. The two accounts don't have to be at the same service, and the first one can be a mail server.
 4. Under **Marketing**, fill in **Marketing comes from** with an address at the new domain, such as `hello@news.example.com`. With [several stores](stores.md), do this for each one. A store without it keeps sending marketing through your first account.
 5. Add the webhook in the second account too. Then enter both secrets under **Bounces and complaints**, with a space between them.
 6. Open a campaign and choose **Send me a test**.

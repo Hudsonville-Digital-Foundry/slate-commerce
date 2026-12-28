@@ -78,8 +78,8 @@ STORE_CURRENCY=$currency
 APP_KEY=base64:$(random)
 DB_PASSWORD=$(random | tr -dc 'A-Za-z0-9')
 
-# To send email, set MAIL_MAILER to sendgrid or resend and fill in its key, or
-# to smtp and fill in your mail server.
+# Set up email in the admin, under Email. What you save there counts instead of
+# these.
 MAIL_MAILER=log
 SENDGRID_API_KEY=
 RESEND_API_KEY=

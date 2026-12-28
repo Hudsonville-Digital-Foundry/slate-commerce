@@ -157,6 +157,8 @@ func Options() laravel.Options {
 }
 
 func configure(cfg *config.Config, _ *config.Env) {
+	mailers.Configure(cfg)
+
 	// A bucket that doesn't answer would otherwise hold up an upload forever...
 	if disk, ok := cfg.Filesystems.Disks["s3"].(config.S3Disk); ok {
 		disk.ConnectTimeout, disk.Timeout = 10*time.Second, time.Minute

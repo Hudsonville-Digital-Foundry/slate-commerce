@@ -30,7 +30,7 @@ What's off stays out of your menu. Switching something off doesn't delete anythi
 
 ## 4. Send email
 
-A new store only writes its emails to the log. [Set up sending](emails.md#sending-them), or customers won't get a receipt.
+A new store only writes its emails to the log. Open **Email**, choose SendGrid, Resend, or your own mail server, and [send yourself a test](emails.md#sending-them). Until you do, customers don't get a receipt and can't sign in.
 
 ## 5. Publish your shop
 

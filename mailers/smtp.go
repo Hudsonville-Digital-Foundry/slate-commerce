@@ -39,7 +39,7 @@ type SMTPTransport struct {
 
 func (t SMTPTransport) Send(ctx context.Context, email *mail.Email) error {
 	if t.Host == "" {
-		return errors.New("smtp: there is no mail server: set MAIL_HOST")
+		return errors.New("smtp: there is no mail server")
 	}
 	// This doesn't go through the HTTP client, which stops everything else.
 	if pause.On(ctx) {
@@ -105,7 +105,7 @@ func (t SMTPTransport) greet(client *netsmtp.Client, secure *tls.Config, from st
 
 	if _, encrypted := client.TLSConnectionState(); !encrypted && !t.Unencrypted {
 		if offered, _ := client.Extension("STARTTLS"); !offered {
-			return errors.New("the server doesn't offer encryption: try port 465, or set MAIL_ENCRYPTION to none if it is on your own network")
+			return errors.New("the server doesn't offer encryption: try port 465, or switch encryption off if it is on your own network")
 		}
 		if err := client.StartTLS(secure); err != nil {
 			return err

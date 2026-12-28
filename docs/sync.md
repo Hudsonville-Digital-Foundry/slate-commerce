@@ -29,7 +29,7 @@ Without `read_all_orders`, Shopify only gives the orders of the last 60 days. Sh
 
 ### Lightspeed R-Series
 
-Register an API client with Lightspeed. Its redirect URI is your store's address followed by `/admin/sync/authorized`. Add the connection with the client ID and secret, then select **Sign in to Lightspeed R-Series**.
+Choose Lightspeed R-Series under **Add connection** and copy the **Redirect URI** you see there. Register an API client with Lightspeed that uses it. Then add the connection with the client ID and secret, then select **Sign in to Lightspeed R-Series**.
 
 See [Moving from Lightspeed](lightspeed.md) for how to prepare your items. Choose which number holds your SKU: the custom SKU, the manufacturer SKU, or the system ID. You can change this later. Slate reads everything again, updates the SKUs, keeps the matches it has, and gives products that weren't matched another try.
 
