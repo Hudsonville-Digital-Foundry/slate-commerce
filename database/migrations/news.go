@@ -16,8 +16,8 @@ func addNewsSeenToUsers(ctx context.Context) error {
 		return err
 	}
 
-	// Nobody kept what the staff of an existing store saw, so their news starts
-	// with the first version that shows it.
+	// Nobody kept what the staff of an existing store saw. Version beta.11 is the
+	// first that shows news, and what beta.10 brought is still new then.
 	_, err = db.Exec(ctx, "update users set news_seen = 'v0.1.0-beta.9' where invited_at is null")
 
 	return err

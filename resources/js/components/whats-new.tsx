@@ -44,8 +44,8 @@ export function WhatsNew() {
                     <DialogTitle>What&rsquo;s new in Slate</DialogTitle>
                     <DialogDescription>
                         {releases.length > 1
-                            ? `You missed ${releases.length} updates. The newest is at the top.`
-                            : 'Slate has been updated since you were last here.'}
+                            ? `${releases.length} updates came out since you last looked. The newest is at the top.`
+                            : 'Slate has been updated since you last looked.'}
                     </DialogDescription>
                 </DialogHeader>
                 <div
