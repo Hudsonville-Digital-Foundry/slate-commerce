@@ -173,7 +173,12 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
         },
         products: {
             list: listProducts,
-            get: (handle: string) => call<Product>('GET', `/products/${part(handle)}`),
+            /**
+             * One product. Pass the `slate_preview` in the address of your page as `preview`, so that staff can look at
+             * a product before shoppers see it. Then its own `preview` is true.
+             */
+            get: (handle: string, { preview }: { preview?: string } = {}) =>
+                call<Product>('GET', `/products/${part(handle)}${query({ preview })}`),
             /** Every product, for building a static site. */
             all: (params: Omit<ProductQuery, 'page' | 'per_page'> = {}) =>
                 every((page) => listProducts({ ...params, page, per_page: 100 })),

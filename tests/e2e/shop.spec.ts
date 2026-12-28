@@ -32,3 +32,28 @@ test('a shopper goes from the shop to the checkout', async ({ page, slate }) => 
     await expect(page.getByRole('heading', { name: 'Checkout' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Your order' })).toContainText(product!.title);
 });
+
+test('staff preview a product that shoppers cannot see', async ({ admin, page, run }) => {
+    const title = `${run.id} Not yet`;
+
+    await admin.goto('/admin/products/create');
+    await admin.getByLabel('Title').first().fill(title);
+    await admin.getByRole('button', { name: 'Save' }).click();
+    await expect(admin.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+
+    const opened = admin.waitForEvent('popup');
+    await admin.getByRole('link', { name: 'Preview' }).click();
+    const preview = await opened;
+    await expect(preview.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+    await expect(preview.getByText('This is a preview.')).toBeVisible();
+
+    // The link also works for someone who isn't signed in, and nothing else does...
+    await page.goto(preview.url());
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+    await page.goto(`${preview.url().split('?')[0]}?slate_preview=invented`);
+    await expect(page.getByText('This preview link has expired.')).toBeVisible();
+
+    await admin.getByRole('button', { name: 'Delete' }).click();
+    await admin.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(admin).toHaveURL(/\/admin\/products$/);
+});

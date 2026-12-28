@@ -1205,6 +1205,8 @@ export interface components {
             subscription_plans: components["schemas"]["SubscriptionPlan"][];
             /** @description Whether shoppers have to choose a plan, and can't buy it just once */
             subscription_only: boolean;
+            /** @description True for a product that shoppers can't see, which was asked for with `preview`. Left out otherwise. */
+            preview?: boolean;
         };
         SubscriptionPlan: {
             id: number;
@@ -1802,7 +1804,13 @@ export interface operations {
     };
     getProduct: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The `slate_preview` in the address that staff opened with Preview in the
+                 *     admin. It finds a product that shoppers can't see yet, and works for a week.
+                 */
+                preview?: string;
+            };
             header?: never;
             path: {
                 handle: components["parameters"]["Handle"];

@@ -217,14 +217,16 @@ function render_product( array $options ): string {
 	// A Slate from before there were reviews doesn't send a rating...
 	$reviewed = isset( $product['rating'] ) && ( 'show' === $options['reviews'] || ( 'hide' !== $options['reviews'] && $own ) );
 
-	return sprintf(
+	$note = empty( $product['preview'] ) ? '' : '<p class="slate-notice">' . esc_html__( 'This is a preview. Shoppers can’t see this product, and you can’t buy it from here.', 'slate-commerce' ) . '</p>';
+
+	return $note . sprintf(
 		'<div class="slate-product">%s<div class="slate-product__info">%s%s%s%s</div></div>%s',
 		gallery( media( $product ) ),
 		$title,
 		'hide' === $options['reviews'] ? '' : rating( $product, $reviewed ? '#' . reviews_id( $product ) : '' ),
 		buy_form( $product ),
 		rich_text( $product['description_html'], 'slate-product__description' ),
-		$reviewed ? reviews( $product ) : ''
+		$reviewed && '' === $note ? reviews( $product ) : ''
 	);
 }
 
@@ -323,6 +325,7 @@ function buy_form( array $product ): string {
 		'handle'   => $product['handle'],
 		'currency' => $product['currency'],
 		'options'  => $product['options'],
+		'preview'  => ! empty( $product['preview'] ),
 		'variants' => array_map( static fn( $variant ) => array_intersect_key( $variant, $fields ), $product['variants'] ),
 	);
 

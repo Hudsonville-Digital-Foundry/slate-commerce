@@ -82,6 +82,10 @@ Changes in Slate show within five minutes. **Refresh products now** in the setti
 
 If Slate is down, WordPress keeps showing the products it already knows for up to a day. Shoppers can't use the cart until Slate is back.
 
+## Previews
+
+To [preview a product](products.md#previewing-a-product) before shoppers can see it, first tell Slate where your products are: under **Marketing**, set **Product page address** to `/product/{handle}`. **Preview** then opens the product on your WordPress site, in your own theme. The plugin never keeps a preview, so you always see what you saved last.
+
 ## Search engines
 
 Product pages have a title, description, canonical address, preview for social media, and structured data with price, stock, and rating. Events have structured data too, with their next date and place. Products, collections, posts, events, and guides are in WordPress's own sitemap at `/wp-sitemap.xml`. The plugin passes the title, description, and address to Yoast SEO and Rank Math, but their sitemaps don't list what comes from Slate.

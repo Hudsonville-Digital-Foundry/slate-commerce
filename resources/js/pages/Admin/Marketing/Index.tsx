@@ -222,7 +222,7 @@ function SettingsForm({ settings, ownAccount }: { settings: Settings; ownAccount
                     )}
                     <TextField
                         label="Product page address"
-                        help="Where your storefront shows a product, for links in campaigns. {handle} stands for the product."
+                        help="Where your storefront shows a product, for previews and links in campaigns. {handle} stands for the product."
                         required
                         value={data.product_path}
                         error={errors.product_path}

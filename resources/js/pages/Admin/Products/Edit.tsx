@@ -1,5 +1,5 @@
 import { Link, useForm, useHttp, usePage } from '@inertiajs/react';
-import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { Confirm, Notice, PageHeader } from '@/components/admin';
@@ -149,6 +149,15 @@ export default function Edit({
                         question={`Delete ${product.title}? This can't be undone.`}
                         href={`/admin/products/${product.id}`}
                     />
+                )}
+                {product.id !== 0 && (
+                    <Button asChild variant="outline">
+                        <a href={`/admin/products/${product.id}/preview`} target="_blank" rel="noreferrer">
+                            {product.status === 'active' ? 'View in shop' : 'Preview'}
+                            <ExternalLink aria-hidden />
+                            <span className="sr-only">(opens in a new tab)</span>
+                        </a>
+                    </Button>
                 )}
                 <Button disabled={form.processing}>Save</Button>
             </PageHeader>
@@ -321,7 +330,11 @@ export default function Edit({
                         <CardContent className="grid gap-4">
                             <SelectField
                                 label="Status"
-                                help="Shoppers only see active products."
+                                help={
+                                    product.id !== 0 && product.status !== 'active'
+                                        ? 'Shoppers only see active products. Preview shows you what you saved last, and its link works for a week for anyone you send it to.'
+                                        : 'Shoppers only see active products.'
+                                }
                                 value={data.status}
                                 options={[
                                     ['draft', 'Draft'],

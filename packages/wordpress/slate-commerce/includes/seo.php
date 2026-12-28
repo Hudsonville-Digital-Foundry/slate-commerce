@@ -89,8 +89,12 @@ add_filter(
 		$pages = settings()['pages'];
 		$page  = is_page() ? get_queried_object_id() : 0;
 
+		$viewed = viewed();
+
 		// The same products are on WooCommerce's pages during a preview...
 		$preview = is_preview_store() && $page !== $pages['article'] && in_array( $page, $pages, true );
+
+		$preview = $preview || $viewed && '' !== preview_token();
 
 		if ( $page && ( $preview || in_array( $page, personal_pages(), true ) ) ) {
 			$robots['noindex'] = true;

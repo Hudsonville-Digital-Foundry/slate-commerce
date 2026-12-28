@@ -39,6 +39,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/parts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pauses"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/previews"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/pricelists"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/products"
@@ -206,6 +207,7 @@ func productRoutes(route *routing.Router) {
 	change.Post("/videos/{video}/conversions", videos.StoreConversion)
 
 	see.Get("/products/{product}", products.Edit)
+	see.Get("/products/{product}/preview", previews.Show)
 	change.Put("/products/{product}", products.Update).Limits(productLimits)
 	change.Delete("/products/{product}", products.Destroy)
 	change.Get("/products/{product}/listings/{connection}", listings.Edit)

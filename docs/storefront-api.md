@@ -55,6 +55,10 @@ A variant's `bundle` lists what's in a [bundle](bundles.md): the `title`, `varia
 
 `description_html` is HTML that your staff wrote. It can have headings from the second level down, lists, tables, and pictures. Pictures that were added in Slate have a `srcset`.
 
+### Previews
+
+`GET /products/{handle}?preview=...` also finds a product that shoppers can't see, with the token that [Slate adds to the address](storefronts.md#previews) when staff preview it. The answer has `preview: true`. The token is for one product in one store, and works for a week. After that, the answer is 404.
+
 ### Collections
 
 `GET /collections` gives you what a menu or a page of tiles needs. Each collection has its `title`, `description_html`, `image`, which is `null` without a picture, `products_count`, which only counts what is for sale, and `seo_title` and `seo_description`, which can be empty. Ask for its products with `GET /products?collection=kitchen`. Leave `sort` out and they come in the collection's own order, which `sort` tells you.

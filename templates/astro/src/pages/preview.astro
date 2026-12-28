@@ -1,0 +1,44 @@
+---
+import type { Product } from '@slate-commerce/storefront';
+
+import ProductDetail from '../components/ProductDetail.astro';
+import Page from '../layouts/Page.astro';
+import { store } from '../lib/build';
+
+// The site is built before anyone previews something, so the browser fills this in.
+const blank: Product = {
+    id: 0,
+    handle: '',
+    title: '',
+    description_html: '',
+    vendor: '',
+    product_type: '',
+    tags: [],
+    options: [],
+    metafields: {},
+    seo_title: '',
+    seo_description: '',
+    updated_at: '',
+    images: [],
+    media: [],
+    variants: [],
+    currency: store.currency,
+    price_min: 0,
+    price_max: 0,
+    available: false,
+    rating: { average: null, count: 0 },
+    card: null,
+    subscription_plans: [],
+    subscription_only: false,
+};
+---
+
+<Page title="Preview">
+    <meta slot="head" name="robots" content="noindex" />
+    <div class="wrap">
+        <p id="preview-note" class="preview-note" role="status">Loading the preview.</p>
+        <div id="preview" hidden>
+            <ProductDetail product={blank} preview />
+        </div>
+    </div>
+</Page>

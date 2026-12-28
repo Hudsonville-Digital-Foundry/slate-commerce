@@ -29,6 +29,12 @@ const here = Astro.url.pathname.replace(/\/$/, '');
         <meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#14191c" media="(prefers-color-scheme: dark)" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <script is:inline>
+            // Staff open a product's own address to preview it, which may not have been built yet...
+            if (location.pathname.startsWith('/products/') && new URLSearchParams(location.search).has('slate_preview')) {
+                location.replace(`/preview${location.search}`);
+            }
+        </script>
         <slot name="head" />
     </head>
     <body>
