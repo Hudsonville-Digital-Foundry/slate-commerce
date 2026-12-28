@@ -45,7 +45,11 @@ export async function payWithCard(page: Page, number: string): Promise<void> {
         await saveCard.uncheck({ force: true });
     }
 
-    await page.getByTestId('hosted-payment-submit-button').click();
+    await form
+        .getByTestId('hosted-payment-submit-button')
+        .or(form.getByRole('button', { name: 'Pay', exact: true }))
+        .first()
+        .click();
 }
 
 const fields = {
@@ -68,8 +72,10 @@ async function cardForm(page: Page): Promise<Frame> {
                 return;
             }
 
-            // Stripe lays this button over the whole row without a size, so it can't be clicked the usual way...
-            const chooseCard = frame.getByTestId('card-accordion-item-button');
+            // Stripe lays the older button over the whole row without a size, so it can't be clicked the usual way...
+            const chooseCard = frame
+                .getByTestId('card-accordion-item-button')
+                .or(frame.getByRole('button', { name: 'Card', exact: true }));
             if ((await chooseCard.count()) > 0) {
                 await chooseCard.first().dispatchEvent('click');
             }
