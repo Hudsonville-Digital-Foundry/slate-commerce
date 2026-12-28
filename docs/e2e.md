@@ -10,7 +10,7 @@ If you're working on Slate itself, you don't need a deployed store. See [Testing
 ## Before the first run
 
 1. In the admin, open **Modules**, then **Stripe**. Paste a secret key that starts with `sk_test_` and switch it on. You can also put the key in `tests/e2e/.env` in step 4, and the tests do this for you.
-2. In Stripe, add a webhook in the same test account for the `checkout.session` events, with the address `https://your-store/api/webhooks/payments/stripe`. Paste its signing secret into the Stripe module too. Without a signing secret, the test for the webhook is skipped.
+2. In Stripe, add a webhook in the same test account for the `checkout.session` events, with the address `https://your-store/api/webhooks/payments/stripe` and **Snapshot** as the payload format. Paste its signing secret into the Stripe module too. Without a signing secret, the test for the webhook is skipped.
 3. On your own computer, get the tests ready. You need Node 22.18 or later.
 
    ```shell
