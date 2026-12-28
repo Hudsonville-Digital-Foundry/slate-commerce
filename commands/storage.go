@@ -36,6 +36,10 @@ func (*ShowStorage) Run(ctx context.Context, c *console.Console) error {
 	}
 
 	c.Line("New images and videos go " + place + ", as set " + source + ".")
+	if settings.EnvHasAnother(ctx) {
+		// deploy/slate looks for this line...
+		c.Line("The settings in .env are for another bucket.")
+	}
 	c.Linef("On this server: %d. In a bucket: %d.", files.Server, files.Bucket)
 
 	return nil

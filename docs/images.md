@@ -97,4 +97,4 @@ AWS_DEFAULT_REGION=us-east-1
 
 Run `./slate restart` after a change, and `./slate images:process` to move the images you have. `./slate storage:show` says where images go now, and which settings Slate uses.
 
-If you ever [go back](updating.md#going-back) to a version of Slate from before this page was in the admin, it only knows the settings in `.env`. So `./slate rollback` stops when your images are in a bucket that isn't there yet. Fill it in, and run it again.
+If you ever [go back](updating.md#going-back) to a version of Slate from before this page was in the admin, it only knows the settings in `.env`. So `./slate rollback` stops when your images are in a bucket that isn't there yet, or when `.env` names another one. Fill in the bucket you use now, and run it again.

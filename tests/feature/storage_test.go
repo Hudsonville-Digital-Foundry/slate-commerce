@@ -128,16 +128,25 @@ func TestAnUploadFollowsASwitchToAnotherBucket(t *testing.T) {
 }
 
 func TestABucketInEnvKeepsWorkingUntilTheAdminSaysOtherwise(t *testing.T) {
+	const another = "in .env are for another bucket"
 	bucket := newBucket(t)
 	client := tests.New(t, laraveltest.FakeDisk("public"), laraveltest.Env(bucket.settings()))
 	owner := signIn(client, models.RoleOwner)
 
 	owner.Get(storagePath).AssertProp("uses_bucket", true).AssertProp("in_env", true).AssertProp("bucket.name", "shop").AssertProp("has_secret_key", true)
 	address := sellWithImage(t, client, photo(t, 300, 300, 0))
-	client.Command("storage:show").AssertSuccessful()
+	client.Command("storage:show").AssertSuccessful().AssertOutputMissing(another)
 
 	// The secret in .env goes along, so nobody has to look it up...
 	owner.PutJSON(storagePath, bucket.form(obj{"secret_key": ""})).AssertOK().AssertProp("in_env", false).AssertProp("uses_bucket", true)
+	client.Command("storage:show").AssertSuccessful().AssertOutputMissing(another)
+
+	// An older version would look in the wrong one, so ./slate rollback asks...
+	second := newBucket(t)
+	maps.Copy(second.files, bucket.files)
+	owner.PutJSON(storagePath, second.form(nil)).AssertOK()
+	client.Command("storage:show").AssertSuccessful().AssertOutputContains(another)
+	owner.PutJSON(storagePath, bucket.form(nil)).AssertOK()
 
 	owner.PutJSON(storagePath, obj{"uses_bucket": false}).AssertOK()
 	files := bucket.names()

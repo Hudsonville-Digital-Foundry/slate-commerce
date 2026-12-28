@@ -116,6 +116,24 @@ func bucketInEnv(ctx context.Context) Bucket {
 	}
 }
 
+// same tells whether files that are in one are also in the other. Keys and the
+// public address can change without that.
+func (b Bucket) same(other Bucket) bool {
+	address := func(b Bucket) string {
+		return strings.TrimSuffix(strings.TrimRight(b.Endpoint, "/"), "/"+b.Name)
+	}
+
+	return b.Name == other.Name && address(b) == address(other)
+}
+
+// EnvHasAnother says that the environment names another bucket than the one with
+// the files. Versions that only know the environment would look there.
+func (s Settings) EnvHasAnother(ctx context.Context) bool {
+	env := bucketInEnv(ctx)
+
+	return env.Name != "" && s.Bucket.Name != "" && !s.Bucket.same(env)
+}
+
 func (b Bucket) open(ctx context.Context) (*storage.Disk, error) {
 	if b == bucketInEnv(ctx) {
 		return storage.Use(bucket), nil
