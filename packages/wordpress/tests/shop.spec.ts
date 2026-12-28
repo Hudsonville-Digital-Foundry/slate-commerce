@@ -136,6 +136,8 @@ test('staff preview a draft, which stays hidden from everyone else', async ({ pa
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('link', { name: 'Products', exact: true }).click();
     await page.getByRole('link', { name: 'Add product' }).click();
+    // The list of products has a field for a title too...
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add product');
     await page.getByLabel('Title').first().fill('Harbor print');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Product created.')).toBeVisible();
