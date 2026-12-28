@@ -58,6 +58,8 @@ func TestStaffPreviewADraft(t *testing.T) {
 	withStatus(t, client, mug.ProductID, models.ProductActive)
 	client.GetJSON(path + "?preview=" + url.QueryEscape(token)).AssertOK().AssertJSONMissingPath("preview")
 
+	client.GetJSON("/api/storefront/products/preview?preview="+url.QueryEscape(token)).AssertJSONPath("title", "Mug").AssertJSONMissingPath("preview")
+
 	withStatus(t, client, mug.ProductID, models.ProductArchived)
 	client.Travel(catalog.PreviewsFor - time.Minute)
 	client.GetJSON(path + "?preview=" + url.QueryEscape(token)).AssertOK()
@@ -67,12 +69,12 @@ func TestStaffPreviewADraft(t *testing.T) {
 
 func TestAPreviewIsForOneProduct(t *testing.T) {
 	client := tests.New(t)
-	mug, hat := sell(t, client.Context(), "Mug", 1200, 3), sell(t, client.Context(), "Hat", 900, 3)
+	mug := sell(t, client.Context(), "Mug", 1200, 3)
+	sell(t, client.Context(), "Hat", 900, 3)
 	withStatus(t, client, mug.ProductID, models.ProductDraft)
-	withStatus(t, client, hat.ProductID, models.ProductDraft)
 	_, token := previewed(t, signIn(client, models.RoleManager), mug.ProductID)
 
-	// A new handle doesn't break the link, and another product's handle doesn't show that one...
+	// The link decides, also when its handle is another product's by now...
 	client.GetJSON("/api/storefront/products/hat?preview="+url.QueryEscape(token)).AssertJSONPath("title", "Mug")
 
 	_, err := model.Query[models.Product]().WhereEq("id", mug.ProductID).Update(client.Context(), db.Values{"deleted_at": date.Now(client.Context())})

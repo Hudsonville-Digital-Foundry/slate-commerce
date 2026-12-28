@@ -326,12 +326,17 @@ func IndexProducts(r *web.Request) *web.Response {
 }
 
 func ShowProduct(r *web.Request) *web.Response {
-	found, err := findProduct(r)
-	token := r.URL.Query().Get("preview")
-	preview := token != "" && db.IsNotFound(err)
-	if preview {
-		found, err = catalog.Previewed(r, token)
+	if token := r.URL.Query().Get("preview"); token != "" {
+		found, err := catalog.Previewed(r, token)
+		if err == nil {
+			return showPreview(r, found)
+		}
+		if !db.IsNotFound(err) {
+			return web.Fail(err)
+		}
 	}
+
+	found, err := findProduct(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -341,13 +346,24 @@ func ShowProduct(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if preview {
-		products[0].Preview = true
+	return cached(web.JSON(products[0]))
+}
 
-		return web.JSON(products[0]).WithHeader("Cache-Control", "private, no-store")
+// showPreview answers with the product that a token is for, whatever the handle in
+// the address is. It may have gone on sale since.
+func showPreview(r *web.Request, found models.Product) *web.Response {
+	onSale, err := models.OnSale(store.From(r).ID).WhereEq("id", found.ID).Exists(r)
+	if err != nil {
+		return web.Fail(err)
 	}
 
-	return cached(web.JSON(products[0]))
+	products, err := describeProducts(r, []models.Product{found})
+	if err != nil {
+		return web.Fail(err)
+	}
+	products[0].Preview = !onSale
+
+	return web.JSON(products[0]).WithHeader("Cache-Control", "private, no-store")
 }
 
 func describeProducts(ctx context.Context, products []models.Product) ([]product, error) {
