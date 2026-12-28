@@ -13,6 +13,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/commands"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/schema"
@@ -75,6 +76,7 @@ func Options() laravel.Options {
 			mails.Package{},
 			texts.Package{},
 			events.Package{},
+			images.Package{},
 			marketing.Package{},
 			webhooks.Package{},
 			syncing.Package{},

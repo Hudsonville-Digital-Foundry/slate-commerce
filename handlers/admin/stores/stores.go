@@ -27,10 +27,22 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	saved, err := model.Find[models.Store](r, models.FirstStore)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	first := store.First(r)
+	siteURL := first.SiteURL
+	if siteURL == first.URL {
+		siteURL = ""
+	}
 
 	return inertia.Render("Admin/Stores", inertia.Props{
-		"first": map[string]any{"id": first.ID, "name": first.Name, "url": first.URL, "site_url": first.SiteURL}, "others": rows,
+		"first": map[string]any{
+			"id": first.ID, "name": first.Name, "url": first.URL, "site_url": siteURL, "reply_to": saved.ReplyTo, "in_env": saved.Name == "",
+		},
+		"others":      rows,
 		"price_lists": lists,
 	})
 }
@@ -58,10 +70,29 @@ func Store(r *web.Request) *web.Response {
 	return respond.Moved(r, err, "/admin/stores?store="+strconv.FormatInt(saved.ID, 10), saved.Name+" is added, and you're working on it now.")
 }
 
+type firstForm struct{ stores.FirstDetails }
+
+func (f *firstForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required, rule.Max(255)),
+		rule.Field(&f.SiteURL, rule.Max(255)),
+		rule.Field(&f.ReplyTo, rule.Email, rule.Max(255)),
+	)
+}
+
 func Update(r *web.Request) *web.Response {
 	row, err := model.FromRoute[models.Store](r)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if row.ID == models.FirstStore {
+		f, err := r.Validate[firstForm]()
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		return respond.Saved(r, stores.SaveFirst(r, f.FirstDetails), "Store saved.")
 	}
 
 	f, err := r.Validate[form]()

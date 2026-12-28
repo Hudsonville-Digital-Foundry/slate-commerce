@@ -46,6 +46,7 @@ var Ticks = []laravel.Tick{
 	{Name: "report-emails", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: reports.SendDue},
 	{Name: "import", Every: 3 * time.Second, Jitter: time.Second, When: server, Run: importer.Work},
 	{Name: "convert", Every: 2 * time.Second, Jitter: time.Second, When: server, Run: videos.Work},
+	{Name: "move-files", Every: 5 * time.Second, Jitter: time.Second, When: server, Run: videos.WorkOnMove},
 	{Name: "prune", Every: 6 * time.Hour, Jitter: time.Hour, When: server, Run: prune},
 }
 

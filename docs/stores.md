@@ -40,7 +40,11 @@ Your customers sign in with the same email address everywhere, and see only the 
 5. Choose its products: on a product's page, under **Sold in**. You can sell the same product in several stores. They all take it from the same stock.
 6. [Deploy its site](hosting.md), or point a storefront that you host elsewhere at the new address.
 
-Your first store keeps its name and address in the [settings on the server](configuration.md).
+## Your first store
+
+The installer asked for the name of your first store. To change it, open **Stores** and choose **Edit**. That's also where you say where its site is, if you [host that somewhere else](hosting.md#hosting-it-somewhere-else), and where answers to its emails go.
+
+Once you've saved it there, Slate stops reading `APP_NAME` and `STOREFRONT_URL` in the [settings on the server](configuration.md), so there's one place to look. Its address stays on the server, because Slate and its HTTPS certificate need it before anything else runs. [Changing the address](configuration.md#changing-the-address) explains how.
 
 ## Prices
 

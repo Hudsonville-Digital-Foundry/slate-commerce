@@ -40,35 +40,22 @@ You don't need this to start. It takes the work of sending images off your serve
 1. Make a bucket for this store alone.
 2. Put a CDN in front of it that lets anyone read the files, on a domain such as `images.example.com`. For R2, connect a custom domain to the bucket. For S3, use CloudFront.
 3. Make a key that can read, write, and delete files in this bucket only.
-4. Add the settings to `.env`:
+4. In the admin, open **Image storage** and choose your service. Only owners can, and people with a role that manages modules.
+5. Fill in the form:
 
-   ```ini
-   AWS_BUCKET=my-shop-images
-   AWS_URL=https://images.example.com
-   AWS_ACCESS_KEY_ID=...
-   AWS_SECRET_ACCESS_KEY=...
-   AWS_DEFAULT_REGION=us-east-1
-   ```
-
-   | Setting | |
+   | Field | |
    | :-- | :-- |
-   | `AWS_URL` | The CDN's address. Without it, shoppers get images from the bucket itself, which then has to be public. |
-   | `AWS_DEFAULT_REGION` | The bucket's region. `auto` for R2. |
-   | `AWS_ENDPOINT` | The service's address, such as `https://<account>.r2.cloudflarestorage.com`. Leave it out for Amazon S3. |
-   | `AWS_USE_PATH_STYLE_ENDPOINT` | `true` for services that need it, such as MinIO |
+   | **Bucket** | Its name |
+   | **Address of the service** | Your service calls it the endpoint. For R2 it looks like `https://<account>.r2.cloudflarestorage.com`. Amazon S3 doesn't need one. |
+   | **Region** | Where the bucket is, such as `us-east-1`. R2 doesn't need one. |
+   | **Public address** | The CDN's address. Without it, shoppers get images from the bucket itself, which then has to be public. |
+   | **Access key ID** and **Secret access key** | The key from step 3. Slate encrypts them, and never shows the secret one again. On a server at Amazon with an IAM role, leave both empty. |
 
-5. Restart Slate, then move the images you have:
+6. Choose **Try it and save**. Slate puts a small file in the bucket, looks at it through the public address, and deletes it. If any of that fails, it tells you what went wrong and nothing changes.
+7. Choose **Move them to the bucket** to bring the images and videos you already have. That happens in the background, and shoppers keep seeing them. If your server restarts halfway, it carries on afterwards.
+8. Build your shop again, so that its pages use the CDN.
 
-   ```shell
-   ./slate restart
-   ./slate images:process
-   ```
-
-   This first checks that Slate can write to the bucket and that the CDN shows the file. If not, it says what is wrong and moves nothing. If it stops halfway, run it again.
-
-6. Build your shop again, so that its pages use the CDN.
-
-`images:process` moves videos too. New images and videos go to the bucket from then on, and a video waits on your server until it is converted. The old addresses of images keep working, because Slate gets the files from the bucket.
+New images and videos go to the bucket from the moment you save, and a video waits on your server until it is converted. The old addresses of images keep working, because Slate gets the files from the bucket.
 
 Let the CDN pass on requests for a part of a file, which most do by themselves. Safari needs that to play videos.
 
@@ -81,8 +68,33 @@ Files never change once they are stored, so let the CDN and browsers keep them f
 
 `./slate backup` doesn't include what is in the bucket. Turn on versioning at your storage service if it has that, or copy the bucket somewhere else now and then.
 
-`images:process` leaves the files it moved on your server, in `storage/app/public/products`. You can delete them once your shop shows the images from the CDN.
+Slate leaves the images it moved on your server, in `storage/app/public/products`. You can delete them once your shop shows the images from the CDN.
 
 ## Going back
 
-Copy the bucket's `products` folder to `storage/app/public/products`, remove `AWS_BUCKET` from `.env`, and restart Slate. To move to another bucket, copy the folder there and change the settings.
+Open **Image storage**, choose **On this server**, and save. Then choose **Move them to your server**. Keep the bucket until that's done, because shoppers still get their images from it.
+
+To move to another bucket, copy the `products` folder there first, and then change the settings. Slate checks that your images are in the new one before it switches.
+
+## Settings in `.env`
+
+You can also put the bucket in [Slate's settings on the server](configuration.md), which used to be the only way. Those settings count until you save **Image storage** in the admin. After that, Slate only looks at what you saved there.
+
+```ini
+AWS_BUCKET=my-shop-images
+AWS_URL=https://images.example.com
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_DEFAULT_REGION=us-east-1
+```
+
+| Setting | |
+| :-- | :-- |
+| `AWS_URL` | The public address |
+| `AWS_DEFAULT_REGION` | The region. `auto` for R2. |
+| `AWS_ENDPOINT` | The address of the service. Leave it out for Amazon S3. |
+| `AWS_USE_PATH_STYLE_ENDPOINT` | `true` for services that need it, such as MinIO |
+
+Run `./slate restart` after a change, and `./slate images:process` to move the images you have. `./slate storage:show` says where images go now, and which settings Slate uses.
+
+If you ever [go back](updating.md#going-back) to a version of Slate from before this page was in the admin, it only knows the settings in `.env`. So `./slate rollback` stops when your images are in a bucket that isn't there yet, or when `.env` names another one. Fill in the bucket you use now, and run it again.

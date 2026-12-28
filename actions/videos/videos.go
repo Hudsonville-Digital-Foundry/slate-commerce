@@ -217,7 +217,7 @@ func Move(ctx context.Context, report func(moved int, address string, failure er
 			return moved, err
 		}
 
-		failure := move(ctx, video, disk)
+		failure := move(ctx, video)
 		if ctx.Err() != nil {
 			return moved, ctx.Err()
 		}
@@ -233,15 +233,26 @@ func Move(ctx context.Context, report func(moved int, address string, failure er
 	return moved, nil
 }
 
-func move(ctx context.Context, video models.Video, disk string) error {
+func move(ctx context.Context, video models.Video) error {
+	from, err := images.Disk(ctx, video.Disk)
+	if err != nil {
+		return err
+	}
+	to, err := images.Current(ctx)
+	if err != nil {
+		return err
+	}
+
 	for i := range video.Sizes.V {
 		name := versionPath(video, i)
-		if err := storage.Use(video.Disk).CopyToDisk(ctx, name, storage.Use(disk), name); err != nil {
+		if err := from.CopyToDisk(ctx, name, to.Disk, name); err != nil {
 			return err
 		}
 	}
 
-	return model.Update(ctx, &video, db.Values{"disk": disk})
+	return to.Record(ctx, func(ctx context.Context) error {
+		return model.Update(ctx, &video, db.Values{"disk": to.Name})
+	})
 }
 
 // Prune deletes the videos that no product has had for a while.
@@ -264,8 +275,16 @@ func Prune(ctx context.Context) error {
 			}
 		}
 
+		if video.Disk == "" {
+			continue
+		}
+		disk, err := images.Disk(ctx, video.Disk)
+		if err != nil {
+			return err
+		}
+
 		for i := range video.Sizes.V {
-			if err := storage.Use(video.Disk).Delete(ctx, versionPath(video, i)); err != nil {
+			if err := disk.Delete(ctx, versionPath(video, i)); err != nil {
 				return err
 			}
 		}

@@ -45,7 +45,7 @@ Slate asks the payment provider before it calls an order paid. The webhook makes
 
 ## Images don't upload or don't show
 
-If you use a [bucket](images.md#using-a-bucket-and-a-cdn), run `./slate images:process`. It says whether Slate can't write to the bucket or shoppers can't read from it.
+If you use a [bucket](images.md#using-a-bucket-and-a-cdn), open **Image storage** in the admin and save it again. Slate tries the bucket then, and says whether Slate can't write to the bucket or shoppers can't read from it.
 
 ## A video isn't in the shop
 

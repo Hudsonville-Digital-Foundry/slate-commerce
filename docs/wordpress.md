@@ -11,7 +11,7 @@ You need WordPress 6.4 or later and a Slate store that shoppers can reach, such 
 
 1. Download `slate-commerce.zip` from the version of Slate that you run, on [the releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases). In WordPress, open **Plugins**, **Add New**, **Upload Plugin**, and activate it.
 2. Open **Settings**, **Slate**, and enter the address of your store.
-3. In Slate's environment, set `STOREFRONT_URL` to the address of your WordPress site, so that the checkout and emails link back to it.
+3. In Slate's admin under **Stores**, edit your store and enter your WordPress site as the **Address of the site**, so that the checkout and emails link back to it.
 
 The plugin adds six pages:
 

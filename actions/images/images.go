@@ -7,13 +7,13 @@ import (
 	"cmp"
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"path"
 	"slices"
 	"strconv"
 	"strings"
 
-	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
@@ -33,16 +33,10 @@ const (
 	mount = "/storage/"
 )
 
-func configured(ctx context.Context, disk string) bool {
-	_, ok := config.From(ctx).Filesystems.Disks[disk]
-
-	return ok
-}
-
 // CurrentDisk is the name of the disk that new images and videos go to. A
 // paused copy keeps them itself, because the bucket belongs to the real store.
 func CurrentDisk(ctx context.Context) string {
-	if configured(ctx, bucket) && !pause.On(ctx) {
+	if load(ctx).UsesBucket && !pause.On(ctx) {
 		return bucket
 	}
 
@@ -76,34 +70,49 @@ func Keep(ctx context.Context, contents []byte, extension string) (models.Stored
 
 // keep stores an image that was cleaned.
 func keep(ctx context.Context, name string, contents []byte) (models.StoredImage, error) {
-	disk := CurrentDisk(ctx)
 	made := resize(ctx, contents)
 
-	if err := storage.Use(disk).Put(ctx, name, contents); err != nil {
+	stored, err := put(ctx, name, contents, made)
+	if errors.Is(err, ErrSwitched) {
+		return put(ctx, name, contents, made)
+	}
+
+	return stored, err
+}
+
+func put(ctx context.Context, name string, contents []byte, made resized) (stored models.StoredImage, err error) {
+	to, err := Current(ctx)
+	if err != nil {
+		return stored, err
+	}
+
+	if err := to.Put(ctx, name, contents); err != nil {
 		return models.StoredImage{}, fmt.Errorf("storing an image: %w", err)
 	}
 
 	for _, file := range made.files {
-		if err := storage.Use(disk).Put(ctx, resizedPath(name, file.width), file.contents); err != nil {
+		if err := to.Put(ctx, resizedPath(name, file.width), file.contents); err != nil {
 			return models.StoredImage{}, fmt.Errorf("storing a smaller image: %w", err)
 		}
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.StoredImage, error) {
-		stored, _, err := model.UpdateOrCreate[models.StoredImage](ctx, db.Values{"path": name}, db.Values{
-			"disk": disk, "width": made.width, "height": made.height, "widths": db.NewJSON(made.widths()), "cleaned": true,
+	err = to.Record(ctx, func(ctx context.Context) error {
+		stored, _, err = model.UpdateOrCreate[models.StoredImage](ctx, db.Values{"path": name}, db.Values{
+			"disk": to.Name, "width": made.width, "height": made.height, "widths": db.NewJSON(made.widths()), "cleaned": true,
 		})
 		if err != nil {
-			return stored, err
+			return err
 		}
 
 		_, err = model.Query[models.ProductMedium]().WhereEq("url", URL(stored)).Update(ctx, db.Values{"stored_image_id": stored.ID})
 		if err != nil {
-			return stored, err
+			return err
 		}
 
-		return stored, queueAnimation(ctx, stored)
+		return queueAnimation(ctx, stored)
 	})
+
+	return stored, err
 }
 
 func resizedPath(name string, width int) string {
@@ -117,7 +126,7 @@ func URL(stored models.StoredImage) string { return mount + stored.Path }
 // it.
 func Name(ctx context.Context, address string) (string, bool) {
 	name, ok := strings.CutPrefix(store.Relative(ctx, address), mount)
-	if !ok && configured(ctx, bucket) {
+	if !ok && load(ctx).Bucket.Name != "" {
 		name, ok = strings.CutPrefix(address, strings.TrimSuffix(FileAddress(ctx, bucket, folder+"x"), folder+"x"))
 	}
 
@@ -141,13 +150,15 @@ func Find(ctx context.Context, address string) (*models.StoredImage, error) {
 
 // FileAddress is where browsers get a file.
 func FileAddress(ctx context.Context, disk, name string) string {
-	// The address of a local disk follows the request, and a store has only one...
-	if _, local := config.From(ctx).Filesystems.Disks[disk].(config.LocalDisk); !local && configured(ctx, disk) {
-		if address, err := storage.Use(disk).URL(ctx, name); err == nil {
-			return address
+	if disk == bucket {
+		if there, err := Disk(ctx, bucket); err == nil {
+			if address, err := there.URL(ctx, name); err == nil {
+				return address
+			}
 		}
 	}
 
+	// The address of a local disk follows the request, and a store has only one...
 	return store.From(ctx).Absolute(mount + name)
 }
 
@@ -272,32 +283,33 @@ func Thumbnail(ctx context.Context, image models.ProductMedium) string {
 func Holder(ctx context.Context, name string) (disk *storage.Disk, file string, err error) {
 	file = folder + name
 
-	if configured(ctx, bucket) {
+	if load(ctx).Bucket.Name != "" {
 		there, err := storage.Use(server).Exists(ctx, file)
 		if err != nil {
 			return nil, "", err
 		}
 		if !there {
-			return storage.Use(bucket), file, nil
+			disk, err := Disk(ctx, bucket)
+
+			return disk, file, err
 		}
 	}
 
 	return storage.Use(server), file, nil
 }
 
-func read(ctx context.Context, name string, disks ...string) ([]byte, error) {
+func read(ctx context.Context, file string, disks ...string) ([]byte, error) {
 	var problem error
 
-	for _, disk := range disks {
-		if !configured(ctx, disk) {
-			continue
-		}
-
-		contents, err := storage.Use(disk).GetWithLimit(ctx, name, Largest)
+	for _, name := range disks {
+		disk, err := Disk(ctx, name)
 		if err == nil {
-			return contents, nil
+			var contents []byte
+			if contents, err = disk.GetWithLimit(ctx, file, Largest); err == nil {
+				return contents, nil
+			}
 		}
-		problem = err
+		problem = errors.Join(problem, err)
 	}
 
 	return nil, problem

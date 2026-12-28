@@ -8,7 +8,6 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/storage"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/ffmpeg"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -44,7 +43,12 @@ func retryAnimation(ctx context.Context, stored models.StoredImage) (queued bool
 
 // Animate makes the smaller sizes of a GIF, as animated WebP files.
 func Animate(ctx context.Context, stored models.StoredImage, report func(percent int) error) error {
-	contents, err := storage.Use(stored.Disk).GetWithLimit(ctx, stored.Path, Largest)
+	disk, err := place(ctx, stored.Disk)
+	if err != nil {
+		return err
+	}
+
+	contents, err := disk.GetWithLimit(ctx, stored.Path, Largest)
 	if err != nil {
 		return err
 	}
@@ -86,11 +90,13 @@ func Animate(ctx context.Context, stored models.StoredImage, report func(percent
 			continue
 		}
 
-		if err := storage.Use(stored.Disk).Put(ctx, resizedPath(stored.Path, output.Width), file); err != nil {
+		if err := disk.Put(ctx, resizedPath(stored.Path, output.Width), file); err != nil {
 			return err
 		}
 		made = append(made, output.Width)
 	}
 
-	return model.Update(ctx, &stored, db.Values{"width": info.Width, "height": info.Height, "widths": db.NewJSON(made)})
+	return disk.Record(ctx, func(ctx context.Context) error {
+		return model.Update(ctx, &stored, db.Values{"width": info.Width, "height": info.Height, "widths": db.NewJSON(made)})
+	})
 }

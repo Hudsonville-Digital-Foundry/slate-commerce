@@ -6,12 +6,14 @@ import (
 	"go.laravel.com/model"
 )
 
-// FirstStore is the store that every installation starts with. Its name and
-// addresses are in the environment, and whatever doesn't name a store is its.
+// FirstStore is the store that every installation starts with. Whatever doesn't
+// name a store is its.
 const FirstStore int64 = 1
 
-// Store is one of the stores that an installation runs. Its fields are empty
-// for the first one. Package store has the settings of any store.
+// Store is one of the stores that an installation runs. The first one has no URL
+// or Email, because those are the installation's own. Its other fields are empty
+// until staff change them, and the environment has them until then. Package store
+// has the settings of any store.
 type Store struct {
 	model.Model
 

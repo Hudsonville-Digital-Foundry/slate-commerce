@@ -92,7 +92,7 @@ docker run -d --name slate-test-registry -p 127.0.0.1:5555:5000 registry:2 > /de
 for version in v0.0.1-beta.1 v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
     # shellcheck disable=SC2016
     case $version in
-        v0.0.1) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != stores:list ] && exec ./slate \"$@\"", "sh"]' ;;
+        v0.0.1) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != stores:list ] && [ \"$1\" != storage:show ] || exit 1; [ \"$1\" = migrate:status ] || exec ./slate \"$@\"; ./slate \"$@\" | sed \"/email_accounts/s/$/, not registered/\"", "sh"]' ;;
         v0.0.3 | v2.0.0) entrypoint='ENTRYPOINT ["false"]' ;;
         v0.0.4) entrypoint='ENTRYPOINT ["sh", "-c", "[ \"$1\" != migrate ] || exec ./slate migrate --force; sleep 600", "sh"]' ;;
         *) entrypoint= ;;
@@ -196,6 +196,18 @@ sql "insert into stores (name, url, site_url, email, reply_to, created_at, updat
 ./slate rollback && { echo "It went back to a version that mixes the stores."; exit 1; }
 running v0.0.2
 sql "delete from stores where name = 'Second'"
+sql "insert into stored_images (path, disk, width, height, widths, cleaned, created_at, updated_at) values ('products/a.jpg', 's3', 0, 0, '[]', true, now(), now())"
+./slate rollback && { echo "It went back to a version that can't find the images."; exit 1; }
+running v0.0.2
+sql "delete from stored_images"
+sql "insert into videos (path, disk, used_at, sizes, created_at, updated_at) values ('products/a.mp4', 's3', now(), '[]', now(), now())"
+./slate rollback && { echo "It went back to a version that can't find the videos."; exit 1; }
+running v0.0.2
+sql "delete from videos"
+sql "insert into email_accounts (purpose, service, sender, settings, created_at, updated_at) values ('main', 'resend', 'shop@example.com', '', now(), now())"
+./slate rollback && { echo "It went back to a version that can't send email."; exit 1; }
+running v0.0.2
+sql "delete from email_accounts"
 visit
 ./slate rollback
 visited

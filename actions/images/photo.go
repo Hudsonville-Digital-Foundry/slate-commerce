@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/kovidgoyal/imaging"
-	"go.laravel.com/storage"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
@@ -55,11 +54,17 @@ func PhotoOf(ctx context.Context, stored models.StoredImage, narrowest, widest f
 	}
 
 	name := fmt.Sprintf("%s-photo-%dx%d.jpg", strings.TrimSuffix(stored.Path, path.Ext(stored.Path)), photo.Width, photo.Height)
-	if err := storage.Use(CurrentDisk(ctx)).Put(ctx, name, photo.Contents); err != nil {
+	to := CurrentDisk(ctx)
+	disk, err := Disk(ctx, to)
+	if err != nil {
+		return photo, err
+	}
+
+	if err := disk.Put(ctx, name, photo.Contents); err != nil {
 		return photo, fmt.Errorf("storing a photo: %w", err)
 	}
 
-	photo.URL = FileAddress(ctx, CurrentDisk(ctx), name)
+	photo.URL = FileAddress(ctx, to, name)
 
 	return photo, nil
 }

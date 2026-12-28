@@ -17,7 +17,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
-	"go.laravel.com/storage"
 	"go.laravel.com/str"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
@@ -55,7 +54,7 @@ func convert(ctx context.Context, video *models.Video, report func(percent int) 
 	defer os.RemoveAll(work)
 
 	made := *video
-	made.Disk, made.Seconds, made.Sizes = images.CurrentDisk(ctx), info.Seconds, db.NewJSON(sizes(info.Width, info.Height))
+	made.Seconds, made.Sizes = info.Seconds, db.NewJSON(sizes(info.Width, info.Height))
 
 	outputs := make([]ffmpeg.Output, len(made.Sizes.V))
 	for i, size := range made.Sizes.V {
@@ -71,14 +70,20 @@ func convert(ctx context.Context, video *models.Video, report func(percent int) 
 		return err
 	}
 
+	to, err := images.Current(ctx)
+	if err != nil {
+		return err
+	}
 	for i, output := range outputs {
-		if err := put(ctx, output.File, made.Disk, versionPath(made, i)); err != nil {
+		if err := put(ctx, output.File, to, versionPath(made, i)); err != nil {
 			return err
 		}
 	}
 
-	err = model.Update(ctx, video, db.Values{
-		"disk": made.Disk, "seconds": made.Seconds, "sizes": made.Sizes, "poster_id": poster.ID, "original": "",
+	err = to.Record(ctx, func(ctx context.Context) error {
+		return model.Update(ctx, video, db.Values{
+			"disk": to.Name, "seconds": made.Seconds, "sizes": made.Sizes, "poster_id": poster.ID, "original": "",
+		})
 	})
 	if err != nil {
 		return err
@@ -123,14 +128,14 @@ func makePoster(ctx context.Context, video, file string) (models.StoredImage, er
 	return images.Keep(ctx, picture, "jpg")
 }
 
-func put(ctx context.Context, file, disk, name string) error {
+func put(ctx context.Context, file string, to images.Place, name string) error {
 	contents, err := os.Open(file)
 	if err != nil {
 		return err
 	}
 	defer contents.Close()
 
-	return storage.Use(disk).WriteStream(ctx, name, contents)
+	return to.WriteStream(ctx, name, contents)
 }
 
 func client(ctx context.Context, timeout time.Duration) *httpclient.Client {
