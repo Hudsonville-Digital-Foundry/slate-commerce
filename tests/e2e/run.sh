@@ -44,7 +44,7 @@ if [ -n "$key" ]; then
     case $key in sk_test_*) ;; *) echo "SLATE_E2E_STRIPE_KEY has to start with sk_test_." >&2; exit 1 ;; esac
     go build -o "$work/slate" .
     # Stripe can't reach this computer, so its own tool passes the webhooks on.
-    export STRIPE_API_KEY=$key
+    export STRIPE_API_KEY="$key"
     stripe=stripe/stripe-cli:v1.57.0
     SLATE_E2E_STRIPE_WEBHOOK_SECRET=$(docker run --rm -e STRIPE_API_KEY "$stripe" listen --print-secret)
     start stripe docker run --rm --name slate-e2e-stripe --network host -e STRIPE_API_KEY "$stripe" listen \

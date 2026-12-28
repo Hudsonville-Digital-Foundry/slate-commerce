@@ -66,7 +66,7 @@ jobs:
             echo "::warning::Nobody paid on Stripe's own page, because there is no STRIPE_TEST_KEY."
           fi
       - if: failure()
-        run: cat tests/e2e/results/*/error-context.md
+        run: cat tests/e2e/results/*/error-context.md || true
       # Anyone can download these, so they stay away from a real key.
       - if: failure() && env.STRIPE == 'false'
         uses: actions/upload-artifact@v7
