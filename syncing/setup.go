@@ -117,47 +117,47 @@ func Configure(ctx context.Context, c models.SyncConnection, name string, values
 		}
 	}
 
-	if err := model.Save(ctx, &c); err != nil || !reprices {
-		return c, err
+	if !reprices {
+		return c, model.Save(ctx, &c)
 	}
 
-	return c, reprice(ctx, c.ID)
+	return c, changing(ctx, nil, func(ctx context.Context, e *engine) error {
+		if err := model.Save(ctx, &c); err != nil {
+			return err
+		}
+
+		return e.reprice(ctx, c.ID)
+	})
 }
 
 // reprice sends the prices of everything that is listed on a marketplace again.
-func reprice(ctx context.Context, connectionID int64) error {
+func (e *engine) reprice(ctx context.Context, connectionID int64) error {
 	ids, err := model.Query[models.SyncRecord]().WhereEq("sync_connection_id", connectionID).WhereNotNull("sync_variant_id").WhereEq("missing", false).
 		Distinct().Pluck[int64](ctx, "sync_product_id")
 	if err != nil {
 		return err
 	}
 
-	return changing(ctx, nil, func(ctx context.Context, e *engine) error {
-		for _, id := range ids {
-			f, err := e.family(ctx, id)
-			if err != nil {
-				if err := ignoreMissing(err); err != nil {
-					return err
-				}
+	for _, id := range ids {
+		f, err := e.family(ctx, id)
+		if err != nil {
+			return err
+		}
 
-				continue
-			}
-
-			for _, r := range f.records {
-				if r.SyncConnectionID == connectionID && r.SyncVariantID != nil {
-					delete(r.Agreed.V, connector.Price)
-				}
-			}
-
-			f.settle()
-
-			if err := f.save(ctx); err != nil {
-				return err
+		for _, r := range f.records {
+			if r.SyncConnectionID == connectionID && r.SyncVariantID != nil {
+				delete(r.Agreed.V, connector.Price)
 			}
 		}
 
-		return nil
-	})
+		f.settle()
+
+		if err := f.save(ctx); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // Connect adds a connection. With the first one, Slate's own catalog joins in

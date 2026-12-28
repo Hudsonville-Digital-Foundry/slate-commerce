@@ -145,6 +145,41 @@ func TestMarketplacePricesCanEndIn99(t *testing.T) {
 	s.want("switched off", asked(mug), 23.0)
 }
 
+func TestAPriceThatIsOnItsWayDoesNotHideNewSettings(t *testing.T) {
+	s := newSync(t)
+	mug := s.sellPictured("Mug", 2000, 3)
+	etsy := s.connectEtsy()
+
+	// Staff change the settings right when Etsy is told a price...
+	changeMidway := func(values map[string]string) {
+		s.etsy.before = func(method, path string, _ *httpclienttest.Request) httpclienttest.Answer {
+			if method == "PUT" && strings.HasSuffix(path, "/inventory") {
+				s.etsy.before = nil
+				_, err := syncing.Configure(s.ctx, s.reload(etsy), "", values)
+				must(t, err)
+			}
+
+			return nil
+		}
+	}
+	asked := func() any { return offeringOf(s.etsy.having(mug.SKU).product(mug.SKU))["price"] }
+
+	changeMidway(map[string]string{"end_in_99": "true"})
+	s.listOnEtsy(etsy, mug.ProductID, mugDetails("Blue mug"))
+	s.run()
+	s.healthy()
+	s.want("changed while it was listed", asked(), 22.99)
+
+	_, err := model.Query[models.Variant]().WhereEq("id", mug.ID).Update(s.ctx, db.Values{"price": 3000})
+	must(t, err)
+	changeMidway(map[string]string{"markup": "20"})
+	must(t, syncing.CheckNow(s.ctx, s.slateConnection(), true))
+	s.run()
+	s.run()
+	s.healthy()
+	s.want("changed while a price was sent", asked(), 36.99)
+}
+
 func TestEtsyRenewsItsToken(t *testing.T) {
 	s := newSync(t)
 	etsy := s.connectEtsy()
