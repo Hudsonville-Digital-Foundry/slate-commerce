@@ -67,6 +67,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/whatsnew"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
 )
@@ -111,6 +112,9 @@ var tradeInLimits = web.Limits{Fields: 20_000}
 func everyoneRoutes(route *routing.Router) {
 	route.Get("/", dashboard.Show).Name("admin.dashboard")
 	route.Post("/logout", sessions.Destroy)
+
+	route.Get("/whats-new", whatsnew.Index)
+	route.Put("/whats-new", whatsnew.Update)
 
 	route.Get("/account", account.Show)
 	route.Put("/account/alerts", account.UpdateAlerts)

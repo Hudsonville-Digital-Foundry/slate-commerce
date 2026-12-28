@@ -22,7 +22,7 @@ When the new version doesn't work, visitors never see it and the old one keeps r
 
 A version that brings a newer Postgres or Caddy restarts those, which interrupts the store for a few seconds.
 
-`./slate status` shows the version you have. What changed is on the [releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases).
+`./slate status` shows the version you have. Your staff see [what's new](#seeing-whats-new) in the admin, and the [releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases) lists every change.
 
 ### Updating from the admin
 
@@ -41,6 +41,14 @@ To keep updates out of the admin, run `./slate admin-updates off`.
 Slate itself can't touch your server. It leaves a note in the folder `updater/requests`, and the server's cron looks there every minute. All it accepts is a newer published version of Slate, or automatic updates on or off. So someone who gets into your admin can't install anything else.
 
 Once a day, Slate asks GitHub which versions are out. GitHub sees your server's address, and nothing about your store. To stop that, set `UPDATE_CHECK=false` in [`.env`](configuration.md). A [paused](#switching-a-restored-store-on) store doesn't ask either.
+
+### Seeing what's new
+
+The first time you open the admin after an update, Slate shows you what changed. If you've been away for a while, you get everything since your last visit, even if that was five updates ago. Close the window, and it stays away until the next update.
+
+Everyone on your staff gets their own list, about the things they can use. Someone who only packs orders won't read about tax settings. New people don't get one, since all of Slate is new to them.
+
+To read it again, select **What's new** at the bottom of the menu.
 
 ### New major versions
 

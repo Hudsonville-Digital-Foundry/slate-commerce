@@ -41,6 +41,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+      - name: Staff get to read what's new
+        run: |
+          grep -qF "{\"$VERSION\", []Note{" whatsnew/notes.go || {
+            echo "::error::whatsnew/notes.go says nothing about $VERSION. Add it, and tag that commit instead."
+            exit 1
+          }
       - run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       - name: Build for arm64 too
         run: docker run --privileged --rm tonistiigi/binfmt --install arm64 && docker buildx create --use

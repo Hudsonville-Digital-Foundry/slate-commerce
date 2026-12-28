@@ -31,6 +31,7 @@ import {
     Settings,
     ShoppingBag,
     Signpost,
+    Sparkles,
     SquareStack,
     Star,
     Store,
@@ -47,6 +48,7 @@ import { Notice } from '@/components/admin';
 import { Select } from '@/components/field';
 import { Mark } from '@/components/mark';
 import { Button } from '@/components/ui/button';
+import { WhatsNew, whatsNewPath } from '@/components/whats-new';
 import { isReadOnly, type Permission, ReadOnly, useCan } from '@/lib/access';
 import { forget } from '@/lib/check-in';
 import { cn } from '@/lib/utils';
@@ -131,7 +133,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 if (visit.method === 'get') {
                     return;
                 }
-                if (readOnly && visit.url.pathname !== '/admin/logout') {
+                if (readOnly && !['/admin/logout', whatsNewPath].includes(visit.url.pathname)) {
                     return false;
                 }
                 visit.headers['X-Store'] = String(managed);
@@ -224,6 +226,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         <ExternalLink className="size-4" aria-hidden />
                         View your store
                     </a>
+                    <Link
+                        href={whatsNewPath}
+                        aria-current={path === whatsNewPath ? 'page' : undefined}
+                        className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+                    >
+                        <Sparkles className="size-4" aria-hidden />
+                        What&rsquo;s new
+                    </Link>
                     <div className="mt-2 flex items-center gap-1 border-t pt-2">
                         <Link
                             href="/admin/account"
@@ -279,6 +289,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     <div className={cn('space-y-6', readOnly && 'read-only')}>{children}</div>
                 </ReadOnly>
             </main>
+            <WhatsNew />
         </div>
     );
 }

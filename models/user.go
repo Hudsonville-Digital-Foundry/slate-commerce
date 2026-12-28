@@ -29,9 +29,12 @@ type User struct {
 	// InvitedAt is set until they accept their invitation and choose a password.
 	InvitedAt *time.Time `json:"invited_at"`
 	// Alerts are the kinds of emails they want, or nil when they haven't chosen.
-	Alerts    *db.JSON[[]string] `json:"-"`
-	CreatedAt time.Time          `json:"created_at"`
-	UpdatedAt time.Time          `json:"updated_at"`
+	Alerts *db.JSON[[]string] `json:"-"`
+	// NewsSeen is the version of Slate whose news they saw last, or nil when they
+	// haven't signed in yet.
+	NewsSeen  *string   `json:"-"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 const (
