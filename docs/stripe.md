@@ -3,7 +3,7 @@
 The Stripe module sends shoppers to a payment page that Stripe hosts. Card numbers never reach your server.
 
 > [!WARNING]
-> Slate has only been tested against a simulated Stripe. Go through [Trying it](#trying-it) with a test key before you use a live one.
+> Slate has taken and refunded payments with Stripe's test mode, but it has never taken real money. Go through [Trying it](#trying-it) with a test key before you use a live one.
 
 ## Connecting
 
@@ -34,6 +34,8 @@ While a store in production has a test key, **Home** warns that shoppers can ord
 
 ## Good to know
 
-- Only cards are offered. Slower methods can take days to settle and would hold your stock for as long.
+- Shoppers can pay by card or with Link, Stripe's one-click checkout. Link can also offer them their bank or Klarna when Stripe thinks it suits the order. Stripe confirms all of these right away, so the order shows as paid. Slate leaves out methods that take days to settle, because they'd hold your stock for as long.
+- Don't want Klarna? Turn off **Pay later with Klarna** in your [Link settings](https://dashboard.stripe.com/settings/link) at Stripe. Bank payments come with Link, so the only way to lose those is to turn Link off in your [payment methods](https://dashboard.stripe.com/settings/payment_methods).
+- When there's a subscription in the cart, shoppers only see cards, because that's what Slate can charge again for the next order.
 - Your key and signing secret are stored encrypted with `APP_KEY`, and the admin doesn't show them again.
 - **Test payments** is a separate module for trying the checkout without Stripe. It can't be switched on in production.

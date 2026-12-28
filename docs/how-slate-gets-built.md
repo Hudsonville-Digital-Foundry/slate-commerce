@@ -29,7 +29,7 @@ You can see the result of every run [on GitHub](https://github.com/Hudsonville-D
 
 ## What that doesn't cover
 
-Claude writes most of the tests too, so a test can miss the same thing that the code did. The tests also talk to simulated versions of services such as Stripe and eBay, and Slate [hasn't had a security review](security.md) by anyone outside the project.
+Claude writes most of the tests too, so a test can miss the same thing that the code did. Most tests also talk to simulated versions of services such as Stripe and eBay, though each release has to take a payment in Stripe's own test mode first. And Slate [hasn't had a security review](security.md) by anyone outside the project.
 
 That's a big part of why we call Slate an early beta and ask you not to sell with it yet. [What's ready](status.md) lists what still needs a try in the real world.
 

@@ -216,13 +216,20 @@ const page = (session: Session) => `<!doctype html>
     const status = document.querySelector('[role=status]');
     const complete = document.querySelector('#test-source-authorize-3ds');
 
+    const submit = form.querySelector('button');
+
     async function pay(authenticated) {
+        // Stripe's buttons can't be used either while it thinks about it...
+        submit.disabled = complete.disabled = true;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
         const number = form.querySelector('#cardNumber').value.replaceAll(' ', '');
         const response = await fetch('', { method: 'POST', body: JSON.stringify({ number, authenticated }) });
         const result = await response.json();
 
         status.textContent = result.declined ? 'Your card was declined.' : '';
-        complete.hidden = !result.asksForAuthentication;
+        complete.hidden = complete.disabled = !result.asksForAuthentication;
+        submit.disabled = !result.declined;
 
         if (result.goTo) location.href = result.goTo;
     }

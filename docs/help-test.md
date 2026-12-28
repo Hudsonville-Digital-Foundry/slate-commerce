@@ -16,7 +16,7 @@ One of these is plenty. Pick the one closest to how you really sell.
 
 | Try this | You need | Start here |
 | --- | --- | --- |
-| Take a test payment with Stripe | A free Stripe account and its test keys | [Stripe](stripe.md#trying-it) |
+| Renew a subscription with a card that Stripe saved | A free Stripe account and its test keys | [Subscriptions](subscriptions.md#trying-it) |
 | Let Stripe Tax work out the tax on an order | A Stripe sandbox | [Stripe Tax](stripe-tax.md#trying-it) |
 | Pay for an order with PayPal | A PayPal developer sandbox | [PayPal](paypal.md#trying-it) |
 | Buy and print a shipping label | A Shippo test token | [Shipping labels](shipping-labels.md#trying-it) |

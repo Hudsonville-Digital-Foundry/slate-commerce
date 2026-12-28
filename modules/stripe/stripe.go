@@ -113,7 +113,7 @@ func (p Provider) Start(ctx context.Context, req payment.Request) (payment.Sessi
 		"success_url":         {req.ReturnURL},
 		"cancel_url":          {req.CancelURL},
 		"expires_at":          {strconv.FormatInt(req.ExpiresAt.Unix(), 10)},
-		// Cards settle at once. Slower methods would hold stock for days...
+		// Cards settle at once, and so does what Link adds. Slower methods would hold stock for days...
 		"allowed_payment_method_types[0]": {"card"},
 	}
 
@@ -128,6 +128,8 @@ func (p Provider) Start(ctx context.Context, req payment.Request) (payment.Sessi
 	if req.KeepCard {
 		form.Set("customer_creation", "always")
 		form.Set("payment_intent_data[setup_future_usage]", "off_session")
+		// Link also takes banks and Klarna, and renewals only charge cards...
+		form.Set("wallet_options[link][display]", "never")
 	}
 
 	client, err := connect(ctx)
