@@ -81,31 +81,21 @@ async function cardForm(page: Page): Promise<Frame> {
     return found!;
 }
 
-/** What each frame of the page asks for, without what is filled in. */
-function outline(page: Page): Promise<string[]> {
-    return Promise.all(
+/** What someone sees in each frame of the page. */
+async function outline(page: Page): Promise<string[]> {
+    const seen = await Promise.all(
         page.frames().map(async (frame) => {
             const { host, pathname } = new URL(frame.url(), 'https://nowhere');
             const parts = await frame
-                .locator('input, select, button, iframe')
-                .evaluateAll((all) =>
-                    all.map((each) =>
-                        [
-                            each.tagName,
-                            each.id,
-                            each.getAttribute('name'),
-                            each.getAttribute('data-testid'),
-                            each.getAttribute('title'),
-                        ]
-                            .filter(Boolean)
-                            .join(' '),
-                    ),
-                )
-                .catch(() => []);
+                .locator('body')
+                .ariaSnapshot({ timeout: 2000 })
+                .catch(() => '');
 
-            return `${host}${pathname.slice(0, 40)}: ${parts.join(', ')}`;
+            return parts && `${host}${pathname.slice(0, 40)}\n${parts}`;
         }),
     );
+
+    return seen.filter(Boolean);
 }
 
 /** Answers the bank's question that a 3D Secure card brings up. */
