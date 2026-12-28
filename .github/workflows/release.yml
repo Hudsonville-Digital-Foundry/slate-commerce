@@ -20,12 +20,23 @@ jobs:
   checks:
     uses: ./.github/workflows/checks.yml
 
+  # Also try this by hand before you push a tag: Actions, Store tests, Run workflow.
+  stripe:
+    uses: ./.github/workflows/store.yml
+    with:
+      stripe: true
+    secrets:
+      STRIPE_TEST_KEY: ${{ secrets.STRIPE_TEST_KEY }}
+
   release:
-    needs: checks
+    needs: [checks, stripe]
     runs-on: ubuntu-latest
     permissions:
       contents: write
       packages: write
+      # To sign what it publishes
+      attestations: write
+      id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -34,12 +45,19 @@ jobs:
       - name: Build for arm64 too
         run: docker run --privileged --rm tonistiigi/binfmt --install arm64 && docker buildx create --use
       - name: Publish the image
+        id: image
         run: >
-          docker buildx build --push --platform linux/amd64,linux/arm64
+          docker buildx build --push --metadata-file image.json --platform linux/amd64,linux/arm64
           --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           --label "org.opencontainers.image.version=$VERSION"
           --label "org.opencontainers.image.licenses=Apache-2.0"
           --tag "$IMAGE:$VERSION" $("$TEST_VERSION" || echo "--tag $IMAGE:latest") .
+          && echo "digest=$(jq -er '."containerimage.digest"' image.json)" >> "$GITHUB_OUTPUT"
+      - name: Sign the image
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
       - name: Anyone can download the image
         run: |
           docker logout ghcr.io
@@ -55,10 +73,39 @@ jobs:
           npm ci --prefix packages/storefront
           npm ci --prefix packages/wordpress
           packages/wordpress/zip.sh "$VERSION"
-      - name: Publish the release
+      - name: List what is in the image
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.image.outputs.digest }}
+          format: spdx-json
+          output-file: slate.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Sign the list
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          sbom-path: slate.spdx.json
+      - name: Gather the files
         run: |
           mkdir release
+          mv slate.spdx.json release/
+          # The admin is one bundle in the image, so its packages aren't in that list.
+          npm pkg set "version=${VERSION#v}"
+          npm sbom --package-lock-only --omit dev --sbom-format spdx > release/slate-admin.spdx.json
           cp deploy/compose.yaml deploy/slate packages/wordpress/slate-commerce.zip release/
           sed "s/:-unreleased}/:-$VERSION}/" deploy/install.sh > release/install.sh
           grep -q ":-$VERSION}" release/install.sh
+      - name: Sign the files
+        uses: actions/attest@v4
+        with:
+          subject-path: release/*
+      - name: Shops can check the signatures
+        run: |
+          for item in "oci://$IMAGE:$VERSION" release/*; do
+            gh attestation verify "$item" --repo "$GITHUB_REPOSITORY"
+          done
+      - name: Publish the release
+        run: |
           gh release create "$VERSION" release/* --verify-tag --generate-notes "--prerelease=$TEST_VERSION"

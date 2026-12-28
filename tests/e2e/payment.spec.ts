@@ -38,8 +38,8 @@ test('a shopper pays the right amount and gets their order', async ({ page, admi
     const [order, ...others] = await slate.ordersOf(email);
     expect(others).toEqual([]);
     expect(order).toMatchObject({
-        payment_provider: 'stripe',
         payment_status: 'paid',
+        payments: [{ provider: 'stripe', status: 'paid' }],
         fulfillment_status: 'unfulfilled',
         subtotal: 5000,
         discount_total: discount,

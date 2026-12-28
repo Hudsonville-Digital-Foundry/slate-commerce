@@ -1,0 +1,75 @@
+name: Store tests
+
+# Shops in a real browser, from the shop to the refund. checks.yml runs this with a
+# stand-in for Stripe. release.yml also pays on Stripe's own page, in its test mode, and
+# so does a run that you start by hand.
+#
+# Stripe needs a repository secret called STRIPE_TEST_KEY, with a key that starts with
+# sk_test_. docs/e2e.md says more.
+
+on:
+  workflow_call:
+    inputs:
+      stripe:
+        description: Pay on Stripe's own page
+        type: boolean
+        default: false
+    secrets:
+      STRIPE_TEST_KEY:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: slate
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/slate
+      STRIPE: ${{ inputs.stripe || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: shellcheck tests/e2e/run.sh
+      - run: npm ci && npm ci --prefix packages/storefront && npm ci --prefix templates/astro
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - if: env.STRIPE == 'false'
+        run: tests/e2e/run.sh
+      - if: env.STRIPE == 'true'
+        env:
+          SLATE_E2E_STRIPE_KEY: ${{ secrets.STRIPE_TEST_KEY }}
+        run: |
+          if [ -n "$SLATE_E2E_STRIPE_KEY" ]; then
+            tests/e2e/run.sh payment orders
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "::error::Add a Stripe test key as the repository secret STRIPE_TEST_KEY first."
+            exit 1
+          else
+            echo "::warning::Nobody paid on Stripe's own page, because there is no STRIPE_TEST_KEY."
+          fi
+      - if: failure()
+        run: cat tests/e2e/results/*/error-context.md
+      # Anyone can download these, so they stay away from a real key.
+      - if: failure() && env.STRIPE == 'false'
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-tests
+          path: tests/e2e/report

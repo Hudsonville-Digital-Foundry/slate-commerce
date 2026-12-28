@@ -1,0 +1,54 @@
+name: CodeQL
+
+# Looks for security mistakes in Slate's own code. scans.yml looks for them in what Slate
+# is built from. What it finds is under Security on GitHub, where only maintainers see it.
+# A pull request that adds a serious one fails.
+#
+# It can't read PHP, so nothing scans the WordPress plugin.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # New versions of CodeQL find more in the same code.
+    - cron: '41 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # CodeQL 2.27.7 and older crash on generic methods, which came with Go 1.27:
+          # https://github.com/github/codeql/pull/23479 (merged on December 17, 2026).
+          # Remove "tools" when a newer version is out.
+          - { language: go, build-mode: autobuild, tools: nightly }
+          - { language: javascript-typescript, build-mode: none }
+          - { language: actions, build-mode: none }
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          tools: ${{ matrix.tools }}
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

@@ -23,6 +23,11 @@ export const env = {
     email: required('SLATE_E2E_EMAIL'),
     password: required('SLATE_E2E_PASSWORD'),
     shopURL: process.env.SLATE_E2E_SHOP_URL ?? '',
+    allModules: process.env.SLATE_E2E_ALL_MODULES === 'true',
+    stripe: {
+        secretKey: process.env.SLATE_E2E_STRIPE_KEY ?? '',
+        webhookSecret: process.env.SLATE_E2E_STRIPE_WEBHOOK_SECRET ?? '',
+    },
 };
 
 /** What the setup leaves for the tests. Both files hold secrets, so git ignores them. */
