@@ -24,6 +24,7 @@ var Work = []monitor.Work{
 	{Name: "Shipping labels", Path: "/admin/orders", Count: orders.LabelBacklog},
 	{Name: "3D prints", Path: "/admin/prints", Count: prints.Backlog},
 	{Name: "Videos and animations", Path: "/admin/products", Count: videos.Backlog},
+	{Name: "Moving images and videos", Path: "/admin/storage", Count: videos.MoveBacklog},
 	{Name: "Card prices", Path: "/admin/singles", Count: singles.Backlog},
 	{Name: "Marketing emails", Path: "/admin/marketing", Count: marketing.Backlog},
 	{Name: "Scheduled pages and posts", Path: "/admin/website", Count: articles.Backlog},

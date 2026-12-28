@@ -21,20 +21,33 @@ import (
 // Check finds out whether browsers can see what Slate puts in the bucket. It
 // has nothing to check when images are on the server.
 func Check(ctx context.Context) error {
-	if !configured(ctx, bucket) {
+	if !load(ctx).UsesBucket {
 		return nil
 	}
+
+	disk, err := Disk(ctx, bucket)
+	if err != nil {
+		return err
+	}
+
+	return check(ctx, disk)
+}
+
+func check(ctx context.Context, disk *storage.Disk) error {
 	if pause.On(ctx) {
 		return pause.Err
 	}
 
-	disk, name, contents := storage.Use(bucket), folder+"check-"+strings.ToLower(str.Random(20))+".txt", []byte("Slate can use this bucket.")
+	name, contents := folder+"check-"+strings.ToLower(str.Random(20))+".txt", []byte("Slate can use this bucket.")
 
 	if err := disk.Put(ctx, name, contents); err != nil {
-		return fmt.Errorf("Slate can't write to the bucket: %w", err)
+		return fmt.Errorf("Slate can't write to the bucket. Check its name, its address, and the two keys. The answer was: %w", err)
 	}
 
-	address := FileAddress(ctx, bucket, name)
+	address, err := disk.URL(ctx, name)
+	if err != nil {
+		return err
+	}
 	res, seen := httpclient.Timeout(30*time.Second).Get(ctx, address)
 
 	if err := disk.Delete(ctx, name); err != nil {
@@ -43,11 +56,11 @@ func Check(ctx context.Context) error {
 
 	switch {
 	case seen != nil:
-		return fmt.Errorf("Slate can write to the bucket, but can't reach its public address. Check AWS_URL: %w", seen)
+		return fmt.Errorf("Slate can write to the bucket, but can't reach its public address. Check the public address: %w", seen)
 	case res.Failed():
-		return fmt.Errorf("Slate can write to the bucket, but %s answered with status %d. Check AWS_URL, and that anyone may read the bucket's files", address, res.Status)
+		return fmt.Errorf("Slate can write to the bucket, but %s answered with status %d. Check the public address, and that anyone may read the bucket's files", address, res.Status)
 	case !sameContents(res.Body, contents):
-		return fmt.Errorf("Slate can write to the bucket, but %s answered with something else. Check AWS_URL", address)
+		return fmt.Errorf("Slate can write to the bucket, but %s answered with something else. Check the public address", address)
 	}
 
 	return nil

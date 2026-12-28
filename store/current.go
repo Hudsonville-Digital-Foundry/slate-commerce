@@ -3,6 +3,7 @@ package store
 import (
 	"cmp"
 	"context"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -31,7 +32,43 @@ func From(ctx context.Context) *Store {
 // First returns the store that the installation started with. Its address is
 // the one that other systems know the installation by, such as for webhooks.
 func First(ctx context.Context) *Store {
-	return laravel.ServicesOf[*Store](ctx)
+	installed := laravel.ServicesOf[*installation](ctx)
+	s := installed.env
+
+	row, err := installed.saved.Get(func() (models.Store, error) {
+		return model.Find[models.Store](ctx, models.FirstStore)
+	})
+	if err != nil && ctx.Err() == nil {
+		slog.WarnContext(ctx, "Slate can't read the first store's settings, so it uses what it knows", "error", err)
+	}
+
+	// It has a name from the first time that staff save it. The rest counts from
+	// then on too, also what they left empty...
+	if row.Name == "" {
+		return &s
+	}
+
+	cfg := config.From(ctx)
+	s.Name, s.SiteURL = row.Name, cmp.Or(row.SiteURL, s.URL)
+
+	// The installer gives the sender the name of the store. Any other name was
+	// somebody's choice...
+	sender := row.Name
+	if name := cfg.Mail.FromName; name != "" && name != installed.env.Name {
+		sender = name
+	}
+	s.Sender = mail.Addr(cfg.Mail.FromAddress, sender)
+
+	if row.ReplyTo != "" {
+		s.ReplyTo = []mail.Address{mail.Addr(row.ReplyTo)}
+	}
+
+	return &s
+}
+
+// FirstChanged makes First read the store's settings again.
+func FirstChanged(ctx context.Context) {
+	laravel.ServicesOf[*installation](ctx).saved.Forget()
 }
 
 // With makes s the store that ctx is about.
@@ -77,6 +114,7 @@ func All(ctx context.Context) ([]*Store, error) {
 
 func describe(ctx context.Context, row models.Store) *Store {
 	s := *First(ctx)
+	s.ReplyTo = nil
 	s.ID, s.Name, s.PriceListID = row.ID, row.Name, row.PriceListID
 	s.Sender = mail.Addr(cmp.Or(row.Email, config.From(ctx).Mail.FromAddress), row.Name)
 

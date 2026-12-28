@@ -78,6 +78,7 @@ Place an order the way a customer would:
 | Sync | Keep other systems in step | [Setting up sync](sync.md) |
 | Redirects | Keep old links working | [Redirects](redirects.md) |
 | Modules | Switch on payments, tax, postage, and what your kind of shop needs | [Stripe](stripe.md), [Stripe Tax](stripe-tax.md), [PayPal](paypal.md), [Shippo](shipping-labels.md), [Bambuddy](bambuddy.md), [Printago](printago.md), [Square](square.md), [Google Shopping](google-shopping.md) |
+| Image storage | Keep images and videos in a storage bucket | [Product images, videos, and CDNs](images.md#using-a-bucket-and-a-cdn) |
 | Site | Deploy your shop | [Hosting your storefront](hosting.md) |
 | API and webhooks | Connect other software | [APIs](api.md) |
 | Staff | Add people and choose their role | [Staff and roles](staff.md) |

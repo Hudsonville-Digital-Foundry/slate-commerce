@@ -11,6 +11,7 @@ var All = []laravel.Command{
 	&CopyImages{},
 	&ProcessImages{},
 	&ListStores{},
+	&ShowStorage{},
 	&Pause{},
 	&Resume{},
 }

@@ -241,7 +241,6 @@ func TestOwnersAddStores(t *testing.T) {
 	owner.WithoutRedirects().PutJSON("/admin/stores/"+text(row.ID), form("Craft", "https://craft.example.com")).AssertFound()
 	client.GetJSON("https://craft.example.com"+api+"/store").AssertJSONPath("name", "Craft")
 
-	owner.PutJSON("/admin/stores/1", form("Other", "https://other.example.com")).AssertInvalid("name")
 	owner.DeleteJSON("/admin/stores/1").AssertInvalid("store")
 
 	must(t, model.Create(ctx, &models.ShippingRate{StoreID: row.ID, Name: "Crate", Active: true}))
@@ -498,4 +497,59 @@ func TestBusinessesApplyToOneStore(t *testing.T) {
 	sent.AssertSent(func(_ mails.Application, email *mail.Email) bool {
 		return email.HasTo("deli@example.com") && email.From.Email == "hello@sodas.example.com" && email.ReplyTo[0].Email == "sales@sodas.example.com"
 	})
+}
+
+func TestTheFirstStoreIsNamedInTheAdmin(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{
+		"STOREFRONT_URL": "https://games.example.com/shop", "MAIL_FROM_ADDRESS": "hello@games.example.com", "MAIL_FROM_NAME": "Corner Shop",
+	}))
+	ctx := client.Context()
+	owner := signIn(client, models.RoleOwner)
+
+	// Until someone saves it, .env counts...
+	if first := store.First(ctx); first.Name != "Corner Shop" || first.SiteURL != "https://games.example.com/shop" || first.Sender.Email != "" {
+		t.Fatalf("before: %+v", first)
+	}
+	owner.Get("/admin/stores").AssertProp("first.in_env", true).AssertProp("first.site_url", "https://games.example.com/shop")
+
+	owner.PutJSON("/admin/stores/1", obj{"name": ""}).AssertInvalid("name")
+	owner.PutJSON("/admin/stores/1", obj{"name": "Games", "site_url": "games.example.com"}).AssertInvalid("site_url")
+	owner.PutJSON("/admin/stores/1", obj{"name": "Games", "reply_to": "nobody"}).AssertInvalid("reply_to")
+
+	// An address that only .env could have stays as it is...
+	owner.PutJSON("/admin/stores/1", obj{
+		"name": "Games", "site_url": "https://games.example.com/shop", "reply_to": "help@games.example.com", "url": "https://evil.example.com",
+	}).AssertOK().AssertProp("first.in_env", false).AssertProp("store.name", "Games").AssertProp("first.url", "http://localhost:8000")
+	client.GetJSON(api+"/store").AssertJSONPath("name", "Games")
+	if first := store.First(ctx); first.SiteURL != "https://games.example.com/shop" || first.Sender != mail.Addr("hello@games.example.com", "Games") ||
+		len(first.ReplyTo) != 1 || first.ReplyTo[0].Email != "help@games.example.com" {
+		t.Fatalf("after: %+v", first)
+	}
+
+	// Other stores don't get its replies...
+	if _, there := secondStore(t, client); store.From(there).Name != "Craft Sodas" || store.From(there).SiteURL != sodas {
+		t.Fatalf("second: %+v", store.From(there))
+	}
+	third := models.Store{Name: "Quiet", URL: new("http://quiet.example.com")}
+	must(t, model.Create(ctx, &third))
+	quiet, err := store.Find(ctx, third.ID)
+	must(t, err)
+	if len(quiet.ReplyTo) != 0 || quiet.Sender != mail.Addr("hello@games.example.com", "Quiet") {
+		t.Fatalf("third: %+v", quiet)
+	}
+
+	// Empty means that Slate shows the site, whatever .env says...
+	owner.PutJSON("/admin/stores/1", obj{"name": "Games", "site_url": ""}).AssertOK().AssertProp("first.site_url", "")
+	if first := store.First(ctx); first.SiteURL != "http://localhost:8000" || len(first.ReplyTo) != 0 {
+		t.Fatalf("hosted here: %+v", first)
+	}
+}
+
+func TestASenderOfItsOwnKeepsItsName(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"MAIL_FROM_ADDRESS": "hello@games.example.com", "MAIL_FROM_NAME": "Robin at Games"}))
+	signIn(client, models.RoleOwner).PutJSON("/admin/stores/1", obj{"name": "Games"}).AssertOK()
+
+	if first := store.First(client.Context()); first.Sender.Name != "Robin at Games" {
+		t.Fatalf("sender: %+v", first.Sender)
+	}
 }

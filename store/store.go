@@ -1,6 +1,6 @@
-// Package store tells which store the work at hand is for. An installation
-// starts with one, whose settings are in the environment. The settings of the
-// others are in the database.
+// Package store tells which store the work at hand is for. The settings of
+// stores are in the database, except that the one an installation starts with
+// has those in the environment until someone changes them in the admin.
 package store
 
 import (
@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/middleware"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/recent"
 )
 
 type Store struct {
@@ -33,7 +34,8 @@ type Store struct {
 	// Production is true on a live installation.
 	Production bool
 	// Sender is who the store's emails come from. It is empty for the first
-	// store, whose sender is in the environment.
+	// store until it has a name in the database, because its sender is in the
+	// environment too.
 	Sender mail.Address
 	// ReplyTo is where answers to those emails go, if that is somewhere else.
 	ReplyTo []mail.Address
@@ -41,7 +43,14 @@ type Store struct {
 	PriceListID *int64
 }
 
-// Package reads the store's settings from the environment.
+// installation is the first store, as the environment describes it and as staff
+// changed it since.
+type installation struct {
+	env   Store
+	saved recent.Value[models.Store]
+}
+
+// Package reads the first store's settings from the environment.
 type Package struct{}
 
 func (Package) Register(app *laravel.Registrar) error {
@@ -66,7 +75,7 @@ func (Package) Register(app *laravel.Registrar) error {
 		return err
 	}
 
-	*laravel.Builder[Store](app) = Store{
+	laravel.Builder[installation](app).env = Store{
 		ID:         models.FirstStore,
 		Name:       cfg.App.Name,
 		Currency:   currency,

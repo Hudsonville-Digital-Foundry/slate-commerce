@@ -17,7 +17,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
-	"go.laravel.com/storage"
 	"go.laravel.com/str"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
@@ -130,7 +129,12 @@ func put(ctx context.Context, file, disk, name string) error {
 	}
 	defer contents.Close()
 
-	return storage.Use(disk).WriteStream(ctx, name, contents)
+	to, err := images.Disk(ctx, disk)
+	if err != nil {
+		return err
+	}
+
+	return to.WriteStream(ctx, name, contents)
 }
 
 func client(ctx context.Context, timeout time.Duration) *httpclient.Client {

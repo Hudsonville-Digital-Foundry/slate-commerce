@@ -234,9 +234,18 @@ func Move(ctx context.Context, report func(moved int, address string, failure er
 }
 
 func move(ctx context.Context, video models.Video, disk string) error {
+	from, err := images.Disk(ctx, video.Disk)
+	if err != nil {
+		return err
+	}
+	to, err := images.Disk(ctx, disk)
+	if err != nil {
+		return err
+	}
+
 	for i := range video.Sizes.V {
 		name := versionPath(video, i)
-		if err := storage.Use(video.Disk).CopyToDisk(ctx, name, storage.Use(disk), name); err != nil {
+		if err := from.CopyToDisk(ctx, name, to, name); err != nil {
 			return err
 		}
 	}
@@ -264,8 +273,16 @@ func Prune(ctx context.Context) error {
 			}
 		}
 
+		if video.Disk == "" {
+			continue
+		}
+		disk, err := images.Disk(ctx, video.Disk)
+		if err != nil {
+			return err
+		}
+
 		for i := range video.Sizes.V {
-			if err := storage.Use(video.Disk).Delete(ctx, versionPath(video, i)); err != nil {
+			if err := disk.Delete(ctx, versionPath(video, i)); err != nil {
 				return err
 			}
 		}

@@ -67,6 +67,7 @@ main() {
 SLATE_VERSION=$version
 SLATE_DOMAIN=$domain
 COMPOSE_PROFILES=$proxy,blue
+# You can change the name in the admin, under Stores. This one doesn't count then.
 APP_NAME="$name"
 APP_ENV=production
 APP_DEBUG=false

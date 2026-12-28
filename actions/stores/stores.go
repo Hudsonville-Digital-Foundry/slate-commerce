@@ -29,13 +29,9 @@ type Details struct {
 	PriceListID *int64 `json:"price_list_id"`
 }
 
-// Save adds a store, or changes the one that the row holds. The settings of the
-// first store are in the environment.
+// Save adds a store, or changes the one that the row holds. SaveFirst does that
+// for the first store.
 func Save(ctx context.Context, row models.Store, d Details) (models.Store, error) {
-	if row.ID == models.FirstStore {
-		return row, &Problem{"name", "The first store's name and addresses are in .env on the server."}
-	}
-
 	address, err := clean(d.URL)
 	if err != nil {
 		return row, &Problem{"url", "Enter an address without a path, such as https://shop.example.com."}
@@ -72,6 +68,43 @@ func Save(ctx context.Context, row models.Store, d Details) (models.Store, error
 	}
 
 	return row, err
+}
+
+// FirstDetails are what staff can change about the first store. Its own address
+// is the installation's, which the server has to know before it starts.
+type FirstDetails struct {
+	Name    string `json:"name"`
+	SiteURL string `json:"site_url"`
+	ReplyTo string `json:"reply_to"`
+}
+
+// SaveFirst changes the first store. From then on, its settings in the
+// environment don't count anymore.
+func SaveFirst(ctx context.Context, d FirstDetails) error {
+	now := store.First(ctx)
+
+	// The environment may have an address that the form wouldn't take, such as
+	// one with a path. It can stay...
+	siteURL := strings.TrimRight(strings.TrimSpace(d.SiteURL), "/")
+	if siteURL != "" && siteURL != now.SiteURL {
+		var err error
+		if siteURL, err = clean(siteURL); err != nil {
+			return &Problem{"site_url", "Enter an address without a path, such as https://www.example.com."}
+		}
+	}
+	if siteURL == now.URL {
+		siteURL = ""
+	}
+
+	row, err := model.Find[models.Store](ctx, models.FirstStore)
+	if err != nil {
+		return err
+	}
+
+	err = model.Update(ctx, &row, db.Values{"name": strings.TrimSpace(d.Name), "site_url": siteURL, "reply_to": d.ReplyTo})
+	store.FirstChanged(ctx)
+
+	return err
 }
 
 // Delete removes a store that has nothing yet.

@@ -172,7 +172,7 @@ var Groups = []Group{
 		{ID: ViewSync, Name: "See sync", EveryStore: true, least: managers},
 		{ID: FollowSync, Name: "Match products and retry sync", Help: "And choose which products each system sells.", Needs: needs(ViewSync), EveryStore: true, least: managers},
 		{ID: SetUpSync, Name: "Set up sync", Help: "Connect other systems, and choose which one is right about what.", Needs: needs(ViewSync), EveryStore: true, least: owners},
-		{ID: ManageModules, Name: "Switch modules on and off", Help: "That includes how you take payments, connected social accounts, and wallet passes.", EveryStore: true, least: owners},
+		{ID: ManageModules, Name: "Switch modules on and off", Help: "That includes how you take payments, connected social accounts, wallet passes, and where your images are kept.", EveryStore: true, least: owners},
 		{ID: PublishSite, Name: "Publish the storefront", least: owners},
 		{ID: ManageStores, Name: "Add and change stores", EveryStore: true, least: owners},
 		{ID: ManageStaff, Name: "Manage staff and roles", Help: "They can only give someone what they can do themselves.", EveryStore: true, least: owners},
