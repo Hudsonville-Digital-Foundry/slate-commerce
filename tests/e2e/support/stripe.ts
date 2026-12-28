@@ -24,17 +24,23 @@ export async function payWithCard(page: Page, number: string): Promise<void> {
     await fieldOf(form, 'expiry').fill('12 / 34');
     await fieldOf(form, 'cvc').fill('123');
 
-    const name = form.locator('#billingName');
+    const name = form.locator('#billingName').or(form.getByLabel('Name on card'));
     if (await name.isVisible()) {
         await name.fill('E2E Shopper');
     }
 
-    const country = form.locator('#billingCountry, select[name=country]').first();
+    const country = form
+        .locator('#billingCountry')
+        .or(form.getByRole('combobox', { name: /^Country/ }))
+        .first();
     if (await country.isVisible()) {
         await country.selectOption('US');
     }
 
-    const postalCode = form.locator('#billingPostalCode, input[name=postalCode]').first();
+    const postalCode = form
+        .locator('#billingPostalCode')
+        .or(form.getByRole('textbox', { name: /^(ZIP|Postal)/ }))
+        .first();
     if (await postalCode.isVisible()) {
         await postalCode.fill('49426');
     }
@@ -147,4 +153,22 @@ export function patience(): number {
     }
 
     return minutes(1);
+}
+
+/** Waits until Stripe says that it didn't take the card. */
+export async function expectDeclined(page: Page): Promise<void> {
+    await expect(async () => {
+        for (const frame of page.frames()) {
+            if (
+                await frame
+                    .getByText(/card (was|has been) declined/i)
+                    .first()
+                    .isVisible()
+            ) {
+                return;
+            }
+        }
+
+        throw new Error('Stripe should say that the card was declined.');
+    }).toPass({ timeout: patience() });
 }

@@ -3,7 +3,7 @@ import { minutes } from './support/env';
 import { expect, test } from './support/fixtures';
 import { rates } from './support/run';
 import { formatMoney } from './support/slate';
-import { authenticate, cards, patience, payWithCard, returnToOrder } from './support/stripe';
+import { authenticate, cards, expectDeclined, patience, payWithCard, returnToOrder } from './support/stripe';
 
 test.beforeEach(({ run }) => {
     expect(run.stripe, 'Switch on Stripe in the admin, under Modules, to run these tests').toBe(true);
@@ -63,7 +63,7 @@ test('a declined card can be replaced by one that works', async ({ page, slate, 
     await goToStripe(page, run, await slate.cartWith(product.variants[0]!, 1), email);
 
     await payWithCard(page, cards.declined);
-    await expect(page.getByText(/card (was|has been) declined/i).first()).toBeVisible({ timeout: patience() });
+    await expectDeclined(page);
     expect(await slate.ordersOf(email)).toMatchObject([{ payment_status: 'pending' }]);
 
     await payWithCard(page, cards.works);
