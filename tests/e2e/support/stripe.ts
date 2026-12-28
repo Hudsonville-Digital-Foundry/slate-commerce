@@ -1,4 +1,4 @@
-import { expect, type Frame, type Page, test } from '@playwright/test';
+import { expect, type Frame, type Locator, type Page, test } from '@playwright/test';
 
 import { minutes } from './env';
 
@@ -54,11 +54,27 @@ export async function payWithCard(page: Page, number: string): Promise<void> {
         await saveCard.uncheck({ force: true });
     }
 
-    await form
-        .getByTestId('hosted-payment-submit-button')
-        .or(form.getByRole('button', { name: 'Pay', exact: true }))
-        .first()
-        .click();
+    await press(
+        form
+            .getByTestId('hosted-payment-submit-button')
+            .or(form.getByRole('button', { name: 'Pay', exact: true }))
+            .first(),
+    );
+}
+
+/**
+ * Clicks until the button is disabled or gone. Stripe's page moves while it's
+ * still working something out, and then a click can get lost.
+ */
+async function press(button: Locator): Promise<void> {
+    const pressed = await button.elementHandle({ timeout: 10_000 });
+
+    await expect(async () => {
+        await pressed!.click({ timeout: 2000 }).catch(() => undefined);
+        await expect
+            .poll(() => pressed!.isEnabled().catch(() => false), { timeout: 3000, intervals: [50] })
+            .toBe(false);
+    }, 'The button should do something').toPass({ timeout: 30_000 });
 }
 
 const fields = {
@@ -121,7 +137,7 @@ export async function authenticate(page: Page): Promise<void> {
             const complete = frame.locator('#test-source-authorize-3ds');
 
             if (await complete.isVisible().catch(() => false)) {
-                await complete.click({ timeout: 2000 });
+                await press(complete);
 
                 return;
             }
