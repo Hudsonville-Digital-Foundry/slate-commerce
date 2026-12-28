@@ -604,10 +604,13 @@ func ratesTo(rates []models.ShippingRate, address models.Address) (found []model
 	for _, rate := range rates {
 		switch {
 		case len(rate.Countries.V) > 0 && !slices.Contains(rate.Countries.V, address.Country):
-		case len(rate.Regions.V) == 0:
+		case len(rate.Regions.V) == 0 && len(rate.ExcludedRegions.V) == 0:
 			country = append(country, rate)
 		case !regions.Valid(address.Country, address.Region):
 			sure = false
+		case slices.Contains(rate.ExcludedRegions.V, address.Region):
+		case len(rate.Regions.V) == 0:
+			country = append(country, rate)
 		case slices.Contains(rate.Regions.V, address.Region):
 			region = append(region, rate)
 		}

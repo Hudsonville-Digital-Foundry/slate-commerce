@@ -164,6 +164,12 @@ func addRegionsToShippingRates(ctx context.Context) error {
 	})
 }
 
+func addExcludedRegionsToShippingRates(ctx context.Context) error {
+	return schema.Alter(ctx, "shipping_rates", func(table *schema.Blueprint) {
+		table.JSONB("excluded_regions").Default("[]")
+	})
+}
+
 func createDownloadTables(ctx context.Context) error {
 	err := schema.Create(ctx, "downloads", func(table *schema.Blueprint) {
 		table.ID()

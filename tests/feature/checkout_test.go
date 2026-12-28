@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
@@ -437,4 +438,47 @@ func TestStatesCanHaveTheirOwnDeliveryRates(t *testing.T) {
 	manager.PostJSON(path, everywhere).AssertInvalid("regions")
 	everywhere["countries"] = []string{"US", "CA"}
 	manager.PostJSON(path, everywhere).AssertInvalid("regions")
+}
+
+func TestADeliveryRateCanLeaveStatesOut(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	shirt := sell(t, ctx, "Shirt", 2500, 10)
+	enable(t, ctx, "test_payments", nil)
+	manager := signIn(client, models.RoleManager).WithoutRedirects()
+
+	path := "/admin/settings/shipping-rates"
+	rate := func(excluded ...string) obj {
+		return obj{"name": "Standard", "amount": 500, "countries": []string{"US"}, "excluded_regions": excluded, "active": true}
+	}
+	manager.PostJSON(path, rate("ak", "Hawaii")).AssertFound()
+	client.AssertDatabaseHas("shipping_rates", db.Values{"name": "Standard", "excluded_regions": `["AK", "HI"]`})
+
+	cart := newCart(t, client, shirt.ID, 1)
+	quote := func(region string) *webtest.Response {
+		return client.PostJSON("/api/storefront/carts/"+cart+"/quote", obj{"address": obj{"country": "US", "region": region}}).AssertOK()
+	}
+
+	quote("MI").AssertJSONPath("shipping_total", 500).AssertJSONPath("problems", []any{})
+	quote("PR").AssertJSONPath("shipping_total", 500)
+	quote("HI").AssertJSONPath("problems.0.field", "shipping_address.country")
+	quote("").AssertJSONPath("problems.0.field", "shipping_address.region")
+
+	form := checkoutForm(2500)
+	form["address"].(obj)["region"] = "AK"
+	client.PostJSON("/checkout/"+cart, form).AssertInvalid("shipping_address.country")
+
+	// Another rate can still go there...
+	slow := rate()
+	slow["name"], slow["amount"], slow["regions"] = "Slow boat", 1800, []string{"HI"}
+	manager.PostJSON(path, slow).AssertFound()
+	quote("HI").AssertJSONPath("shipping_total", 1800).AssertJSONPath("problems", []any{})
+	quote("AK").AssertJSONPath("problems.0.field", "shipping_address.country")
+
+	manager.PostJSON(path, rate("HA")).AssertInvalid("excluded_regions")
+	slow["excluded_regions"] = []string{"AK"}
+	manager.PostJSON(path, slow).AssertInvalid("excluded_regions")
+	everywhere := rate("HI")
+	everywhere["countries"] = []string{}
+	manager.PostJSON(path, everywhere).AssertInvalid("excluded_regions")
 }

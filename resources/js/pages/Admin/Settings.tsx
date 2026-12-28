@@ -16,6 +16,7 @@ interface ShippingRate {
     amount: number;
     countries: string[];
     regions: string[];
+    excluded_regions: string[];
     minimum_subtotal: number;
     minimum_weight_grams: number;
     maximum_weight_grams: number | null;
@@ -246,9 +247,13 @@ function TaxesForm({ included }: { included: boolean }) {
     );
 }
 
-function place({ countries, regions }: ShippingRate) {
+function place({ countries, regions, excluded_regions: excluded }: ShippingRate) {
     if (regions.length > 0) {
         return `${regions.join(', ')} in ${countries.join(', ')}`;
+    }
+
+    if (excluded.length > 0) {
+        return `${countries.join(', ')} except ${excluded.join(', ')}`;
     }
 
     return countries.length > 0 ? countries.join(', ') : 'Everywhere';
@@ -346,11 +351,13 @@ function ShippingForm({ rate, close }: { rate?: ShippingRate; close: () => void 
     const { currency } = useMoney();
     const [countries, setCountries] = useState(rate?.countries.join(', ') ?? '');
     const [regions, setRegions] = useState(rate?.regions.join(', ') ?? '');
+    const [excluded, setExcluded] = useState(rate?.excluded_regions.join(', ') ?? '');
     const form = useForm({
         name: rate?.name ?? '',
         amount: rate?.amount ?? 0,
         countries: rate?.countries ?? [],
         regions: rate?.regions ?? [],
+        excluded_regions: rate?.excluded_regions ?? [],
         minimum_subtotal: rate?.minimum_subtotal ?? 0,
         minimum_weight_grams: rate?.minimum_weight_grams ?? 0,
         maximum_weight_grams: rate?.maximum_weight_grams ?? null,
@@ -399,6 +406,16 @@ function ShippingForm({ rate, close }: { rate?: ShippingRate; close: () => void 
                 onChange={(text) => {
                     setRegions(text);
                     form.setData('regions', codes(text));
+                }}
+            />
+            <TextField
+                label="Don't deliver to"
+                help="States or provinces that this rate leaves out, such as AK, HI. If no other rate covers them, shoppers there can't order."
+                value={excluded}
+                error={Object.entries(errors).find(([key]) => key.startsWith('excluded_regions'))?.[1]}
+                onChange={(text) => {
+                    setExcluded(text);
+                    form.setData('excluded_regions', codes(text));
                 }}
             />
             <MoneyField
