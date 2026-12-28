@@ -73,7 +73,7 @@ Empty the database before you run it again. A stand-in takes Stripe's place, so 
 The stand-in only does what we think Stripe does. So before each release, GitHub also pays on Stripe's own page, in its test mode. That needs a key, which you add once:
 
 1. In Stripe, make a sandbox that nothing else uses, and copy its secret key. It starts with `sk_test_`.
-2. On GitHub, open the repository's **Settings**, then **Secrets and variables**, then **Actions**. Add a repository secret called `STRIPE_TEST_KEY` with that key.
+2. On GitHub, open the repository's **Settings**, then **Secrets and variables**, then **Actions**. Add a secret called `STRIPE_TEST_KEY` with that key. An organization's secret works too.
 3. Open **Actions**, then **Store tests**, and choose **Run workflow** to see that it works.
 
 You don't need to add a webhook. Stripe's own command line tool passes the events on. While there's no key, a release goes ahead without this test and shows a warning.

@@ -3,7 +3,7 @@
 The Stripe module sends shoppers to a payment page that Stripe hosts. Card numbers never reach your server.
 
 > [!WARNING]
-> Slate has only been tested against a simulated Stripe. Go through [Trying it](#trying-it) with a test key before you use a live one.
+> Slate has taken and refunded payments with Stripe's test mode, but it has never taken real money. Go through [Trying it](#trying-it) with a test key before you use a live one.
 
 ## Connecting
 

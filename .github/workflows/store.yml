@@ -4,7 +4,7 @@ name: Store tests
 # stand-in for Stripe. release.yml also pays on Stripe's own page, in its test mode, and
 # so does a run that you start by hand.
 #
-# Stripe needs a repository secret called STRIPE_TEST_KEY, with a key that starts with
+# Stripe needs a repository or organization secret called STRIPE_TEST_KEY, with a key that starts with
 # sk_test_. docs/e2e.md says more.
 
 on:
