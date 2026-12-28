@@ -12,7 +12,7 @@ So this isn't a weekend experiment that gets dropped once it's online. When some
 
 - **A person runs the project.** The engineer decides what Slate should do and what gets built next, and has the last word on what goes in.
 - **Claude does most of the writing.** That covers the code, the tests, and the guides, this page included.
-- **Nobody reads the code line by line.** The engineer checks the result, not the code itself.
+- **No person reads the code line by line.** The engineer checks the result, not the code itself.
 
 ## What gets checked
 
@@ -20,7 +20,10 @@ Before a change goes in, the engineer checks that it does what was asked, that i
 
 - Test the server, the admin, the storefront SDK, and the WordPress plugin
 - Build Slate and install it, then update it, break it on purpose, go back, and restore a backup
+- Look for known vulnerabilities in the packages that Slate uses, and in the container it runs in
 - Look for mistakes in types and formatting, and for broken links on this site
+
+Codex, OpenAI's coding AI, reviews pull requests too and points out what looks wrong to it. That's one AI checking another's work. It's a useful second look, but it isn't the same as a person reading the code.
 
 You can see the result of every run [on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/actions).
 
