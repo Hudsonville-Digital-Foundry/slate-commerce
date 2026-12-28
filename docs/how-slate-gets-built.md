@@ -20,6 +20,7 @@ Before a change goes in, the engineer checks that it does what was asked, that i
 
 - Test the server, the admin, the storefront SDK, and the WordPress plugin
 - Build Slate and install it, then update it, break it on purpose, go back, and restore a backup
+- Look for known vulnerabilities in the packages that Slate uses, and in the container it runs in
 - Look for mistakes in types and formatting, and for broken links on this site
 
 You can see the result of every run [on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/actions).
