@@ -200,6 +200,10 @@ sql "insert into stored_images (path, disk, width, height, widths, cleaned, crea
 ./slate rollback && { echo "It went back to a version that can't find the images."; exit 1; }
 running v0.0.2
 sql "delete from stored_images"
+sql "insert into videos (path, disk, used_at, sizes, created_at, updated_at) values ('products/a.mp4', 's3', now(), '[]', now(), now())"
+./slate rollback && { echo "It went back to a version that can't find the videos."; exit 1; }
+running v0.0.2
+sql "delete from videos"
 sql "insert into email_accounts (purpose, service, sender, settings, created_at, updated_at) values ('main', 'resend', 'shop@example.com', '', now(), now())"
 ./slate rollback && { echo "It went back to a version that can't send email."; exit 1; }
 running v0.0.2
