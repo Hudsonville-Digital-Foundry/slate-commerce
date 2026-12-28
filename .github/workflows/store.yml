@@ -64,7 +64,7 @@ jobs:
         run: |
           if [ -n "$SLATE_E2E_STRIPE_KEY" ]; then
             # shellcheck disable=SC2086
-            tests/e2e/run.sh $TESTS
+            tests/e2e/run.sh --max-failures 3 $TESTS
           elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             echo "::error::Add a Stripe test key as the repository secret STRIPE_TEST_KEY first."
             exit 1

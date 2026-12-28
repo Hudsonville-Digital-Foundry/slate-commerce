@@ -115,6 +115,8 @@ func (p Provider) Start(ctx context.Context, req payment.Request) (payment.Sessi
 		"expires_at":          {strconv.FormatInt(req.ExpiresAt.Unix(), 10)},
 		// Cards settle at once. Slower methods would hold stock for days...
 		"allowed_payment_method_types[0]": {"card"},
+		// Link would bring back banks and Klarna, which can't pay for renewals either.
+		"wallet_options[link][display]": {"never"},
 	}
 
 	for i, item := range req.Items {

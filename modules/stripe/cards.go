@@ -60,6 +60,7 @@ func (Provider) AskCard(ctx context.Context, req payment.CardRequest) (payment.S
 		"success_url":                     {req.ReturnURL},
 		"cancel_url":                      {req.CancelURL},
 		"allowed_payment_method_types[0]": {"card"},
+		"wallet_options[link][display]":   {"never"},
 	}
 
 	if customer, _, err := splitCard(req.Card); err == nil {

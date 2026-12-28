@@ -34,6 +34,6 @@ While a store in production has a test key, **Home** warns that shoppers can ord
 
 ## Good to know
 
-- Only cards are offered. Slower methods can take days to settle and would hold your stock for as long.
+- Only cards are offered. Slower methods can take days to settle and would hold your stock for as long. Slate also leaves out Link, Stripe's one-click checkout, because it brings bank payments and Klarna with it.
 - Your key and signing secret are stored encrypted with `APP_KEY`, and the admin doesn't show them again.
 - **Test payments** is a separate module for trying the checkout without Stripe. It can't be switched on in production.
