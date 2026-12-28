@@ -22,6 +22,8 @@ This starts Slate with the new settings next to the running one, and only switch
 
 ## Email
 
+It's easier to [set up email in the admin](emails.md#sending-them), under **Email**. What you save there counts instead of these:
+
 | Setting | |
 | :-- | :-- |
 | `MAIL_MAILER` | `sendgrid`, `resend`, or `smtp` to send email, or `log` to only write it to the log |

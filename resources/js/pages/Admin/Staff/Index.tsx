@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, Notice } from '@/components/admin';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCan } from '@/lib/access';
 import { formatDate } from '@/lib/money';
 
 interface User {
@@ -25,8 +26,6 @@ interface User {
     second_step: boolean;
 }
 
-const emailGuide = 'https://slate.hudsonvilledigital.com/docs/emails/';
-
 interface Role {
     id: string;
     name: string;
@@ -43,6 +42,7 @@ interface Props {
 export default function Staff({ users, roles, only_logged }: Props) {
     const { auth, errors, stores = [] } = usePage().props;
     const several = stores.length > 1;
+    const can = useCan();
 
     return (
         <>
@@ -55,9 +55,11 @@ export default function Staff({ users, roles, only_logged }: Props) {
             {only_logged && (
                 <Notice tone="info">
                     Slate can't send emails yet, so you'll have to choose a password for each person you add.{' '}
-                    <a href={emailGuide} target="_blank" rel="noreferrer">
-                        Set up email
-                    </a>{' '}
+                    {can('email.manage') ? (
+                        <Link href="/admin/email">Set up email</Link>
+                    ) : (
+                        'Ask an owner to set up email,'
+                    )}{' '}
                     and Slate can invite them for you.
                 </Notice>
             )}

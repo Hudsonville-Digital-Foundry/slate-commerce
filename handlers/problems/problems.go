@@ -33,6 +33,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tcgplayer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/reports"
@@ -173,6 +174,10 @@ func Fail(err error) *web.Response {
 
 	if p, ok := errors.AsType[*reports.Hidden](err); ok {
 		return web.Invalid("question", p.Error())
+	}
+
+	if p, ok := errors.AsType[*mailers.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
 	}
 
 	if errors.Is(err, importer.ErrFile) {

@@ -21,18 +21,19 @@ type envelope struct {
 	oneClick string
 }
 
-func envelopeOf(ctx context.Context, settings models.MarketingSettings) envelope {
+func envelopeOf(ctx context.Context, settings models.MarketingSettings) (envelope, error) {
 	shop := store.From(ctx)
 	e := envelope{from: shop.Sender, replyTo: shop.ReplyTo}
 
-	if apart(ctx, settings) {
+	own, err := apart(ctx, settings)
+	if own {
 		e.from = mail.Addr(settings.Sender, shop.Name)
 	}
 	if settings.ReplyTo != "" {
 		e.replyTo = []mail.Address{mail.Addr(settings.ReplyTo)}
 	}
 
-	return e
+	return e, err
 }
 
 func (e envelope) address(message mail.Message) mail.Message {
