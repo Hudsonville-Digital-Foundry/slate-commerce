@@ -59,7 +59,7 @@ type DiscountCode struct {
 }
 
 // ShippingRate is a flat price for delivery. No countries means everywhere, and
-// no regions means the whole country.
+// no regions means the whole country, apart from the excluded ones.
 type ShippingRate struct {
 	model.Model
 
@@ -69,6 +69,7 @@ type ShippingRate struct {
 	Amount          int64             `json:"amount"`
 	Countries       db.JSON[[]string] `json:"countries"`
 	Regions         db.JSON[[]string] `json:"regions" db:",default"`
+	ExcludedRegions db.JSON[[]string] `json:"excluded_regions" db:",default"`
 	MinimumSubtotal int64             `json:"minimum_subtotal"`
 	// The rate is for parcels of these weights. No maximum means any weight.
 	MinimumWeightGrams int64     `json:"minimum_weight_grams"`

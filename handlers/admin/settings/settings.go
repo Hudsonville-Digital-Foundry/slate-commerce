@@ -221,6 +221,7 @@ type shippingForm struct {
 	Amount          int64    `json:"amount"`
 	Countries       []string `json:"countries"`
 	Regions         []string `json:"regions"`
+	ExcludedRegions []string `json:"excluded_regions"`
 	MinimumSubtotal int64    `json:"minimum_subtotal"`
 	MinimumWeight   int64    `json:"minimum_weight_grams"`
 	MaximumWeight   *int64   `json:"maximum_weight_grams"`
@@ -235,6 +236,7 @@ func (f *shippingForm) Rules() validation.Rules {
 		rule.Field(&f.MinimumWeight, rule.Min(int64(0))),
 		rule.Field(&f.Countries, rule.Each(rule.Regex(`^[A-Za-z]{2}$`))),
 		rule.Field(&f.Regions, rule.Each(rule.Max(50))),
+		rule.Field(&f.ExcludedRegions, rule.Each(rule.Max(50))),
 	)
 }
 
@@ -257,15 +259,16 @@ func SaveShippingRate(r *web.Request) *web.Response {
 		f.Countries[i] = strings.ToUpper(f.Countries[i])
 	}
 
-	if len(f.Regions) > 0 && len(f.Countries) != 1 {
-		return web.Invalid("regions", "States belong to one country, so fill in just that one under Countries.")
+	if len(f.Regions) > 0 && len(f.ExcludedRegions) > 0 {
+		return web.Invalid("excluded_regions", "This rate is only for the states you filled in above, so leave this empty.")
 	}
 
-	for i, region := range f.Regions {
-		f.Regions[i] = regions.Code(f.Countries[0], region)
-		if !regions.Valid(f.Countries[0], f.Regions[i]) {
-			return web.Invalid("regions", region+" isn't a state or province we know in "+f.Countries[0]+".")
-		}
+	if refused := f.useCodes("regions", f.Regions); refused != nil {
+		return refused
+	}
+
+	if refused := f.useCodes("excluded_regions", f.ExcludedRegions); refused != nil {
+		return refused
 	}
 
 	if rate.ID == 0 {
@@ -275,8 +278,26 @@ func SaveShippingRate(r *web.Request) *web.Response {
 	rate.Name, rate.Amount, rate.MinimumSubtotal, rate.Active = f.Name, f.Amount, f.MinimumSubtotal, f.Active
 	rate.MinimumWeightGrams, rate.MaximumWeightGrams = f.MinimumWeight, f.MaximumWeight
 	rate.Countries, rate.Regions = db.NewJSON(f.Countries), db.NewJSON(append([]string{}, f.Regions...))
+	rate.ExcludedRegions = db.NewJSON(append([]string{}, f.ExcludedRegions...))
 
 	return respond.Saved(r, models.Save(r, rate.ID, &rate), "Shipping rate saved.")
+}
+
+// useCodes turns the states in a field into their codes, or says what is wrong
+// with them.
+func (f *shippingForm) useCodes(field string, states []string) *web.Response {
+	if len(states) > 0 && len(f.Countries) != 1 {
+		return web.Invalid(field, "States belong to one country, so fill in just that one under Countries.")
+	}
+
+	for i, state := range states {
+		states[i] = regions.Code(f.Countries[0], state)
+		if !regions.Valid(f.Countries[0], states[i]) {
+			return web.Invalid(field, state+" isn't a state or province we know in "+f.Countries[0]+".")
+		}
+	}
+
+	return nil
 }
 
 type taxForm struct {

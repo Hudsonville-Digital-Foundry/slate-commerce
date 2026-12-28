@@ -23,6 +23,20 @@ Shoppers in Hawaii and Alaska now see the $18 rate and none of the ones for the 
 
 The codes for the US also include its territories, such as `PR` for Puerto Rico, and `AA`, `AE`, and `AP` for the military. They pay your usual US price until you give them another one.
 
+### Places you don't deliver to
+
+If you'd rather not ship somewhere at all, you don't have to list every state you do ship to. Fill in the country, and put the ones to skip under **Don't deliver to**. For the lower 48 states and Washington, D.C., that's:
+
+| Name | Price | Countries | Don't deliver to |
+| :-- | :-- | :-- | :-- |
+| Standard | $6 | `US` | `AK, HI, PR, GU, VI, AS, MP, AA, AE, AP` |
+
+Only want to skip Alaska and Hawaii? Then `AK, HI` is enough, and you'll still ship to the territories and the military.
+
+The field goes with one rate. If you have a few for the same country, such as standard, express, and free delivery, fill it in on each of them. When no rate is left for an address, the checkout says that you don't deliver there. A rate that names the state under **States or provinces** still works, so you can leave Hawaii out of your express rate and give it a slower one.
+
+If you [go back to an older version](updating.md) of Slate that doesn't know this field, it offers those rates to the whole country again.
+
 ### By weight and order size
 
 To charge by weight, set **Smallest weight** and **Largest weight** on each rate, for example one rate up to 1 lb and another from there. Slate adds up the weights of the [variants](products.md#variants) in the cart. One without a weight counts as zero.
