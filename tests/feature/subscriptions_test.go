@@ -502,7 +502,8 @@ func TestStripeKeepsAndChargesTheCard(t *testing.T) {
 		t.Fatalf("card %s, %s", s.Card, s.CardLabel)
 	}
 	stripe.AssertSent(func(r *httpclienttest.Request) bool {
-		return r.Data()["payment_intent_data[setup_future_usage]"] == "off_session" && r.Data()["customer_creation"] == "always"
+		return r.Data()["payment_intent_data[setup_future_usage]"] == "off_session" && r.Data()["customer_creation"] == "always" &&
+			r.Data()["wallet_options[link][display]"] == "never"
 	})
 
 	// Nobody knows whether they paid, so the order waits and isn't placed again...

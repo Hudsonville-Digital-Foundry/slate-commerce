@@ -46,7 +46,10 @@ export async function payWithCard(page: Page, number: string): Promise<void> {
     }
 
     // Saving the card with Link would ask for a phone number...
-    const saveCard = form.locator('#enableStripePass');
+    const saveCard = form
+        .locator('#enableStripePass')
+        .or(form.getByRole('checkbox', { name: /^Save my info/ }))
+        .first();
     if ((await saveCard.count()) > 0 && (await saveCard.isChecked())) {
         await saveCard.uncheck({ force: true });
     }

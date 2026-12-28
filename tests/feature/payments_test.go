@@ -71,7 +71,7 @@ func TestStripePaymentsSettleByWebhook(t *testing.T) {
 		data := r.Data()
 
 		return data["line_items[0][price_data][unit_amount]"] == "2500" && data["customer_email"] == "shopper@example.com" &&
-			data["wallet_options[link][display]"] == "never" && r.Header.Get("Idempotency-Key") != ""
+			data["wallet_options[link][display]"] == nil && r.Header.Get("Idempotency-Key") != ""
 	})
 
 	// What a webhook says is never believed: only Stripe's own answer is...
