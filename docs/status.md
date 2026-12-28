@@ -69,7 +69,7 @@ Slate is an early beta, and it isn't ready for live stores yet. This page says w
 
 ## New, and you can help test it
 
-These parts pass our own tests, but those tests talk to simulated versions of the services, not real accounts. So nobody has tried them for real yet, and you shouldn't trust them with real money or real customers until someone has. You don't need to write code to help: [Help test Slate](help-test.md) says how to try one with a test account and tell us what happened.
+These parts pass our own tests, but those tests talk to simulated versions of the services, not real accounts. So unless the list says otherwise, nobody has tried them for real yet, and you shouldn't trust them with real money or real customers until someone has. You don't need to write code to help: [Help test Slate](help-test.md) says how to try one with a test account and tell us what happened.
 
 - **Stripe.** Test payments, declined cards, 3D Secure, and refunds work with Stripe itself, in its test mode. Slate accepts live keys too, but it has never taken real money. [Try a test key first](stripe.md#trying-it).
 - **Subscriptions.** Slate has never charged a saved card at Stripe itself. [Try them with test payments first](subscriptions.md#trying-it).
