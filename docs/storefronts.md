@@ -28,6 +28,21 @@ Prices and stock are always checked by Slate, so nothing that happens in the bro
 
 You don't need a checkout or an order page, because Slate has both. An account page and reviews are up to you. The storefront API has [what they need](storefront-api.md#accounts), and shoppers can order without either.
 
+## Previews
+
+When staff choose [**Preview**](products.md#previewing-a-product) for a product that shoppers can't see, Slate opens the product's usual address on your site and adds `slate_preview` to it, such as `/products/stoneware-mug?slate_preview=eyJpdiI6...`. Pass that on when you ask Slate for the product:
+
+```ts
+const preview = url.searchParams.get('slate_preview') ?? undefined;
+const product = await slate.products.get(handle, { preview });
+```
+
+`product.preview` is then `true`. Say on the page that it's a preview, and turn off the button that adds it to the cart, because Slate won't sell it yet. If your site keeps pages in a cache, leave the ones with `slate_preview` out, and keep search engines away from them with `noindex`.
+
+A static site has no page for a product it wasn't built with, so it needs one page that gets the product in the browser. The [Astro starter](../templates/astro) has that at `/preview`, and its other pages send visitors with a `slate_preview` there.
+
+Slate finds the address with **Product page address** under **Marketing**. Change it there if your products aren't at `/products/{handle}`.
+
 ## Next
 
 - [The storefront API](storefront-api.md) walks through a cart with plain requests.

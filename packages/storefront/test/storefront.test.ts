@@ -137,6 +137,26 @@ describe('the client', () => {
         expect(planPrice(1995)).toBe(1995);
     });
 
+    it('asks for a preview only when it has the link for one', async () => {
+        const urls: string[] = [];
+        const client = createClient({
+            fetch: async (input) => {
+                urls.push(input as string);
+
+                return Response.json({});
+            },
+        });
+
+        await client.products.get('mug');
+        await client.products.get('mug', { preview: undefined });
+        await client.products.get('mug', { preview: 'a+b=' });
+        expect(urls).toEqual([
+            '/api/storefront/products/mug',
+            '/api/storefront/products/mug',
+            '/api/storefront/products/mug?preview=a%2Bb%3D',
+        ]);
+    });
+
     it('reads every page and leaves empty filters out', async () => {
         const urls: string[] = [];
         const client = createClient({

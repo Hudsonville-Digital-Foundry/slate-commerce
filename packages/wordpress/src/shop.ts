@@ -14,7 +14,7 @@ import { alert, element, link, paragraph } from './dom.js';
 import { showReviews } from './reviews.js';
 import type { Settings, Shop } from './shared.js';
 
-type ShownProduct = Pick<Product, 'handle' | 'currency' | 'options' | 'variants'>;
+type ShownProduct = Pick<Product, 'handle' | 'currency' | 'options' | 'variants' | 'preview'>;
 
 declare global {
     interface Window {
@@ -64,7 +64,7 @@ function start(settings: Settings) {
 
         const show = () => {
             const variant = chosen();
-            button.disabled = sending || !variant?.available;
+            button.disabled = sending || product.preview || !variant?.available;
             button.textContent = !variant ? messages.notAvailable : variant.available ? messages.add : messages.soldOut;
 
             if (variant) {

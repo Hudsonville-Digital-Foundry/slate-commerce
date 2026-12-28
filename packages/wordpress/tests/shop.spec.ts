@@ -129,6 +129,35 @@ test('choosing a variant shows its own picture', async ({ page }) => {
     }).toPass();
 });
 
+test('staff preview a draft, which stays hidden from everyone else', async ({ page, request }) => {
+    await page.goto(`${slate}/login`);
+    await page.getByLabel('Email').fill('owner@example.com');
+    await page.getByLabel('Password').fill('password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('link', { name: 'Products', exact: true }).click();
+    await page.getByRole('link', { name: 'Add product' }).click();
+    await page.getByLabel('Title').first().fill('Harbor print');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Product created.')).toBeVisible();
+
+    const link = await page.getByRole('link', { name: 'Preview' }).getAttribute('href');
+    const { location } = (await page.request.get(slate + link, { maxRedirects: 0 })).headers();
+    const { pathname, search } = new URL(location!);
+    const address = `/product/${pathname.split('/').pop()}/`;
+
+    await page.goto(address + search);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harbor print');
+    await expect(page.getByText('This is a preview.')).toBeVisible();
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+    await expect(page.locator('.slate-buy button')).toBeDisabled();
+    expect((await request.get(address)).status()).toBe(404);
+
+    await page.goto(slate + link!.replace('/preview', ''));
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText('Product deleted.')).toBeVisible();
+});
+
 test('unknown products are missing, and the page behind them stays hidden', async ({ page, request }) => {
     expect((await request.get('/product/no-such-thing/')).status()).toBe(404);
     expect((await request.get('/product-category/no-such-thing/')).status()).toBe(404);

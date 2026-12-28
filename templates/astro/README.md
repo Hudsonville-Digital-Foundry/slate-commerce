@@ -24,4 +24,6 @@ cd ../.. && go run . site:deploy templates/astro/dist
 
 Pages are built ahead of time, so build again after you add products. Prices, stock, and reviews on a product page are refreshed in the browser. The stars in product lists aren't. Dates of events disappear by themselves once they're over, but new ones need a build.
 
+`/preview` shows staff a product that isn't on sale yet, when they choose **Preview** in Slate. It gets the product in the browser, so you don't have to build for it. If you change the product page, change `src/components/ProductDetail.astro`, which both pages use. Pictures and bundles also have a version for the preview in `src/lib/preview.ts`.
+
 The account page emails shoppers a code. On a test installation, the code is in Slate's log. To use the starter outside this repository, copy the folder and change the path of `@slate-commerce/storefront` in `package.json`.

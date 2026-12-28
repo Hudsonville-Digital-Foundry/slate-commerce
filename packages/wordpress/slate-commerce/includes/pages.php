@@ -113,6 +113,14 @@ function item_url( string $kind, string $handle ): string {
 	return home_url( user_trailingslashit( '/' . base( $kind ) . '/' . rawurlencode( $handle ) ) );
 }
 
+/** What Slate added to the address when someone chose Preview there, or nothing. */
+function preview_token(): string {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$token = wp_unslash( $_GET['slate_preview'] ?? '' );
+
+	return is_string( $token ) && is_connected() ? $token : '';
+}
+
 /**
  * What the visitor looks at, such as a product, or nothing.
  *
@@ -130,6 +138,14 @@ function viewed(): ?array {
 
 		if ( ! is_string( $handle ) || '' === $handle || get_queried_object_id() !== page_for( $kind ) ) {
 			continue;
+		}
+
+		if ( 'product' === $kind && '' !== preview_token() ) {
+			return $viewed[ "$kind $handle" ] ??= array(
+				'kind'   => $kind,
+				'handle' => $handle,
+				'item'   => preview( $handle, preview_token() ),
+			);
 		}
 
 		return $viewed[ "$kind $handle" ] ??= array(
@@ -204,6 +220,10 @@ add_action(
 
 		if ( $viewed ) {
 			if ( ! is_wp_error( $viewed['item'] ) ) {
+				if ( 'product' === $viewed['kind'] && '' !== preview_token() ) {
+					nocache_headers();
+				}
+
 				return;
 			}
 

@@ -113,6 +113,15 @@ function product( string $handle ) {
 	return read( '/products/' . rawurlencode( $handle ) );
 }
 
+/**
+ * A product that staff look at before shoppers can. It is never kept.
+ *
+ * @return array|WP_Error
+ */
+function preview( string $handle, string $token ) {
+	return request( settings()['url'], '/products/' . rawurlencode( $handle ) . '?preview=' . rawurlencode( $token ) );
+}
+
 /** @return array|WP_Error */
 function collection( string $handle ) {
 	return read( '/collections/' . rawurlencode( $handle ) );

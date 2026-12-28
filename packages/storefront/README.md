@@ -21,6 +21,8 @@ const medium = findVariant(tee, { Size: 'Medium' });
 medium && formatMoney(medium.price, currency); // "$28.00"
 ```
 
+To let staff [preview a product](../../docs/storefronts.md#previews) before shoppers can see it, pass on the `slate_preview` in your page's address: `slate.products.get('everyday-tee', { preview })`.
+
 For a page that your site doesn't have, `slate.redirects.find('/old/address')` returns where it leads now, or `null`.
 
 `srcset(image)` lists the smaller versions of an image, so that browsers download only what they need:

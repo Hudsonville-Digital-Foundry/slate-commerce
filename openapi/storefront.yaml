@@ -169,7 +169,14 @@ paths:
     get:
       operationId: getProduct
       summary: One product
-      parameters: [{ $ref: '#/components/parameters/Handle' }]
+      parameters:
+        - { $ref: '#/components/parameters/Handle' }
+        - name: preview
+          in: query
+          description: |
+            The `slate_preview` in the address that staff opened with Preview in the
+            admin. It finds a product that shoppers can't see yet, and works for a week.
+          schema: { type: string }
       responses:
         '200':
           description: The product
@@ -1370,6 +1377,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/SubscriptionPlan' }
         subscription_only: { type: boolean, description: 'Whether shoppers have to choose a plan, and can''t buy it just once' }
+        preview: { type: boolean, description: 'True for a product that shoppers can''t see, which was asked for with `preview`. Left out otherwise.' }
     SubscriptionPlan:
       type: object
       required: [id, name, unit, count, every, percent_off]

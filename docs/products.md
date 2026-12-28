@@ -13,6 +13,17 @@ Add products in the admin under **Products**, bring them in from [the system you
 | Handle | The last part of the product's address. |
 | Search title and description | What a search engine shows, when it should differ from the product's own. |
 
+### Previewing a product
+
+Want to see how a product looks before anyone else does? Save it and choose **Preview** at the top of its page. Your shop opens with the product in it, even while it's a draft or archived. You see what you saved last, so save again before you look at a change.
+
+- The link works for a week, for anyone you send it to. That's handy when somebody else has to approve the photos. Choose **Preview** again for a new link.
+- Shoppers don't come across it. The product isn't in your lists, your search, or your sitemap, and nobody can buy it from the preview.
+- Once the product is active, the button says **View in shop** and opens the page that shoppers get.
+- With [several stores](stores.md), you see it in the store you're working on, or in one that sells it if that store doesn't.
+
+This works in the [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md). A site of your own needs [a few lines for it](storefronts.md#previews).
+
 ## Descriptions
 
 Write a product's description the way you'd write a document. The buttons above the text give you headings, bold, lists, links, tables, and pictures, and the usual shortcuts work too, like Ctrl+B (or ⌘B on a Mac) for bold. You can also paste from Word, Google Docs, or another website. Your headings and lists come along, and the fonts and colors stay behind so the text matches your shop.

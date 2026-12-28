@@ -101,6 +101,8 @@ type product struct {
 	// SubscriptionOnly says that shoppers have to choose one.
 	SubscriptionPlans []plan `json:"subscription_plans"`
 	SubscriptionOnly  bool   `json:"subscription_only"`
+	// Preview says that shoppers can't see the product, only whoever has the link.
+	Preview bool `json:"preview,omitzero"`
 }
 
 type plan struct {
@@ -325,6 +327,11 @@ func IndexProducts(r *web.Request) *web.Response {
 
 func ShowProduct(r *web.Request) *web.Response {
 	found, err := findProduct(r)
+	token := r.URL.Query().Get("preview")
+	preview := token != "" && db.IsNotFound(err)
+	if preview {
+		found, err = catalog.Previewed(r, token)
+	}
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -332,6 +339,12 @@ func ShowProduct(r *web.Request) *web.Response {
 	products, err := describeProducts(r, []models.Product{found})
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if preview {
+		products[0].Preview = true
+
+		return web.JSON(products[0]).WithHeader("Cache-Control", "private, no-store")
 	}
 
 	return cached(web.JSON(products[0]))
