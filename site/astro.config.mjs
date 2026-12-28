@@ -172,6 +172,7 @@ export default defineConfig({
                         'docs/modules',
                         'docs/connectors',
                         'docs/e2e',
+                        'docs/how-slate-gets-built',
                         'docs/license',
                         'docs/trademarks',
                     ],
