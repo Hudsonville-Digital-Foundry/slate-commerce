@@ -22,7 +22,9 @@ Choose which products to list on eBay, and Slate keeps their price, stock, descr
 
 You can connect several eBay accounts. Connections that use the same App ID need the same verification token.
 
-eBay takes fees, so you can add a percentage to every price under **Add to prices**.
+eBay takes fees, so you can add a percentage to every price under **Add to prices**. If you like your prices to end in .99, switch on **End prices in .99** too. Slate adds the percentage first and then rounds up, so a mug that's 20.00 in your store costs 22.99 on eBay with 10 percent added. Your own store's prices don't change, and currencies without cents, such as the yen, aren't rounded.
+
+You can change both whenever you like, and the products you've already listed get their new prices within a few minutes. If that's more than 25 products, Slate waits for you to approve the changes on the connection's page first.
 
 ## Listing a product
 

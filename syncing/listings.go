@@ -321,6 +321,10 @@ func (r *run) list(ctx context.Context, l models.SyncListing) error {
 	}
 
 	return changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
+		if err := r.forgetOldPrices(ctx, written); err != nil {
+			return err
+		}
+
 		// This is what was sold there until now, also of what is no longer in the
 		// listing...
 		if err := r.recount(ctx, e, saved.Levels); err != nil {

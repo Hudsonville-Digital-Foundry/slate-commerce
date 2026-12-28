@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/card"
+	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 )
 
 // Lister is a client of a marketplace, such as eBay. Nothing is added to it by
@@ -146,6 +147,48 @@ func MarkUp(ours, percentage string) (string, error) {
 	factor := percent.Add(percent, big.NewRat(100, 1)).Quo(percent, big.NewRat(100, 1))
 
 	return factor.Mul(factor, new(big.Rat).SetInt64(ParseAmount(ours))).FloatString(0), nil
+}
+
+// The settings of a marketplace that decide what it asks for a product.
+const (
+	MarkUpSetting  = "markup"
+	EndIn99Setting = "end_in_99"
+)
+
+// AskingPrice is what a marketplace asks for something, by its settings.
+func AskingPrice(ours string, account *Account) (string, error) {
+	raised, err := MarkUp(ours, account.Settings[MarkUpSetting])
+	if err != nil || account.Settings[EndIn99Setting] != "true" {
+		return raised, err
+	}
+
+	return Amount(endIn99(ParseAmount(raised), account.Currency)), nil
+}
+
+// SamePrices reports whether two versions of a marketplace's settings lead to
+// the same prices.
+func SamePrices(a, b map[string]string) bool {
+	return a[MarkUpSetting] == b[MarkUpSetting] && (a[EndIn99Setting] == "true") == (b[EndIn99Setting] == "true")
+}
+
+// endIn99 rounds up to the next amount that ends in .99. Currencies without
+// decimals keep their amounts, and so does what is free.
+func endIn99(amount int64, currency string) int64 {
+	whole := int64(1)
+	for range money.Decimals(currency) {
+		whole *= 10
+	}
+
+	if whole == 1 || amount <= 0 {
+		return amount
+	}
+
+	rounded := amount - amount%whole + whole*99/100
+	if rounded < amount {
+		rounded += whole
+	}
+
+	return rounded
 }
 
 type Listed struct {

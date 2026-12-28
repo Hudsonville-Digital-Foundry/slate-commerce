@@ -34,10 +34,18 @@ func (r *run) send(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		changed := !maps.Equal(c.Settings.Value, r.connection.Settings.Value)
 		r.connection = c
 
 		if !maySend(c) {
 			return nil
+		}
+
+		// Staff may have changed what it asks for things...
+		if changed {
+			if r.client, err = Open(ctx, c); err != nil {
+				return err
+			}
 		}
 
 		sent, err := r.sendStock(ctx)
@@ -266,11 +274,34 @@ func (r *run) sendProduct(ctx context.Context, t target) error {
 	r.job.Sent++
 
 	return changing(ctx, &r.job.ID, func(ctx context.Context, e *engine) error {
+		if err := r.forgetOldPrices(ctx, written); err != nil {
+			return err
+		}
+
 		written.shortcoming = saved.Shortcoming
 		_, err := e.absorb(ctx, r.connection.ID, saved, written)
 
 		return err
 	})
+}
+
+// forgetOldPrices leaves prices out of what was delivered when staff changed how
+// a marketplace asks for them in the meantime, so that they are sent again.
+func (r *run) forgetOldPrices(ctx context.Context, written delivery) error {
+	if !r.traits.Lists {
+		return nil
+	}
+
+	c, err := model.Find[models.SyncConnection](ctx, r.connection.ID)
+	if err != nil || connector.SamePrices(c.Settings.Value, r.connection.Settings.Value) {
+		return err
+	}
+
+	for _, fields := range written.fields {
+		delete(fields, connector.Price)
+	}
+
+	return nil
 }
 
 func (r *run) resettle(ctx context.Context, t target) error {

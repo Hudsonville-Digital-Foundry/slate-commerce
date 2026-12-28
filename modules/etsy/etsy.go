@@ -37,7 +37,8 @@ func (Module) Info() module.Info {
 		Settings: []module.Setting{
 			{Key: "client_id", Label: "Keystring", Required: true, Help: "From your app at etsy.com/developers/your-apps. Add the callback URL below in the app's settings. It has to match exactly.", Address: &module.Address{Label: "Callback URL", URL: "/admin/sync/authorized"}},
 			{Key: "client_secret", Label: "Shared secret", Kind: module.Secret, Required: true, Help: "It's next to the keystring."},
-			{Key: "markup", Label: "Add to prices, in percent", Default: "0", Help: "For Etsy's fees. With 10, a product of 20.00 costs 22.00 on Etsy."},
+			{Key: connector.MarkUpSetting, Label: "Add to prices, in percent", Default: "0", Help: "For Etsy's fees. With 10, a product of 20.00 costs 22.00 on Etsy."},
+			{Key: connector.EndIn99Setting, Label: "End prices in .99", Kind: module.Toggle, Default: "false", Help: "Rounds up after the percentage is added, so 22.00 becomes 22.99. Prices that end in .99 already stay as they are."},
 		},
 	}
 }
@@ -72,7 +73,7 @@ type client struct {
 }
 
 func (c *client) Check(ctx context.Context) (connector.Profile, error) {
-	if _, err := connector.MarkUp("0", c.account.Settings["markup"]); err != nil {
+	if _, err := connector.MarkUp("0", c.account.Settings[connector.MarkUpSetting]); err != nil {
 		return connector.Profile{}, err
 	}
 
@@ -133,7 +134,7 @@ func (c *client) Locations(context.Context) ([]connector.Location, error) {
 
 // price is what something costs on Etsy, as a decimal.
 func (c *client) price(ours string) (string, error) {
-	raised, err := connector.MarkUp(ours, c.account.Settings["markup"])
+	asked, err := connector.AskingPrice(ours, c.account)
 
-	return connector.Decimal(raised, c.account.Currency), err
+	return connector.Decimal(asked, c.account.Currency), err
 }
