@@ -16,8 +16,9 @@ ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /slate . && mkdir -p /storage/app/private /storage/app/public /storage/app/sites /storage/framework /storage/logs
 
 FROM alpine:3.23
-# Converts product videos and animations.
-RUN apk add --no-cache ffmpeg
+# Alpine fixes security problems in its packages before it publishes a new base image.
+# ffmpeg converts product videos and animations.
+RUN apk upgrade --no-cache && apk add --no-cache ffmpeg
 WORKDIR /app
 COPY --from=binary /slate ./slate
 COPY --from=assets /src/public public

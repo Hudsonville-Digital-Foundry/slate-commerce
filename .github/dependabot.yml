@@ -1,4 +1,5 @@
-# Keeps the exact versions of Caddy and Postgres in deploy/compose.yaml current.
+# Keeps the exact versions of Caddy and Postgres in deploy/compose.yaml current, and the actions in
+# .github/workflows.
 version: 2
 updates:
   - package-ecosystem: docker-compose
@@ -12,3 +13,11 @@ updates:
       # A new major version of Postgres can't read the old one's files.
       - dependency-name: postgres
         update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

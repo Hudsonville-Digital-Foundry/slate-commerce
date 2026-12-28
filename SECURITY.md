@@ -16,6 +16,10 @@ We read every report and answer as soon as we can. We'll tell you whether we can
 
 Slate is in early development. Fixes go into the next release, so the latest version is the one to run. [Automatic updates](docs/updating.md#automatic-updates) install it for you.
 
+## How we check what Slate is built from
+
+Every change is checked for known vulnerabilities in the Go and npm packages it uses, and in Slate's own container. The same checks run every day, along with a look at the Postgres and Caddy containers, so we hear about new problems even when the code hasn't changed.
+
 ## Running a store
 
 [Keeping your store secure](docs/security.md) says what Slate does to protect a store, and what is yours to do.
