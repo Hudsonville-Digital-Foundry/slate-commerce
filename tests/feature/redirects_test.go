@@ -129,6 +129,7 @@ func TestManagersEditRedirects(t *testing.T) {
 		{"/a", "new", "to"},
 		{"/a", "//evil.example", "to"},
 		{"/a", "javascript:alert(1)", "to"},
+		{"/a/*", "https://*", "to"},
 		{"/a", "/A", "to"},
 		{"/a", "/*", "to"},
 		{"/new", "/old", "to"},

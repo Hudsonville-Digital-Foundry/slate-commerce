@@ -18,6 +18,10 @@ on:
       STRIPE_TEST_KEY:
         required: false
   workflow_dispatch:
+    inputs:
+      tests:
+        description: What to run, such as "payment"
+        default: payment orders
 
 permissions:
   contents: read
@@ -56,9 +60,11 @@ jobs:
       - if: env.STRIPE == 'true'
         env:
           SLATE_E2E_STRIPE_KEY: ${{ secrets.STRIPE_TEST_KEY }}
+          TESTS: ${{ inputs.tests || 'payment orders' }}
         run: |
           if [ -n "$SLATE_E2E_STRIPE_KEY" ]; then
-            tests/e2e/run.sh payment orders
+            # shellcheck disable=SC2086
+            tests/e2e/run.sh $TESTS
           elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             echo "::error::Add a Stripe test key as the repository secret STRIPE_TEST_KEY first."
             exit 1

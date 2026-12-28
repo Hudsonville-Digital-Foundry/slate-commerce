@@ -359,6 +359,8 @@ func cleanTo(to string) (string, error) {
 		return "", &Problem{"to", "This isn't an address."}
 	case len(to) > maxPath:
 		return "", &Problem{"to", "This address is too long."}
+	case strings.Contains(u.Host, wildcard):
+		return "", &Problem{"to", "Name the website that the new address is on. A * only works after it."}
 	case u.Host != "" && (u.Scheme == "https" || u.Scheme == "http"):
 	case u.Host != "" || !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//"):
 		return "", &Problem{"to", "Start the new address with a / or https://."}
