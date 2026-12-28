@@ -1,0 +1,47 @@
+name: I tested this
+description: You tried a part of Slate with a test account or on a server. "It worked" counts too.
+title: 'Tested: '
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for trying Slate! [Help test Slate](https://slate.hudsonvilledigital.com/docs/help-test/) has the list of things that still need a try.
+
+              Please leave out keys, tokens, passwords, and real customers' details, and blur them in screenshots.
+    - type: input
+      id: part
+      attributes:
+          label: What did you try?
+          description: Name the service too, if there was one.
+          placeholder: Taking a test payment with Stripe
+      validations:
+          required: true
+    - type: dropdown
+      id: result
+      attributes:
+          label: Did it work?
+          options:
+              - It worked
+              - It partly worked
+              - It didn't work
+      validations:
+          required: true
+    - type: textarea
+      id: happened
+      attributes:
+          label: What happened?
+          description: If something went wrong, tell us what you expected instead, and copy the exact words of any error. Screenshots help.
+      validations:
+          required: true
+    - type: input
+      id: where
+      attributes:
+          label: Where was Slate running?
+          placeholder: The demo on my Mac, or a server with v0.1.0-beta.8
+      validations:
+          required: true
+    - type: textarea
+      id: confusing
+      attributes:
+          label: Was anything confusing along the way?
+          description: A step in a guide, a word in the admin, anything that made you stop and think.

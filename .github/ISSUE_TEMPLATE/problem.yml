@@ -1,0 +1,40 @@
+name: Something broke
+description: Slate did something wrong, or a guide led you astray.
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              If it's a security problem, please don't write it here. Email security@hudsonvilledigital.com instead.
+
+              Leave out keys, tokens, passwords, and real customers' details, and blur them in screenshots.
+    - type: textarea
+      id: happened
+      attributes:
+          label: What happened?
+          description: Copy the exact words of any error. Screenshots help.
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: What did you expect instead?
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: How can we make it happen again?
+          placeholder: |
+              1. Open an order
+              2. Select Refund
+      validations:
+          required: true
+    - type: input
+      id: where
+      attributes:
+          label: Where was Slate running?
+          description: On a server, ./slate status shows the version.
+          placeholder: The demo on my Mac, or a server with v0.1.0-beta.8
+      validations:
+          required: true
