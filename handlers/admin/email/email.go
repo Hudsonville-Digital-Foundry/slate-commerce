@@ -5,16 +5,13 @@ import (
 	"log/slog"
 
 	"go.laravel.com/inertia"
-	"go.laravel.com/mail"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
-	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
-	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // account is what the page shows. It only says whether there is a key or a
@@ -102,47 +99,4 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	return respond.Saved(r, err, "Slate uses the settings on your server again.")
-}
-
-type marketingForm struct {
-	Service string `json:"service"`
-	Key     string `json:"key"`
-}
-
-func (f *marketingForm) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Key, rule.Max(1000)))
-}
-
-func UpdateMarketing(r *web.Request) *web.Response {
-	f, err := r.Validate[marketingForm]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	message := "Saved. Marketing goes out with everything else."
-	if f.Service != "" {
-		message = "Saved. Now choose who it comes from, under Marketing."
-	}
-
-	return respond.Saved(r, mailers.SaveMarketing(r, f.Service, f.Key), message)
-}
-
-// StoreTest sends an email to whoever asks for it, and says what is wrong when
-// that fails.
-func StoreTest(r *web.Request) *web.Response {
-	user := models.CurrentUser(r)
-
-	account, err := mailers.Main(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if account.Service == mailers.Log {
-		return web.Invalid("test", "Choose what sends your email first.")
-	}
-
-	if err := mail.To(mail.Addr(user.Email)).Send(r, mails.NewTest(store.First(r), user.Name)); err != nil {
-		return web.Invalid("test", mailers.Explain(err))
-	}
-
-	return respond.Saved(r, nil, "Sent. Check the inbox of "+user.Email+".")
 }

@@ -94,7 +94,11 @@ func (t mainTransport) Send(ctx context.Context, email *mail.Email) error {
 		return err
 	}
 
-	return account.send(ctx, account.sign(ctx, email), t.marketing)
+	if email, err = account.sign(ctx, email); err != nil {
+		return err
+	}
+
+	return account.send(ctx, email, t.marketing)
 }
 
 type secondTransport struct{}

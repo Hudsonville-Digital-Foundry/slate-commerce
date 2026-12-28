@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/email"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailtests"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/guides"
@@ -31,6 +32,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketingaccounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
@@ -678,8 +680,8 @@ func setupRoutes(route *routing.Router) {
 	emailing.Get("/email", email.Show)
 	emailing.Put("/email", email.Update)
 	emailing.Delete("/email", email.Destroy)
-	emailing.Put("/email/marketing", email.UpdateMarketing)
-	emailing.Post("/email/tests", email.StoreTest).Middleware(middleware.ThrottlePerMinute(10).WithBucket("email-test"))
+	emailing.Put("/email/marketing", marketingaccounts.Update)
+	emailing.Post("/email/tests", emailtests.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("email-test"))
 
 	watching.Get("/monitor", monitor.Show)
 

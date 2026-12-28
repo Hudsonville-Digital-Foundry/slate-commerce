@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	netmail "net/mail"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -236,15 +237,24 @@ func (a Account) send(ctx context.Context, email *mail.Email, marketing bool) er
 // sign puts the sender that was chosen in the admin on an email that has the one
 // from the server's settings, which is what emails have when their store has no
 // address of its own. The name is the store's, so that stays.
-func (a Account) sign(ctx context.Context, email *mail.Email) *mail.Email {
+func (a Account) sign(ctx context.Context, email *mail.Email) (*mail.Email, error) {
 	if !a.Saved || !strings.EqualFold(email.From.Email, ascii(FromServer(ctx).Sender)) {
-		return email
+		return email, nil
+	}
+
+	// Another store may have chosen that same address for itself, and keeps it.
+	chosen, err := model.Query[models.Store]().WhereNe("id", models.FirstStore).WhereEq("name", email.From.Name).Pluck[string](ctx, "email")
+	if err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(chosen, func(address string) bool { return strings.EqualFold(ascii(address), email.From.Email) }) {
+		return email, nil
 	}
 
 	signed := *email
 	signed.From.Email = ascii(a.Sender)
 
-	return &signed
+	return &signed, nil
 }
 
 // ascii writes an address as the framework does before it sends an email.

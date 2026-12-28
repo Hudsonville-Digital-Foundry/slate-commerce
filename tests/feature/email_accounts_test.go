@@ -81,6 +81,10 @@ func TestAnOwnerSetsUpEmailInTheAdmin(t *testing.T) {
 	if body := from(); !strings.Contains(body, `"from":{"email":"hi@soda.example.com","name":"Soda Shop"}`) {
 		t.Errorf("with an address: %s", body)
 	}
+	must(t, model.Update(ctx, &other, db.Values{"email": "hello@bücher.example"}))
+	if body := from(); !strings.Contains(body, `"from":{"email":"hello@xn--bcher-kva.example","name":"Soda Shop"}`) {
+		t.Errorf("with the address from the server's settings: %s", body)
+	}
 
 	owner.DeleteJSON("/admin/email", obj{}).AssertRedirectContains("")
 	owner.Get("/admin/email").AssertProp("account.service", "log").AssertProp("account.saved", false)
