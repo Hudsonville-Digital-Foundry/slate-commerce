@@ -19,12 +19,14 @@ This installs v0.1.0-beta.10. If [the releases page](https://github.com/Hudsonvi
 
 It asks for your domain, the store's name, and its currency, then downloads Slate into a folder called `slate`, makes its keys, and starts it. It also asks whether to [install new versions by itself](updating.md#automatic-updates). Answer no to the question about HTTPS when another web server already uses ports 80 and 443, such as on the server of a WordPress site. Then send your domain to `http://127.0.0.1:8000` from that web server, and pass on the `Host` header.
 
-Create your account, then sign in at `/admin`:
+When it's done, the installer prints a link. Open it to make your account, and Slate walks you through [setting up your store](setup.md) from there. You need that link because anyone can find a new store on the internet, and it keeps a stranger from making the first account before you do. It works once, for 24 hours. If it ran out, get a new one:
 
 ```shell
 cd slate
-./slate staff:create
+./slate setup:link
 ```
+
+After that, you sign in at `/admin`.
 
 Settings are in `.env`. They are explained in [Settings on the server](configuration.md), and every command in [Commands](commands.md). Next:
 

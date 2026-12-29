@@ -11,9 +11,9 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
-	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
+	"github.com/hudsonville-digital-foundry/slate-commerce/readiness"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/updates"
 )
@@ -25,7 +25,6 @@ type numbers struct {
 	Overdue     int   `json:"overdue"`
 	Attention   int64 `json:"attention"`
 	LowStock    int64 `json:"low_stock"`
-	Products    int64 `json:"products"`
 	Problems    int64 `json:"problems"`
 	Reviews     int64 `json:"reviews"`
 	// Applications counts the businesses that wait for an account.
@@ -86,7 +85,6 @@ func Show(r *web.Request) *web.Response {
 				where v.track_inventory and v.deleted_at is null and p.status = 'active' and not v.one_of_a_kind and v.id not in (select bundle_id from bundle_items)
 				group by v.id having coalesce(sum(l.on_hand - l.committed), 0) <= `+strconv.Itoa(models.LowStock)+`
 			) low) as low_stock,
-			(select count(*) from products where deleted_at is null) as products,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,
 			(select count(*) from reviews where status = 'pending') as reviews,
 			(select count(*) from company_applications where status = 'pending'`+chosen+`
@@ -124,8 +122,8 @@ func Show(r *web.Request) *web.Response {
 
 	props := inertia.Props{"summary": summary, "filters": f, "recent": recent, "test_payments": testing, "test_tax": testTax}
 
-	if may.CanAny(access.EditProducts, access.ManageSettings, access.ManageModules, access.PublishSite) {
-		if props["setup"], err = setup(r, summary.Products > 0); err != nil {
+	if may.CanAny(readiness.Permissions()...) {
+		if props["setup"], err = readiness.Steps(r); err != nil {
 			return web.Fail(err)
 		}
 	}
@@ -137,36 +135,4 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Admin/Dashboard", props)
-}
-
-// progress is what a new store still needs before shoppers can order.
-type progress struct {
-	Products bool `json:"products"`
-	Delivery bool `json:"delivery"`
-	Payments bool `json:"payments"`
-	Site     bool `json:"site"`
-}
-
-func setup(r *web.Request, products bool) (progress, error) {
-	delivery, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).WhereEq("active", true).Exists(r)
-	if err != nil {
-		return progress{}, err
-	}
-
-	payments, err := module.From(r).Payments(r)
-	if err != nil {
-		return progress{}, err
-	}
-
-	// A storefront that is hosted somewhere else has no release here.
-	site := store.Managed(r).SiteURL != store.Managed(r).URL
-	if !site {
-		live, err := sites.Live(r, store.Managed(r).ID)
-		if err != nil {
-			return progress{}, err
-		}
-		site = live != nil
-	}
-
-	return progress{Products: products, Delivery: delivery, Payments: len(payments) > 0, Site: site}, nil
 }

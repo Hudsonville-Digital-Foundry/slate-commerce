@@ -51,3 +51,16 @@ func SoldInSQL(productID string) string {
 func OnSale(storeID int64) *model.Builder[Product] {
 	return Kept[Product]().WhereEq("status", ProductActive).Scope(SoldIn(storeID))
 }
+
+// SetupWaiver is a step of a store's setup that Slate doesn't wait for, because
+// someone said that it's taken care of. Package readiness has the steps.
+type SetupWaiver struct {
+	model.Model
+
+	ID        int64
+	StoreID   int64
+	Step      string
+	UserID    *int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}

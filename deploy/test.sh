@@ -105,7 +105,10 @@ for version in v0.0.1-beta.1 v0.0.1 v0.0.2 v0.0.3 v0.0.4 v1.0.0 v2.0.0; do
 done
 
 step Install
-SLATE_VERSION=v0.0.1-beta.1 sh "$here/install.sh" < /dev/null
+SLATE_VERSION=v0.0.1-beta.1 sh "$here/install.sh" < /dev/null | tee "$work/installed"
+link=$(sed -n 's#^  https://shop.example.com##p' "$work/installed")
+expect "The link for the first account" "${link%/*}" /admin/first-account
+curl -sS -H 'Host: shop.example.com' "http://127.0.0.1:8123$link" | grep -q '"works":true' || { echo "The link for the first account doesn't work."; exit 1; }
 cd "$work/store"
 running v0.0.1-beta.1
 expect "Permissions of .env" "$(stat -c %a .env)" 600

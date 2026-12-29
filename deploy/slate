@@ -274,7 +274,7 @@ Usage: ./slate <command>
   restart                Take over changed settings without interrupting the store
   exec <command>         Run a command inside Slate's container
 
-Anything else is passed on to Slate, such as ./slate staff:create.
+Anything else is passed on to Slate, such as ./slate setup:link.
 END
 }
 

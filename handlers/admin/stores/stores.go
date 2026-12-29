@@ -2,6 +2,7 @@
 package stores
 
 import (
+	"context"
 	"strconv"
 
 	"go.laravel.com/inertia"
@@ -27,24 +28,30 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	saved, err := model.Find[models.Store](r, models.FirstStore)
+	first, err := First(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	first := store.First(r)
+	return inertia.Render("Admin/Stores", inertia.Props{"first": first, "others": rows, "price_lists": lists})
+}
+
+// First is what the form for the first store shows.
+func First(ctx context.Context) (map[string]any, error) {
+	saved, err := model.Find[models.Store](ctx, models.FirstStore)
+	if err != nil {
+		return nil, err
+	}
+
+	first := store.First(ctx)
 	siteURL := first.SiteURL
 	if siteURL == first.URL {
 		siteURL = ""
 	}
 
-	return inertia.Render("Admin/Stores", inertia.Props{
-		"first": map[string]any{
-			"id": first.ID, "name": first.Name, "url": first.URL, "site_url": siteURL, "reply_to": saved.ReplyTo, "in_env": saved.Name == "",
-		},
-		"others":      rows,
-		"price_lists": lists,
-	})
+	return map[string]any{
+		"id": first.ID, "name": first.Name, "url": first.URL, "site_url": siteURL, "reply_to": saved.ReplyTo, "in_env": saved.Name == "",
+	}, nil
 }
 
 type form struct{ stores.Details }

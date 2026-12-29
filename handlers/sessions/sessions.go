@@ -11,12 +11,19 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/owners"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/secondstep"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
-func Create(*web.Request) *web.Response {
-	return inertia.Render("Login")
+func Create(r *web.Request) *web.Response {
+	// On a new store, nobody can sign in yet...
+	missing, err := owners.Missing(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Login", inertia.Props{"unclaimed": missing})
 }
 
 type credentials struct {

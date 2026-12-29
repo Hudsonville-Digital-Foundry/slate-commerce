@@ -14,7 +14,8 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
-type row struct {
+// Row is a module with its switch and its settings.
+type Row struct {
 	module.Info
 	Enabled bool `json:"enabled"`
 	// Values leaves out secrets; Stored lists the ones that are filled in.
@@ -24,30 +25,45 @@ type row struct {
 }
 
 func Index(r *web.Request) *web.Response {
+	rows, err := Rows(r, func(module.Info) bool { return true })
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	industry, known := module.FindIndustry(module.Industry(r.URL.Query().Get("industry")))
+	if !known {
+		industry = module.Industries[0]
+	}
+
+	return inertia.Render("Admin/Modules", inertia.Props{"modules": rows, "industries": module.Industries, "industry": industry.ID})
+}
+
+// Rows describes the modules that a page wants, without their secrets.
+func Rows(r *web.Request, wanted func(module.Info) bool) ([]Row, error) {
 	registry := module.From(r)
-	rows := []row{}
+	rows := []Row{}
 
 	for _, m := range registry.Modules() {
 		info := m.Info().At(store.First(r).URL)
 
 		// These are set up under Sync or Marketing...
-		if registry.Connects(info.ID) {
+		if registry.Connects(info.ID) || !wanted(info) {
 			continue
 		}
 
 		enabled, err := module.Enabled(r, info.ID)
 		if err != nil {
-			return web.Fail(err)
+			return nil, err
 		}
 
 		values, err := registry.Load(r, info.ID)
 		if err != nil {
-			return web.Fail(err)
+			return nil, err
 		}
 
 		issues, err := model.Query[models.SyncIssue]().WhereEq("module", info.ID).OrderByDesc("updated_at").Limit(100).Get(r)
 		if err != nil {
-			return web.Fail(err)
+			return nil, err
 		}
 
 		stored := []string{}
@@ -64,15 +80,10 @@ func Index(r *web.Request) *web.Response {
 			info.Industries = []module.Industry{module.Core}
 		}
 
-		rows = append(rows, row{info, enabled, values, stored, issues})
+		rows = append(rows, Row{info, enabled, values, stored, issues})
 	}
 
-	industry, known := module.FindIndustry(module.Industry(r.URL.Query().Get("industry")))
-	if !known {
-		industry = module.Industries[0]
-	}
-
-	return inertia.Render("Admin/Modules", inertia.Props{"modules": rows, "industries": module.Industries, "industry": industry.ID})
+	return rows, nil
 }
 
 // StoreIndustry switches on what one kind of store has a use for.
@@ -86,10 +97,10 @@ func StoreIndustry(r *web.Request) *web.Response {
 
 	var message []string
 	if len(switched) > 0 {
-		message = append(message, "Switched on "+list(switched)+".")
+		message = append(message, "Switched on "+List(switched)+".")
 	}
 	if len(waiting) > 0 {
-		message = append(message, "To switch on "+list(waiting)+", fill in the settings first.")
+		message = append(message, "To switch on "+List(waiting)+", fill in the settings first.")
 	}
 	if len(message) == 0 {
 		message = append(message, "Everything here is on already.")
@@ -98,7 +109,8 @@ func StoreIndustry(r *web.Request) *web.Response {
 	return respond.Saved(r, err, strings.Join(message, " "))
 }
 
-func list(names []string) string {
+// List writes names as a sentence does.
+func List(names []string) string {
 	last := len(names) - 1
 
 	switch last {

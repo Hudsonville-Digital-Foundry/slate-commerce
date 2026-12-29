@@ -1,31 +1,17 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Banknote,
-    Boxes,
-    Check,
-    type LucideIcon,
-    PackageCheck,
-    ShoppingBag,
-    TrendingUp,
-} from 'lucide-react';
+import { ArrowRight, Banknote, Boxes, type LucideIcon, PackageCheck, ShoppingBag, TrendingUp } from 'lucide-react';
 
 import { Empty, Notice, PageHeader } from '@/components/admin';
 import { Select } from '@/components/field';
 import { OrdersTable } from '@/components/orders-table';
+import { Readiness } from '@/components/readiness';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
+import type { SetupStep } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { Order } from '@/types';
-
-interface Setup {
-    products: boolean;
-    delivery: boolean;
-    payments: boolean;
-    site: boolean;
-}
 
 interface Props {
     summary: {
@@ -35,14 +21,14 @@ interface Props {
         overdue: number;
         attention: number;
         low_stock: number;
-        products: number;
         problems: number;
         reviews: number;
         applications: number;
     };
     filters: { store_id: number };
     recent: Order[];
-    setup?: Setup;
+    /** Only for people who can do something about it. */
+    setup?: SetupStep[];
     test_payments?: string[];
     test_tax?: string;
     /** A version of Slate that isn't installed yet. Only owners get to know. */
@@ -82,6 +68,7 @@ export default function Dashboard({
                     />
                 )}
             </PageHeader>
+            {setup && <Readiness steps={setup} sells={summary.orders > 0} />}
             {testPayments.length > 0 && (
                 <Notice tone="danger">
                     {testPayments.join(' and ')} is in test mode. Shoppers can place orders without paying, so
@@ -134,7 +121,6 @@ export default function Dashboard({
                     Slate {newer.tag_name} is out. <Link href="/admin/updates">See how to install it</Link>
                 </Notice>
             )}
-            {setup && <GettingStarted setup={setup} />}
             <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {can('sales.view') && (
                     <>
@@ -189,118 +175,6 @@ export default function Dashboard({
                 </Card>
             )}
         </>
-    );
-}
-
-function GettingStarted({ setup }: { setup: Setup }) {
-    const can = useCan();
-    const { store, stores = [] } = usePage().props;
-    const several = stores.length > 1;
-    const steps: [done: boolean, title: string, about: string, href: string, action: string, mine: boolean][] = [
-        [
-            setup.products,
-            'Add your products',
-            'Add them one at a time, or bring them over from Shopify.',
-            '/admin/products/create',
-            'Add a product',
-            can('products.edit'),
-        ],
-        [
-            setup.delivery,
-            'Set delivery and tax',
-            'Shoppers choose a delivery rate at checkout. Tax is added on top of your prices, unless you choose that they include it.',
-            '/admin/settings',
-            'Open delivery',
-            can('settings.manage'),
-        ],
-        [
-            setup.payments,
-            'Take payments',
-            'Switch on a payment module so that shoppers can pay. Modules also has extras for your kind of shop.',
-            '/admin/modules',
-            'Open modules',
-            can('modules.manage'),
-        ],
-        [
-            setup.site,
-            'Publish your storefront',
-            'Deploy a site for shoppers to browse, such as the Astro starter.',
-            '/admin/site',
-            'Open site files',
-            can('site.publish'),
-        ],
-    ];
-    const done = steps.filter(([finished]) => finished).length;
-
-    if (done === steps.length) {
-        return null;
-    }
-
-    const next = steps.findIndex(([finished]) => !finished);
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>
-                    <h2>{several ? `Get ${store.name} ready to sell` : 'Get ready to sell'}</h2>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                    {done} of {steps.length} steps done
-                </p>
-                <div
-                    role="progressbar"
-                    aria-label="Setup progress"
-                    aria-valuemin={0}
-                    aria-valuemax={steps.length}
-                    aria-valuenow={done}
-                    className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
-                >
-                    <div
-                        className="h-full rounded-full bg-brand-strong transition-[width]"
-                        style={{ width: `${(done / steps.length) * 100}%` }}
-                    />
-                </div>
-            </CardHeader>
-            <CardContent>
-                <ol className="grid gap-1">
-                    {steps.map(([finished, title, about, href, action, mine], index) => (
-                        <li
-                            key={title}
-                            className={cn(
-                                'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2.5',
-                                index === next && 'bg-accent/60',
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    'grid size-6 shrink-0 place-items-center rounded-full border text-xs font-medium',
-                                    finished
-                                        ? 'border-transparent bg-brand-strong text-background'
-                                        : 'border-input text-muted-foreground',
-                                )}
-                            >
-                                {finished ? <Check className="size-3.5" aria-hidden /> : index + 1}
-                            </span>
-                            <div className="min-w-0 flex-1 basis-56 text-sm">
-                                <p className={cn('font-medium', finished && 'text-muted-foreground')}>
-                                    {title}
-                                    {finished && <span className="sr-only">, done</span>}
-                                </p>
-                                {!finished && <p className="text-muted-foreground">{about}</p>}
-                            </div>
-                            {!finished &&
-                                (mine ? (
-                                    <Button asChild size="sm" variant={index === next ? 'default' : 'outline'}>
-                                        <Link href={href}>{action}</Link>
-                                    </Button>
-                                ) : (
-                                    <span className="text-sm text-muted-foreground">An owner does this</span>
-                                ))}
-                        </li>
-                    ))}
-                </ol>
-            </CardContent>
-        </Card>
     );
 }
 
