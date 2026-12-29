@@ -23,5 +23,7 @@ func TestStaffCanInstallTheAdmin(t *testing.T) {
 	}
 
 	client.Get("/admin/worker.js").AssertOK().AssertHeader("Service-Worker-Allowed", "/admin").AssertSee("respondWith")
-	client.Get("/admin/login").AssertOK().AssertSee("app.webmanifest")
+	// Browsers leave out cookies without this, and a sign-in in front of the
+	// admin, such as Cloudflare's, then keeps the manifest from them...
+	client.Get("/admin/login").AssertOK().AssertSee("app.webmanifest\" crossorigin=\"use-credentials\"")
 }
