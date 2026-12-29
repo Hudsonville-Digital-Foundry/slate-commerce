@@ -31,10 +31,12 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/listings"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/locations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketingaccounts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketingsettings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
@@ -63,6 +65,7 @@ import (
 	adminsubscriptions "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tcgplayer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
@@ -536,8 +539,8 @@ func marketingRoutes(route *routing.Router) {
 	connect := route.Middleware(policies.Require(access.ManageModules))
 
 	see.Get("/marketing", marketing.Index)
-	see.Get("/marketing/settings", marketing.EditSettings)
-	change.Put("/marketing/settings", marketing.UpdateSettings)
+	see.Get("/marketing/settings", marketingsettings.Edit)
+	change.Put("/marketing/settings", marketingsettings.Update)
 	see.Get("/marketing/flows/{flow}", flows.Show)
 	change.Put("/marketing/flows/{flow}", flows.Update)
 	change.Post("/marketing/flows/{flow}/steps", flows.StoreStep)
@@ -671,12 +674,12 @@ func setupRoutes(route *routing.Router) {
 	importing.Post("/import/collections", imports.StoreCollections).Timeout(15 * time.Minute)
 
 	running.Get("/settings", settings.Index)
-	running.Get("/settings/taxes", settings.EditTaxes)
-	running.Put("/settings/taxes", settings.UpdateTaxes)
-	running.Get("/settings/locations", settings.IndexLocations)
-	running.Post("/settings/locations", settings.SaveLocation)
-	running.Put("/settings/locations/{location}", settings.SaveLocation)
-	running.Delete("/settings/locations/{location}", settings.DestroyLocation)
+	running.Get("/settings/taxes", taxes.Edit)
+	running.Put("/settings/taxes", taxes.Update)
+	running.Get("/settings/locations", locations.Index)
+	running.Post("/settings/locations", locations.Store)
+	running.Put("/settings/locations/{location}", locations.Update)
+	running.Delete("/settings/locations/{location}", locations.Destroy)
 	running.Post("/settings/boxes", settings.SaveBox)
 	running.Put("/settings/boxes/{box}", settings.SaveBox)
 	running.Delete("/settings/boxes/{box}", settings.DestroyBox)
