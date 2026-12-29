@@ -46,7 +46,16 @@ func (s *ResetSecondStep) Run(ctx context.Context, c *console.Console) error {
 		return err
 	}
 
-	c.Successf("%s can sign in with only their password. They can set up a new second step under their name in the admin.", user.Name)
+	required, err := secondstep.Required(ctx)
+	if err != nil {
+		return err
+	}
+
+	if required {
+		c.Successf("%s can sign in with their password, and has to set up a new second step right after.", user.Name)
+	} else {
+		c.Successf("%s can sign in with only their password. They can set up a new second step under their name in the admin.", user.Name)
+	}
 
 	return nil
 }

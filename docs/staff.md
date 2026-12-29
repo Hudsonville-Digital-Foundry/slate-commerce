@@ -101,7 +101,7 @@ If you forgot yours, choose **Forgot your password?** where you sign in, and Sla
 
 ## A second step when you sign in
 
-Passwords get reused, guessed, and typed into fake sign-in pages. With a second step, Slate also asks for a code, so a stolen password isn't enough to get in. Everyone turns it on for themselves, and we'd start with the owners.
+Passwords get reused, guessed, and typed into fake sign-in pages. With a second step, Slate also asks for a code, so a stolen password isn't enough to get in. Everyone turns it on for themselves, and we'd start with the owners. After that, you can [ask everyone for one](#asking-everyone-for-a-second-step).
 
 1. Select your name at the bottom of the menu, and find **Second step when you sign in**.
 2. Choose **Use an authenticator app**, and enter your password.
@@ -116,6 +116,19 @@ Slate signs you out everywhere else when you turn it on. If you ticked **Keep me
 If your store has a [text service](texts.md), you can get your codes by text instead, or next to the app. An app is safer. People have been tricked out of their phone number, and whoever gets your number gets your texts. Texts also need a signal and a text service that's up. Still, a text beats having no second step.
 
 Codes come from your first store's number, and from its [second number](texts.md#a-second-number) if it has one. If you text STOP to that number, you won't get codes from it anymore.
+
+### Asking everyone for a second step
+
+Once your own second step is on, you can make it a rule for the whole shop. Only an owner can do this.
+
+1. Open **Staff**, and find **Second step for everyone** below the list.
+2. Select **Ask everyone**, and enter your password.
+
+Whoever doesn't have a second step yet sets it up on the next page they open, even if they're signed in already. They can't get to anything else in the admin until they're done, so don't do this with a line at the counter. New people set theirs up right after they choose their password.
+
+The card shows who still has to do it. Until they do, someone with their stolen password could sign in and set up a second step in their name, so get everyone through it on the same day.
+
+While the rule is on, nobody can turn theirs off, but they can switch to another app or phone. If someone loses their phone, you can still help them [as described below](#if-you-lose-your-phone), and Slate asks them to set up a new one. The rule is for people who sign in to the admin, so [API keys](admin-api.md#keys) work as before.
 
 ### If you lose your phone
 

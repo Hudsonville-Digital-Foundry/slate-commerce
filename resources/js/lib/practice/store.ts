@@ -1142,6 +1142,8 @@ function staffPage({ staff }: World): View {
                 { id: 'fulfillment', name: 'Fulfillment', mine: true },
             ],
             only_logged: false,
+            second_step_required: false,
+            owner: false,
         },
     };
 }

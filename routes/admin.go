@@ -130,6 +130,7 @@ func everyoneRoutes(route *routing.Router) {
 	route.Put("/account/alerts", account.UpdateAlerts)
 	route.Put("/account/password", account.UpdatePassword)
 
+	route.Get("/second-step", account.CreateSecondStep)
 	proving := route.Middleware(middleware.ThrottlePerMinute(10).WithBucket("second-step"))
 	proving.Post("/account/second-step/setup", account.StoreSecondStepSetup)
 	route.Delete("/account/second-step/setup", account.DestroySecondStepSetup)
@@ -741,6 +742,7 @@ func setupRoutes(route *routing.Router) {
 	staffing.Put("/staff/roles/{role}", roles.Update)
 	staffing.Delete("/staff/roles/{role}", roles.Destroy)
 	staffing.Post("/staff", staff.Store)
+	staffing.Put("/staff/second-step", staff.UpdateSecondStep)
 	staffing.Put("/staff/{user}", staff.Update)
 	staffing.Delete("/staff/{user}", staff.Destroy)
 	staffing.Post("/staff/{user}/invitations", staff.StoreInvitation)

@@ -39,6 +39,8 @@ type secondStep struct {
 	BackupCodes int    `json:"backup_codes"`
 	CanText     bool   `json:"can_text"`
 	Setup       *setup `json:"setup"`
+	// Required is whether the shop asks everyone for one.
+	Required bool `json:"required"`
 }
 
 func describe(r *web.Request, user models.User) (secondStep, error) {
@@ -57,7 +59,12 @@ func describe(r *web.Request, user models.User) (secondStep, error) {
 		return secondStep{}, err
 	}
 
-	shown := secondStep{App: step.Secret != nil, Phone: step.Phone, BackupCodes: left, CanText: canText}
+	required, err := secondstep.Required(r)
+	if err != nil {
+		return secondStep{}, err
+	}
+
+	shown := secondStep{App: step.Secret != nil, Phone: step.Phone, BackupCodes: left, CanText: canText, Required: required}
 
 	switch way, _ := r.Session().Value[string](settingUp); {
 	case way == byText:
@@ -72,6 +79,17 @@ func describe(r *web.Request, user models.User) (secondStep, error) {
 	}
 
 	return shown, nil
+}
+
+// CreateSecondStep is the only page for someone who still has to set up the
+// second step that everyone needs. It also shows them their backup codes.
+func CreateSecondStep(r *web.Request) *web.Response {
+	step, err := describe(r, *models.CurrentUser(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("SetUpSecondStep", inertia.Props{"second_step": step})
 }
 
 type setupForm struct {
@@ -173,6 +191,14 @@ func (f *passwordOnly) Rules() validation.Rules {
 func DestroySecondStep(r *web.Request) *web.Response {
 	if _, err := r.Validate[passwordOnly](); err != nil {
 		return web.Fail(err)
+	}
+
+	required, err := secondstep.Required(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if required {
+		return web.Invalid("current_password", "Your shop asks everyone for a second step, so you can't turn yours off. You can still switch to another app or phone.")
 	}
 
 	return respond.Saved(r, secondstep.TurnOff(r, models.CurrentUser(r).ID), "It's off. Your password is all you need to sign in now.")
