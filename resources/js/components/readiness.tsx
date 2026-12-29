@@ -21,7 +21,7 @@ export function Readiness({ steps, sells }: { steps: SetupStep[]; sells: boolean
 
     return (
         <Card id="readiness" className="border-brand-strong/50 shadow-md">
-            <CardHeader>
+            <CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
                 <CardTitle className="text-lg">
                     <h2>{sells ? `Finish setting up ${name}` : `Get ${name} ready to open`}</h2>
                 </CardTitle>
@@ -30,7 +30,7 @@ export function Readiness({ steps, sells }: { steps: SetupStep[]; sells: boolean
                     {left === 1 ? 'One more to go.' : 'You can do these in any order, and stop whenever you like.'}
                 </p>
                 {next && (
-                    <CardAction className="@max-lg/card-header:col-span-full @max-lg/card-header:row-auto @max-lg/card-header:justify-self-start">
+                    <CardAction className="max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-auto max-sm:justify-self-start">
                         <Button asChild>
                             <Link href={setupPath}>
                                 {done === 0 ? 'Walk me through it' : 'Pick up where I left off'}
