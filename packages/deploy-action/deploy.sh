@@ -14,11 +14,10 @@ fail() {
 }
 
 url=${url%/}
-case $url in
-    https://?* | http://localhost* | http://127.0.0.1*) ;;
-    '') fail "Say where your store is, such as https://shop.example.com." ;;
-    *) fail "The store's address has to start with https://, so that nobody can read the key on its way there." ;;
-esac
+[ -n "$url" ] || fail "Say where your store is, such as https://shop.example.com."
+# Without https only for this computer, and not for an address that starts the same, such as localhost.example.com.
+[[ $url =~ ^(https://.+|http://(localhost|127\.0\.0\.1)(:[0-9]+)?(/.*)?)$ ]] ||
+    fail "The store's address has to start with https://, so that nobody can read the key on its way there."
 [ -n "$key" ] || fail "There is no API key. Add it as a secret of this repository. GitHub doesn't give secrets to pull requests from forks."
 [ -d "$folder" ] || fail "There is no folder called $folder. Build the site first, or set the folder that your build makes."
 [ -f "$folder/index.html" ] || fail "There is no index.html in $folder. Set the folder that your build makes."

@@ -72,7 +72,9 @@ func TestTheGitHubActionSendsTheSite(t *testing.T) {
 	}
 
 	refuses(slate.URL, "", "There is no API key")
-	refuses("http://shop.example.com", "slate_secret", "has to start with https://")
+	for _, address := range []string{"http://shop.example.com", "http://localhost.example.com", "http://127.0.0.1.example.com", "http://localhost:80@example.com"} {
+		refuses(address, "slate_secret", "has to start with https://")
+	}
 	status, answer = http.StatusForbidden, `{"message": "This API key doesn't have the write_site scope."}`
 	refuses(slate.URL, "slate_secret", "403. This API key doesn't have the write_site scope.")
 }
