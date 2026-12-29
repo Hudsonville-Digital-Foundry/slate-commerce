@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -196,6 +197,10 @@ func TestAStaticSiteIsDeployedAndRolledBack(t *testing.T) {
 	deploy(map[string]string{"index.html": "Second"}).AssertCreated()
 	client.Get("/").AssertSee("Second")
 	deploy(map[string]string{"readme.txt": "x"}).AssertInvalid("site")
+
+	deployer.Upload("/api/admin/site/releases", url.Values{"note": {strings.Repeat("é", 300) + "\n\nMore"}}, webtest.File{
+		Field: "site", Name: "site.zip", Content: zipOf(t, map[string]string{"index.html": "Third"}),
+	}).AssertCreated().AssertJSONPath("source", "Test").AssertJSONPath("note", strings.Repeat("é", 199)+"…")
 
 	// A file can't climb out of its release...
 	deploy(map[string]string{"index.html": "x", "../../evil.txt": "x"})

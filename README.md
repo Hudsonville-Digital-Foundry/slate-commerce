@@ -59,13 +59,82 @@ To run a store on your server, see [Installing Slate](docs/install.md). Every ve
 
 The same pages are at <https://slate.hudsonvilledigital.com/docs/>, with search.
 
-Start here:
+Get started:
 
 - [What's ready](docs/status.md)
 - [Trying Slate](docs/trying-slate.md)
-- [Help test Slate](docs/help-test.md)
 - [Installing Slate](docs/install.md)
 - [Setting up your store](docs/setup.md)
+
+Products and stock:
+
+- [Products and collections](docs/products.md)
+- [Stock and locations](docs/inventory.md)
+- [Bundles](docs/bundles.md)
+- [Product images, videos, and CDNs](docs/images.md)
+
+Checkout and orders:
+
+- [Checkout, delivery, and tax](docs/checkout.md)
+- [Taking payments with Stripe](docs/stripe.md)
+- [Taking payments with PayPal](docs/paypal.md)
+- [Sales tax with Stripe Tax](docs/stripe-tax.md)
+- [Orders](docs/orders.md)
+- [Shipping labels](docs/shipping-labels.md)
+- [Discount codes](docs/discounts.md)
+- [Subscriptions](docs/subscriptions.md)
+
+Your website:
+
+- [Building a storefront](docs/storefronts.md)
+- [Pages and your blog](docs/website.md)
+- [Events and tickets](docs/events.md)
+- [Tickets in Apple Wallet and Google Wallet](docs/wallet-tickets.md)
+- [Hosting your storefront](docs/hosting.md)
+- [Deploying from GitHub](docs/deploying-from-github.md)
+- [Astro starter for Slate](templates/astro)
+- [Slate storefront SDK](packages/storefront)
+- [Selling on WordPress](docs/wordpress.md)
+
+Customers and marketing:
+
+- [Customers](docs/customers.md)
+- [Product reviews](docs/reviews.md)
+- [Rewards](docs/rewards.md)
+- [Marketing emails](docs/marketing.md)
+- [Text messages](docs/texts.md)
+- [Social media](docs/social-media.md)
+
+Selling in more places:
+
+- [Selling with Square](docs/square.md)
+- [Selling on eBay](docs/ebay.md)
+- [Selling on Etsy](docs/etsy.md)
+- [Listing products on Google](docs/google-shopping.md)
+- [Setting up sync](docs/sync.md)
+- [Rules, stock, and orders](docs/sync-rules.md)
+- [Following your syncs](docs/sync-monitoring.md)
+
+For your kind of shop:
+
+- [Store credit](docs/store-credit.md)
+- [Trade-ins](docs/trade-ins.md)
+- [Consignment](docs/consignment.md)
+- [Trading card singles](docs/singles.md)
+- [Selling on TCGplayer](docs/tcgplayer.md)
+- [Repairs](docs/repairs.md)
+- [Repair parts](docs/repair-parts.md)
+- [Repair guides](docs/repair-guides.md)
+- [3D printing with Bambuddy](docs/bambuddy.md)
+- [3D printing with Printago](docs/printago.md)
+- [Wholesale](docs/wholesale.md)
+
+Running your store:
+
+- [Staff and roles](docs/staff.md)
+- [Emails](docs/emails.md)
+- [Reports and dashboards](docs/reports.md)
+- [Several stores](docs/stores.md)
 
 Moving to Slate:
 
@@ -77,89 +146,17 @@ Moving to Slate:
 - [Importing from other systems](docs/csv-files.md)
 - [Keeping old links working](docs/redirects.md)
 
-Products and orders:
-
-- [Products and collections](docs/products.md)
-- [Bundles](docs/bundles.md)
-- [Stock and locations](docs/inventory.md)
-- [Checkout, delivery, and tax](docs/checkout.md)
-- [Orders](docs/orders.md)
-- [Shipping labels](docs/shipping-labels.md)
-- [Discount codes](docs/discounts.md)
-- [Subscriptions](docs/subscriptions.md)
-- [3D printing with Bambuddy](docs/bambuddy.md)
-- [3D printing with Printago](docs/printago.md)
-
-Payments and tax:
-
-- [Taking payments with Stripe](docs/stripe.md)
-- [Taking payments with PayPal](docs/paypal.md)
-- [Sales tax with Stripe Tax](docs/stripe-tax.md)
-
-At the counter:
-
-- [Selling with Square](docs/square.md)
-- [Store credit](docs/store-credit.md)
-- [Trade-ins](docs/trade-ins.md)
-- [Consignment](docs/consignment.md)
-- [Repairs](docs/repairs.md)
-- [Repair parts](docs/repair-parts.md)
-- [Repair guides](docs/repair-guides.md)
-- [Trading card singles](docs/singles.md)
-- [Selling on TCGplayer](docs/tcgplayer.md)
-
-Customers and marketing:
-
-- [Customers](docs/customers.md)
-- [Wholesale](docs/wholesale.md)
-- [Rewards](docs/rewards.md)
-- [Product reviews](docs/reviews.md)
-- [Marketing emails](docs/marketing.md)
-- [Text messages](docs/texts.md)
-- [Social media](docs/social-media.md)
-
-Selling in more places:
-
-- [Selling on eBay](docs/ebay.md)
-- [Selling on Etsy](docs/etsy.md)
-- [Listing products on Google](docs/google-shopping.md)
-- [Setting up sync](docs/sync.md)
-- [Rules, stock, and orders](docs/sync-rules.md)
-- [Following your syncs](docs/sync-monitoring.md)
-
-Your website:
-
-- [Building a storefront](docs/storefronts.md)
-- [Pages and your blog](docs/website.md)
-- [Events and tickets](docs/events.md)
-- [Tickets in Apple Wallet and Google Wallet](docs/wallet-tickets.md)
-- [Hosting your storefront](docs/hosting.md)
-- [Astro starter for Slate](templates/astro)
-- [Slate storefront SDK](packages/storefront)
-- [Selling on WordPress](docs/wordpress.md)
-
-Running your store:
-
-- [Reports and dashboards](docs/reports.md)
-- [Staff and roles](docs/staff.md)
-- [Emails](docs/emails.md)
-- [Several stores](docs/stores.md)
-
-Hosting Slate:
+Hosting and upkeep:
 
 - [Hosting Slate on your own server](docs/self-hosting.md)
 - [Hosting Slate in the cloud](docs/cloud-hosting.md)
-- [Staying available](docs/availability.md)
-- [Planning your backups](docs/backups.md)
 - [Keeping your store secure](docs/security.md)
-
-Looking after the server:
-
+- [Planning your backups](docs/backups.md)
 - [Updates and backups](docs/updating.md)
-- [Settings on the server](docs/configuration.md)
-- [Product images, videos, and CDNs](docs/images.md)
-- [Commands](docs/commands.md)
+- [Staying available](docs/availability.md)
 - [Watching your server](docs/monitor.md)
+- [Settings on the server](docs/configuration.md)
+- [Commands](docs/commands.md)
 - [When something is wrong](docs/troubleshooting.md)
 
 Developers:
@@ -171,6 +168,10 @@ Developers:
 - [Writing a module](docs/modules.md)
 - [Writing a connector](docs/connectors.md)
 - [Testing a deployed store](docs/e2e.md)
+
+About the project:
+
+- [Help test Slate](docs/help-test.md)
 - [How Slate gets built](docs/how-slate-gets-built.md)
 - [Trademarks](docs/trademarks.md)
 

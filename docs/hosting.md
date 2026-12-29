@@ -14,8 +14,9 @@ Slate serves a static site at `/`, next to the admin and checkout. The site has 
 ### Deploying
 
 - In the admin under **Website**, then **Site files**, upload a zip of the build.
+- From GitHub, each time you push a change: [Deploying from GitHub](deploying-from-github.md) has the workflow.
 - On the server, run `./slate site:deploy dist`. With an installed release, the folder has to be [in the container](commands.md#files-on-your-server).
-- From anywhere, such as a build server, send the zip with an [API key](admin-api.md#keys) that has the `write_site` scope:
+- From anywhere else, such as GitLab or a build server, send the zip with an [API key](admin-api.md#keys) that has the `write_site` scope:
 
   ```shell
   cd dist && zip -qr ../site.zip . && cd ..
@@ -36,7 +37,7 @@ The addresses `/admin`, `/api`, `/checkout`, `/login`, `/storage`, `/build`, and
 
 ### Showing new products
 
-A static site has to be built again to show new products. Prices and stock don't need that if the site reads them in the browser, as the [Astro starter](../templates/astro) does. To rebuild when products change, point a [webhook](webhooks.md) for `product.created`, `product.updated`, `product.deleted`, `article.published`, and `article.unpublished` at your build service.
+A static site has to be built again to show new products. Prices and stock don't need that if the site reads them in the browser, as the [Astro starter](../templates/astro) does. To rebuild when products change, point a [webhook](webhooks.md) for `product.created`, `product.updated`, `product.deleted`, `article.published`, and `article.unpublished` at your build service. GitHub can [build it every night](deploying-from-github.md#show-new-products-and-posts) instead.
 
 ## Running it next to Slate
 

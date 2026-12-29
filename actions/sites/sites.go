@@ -29,6 +29,7 @@ const (
 	// count what comes out...
 	maxBytes = 1 << 30
 	keep     = 10
+	maxNote  = 200
 )
 
 // Problem is something about a deploy that whoever made it has to correct.
@@ -41,24 +42,24 @@ func root(ctx context.Context) string {
 }
 
 // DeployZip releases the files in a zip archive.
-func DeployZip(ctx context.Context, archive io.ReaderAt, size int64, source string) (models.SiteRelease, error) {
+func DeployZip(ctx context.Context, archive io.ReaderAt, size int64, source, note string) (models.SiteRelease, error) {
 	files, err := zip.NewReader(archive, size)
 	if err != nil {
 		return models.SiteRelease{}, &Problem{"This isn't a zip file."}
 	}
 
-	return Deploy(ctx, files, source)
+	return Deploy(ctx, files, source, note)
 }
 
 // Deploy releases a folder of built files and makes it live, as the site of the
 // store that ctx is about.
-func Deploy(ctx context.Context, files fs.FS, source string) (models.SiteRelease, error) {
+func Deploy(ctx context.Context, files fs.FS, source, note string) (models.SiteRelease, error) {
 	files, err := siteRoot(files)
 	if err != nil {
 		return models.SiteRelease{}, err
 	}
 
-	release := models.SiteRelease{StoreID: store.From(ctx).ID, Directory: strings.ToLower(rand.Text()), Source: source}
+	release := models.SiteRelease{StoreID: store.From(ctx).ID, Directory: strings.ToLower(rand.Text()), Source: source, Note: firstLine(note)}
 	directory := filepath.Join(root(ctx), release.Directory)
 
 	if err := os.MkdirAll(directory, 0o755); err != nil {
@@ -80,6 +81,17 @@ func Deploy(ctx context.Context, files fs.FS, source string) (models.SiteRelease
 	}
 
 	return release, prune(ctx, release.StoreID)
+}
+
+// firstLine shortens a note, because a long commit message is no reason to
+// refuse a site.
+func firstLine(note string) string {
+	line, _, _ := strings.Cut(strings.TrimSpace(note), "\n")
+	if letters := []rune(strings.ToValidUTF8(line, "")); len(letters) > maxNote {
+		return string(letters[:maxNote-1]) + "…"
+	}
+
+	return strings.TrimSpace(line)
 }
 
 // siteRoot finds index.html, which is often one folder down in a zip.
