@@ -249,7 +249,7 @@ function Step({ done, ...props }: Props & { done: boolean }) {
         case 'site':
             return <SiteStep done={done} />;
         case 'order':
-            return <OrderStep order={props.order ?? null} done={done} />;
+            return <OrderStep order={props.order} />;
         case 'backups':
             return <BackupsStep />;
         default:
@@ -312,19 +312,21 @@ function SiteStep({ done }: { done: boolean }) {
     );
 }
 
-function OrderStep({ order, done }: { order: Props['order']; done: boolean }) {
+function OrderStep({ order }: Pick<Props, 'order'>) {
+    // An earlier order may have been paid, but this is the one on the page.
+    const paid = !!order && ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status);
     const { store } = usePage().props;
     const { start, stop } = usePoll(5000, { only: ['order', 'steps'] }, { autoStart: false });
 
     useEffect(() => {
-        if (done) {
+        if (paid) {
             stop();
         } else {
             start();
         }
 
         return stop;
-    }, [done, start, stop]);
+    }, [paid, start, stop]);
 
     return (
         <Card>
@@ -352,13 +354,13 @@ function OrderStep({ order, done }: { order: Props['order']; done: boolean }) {
                 </ol>
                 <div role="status" className="rounded-lg bg-muted px-4 py-3">
                     {!order && 'Slate is watching for your order. It shows up here as soon as you check out.'}
-                    {order && !done && (
+                    {order && !paid && (
                         <>
                             Order {order.number} is here, and Slate is waiting for the payment.{' '}
                             <OrderLink id={order.id} />
                         </>
                     )}
-                    {order && done && (
+                    {order && paid && (
                         <>
                             It works! Order {order.number} came in. <OrderLink id={order.id} />
                         </>
