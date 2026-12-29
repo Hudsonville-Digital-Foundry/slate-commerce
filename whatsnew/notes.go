@@ -9,6 +9,7 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 var Releases = []Release{
 	{"v0.1.0-beta.11", []Note{
 		{Title: "See what's new after an update", Text: "Slate now tells you what changed since you were last here. You can read it all again under What's new, at the bottom of the menu."},
+		{Title: "Save your marketing settings without a postal address", Text: "You can set your product page address under Marketing even if you don't send marketing emails. Slate asks for a postal address once something is about to send them.", Guide: "marketing", For: about(access.ManageMarketing)},
 	}},
 	{"v0.1.0-beta.10", []Note{
 		{Title: "See a product in your shop before shoppers do", Text: "Select Preview on a product's page to see it in your shop while it's still a draft. The link works for a week, so you can send it to someone for a second opinion.", Guide: "products", For: about(access.ViewProducts)},

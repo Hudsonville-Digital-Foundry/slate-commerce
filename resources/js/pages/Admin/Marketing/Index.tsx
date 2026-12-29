@@ -165,7 +165,7 @@ function SettingsForm({ settings, ownAccount }: { settings: Settings; ownAccount
                 <form onSubmit={submit} className="grid max-w-xl gap-5">
                     <TextAreaField
                         label="Postal address"
-                        help="Shown at the bottom of every marketing email. The law asks for it in the US and many other countries."
+                        help="Shown at the bottom of every marketing email. The law asks for it in the US and many other countries. You can leave it empty until you send any."
                         rows={3}
                         value={data.postal_address}
                         error={errors.postal_address}

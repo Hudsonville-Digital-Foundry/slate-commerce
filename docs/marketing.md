@@ -9,7 +9,7 @@ With [several stores](stores.md#marketing), each has its own subscribers, campai
 ## Before you start
 
 1. [Set up sending](emails.md#sending-them). Until then, Slate only writes emails to its log.
-2. Under **Marketing**, fill in your store's **Postal address**. Every marketing email shows it, because the law asks for that in the US and many other countries. Nothing can be switched on without it.
+2. Under **Marketing**, fill in your store's **Postal address**. Every marketing email shows it, because the law asks for that in the US and many other countries. You can leave it empty for now and still save the other settings, but campaigns, automatic emails, and the signup form need it.
 3. Turn on **Ask at checkout** to let shoppers agree to marketing emails. The box is never ticked for them, and you choose what it says.
 
 4. [Tell Slate about bounces and complaints](#bounces-and-complaints), so that it stops writing to addresses that don't work.

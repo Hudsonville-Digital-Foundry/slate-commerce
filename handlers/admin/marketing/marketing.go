@@ -3,7 +3,6 @@ package marketing
 
 import (
 	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -92,7 +91,7 @@ type settingsForm struct {
 
 func (f *settingsForm) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.PostalAddress, rule.Required, rule.Max(500)),
+		rule.Field(&f.PostalAddress, rule.Max(500)),
 		rule.Field(&f.ReplyTo, rule.Email, rule.Max(255)),
 		rule.Field(&f.Sender, rule.Email, rule.Max(255)),
 		rule.Field(&f.ConsentText, rule.Required, rule.Max(255)),
@@ -107,9 +106,9 @@ func UpdateSettings(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, _, err = model.UpdateOrCreate[models.MarketingSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
-		"postal_address": f.PostalAddress, "reply_to": f.ReplyTo, "sender": f.Sender, "ask_at_checkout": f.AskAtCheckout, "consent_text": f.ConsentText,
-		"signup_form": f.SignupForm, "signup_text": f.SignupText, "product_path": f.ProductPath,
+	err = marketing.SaveSettings(store.Managing(r), models.MarketingSettings{
+		PostalAddress: f.PostalAddress, ReplyTo: f.ReplyTo, Sender: f.Sender, AskAtCheckout: f.AskAtCheckout, ConsentText: f.ConsentText,
+		SignupForm: f.SignupForm, SignupText: f.SignupText, ProductPath: f.ProductPath,
 	})
 
 	return respond.Saved(r, err, "Settings saved.")
