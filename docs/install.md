@@ -12,10 +12,10 @@ Just want a look around? [Trying Slate](trying-slate.md) runs a demo store on yo
 You need a Linux server and a domain that points at it. If the server doesn't have Docker, the installer offers to install it when you run it as root.
 
 ```shell
-curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/download/v0.1.0-beta.9/install.sh | sh
+curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/download/v0.1.0-beta.10/install.sh | sh
 ```
 
-This installs v0.1.0-beta.9. If [the releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases) lists a newer version at the top, put that one in the command instead.
+This installs v0.1.0-beta.10. If [the releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases) lists a newer version at the top, put that one in the command instead.
 
 It asks for your domain, the store's name, and its currency, then downloads Slate into a folder called `slate`, makes its keys, and starts it. It also asks whether to [install new versions by itself](updating.md#automatic-updates). Answer no to the question about HTTPS when another web server already uses ports 80 and 443, such as on the server of a WordPress site. Then send your domain to `http://127.0.0.1:8000` from that web server, and pass on the `Host` header.
 
