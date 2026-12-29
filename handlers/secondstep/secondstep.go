@@ -20,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/whatsnew"
 )
 
 const (
@@ -47,7 +48,7 @@ func SignIn(r *web.Request, user *models.User, remember bool) (*web.Response, er
 	}
 
 	if !step.On() {
-		return nil, auth.Login(r, user, remember)
+		return nil, enter(r, user, remember)
 	}
 
 	// A colleague may be signed in where someone opened their link...
@@ -73,6 +74,14 @@ func SignIn(r *web.Request, user *models.User, remember bool) (*web.Response, er
 	}
 
 	return web.Redirect(page), nil
+}
+
+func enter(r *web.Request, user *models.User, remember bool) error {
+	if err := whatsnew.Welcome(r, user); err != nil {
+		return err
+	}
+
+	return auth.Login(r, user, remember)
 }
 
 // find returns who is signing in, or nil when they have to start again.
@@ -152,7 +161,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	r.Session().Forget(sessionKey)
-	if err := auth.Login(r, user, who.Remember); err != nil {
+	if err := enter(r, user, who.Remember); err != nil {
 		return web.Fail(err)
 	}
 

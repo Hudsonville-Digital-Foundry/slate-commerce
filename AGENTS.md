@@ -50,6 +50,14 @@ An update runs the old and the new version side by side on one database, and `./
 - A restored backup starts paused (`pause/pause.go`). Send every request to another service with `httpclient`, and wrap ticks that a package adds in `pause.Quiet`, so that the pause covers them.
 - Background work may run in both versions at once. Take work with a lock or a claim, and let it start over when the server stops halfway.
 
+## What's new
+
+After an update, staff see what changed since they last looked (`whatsnew/`). A pull request that adds or changes something staff will notice adds a note about it in the same pull request:
+
+- Add it to the release at the top of `whatsnew/notes.go`. If that version has a tag already, start the next one above it. `release.yml` refuses a version without notes.
+- Say what someone can do now and where to find it, in one or two sentences. Leave out what only developers notice.
+- `For` lists the permissions of the people it's about, and `Desk` is for pages that come with a module. `Guide` is the file in `docs/`.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

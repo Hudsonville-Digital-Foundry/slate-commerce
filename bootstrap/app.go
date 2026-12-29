@@ -64,6 +64,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/webhooks"
+	"github.com/hudsonville-digital-foundry/slate-commerce/whatsnew"
 )
 
 func Options() laravel.Options {
@@ -190,6 +191,12 @@ func share(r *web.Request) (inertia.Props, error) {
 			return nil, err
 		}
 		props["desks"] = desks
+
+		news, err := whatsnew.Unseen(r, *user)
+		if err != nil {
+			return nil, err
+		}
+		props["news"] = map[string]any{"version": whatsnew.Current(r), "releases": news}
 	}
 
 	return props, nil

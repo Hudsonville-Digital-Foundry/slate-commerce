@@ -1,4 +1,5 @@
 import type { Permission } from '@/lib/access';
+import type { Release } from '@/lib/whats-new';
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
@@ -13,6 +14,8 @@ declare module '@inertiajs/core' {
             auth?: { id: number; name: string; email: string; role: string; can: Permission[] };
             /** The modules with pages in the admin that are switched on. */
             desks?: string[];
+            /** What changed in Slate since whoever is signed in last looked, up to this version. */
+            news?: { version: string; releases: Release[] };
         };
         flashDataType: { success?: string; secret?: string; problem?: string; backup_codes?: string[] };
     }
