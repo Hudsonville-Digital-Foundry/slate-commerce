@@ -13,6 +13,7 @@ var Releases = []Release{
 		{Title: "Everything about your site is under Website", Text: "Pages, posts, redirects, and the files of your site are in one place now. Settings there has the address of your product pages, and whether shoppers see how many are left.", Guide: "website", For: about(access.ManageWebsite)},
 		{Title: "Email, stores, and delivery are all under Settings", Text: "Each has its own tab. News about bounced emails is set up under Email now, instead of under Marketing.", Guide: "emails", For: about(access.ManageEmail)},
 		{Title: "Save your marketing settings without a postal address", Text: "Slate only asks for one once something is about to send marketing emails, because those have to show it.", Guide: "marketing", For: about(access.ManageMarketing)},
+		{Title: "Put your site online from GitHub", Text: "Push a change, and GitHub builds your site, tests it, and sends it here. Under Website, then Site files, you can see how to set it up, and which change each release came from.", Guide: "deploying-from-github", For: about(access.PublishSite)},
 	}},
 	{"v0.1.0-beta.10", []Note{
 		{Title: "See a product in your shop before shoppers do", Text: "Select Preview on a product's page to see it in your shop while it's still a draft. The link works for a week, so you can send it to someone for a second opinion.", Guide: "products", For: about(access.ViewProducts)},

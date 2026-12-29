@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/apikeys"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -314,7 +315,7 @@ func StoreFulfillment(r *web.Request) *web.Response {
 }
 
 func StoreRelease(r *web.Request) *web.Response {
-	release, err := sites.Receive(r, r, "API")
+	release, err := sites.Receive(r, r, apikeys.From(r).Name)
 	if err != nil {
 		return problems.Fail(err)
 	}

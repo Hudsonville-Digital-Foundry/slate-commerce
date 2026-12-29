@@ -1,0 +1,33 @@
+name: Deploy to Slate
+description: Puts the finished files of a static storefront online on your Slate server
+branding:
+  icon: upload-cloud
+  color: green
+inputs:
+  url:
+    description: The address of your store, such as https://shop.example.com
+    required: true
+  key:
+    description: An API key with the write_site scope. Keep it in a secret.
+    required: true
+  folder:
+    description: The folder that your build makes, with index.html at the top
+    default: dist
+  note:
+    description: What the admin shows next to the release. The commit's title and number, unless you say something else.
+    default: ''
+outputs:
+  release:
+    description: The number of the release
+    value: ${{ steps.deploy.outputs.release }}
+runs:
+  using: composite
+  steps:
+    - id: deploy
+      shell: bash
+      env:
+        SLATE_DEPLOY_URL: ${{ inputs.url }}
+        SLATE_DEPLOY_KEY: ${{ inputs.key }}
+        SLATE_DEPLOY_FOLDER: ${{ inputs.folder }}
+        SLATE_DEPLOY_NOTE: ${{ inputs.note }}
+      run: '"$GITHUB_ACTION_PATH/deploy.sh"'
