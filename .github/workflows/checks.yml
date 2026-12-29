@@ -126,6 +126,7 @@ jobs:
         working-directory: packages/storefront
       - run: npm ci && npx astro check
         working-directory: templates/astro
+      - run: shellcheck packages/deploy-action/deploy.sh
 
   wordpress:
     runs-on: ubuntu-latest

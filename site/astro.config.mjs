@@ -128,6 +128,7 @@ export default defineConfig({
                         'docs/events',
                         'docs/wallet-tickets',
                         'docs/hosting',
+                        'docs/deploying-from-github',
                         'docs/astro-starter',
                         'docs/storefront-sdk',
                         'docs/wordpress',

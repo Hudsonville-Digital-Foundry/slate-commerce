@@ -2,6 +2,7 @@
 package apikeys
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -49,6 +50,15 @@ func hash(secret string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+type currentKey struct{}
+
+// From returns the key of a request that Require let through.
+func From(ctx context.Context) *models.APIKey {
+	key, _ := ctx.Value(currentKey{}).(*models.APIKey)
+
+	return cmp.Or(key, &models.APIKey{})
+}
+
 // Require lets a request through when its key has a scope.
 func Require(scope string) web.Middleware {
 	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
@@ -76,6 +86,6 @@ func Require(scope string) web.Middleware {
 			}
 		}
 
-		return next(r)
+		return next(r.WithContext(context.WithValue(r.Context(), currentKey{}, &key)))
 	})
 }

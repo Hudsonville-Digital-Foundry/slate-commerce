@@ -24,7 +24,7 @@ Never put a key in a browser or in code that others can read. If one leaks, dele
 | `POST /inventory/adjustments` | `write_inventory` | Change stock by an amount |
 | `GET /orders`, `GET /orders/{id}` | `read_orders` | Orders, oldest first. Filter by `status`, `payment_status`, `fulfillment_status`, `source`, or `store_id`. |
 | `POST /orders/{id}/fulfillments` | `write_orders` | Record that items were sent, and email the customer |
-| `POST /site/releases` | `write_site` | [Deploy a site](hosting.md#deploying) |
+| `POST /site/releases` | `write_site` | [Deploy a site](hosting.md#deploying), such as [from GitHub](deploying-from-github.md) |
 
 All of them start with `/api/admin`. Customers, discounts, settings, and refunds aren't in the API yet.
 

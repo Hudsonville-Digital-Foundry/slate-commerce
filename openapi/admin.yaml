@@ -254,6 +254,7 @@ paths:
               required: [site]
               properties:
                 site: { type: string, format: binary, description: A zip of the built files with index.html at the top }
+                note: { type: string, description: 'What is in it, such as the title of a commit. The admin shows the first 200 characters.' }
       responses:
         '201':
           description: The release
@@ -261,10 +262,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [id, source, files, bytes, active, created_at]
+                required: [id, source, note, files, bytes, active, created_at]
                 properties:
                   id: { type: integer }
-                  source: { type: string }
+                  source: { type: string, description: The name of the API key }
+                  note: { type: string }
                   files: { type: integer }
                   bytes: { type: integer }
                   active: { type: boolean }

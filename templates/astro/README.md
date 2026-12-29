@@ -20,7 +20,7 @@ npm run build
 cd ../.. && go run . site:deploy templates/astro/dist
 ```
 
-[Building a storefront](../../docs/storefronts.md) lists the other ways to deploy.
+Once your shop has a repository of its own on GitHub, `.github/workflows/deploy.yml` does this each time you push. [Deploying from GitHub](../../docs/deploying-from-github.md) says what it needs. [Hosting your storefront](../../docs/hosting.md#deploying) lists the other ways.
 
 Pages are built ahead of time, so build again after you add products. Prices, stock, and reviews on a product page are refreshed in the browser. The stars in product lists aren't. Dates of events disappear by themselves once they're over, but new ones need a build.
 

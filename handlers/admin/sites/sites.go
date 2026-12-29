@@ -33,6 +33,7 @@ func Index(r *web.Request) *web.Response {
 
 type form struct {
 	Site *web.Upload `json:"site"`
+	Note string      `json:"note"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -59,7 +60,7 @@ func Receive(r *web.Request, ctx context.Context, source string) (models.SiteRel
 	}
 	defer archive.Close()
 
-	return sites.DeployZip(ctx, archive, f.Site.Size, source)
+	return sites.DeployZip(ctx, archive, f.Site.Size, source, f.Note)
 }
 
 func Activate(r *web.Request) *web.Response {

@@ -35,7 +35,7 @@ func (d *DeploySite) Run(ctx context.Context, c *console.Console) error {
 	}
 	defer folder.Close()
 
-	release, err := sites.Deploy(ctx, folder.FS(), "command line")
+	release, err := sites.Deploy(ctx, folder.FS(), "command line", "")
 	if err == nil {
 		c.Successf("Release %d is live with %d files.", release.ID, release.Files)
 	}

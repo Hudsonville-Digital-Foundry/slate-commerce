@@ -47,7 +47,7 @@ They're only drafts. Nothing goes out until you send it, so read it over and mak
 
 ## On your site
 
-The [Astro starter](../templates/astro) has a blog at `/blog`, guides at `/guides`, and a link to each page at the bottom. It is a static site, so build it again to show something new. To do that by itself, point a [webhook](webhooks.md) for `article.published` and `article.unpublished` at your build service. Slate also sends it when the time of a scheduled post comes.
+The [Astro starter](../templates/astro) has a blog at `/blog`, guides at `/guides`, and a link to each page at the bottom. It is a static site, so build it again to show something new. To do that by itself, point a [webhook](webhooks.md) for `article.published` and `article.unpublished` at your build service. On GitHub, [build it every night](deploying-from-github.md#show-new-products-and-posts) instead. Slate also sends it when the time of a scheduled post comes.
 
 On a site of your own, use `slate.posts`, `slate.pages`, and `slate.guides` of the [SDK](../packages/storefront), or [the storefront API](storefront-api.md#posts-pages-and-guides). The [WordPress plugin](wordpress.md#posts-events-and-guides) shows posts, events, and guides. It leaves out pages, because WordPress is good at those itself.
 
