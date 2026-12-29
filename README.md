@@ -91,6 +91,7 @@ Your website:
 - [Events and tickets](docs/events.md)
 - [Tickets in Apple Wallet and Google Wallet](docs/wallet-tickets.md)
 - [Hosting your storefront](docs/hosting.md)
+- [Deploying from GitHub](docs/deploying-from-github.md)
 - [Astro starter for Slate](templates/astro)
 - [Slate storefront SDK](packages/storefront)
 - [Selling on WordPress](docs/wordpress.md)

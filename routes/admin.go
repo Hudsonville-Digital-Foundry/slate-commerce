@@ -56,6 +56,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/scans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/segments"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/setup"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/sites"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/social"
@@ -76,6 +77,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/whatsnew"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
+	"github.com/hudsonville-digital-foundry/slate-commerce/readiness"
 )
 
 // admin holds the pages for staff. Each route names the permission it takes, so
@@ -670,6 +672,13 @@ func setupRoutes(route *routing.Router) {
 	connecting := route.Middleware(policies.Require(access.ManageAPI))
 	watching := route.Middleware(policies.Require(access.ViewMonitor))
 	updating := route.Middleware(policies.Require(access.ManageSystem))
+
+	settingUp := route.Middleware(policies.RequireAny(readiness.Permissions()...))
+	settingUp.Get("/setup", setup.Index)
+	settingUp.Get("/setup/{step}", setup.Show)
+	settingUp.Put("/setup/{step}/waiver", setup.StoreWaiver)
+	settingUp.Delete("/setup/{step}/waiver", setup.DestroyWaiver)
+	switching.Post("/setup/kinds", setup.StoreKinds)
 
 	importing.Get("/import", imports.Index)
 	importing.Post("/import", imports.Store).Limits(web.Limits{Uploads: 64 << 20}).Timeout(15 * time.Minute)

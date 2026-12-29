@@ -3,6 +3,7 @@
 package settings
 
 import (
+	"context"
 	"strings"
 
 	"go.laravel.com/db"
@@ -20,7 +21,7 @@ import (
 
 // Index has the delivery rates, and the boxes that parcels go in.
 func Index(r *web.Request) *web.Response {
-	rates, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).OrderBy("amount").OrderBy("id").Get(r)
+	rates, err := ShippingRates(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -31,6 +32,11 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Admin/Settings/Delivery", inertia.Props{"boxes": boxes, "shipping_rates": rates})
+}
+
+// ShippingRates are those of the store that staff are working on.
+func ShippingRates(ctx context.Context) ([]models.ShippingRate, error) {
+	return model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(ctx).ID).OrderBy("amount").OrderBy("id").Get(ctx)
 }
 
 type boxForm struct {

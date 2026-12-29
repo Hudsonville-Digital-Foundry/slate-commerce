@@ -727,7 +727,7 @@ function change<T extends { id: number }>(list: T[], of: number, edit: (now: T) 
     }
 }
 
-function homePage({ orders, variants, products }: World): View {
+function homePage({ orders, variants }: World): View {
     return {
         path: '/admin',
         component: 'Admin/Dashboard',
@@ -739,7 +739,6 @@ function homePage({ orders, variants, products }: World): View {
                 overdue: 0,
                 attention: 0,
                 low_stock: variants.filter((v) => (v.levels?.[0]?.on_hand ?? 0) <= 3).length,
-                products: products.length,
                 problems: 0,
                 reviews: 0,
                 applications: 0,

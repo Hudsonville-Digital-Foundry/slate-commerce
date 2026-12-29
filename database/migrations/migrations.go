@@ -103,5 +103,7 @@ var All = []db.Migration{
 	{Name: "2026_12_28_000000_create_email_accounts_table", Run: createEmailAccountsTable},
 	{Name: "2026_12_28_000300_add_excluded_regions_to_shipping_rates", Run: addExcludedRegionsToShippingRates},
 	{Name: "2026_12_28_000400_add_news_seen_to_users", Run: addNewsSeenToUsers},
-	{Name: "2026_12_29_000100_add_tour_to_users", Run: addTourToUsers},
+	{Name: "2026_12_29_000000_add_note_to_site_releases", Run: addNoteToSiteReleases},
+	{Name: "2026_12_29_000100_create_setup_waivers_table", Run: createSetupWaiversTable},
+	{Name: "2026_12_29_000200_add_tour_to_users", Run: addTourToUsers},
 }

@@ -1,6 +1,10 @@
 # Setting up your store
 
-You have [installed Slate](install.md) and can sign in at `/admin`. This page goes through what a new store needs before the first customer can order. **Home** in the admin keeps a list of the main steps and ticks them off.
+You have [installed Slate](install.md) and made your account. This page goes through what a new store needs before the first customer can order.
+
+You don't have to keep this page open. Slate walks you through the same steps after you make your account, and you can skip any of them. **Home** keeps the list at the top until everything is done. Slate ticks off what it can see for itself. For the rest, open the step and tell Slate that it's taken care of, or that your shop doesn't need it. If you change your mind, choose **Put back** on Home.
+
+The setup starts by asking what kind of shop you run, so it can switch on the pages you need.
 
 ## 1. Add your products
 

@@ -2,10 +2,10 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { CheckField, TextField } from '@/components/field';
-import { FrontDoor } from '@/components/front-door';
+import { FrontDoor, NewLink } from '@/components/front-door';
 import { Button } from '@/components/ui/button';
 
-export default function Login() {
+export default function Login({ unclaimed }: { unclaimed: boolean }) {
     const { store } = usePage().props;
     const form = useForm({ email: '', password: '', remember: false });
 
@@ -13,6 +13,14 @@ export default function Login() {
         event.preventDefault();
         form.post('/login', { onFinish: () => form.reset('password') });
     };
+
+    if (unclaimed) {
+        return (
+            <FrontDoor title="Nobody has an account here yet" description={`${store.name} is brand new. Is it yours?`}>
+                <NewLink />
+            </FrontDoor>
+        );
+    }
 
     return (
         <FrontDoor title="Sign in" heading={`Sign in to ${store.name}`} description="Use your staff account.">

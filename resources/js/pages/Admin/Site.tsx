@@ -2,15 +2,20 @@ import { router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Globe } from 'lucide-react';
 
+import { CopyAddress } from '@/components/copy-address';
 import { Confirm, Empty, PageHeader, Status } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/money';
 
+const guide = 'https://slate.hudsonvilledigital.com/docs/deploying-from-github/';
+
 interface Release {
     id: number;
     source: string;
+    /** What is in it, such as the commit it was built from. */
+    note: string;
     files: number;
     bytes: number;
     active: boolean;
@@ -105,6 +110,37 @@ export default function Site({ releases, url, has_server: hasServer }: Props) {
             <Card>
                 <CardHeader>
                     <CardTitle>
+                        <h2>Deploy from GitHub</h2>
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                        Skip the zip. Each time you push a change, GitHub can build your site, test it, and put it
+                        online here. If the build or a test fails, shoppers keep the site they have.
+                    </p>
+                </CardHeader>
+                <CardContent className="grid max-w-2xl gap-4 text-sm">
+                    <ol className="grid list-decimal gap-1 pl-5">
+                        <li>
+                            Under System, then API and webhooks, an owner adds an API key that may only do{' '}
+                            <code>write_site</code>.
+                        </li>
+                        <li>
+                            In your repository on GitHub, save it as a secret called <code>SLATE_KEY</code>, and the
+                            address below as a variable called <code>SLATE_URL</code>.
+                        </li>
+                        <li>
+                            Add the workflow from{' '}
+                            <a href={guide} target="_blank" rel="noreferrer" className="underline">
+                                the guide
+                            </a>
+                            . It covers GitLab and other services too.
+                        </li>
+                    </ol>
+                    <CopyAddress label="SLATE_URL" address={url} />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>
                         <h2>Releases</h2>
                     </CardTitle>
                 </CardHeader>
@@ -117,11 +153,12 @@ export default function Site({ releases, url, has_server: hasServer }: Props) {
                         <ul className="divide-y">
                             {releases.map((release) => (
                                 <li key={release.id} className="flex items-center justify-between gap-4 py-2">
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="flex items-center gap-2 font-medium">
                                             Release {release.id}
                                             {release.active && <Status value="live" />}
                                         </p>
+                                        {release.note && <p className="break-words">{release.note}</p>}
                                         <p className="text-muted-foreground">
                                             {formatDate(release.created_at)} by {release.source}, {release.files} files,{' '}
                                             {(release.bytes / 1_000_000).toFixed(1)} MB

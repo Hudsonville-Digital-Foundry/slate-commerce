@@ -96,13 +96,24 @@ END
     ./slate admin-updates on || true
     case $updates in [Yy]*) ./slate updates on || true ;; esac
 
-    cat <<END
+    # Only whoever can read this can make the first account, and not the first
+    # visitor who happens to find the store.
+    link=$(./slate setup:link < /dev/null) || link=
 
-Slate $version is running in $(pwd).
+    printf '\nSlate %s is running in %s.\n\n' "$version" "$(pwd)"
+    if [ -n "$link" ]; then
+        cat <<END
+Open this link to make your account and set up your store:
 
-  1. Create your account:  cd $(pwd) && ./slate staff:create
-  2. Sign in at            https://$domain/admin
+  $link
+
+It works once, for 24 hours. For a new one, run ./slate setup:link in that folder.
 END
+    else
+        cat <<END
+To make your account, run ./slate setup:link in that folder, and open the link that it gives you.
+END
+    fi
     if [ "$proxy" = http ]; then
         printf '\nPoint your web server for %s at http://127.0.0.1:8000, and pass on the Host header.\n' "$domain"
     fi
