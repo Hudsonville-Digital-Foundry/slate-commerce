@@ -276,7 +276,7 @@ func TestAgreeingAtCheckout(t *testing.T) {
 	client.Get("/checkout/"+cart).AssertProp("consent", "").AssertProp("reminds", false)
 
 	manager := signIn(client.NewBrowser(), models.RoleManager)
-	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "1 Main St", "ask_at_checkout": true, "consent_text": "Yes to news", "signup_text": "News", "product_path": "/products/{handle}"}).AssertRedirectContains("")
+	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "1 Main St", "ask_at_checkout": true, "consent_text": "Yes to news", "signup_text": "News"}).AssertRedirectContains("")
 	client.Get("/checkout/"+cart).AssertProp("consent", "Yes to news")
 
 	form := checkoutForm(2500)

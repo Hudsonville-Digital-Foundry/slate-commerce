@@ -1,6 +1,6 @@
 # Watching your server
 
-**System monitor** in the admin shows owners how much of the server is in use and what Slate is doing in the background. It updates by itself while it is open, and there is nothing to set up.
+**System monitor**, under **System** in the admin, shows owners how much of the server is in use and what Slate is doing in the background. It updates by itself while it is open, and there is nothing to set up.
 
 ## What it measures
 

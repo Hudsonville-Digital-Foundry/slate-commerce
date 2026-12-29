@@ -367,16 +367,16 @@ func TestShoppersSeeHowManyAreLeftWhenTheStoreWantsThat(t *testing.T) {
 	}
 
 	manager := signIn(client, models.RoleManager).WithoutRedirects()
-	manager.Get("/admin/settings").AssertProp("storefront.stock_counts", "never").AssertProp("storefront.low_stock", 5)
+	manager.Get("/admin/website/settings").AssertProp("settings.stock_counts", "never").AssertProp("settings.low_stock", 5)
 	expect(nil, nil, nil)
 
-	manager.PutJSON("/admin/settings/storefront", obj{"stock_counts": "low", "low_stock": 3}).AssertFound()
+	manager.PutJSON("/admin/website/settings", obj{"product_path": "/products/{handle}", "stock_counts": "low", "low_stock": 3}).AssertFound()
 	expect(nil, 3.0, 0.0)
 
-	manager.PutJSON("/admin/settings/storefront", obj{"stock_counts": "always", "low_stock": 3}).AssertFound()
+	manager.PutJSON("/admin/website/settings", obj{"product_path": "/products/{handle}", "stock_counts": "always", "low_stock": 3}).AssertFound()
 	expect(40.0, 3.0, 0.0)
 
-	manager.PutJSON("/admin/settings/storefront", obj{"stock_counts": "sometimes", "low_stock": 0}).AssertUnprocessable()
+	manager.PutJSON("/admin/website/settings", obj{"product_path": "/products/{handle}", "stock_counts": "sometimes", "low_stock": 0}).AssertUnprocessable()
 }
 
 func TestStatesCanHaveTheirOwnDeliveryRates(t *testing.T) {

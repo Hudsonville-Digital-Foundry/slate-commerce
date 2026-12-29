@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { type Permission, ReadOnly, useCan } from '@/lib/access';
+import { useTabs } from '@/lib/menu';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types';
 
@@ -48,7 +49,33 @@ export function PageHeader({ title, description, back, ofStore, children }: Page
                 </div>
                 {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
             </div>
+            {!back && <Tabs />}
         </header>
+    );
+}
+
+/** The other pages of this part of the admin. lib/menu.ts lists them. */
+function Tabs() {
+    const area = useTabs();
+
+    return (
+        area && (
+            <nav aria-label={area.name} className="mt-2 flex gap-4 overflow-x-auto border-b text-sm">
+                {area.tabs.map(({ to, label }) => (
+                    <Link
+                        key={to}
+                        href={to}
+                        aria-current={to === area.current ? 'page' : undefined}
+                        className={cn(
+                            'shrink-0 rounded-t border-b-2 border-transparent pb-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                            to === area.current && 'border-foreground font-medium text-foreground',
+                        )}
+                    >
+                        {label}
+                    </Link>
+                ))}
+            </nav>
+        )
     );
 }
 

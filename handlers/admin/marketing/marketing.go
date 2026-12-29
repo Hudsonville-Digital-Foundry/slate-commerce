@@ -37,16 +37,6 @@ func Index(r *web.Request) *web.Response {
 		}
 	}
 
-	settings, err := marketing.LoadSettings(ctx)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	webhooks, err := marketing.Webhooks(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	subscribers, err := marketing.Subscribers(ctx)
 	if err != nil {
 		return web.Fail(err)
@@ -67,16 +57,24 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	return inertia.Render("Admin/Marketing/Index", inertia.Props{
+		"flows": flows, "campaigns": campaigns, "totals": totals, "subscribers": subscribers, "segments": segments,
+		"only_logged": marketing.OnlyLogged(r),
+	})
+}
+
+func EditSettings(r *web.Request) *web.Response {
+	settings, err := marketing.LoadSettings(store.Managing(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	ownAccount, err := marketing.HasAccount(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Marketing/Index", inertia.Props{
-		"flows": flows, "campaigns": campaigns, "totals": totals, "settings": settings, "subscribers": subscribers, "segments": segments,
-		"only_logged": marketing.OnlyLogged(r), "own_account": ownAccount,
-		"webhooks": webhooks,
-	})
+	return inertia.Render("Admin/Marketing/Settings", inertia.Props{"settings": settings, "own_account": ownAccount})
 }
 
 type settingsForm struct {
@@ -87,7 +85,6 @@ type settingsForm struct {
 	ConsentText   string `json:"consent_text"`
 	SignupForm    bool   `json:"signup_form"`
 	SignupText    string `json:"signup_text"`
-	ProductPath   string `json:"product_path"`
 }
 
 func (f *settingsForm) Rules() validation.Rules {
@@ -97,7 +94,6 @@ func (f *settingsForm) Rules() validation.Rules {
 		rule.Field(&f.Sender, rule.Email, rule.Max(255)),
 		rule.Field(&f.ConsentText, rule.Required, rule.Max(255)),
 		rule.Field(&f.SignupText, rule.Required, rule.Max(255)),
-		rule.Field(&f.ProductPath, rule.Required, rule.Max(255), rule.Regex(`^/.*\{handle\}.*$`)),
 	)
 }
 
@@ -109,26 +105,8 @@ func UpdateSettings(r *web.Request) *web.Response {
 
 	_, _, err = model.UpdateOrCreate[models.MarketingSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
 		"postal_address": f.PostalAddress, "reply_to": f.ReplyTo, "sender": f.Sender, "ask_at_checkout": f.AskAtCheckout, "consent_text": f.ConsentText,
-		"signup_form": f.SignupForm, "signup_text": f.SignupText, "product_path": f.ProductPath,
+		"signup_form": f.SignupForm, "signup_text": f.SignupText,
 	})
 
 	return respond.Saved(r, err, "Settings saved.")
-}
-
-type webhookForm struct {
-	WebhookSecret string `json:"webhook_secret"`
-}
-
-func (f *webhookForm) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.WebhookSecret, rule.Max(1000)))
-}
-
-// UpdateWebhook sets what the mail provider signs its news about bounces with.
-func UpdateWebhook(r *web.Request) *web.Response {
-	f, err := r.Validate[webhookForm]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return respond.Saved(r, marketing.SetWebhookSecret(r, f.WebhookSecret), "Saved.")
 }

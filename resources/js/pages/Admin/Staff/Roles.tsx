@@ -1,7 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 
-import { Confirm } from '@/components/admin';
-import { StaffHeader } from '@/components/staff';
+import { Confirm, PageHeader } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
@@ -12,11 +11,11 @@ const root = '/admin/staff/roles';
 export default function Roles({ roles, groups }: { roles: Role[]; groups: PermissionGroup[] }) {
     return (
         <>
-            <StaffHeader>
+            <PageHeader title="Roles">
                 <Button asChild>
                     <Link href={`${root}/create`}>Make a role</Link>
                 </Button>
-            </StaffHeader>
+            </PageHeader>
             <p className="text-sm text-muted-foreground">
                 A role says what someone can see and do. Slate comes with three. If none of them fits, make your own, or
                 start from a copy.

@@ -1,8 +1,8 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Empty, Notice, Pager } from '@/components/admin';
-import { SideCell, SyncHeader } from '@/components/sync';
+import { Empty, Notice, PageHeader, Pager } from '@/components/admin';
+import { SideCell } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -57,7 +57,7 @@ function Pairs({ suggestions, unclear }: Props) {
 
     return (
         <>
-            <SyncHeader title="Products that look the same" />
+            <PageHeader title="Products that look the same" />
             {unclear > 0 && (
                 <Notice>
                     {count(unclear, 'product')} couldn&apos;t be matched, because several others have the same SKU or

@@ -88,11 +88,7 @@ export default function Texts({
 }: Props) {
     return (
         <>
-            <PageHeader
-                title="Text messages"
-                description="Text the customers who asked to hear from you."
-                back={{ href: '/admin/marketing', label: 'Marketing' }}
-            >
+            <PageHeader title="Text messages" description="Text the customers who asked to hear from you.">
                 <EditDialog title="New text" trigger={<Button>New text</Button>}>
                     {(close) => <CampaignForm segments={segments} close={close} />}
                 </EditDialog>

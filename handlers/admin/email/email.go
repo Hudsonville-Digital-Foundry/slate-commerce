@@ -11,6 +11,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
+	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 )
 
@@ -43,13 +44,24 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	marketing, err := mailers.ForMarketing(r)
+	second, err := mailers.ForMarketing(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	webhooks, err := marketing.Webhooks(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	ownAccount, err := marketing.HasAccount(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("Admin/Email", inertia.Props{
-		"account": shown(main), "marketing": shown(marketing), "server": mailers.FromServer(r).Service,
+		"account": shown(main), "marketing": shown(second), "server": mailers.FromServer(r).Service,
+		"webhooks": webhooks, "own_account": ownAccount,
 	})
 }
 

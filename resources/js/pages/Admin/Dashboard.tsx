@@ -210,7 +210,7 @@ function GettingStarted({ setup }: { setup: Setup }) {
             'Set delivery and tax',
             'Shoppers choose a delivery rate at checkout. Tax is added on top of your prices, unless you choose that they include it.',
             '/admin/settings',
-            'Open settings',
+            'Open delivery',
             can('settings.manage'),
         ],
         [
@@ -226,7 +226,7 @@ function GettingStarted({ setup }: { setup: Setup }) {
             'Publish your storefront',
             'Deploy a site for shoppers to browse, such as the Astro starter.',
             '/admin/site',
-            'Open site',
+            'Open site files',
             can('site.publish'),
         ],
     ];

@@ -35,14 +35,14 @@ Your customers sign in with the same email address everywhere, and see only the 
    SLATE_DOMAIN=shop.example.com, sodas.example.com
    ```
 
-3. In the admin under **Stores**, choose **Add store**. Only owners can.
+3. In the admin under **Settings**, then **Stores**, choose **Add store**. Only owners can.
 4. Add delivery rates for it under **Settings**. Until you do, it can't send anything.
 5. Choose its products: on a product's page, under **Sold in**. You can sell the same product in several stores. They all take it from the same stock.
 6. [Deploy its site](hosting.md), or point a storefront that you host elsewhere at the new address.
 
 ## Your first store
 
-The installer asked for the name of your first store. To change it, open **Stores** and choose **Edit**. That's also where you say where its site is, if you [host that somewhere else](hosting.md#hosting-it-somewhere-else), and where answers to its emails go.
+The installer asked for the name of your first store. To change it, open **Settings**, then **Stores**, and choose **Edit**. That's also where you say where its site is, if you [host that somewhere else](hosting.md#hosting-it-somewhere-else), and where answers to its emails go.
 
 Once you've saved it there, Slate stops reading `APP_NAME` and `STOREFRONT_URL` in the [settings on the server](configuration.md), so there's one place to look. Its address stays on the server, because Slate and its HTTPS certificate need it before anything else runs. [Changing the address](configuration.md#changing-the-address) explains how.
 
@@ -74,7 +74,7 @@ Order emails, repair updates, and sign-in codes carry the name and address of th
 
 Someone who wants news about board games didn't ask for news about sodas. So people say yes to each store's [marketing emails](marketing.md) separately, and unsubscribing from one doesn't touch the other. A customer's page shows where they stand with each store.
 
-A new store starts with no subscribers, and with its automatic emails switched off. Choose it in the menu, open **Marketing**, and fill in its postal address before you send anything. Its campaigns, segments, sign-up form, stock alerts, and [social media accounts](social-media.md) are its own too. Emails show the store's name, sender, and prices.
+A new store starts with no subscribers, and with its automatic emails switched off. Choose it in the menu, open **Marketing**, then **Settings**, and fill in its postal address before you send anything. Its campaigns, segments, sign-up form, stock alerts, and [social media accounts](social-media.md) are its own too. Emails show the store's name, sender, and prices.
 
 Two things count everywhere. When an email bounces for good, or someone marks one as spam, all your stores stop writing to that address. And you only [connect SendGrid or Resend](marketing.md#bounces-and-complaints) once, unless you give [marketing its own account](marketing.md#keeping-receipts-apart-from-marketing).
 

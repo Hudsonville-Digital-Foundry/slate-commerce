@@ -74,7 +74,7 @@ func TestSettingTaxKeepsTheOtherStorefrontSettings(t *testing.T) {
 	includeTax(t, client)
 	client.AssertDatabaseHas("storefront_settings", db.Values{"prices_include_tax": true, "stock_counts": "never", "low_stock": 5})
 
-	signIn(client, models.RoleOwner).WithoutRedirects().PutJSON("/admin/settings/storefront", obj{"stock_counts": "low", "low_stock": 3}).AssertFound()
+	signIn(client, models.RoleOwner).WithoutRedirects().PutJSON("/admin/website/settings", obj{"product_path": "/products/{handle}", "stock_counts": "low", "low_stock": 3}).AssertFound()
 	client.AssertDatabaseHas("storefront_settings", db.Values{"prices_include_tax": true, "stock_counts": "low", "low_stock": 3})
 }
 

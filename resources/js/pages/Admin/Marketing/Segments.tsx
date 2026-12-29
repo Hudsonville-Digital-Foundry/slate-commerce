@@ -28,7 +28,6 @@ export default function Segments({ segments, counts, products, subscribers }: Pr
                 ofStore
                 title="Segments"
                 description={`Groups of your ${subscribers.toLocaleString()} subscribers, for campaigns.`}
-                back={{ href: '/admin/marketing', label: 'Marketing' }}
             >
                 <EditDialog title="Add segment" trigger={<Button>Add segment</Button>}>
                     {(close) => <SegmentForm products={products} close={close} />}

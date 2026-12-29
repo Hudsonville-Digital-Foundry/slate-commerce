@@ -20,18 +20,9 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
+// Index has the delivery rates, and the boxes that parcels go in.
 func Index(r *web.Request) *web.Response {
-	locations, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	shipping, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).OrderBy("amount").OrderBy("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	taxes, err := model.Query[models.TaxRate]().OrderBy("country").OrderBy("region").OrderBy("id").Get(r)
+	rates, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).OrderBy("amount").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -41,45 +32,37 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	return inertia.Render("Admin/Settings/Delivery", inertia.Props{"boxes": boxes, "shipping_rates": rates})
+}
+
+func EditTaxes(r *web.Request) *web.Response {
+	rates, err := model.Query[models.TaxRate]().OrderBy("country").OrderBy("region").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	_, service, err := module.From(r).Tax(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	storefront, err := store.StorefrontSettings(store.Managing(r))
+	included, err := store.PricesIncludeTax(store.Managing(r))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Settings", inertia.Props{
-		"storefront": storefront,
-		"locations":  locations, "boxes": boxes, "shipping_rates": shipping, "tax_rates": taxes, "tax_service": service.Name,
+	return inertia.Render("Admin/Settings/Taxes", inertia.Props{
+		"prices_include_tax": included, "tax_rates": rates, "tax_service": service.Name,
 	})
 }
 
-type storefrontForm struct {
-	StockCounts string `json:"stock_counts"`
-	LowStock    int64  `json:"low_stock"`
-}
-
-func (f *storefrontForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.StockCounts, rule.Required, rule.In(models.StockCountsNever, models.StockCountsLow, models.StockCountsAlways)),
-		rule.Field(&f.LowStock, rule.Between(int64(1), int64(1000))),
-	)
-}
-
-func UpdateStorefront(r *web.Request) *web.Response {
-	f, err := r.Validate[storefrontForm]()
+func IndexLocations(r *web.Request) *web.Response {
+	locations, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	_, _, err = model.UpdateOrCreate[models.StorefrontSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
-		"stock_counts": f.StockCounts, "low_stock": f.LowStock,
-	})
-
-	return respond.Saved(r, err, "Saved.")
+	return inertia.Render("Admin/Settings/Locations", inertia.Props{"locations": locations})
 }
 
 type taxesForm struct {

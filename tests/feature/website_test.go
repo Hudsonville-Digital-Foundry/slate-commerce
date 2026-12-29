@@ -259,3 +259,27 @@ func TestPostsAndPagesAreImported(t *testing.T) {
 	importCSV(t, ctx, importer.Pages, "Handle,Title,Body HTML,Published\nreturns,Returns,<p>30 days</p>,TRUE\n")
 	client.Get("/api/storefront/pages/returns").AssertOK().AssertJSONPath("body_html", "<p>30 days</p>")
 }
+
+func TestWebsiteSettingsLeaveTheRestAlone(t *testing.T) {
+	client := tests.New(t)
+	marketingSettings(t, client.Context(), db.Values{"postal_address": "1 Main St"})
+	includeTax(t, client)
+	second, _ := secondStore(t, client)
+	manager := signIn(client.NewBrowser(), models.RoleManager)
+	form := obj{"product_path": "/shop/{handle}", "stock_counts": "low", "low_stock": 3}
+
+	manager.PutJSON("/admin/website/settings", form).AssertRedirectContains("")
+	client.AssertDatabaseHas("marketing_settings", db.Values{"store_id": 1, "product_path": "/shop/{handle}", "postal_address": "1 Main St"})
+	client.AssertDatabaseHas("storefront_settings", db.Values{"store_id": 1, "stock_counts": "low", "low_stock": 3, "prices_include_tax": true})
+
+	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "2 Main St", "consent_text": "News", "signup_text": "News"}).AssertRedirectContains("")
+	manager.Get("/admin/website/settings").AssertInertia("Admin/Website/Settings").AssertProp("settings.product_path", "/shop/{handle}").AssertProp("settings.low_stock", 3)
+
+	// A store without settings starts with the usual ones...
+	there := manager.WithHeader("X-Store", text(second.ID))
+	there.PutJSON("/admin/website/settings", form).AssertRedirectContains("")
+	client.AssertDatabaseHas("marketing_settings", db.Values{"store_id": second.ID, "product_path": "/shop/{handle}", "consent_text": "Email me with news and offers"})
+
+	form["product_path"] = "/shop"
+	manager.PutJSON("/admin/website/settings", form).AssertInvalid("product_path")
+}

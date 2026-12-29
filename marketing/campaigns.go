@@ -158,7 +158,7 @@ func Schedule(ctx context.Context, campaignID int64, at *time.Time) error {
 		return err
 	}
 	if settings.PostalAddress == "" {
-		return &Problem{"campaign", "Add your store's postal address first, under Marketing. Marketing emails have to show it."}
+		return &Problem{"campaign", "Add your store's postal address first, under Marketing, then Settings. Marketing emails have to show it."}
 	}
 
 	now := date.Now(ctx)

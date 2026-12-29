@@ -13,6 +13,7 @@ test('remove what the tests added', async ({ browser }) => {
     const page = await context.newPage();
 
     await deleteAll(page, '/admin/settings', 'listitem');
+    await deleteAll(page, '/admin/settings/taxes', 'listitem');
     await deleteAll(page, '/admin/discounts', 'row');
     await deleteAll(page, '/admin/integrations', 'listitem');
 

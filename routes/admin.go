@@ -21,6 +21,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/email"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailtests"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailwebhooks"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/filemoves"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
@@ -67,6 +68,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/websitesettings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/whatsnew"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
@@ -534,6 +536,7 @@ func marketingRoutes(route *routing.Router) {
 	connect := route.Middleware(policies.Require(access.ManageModules))
 
 	see.Get("/marketing", marketing.Index)
+	see.Get("/marketing/settings", marketing.EditSettings)
 	change.Put("/marketing/settings", marketing.UpdateSettings)
 	see.Get("/marketing/flows/{flow}", flows.Show)
 	change.Put("/marketing/flows/{flow}", flows.Update)
@@ -542,7 +545,6 @@ func marketingRoutes(route *routing.Router) {
 	change.Delete("/marketing/steps/{step}", flows.DestroyStep)
 	see.Get("/marketing/steps/{step}/preview", flows.ShowPreview)
 	change.Post("/marketing/steps/{step}/tests", flows.StoreTest)
-	change.Put("/marketing/webhook", marketing.UpdateWebhook)
 	change.Get("/marketing/products", campaigns.IndexProducts)
 	see.Get("/marketing/campaigns", campaigns.Index)
 	change.Post("/marketing/campaigns", campaigns.Store)
@@ -600,6 +602,9 @@ func websiteRoutes(route *routing.Router) {
 	write.Delete("/website/articles/{article}/publication", articles.DestroyPublication)
 	announce.Post("/website/articles/{article}/campaigns", articles.StoreCampaign)
 	announce.Post("/website/articles/{article}/social-posts", articles.StoreSocialPost)
+
+	write.Get("/website/settings", websitesettings.Edit)
+	write.Put("/website/settings", websitesettings.Update)
 
 	write.Get("/redirects", redirects.Index)
 	write.Post("/redirects", redirects.Store)
@@ -666,8 +671,9 @@ func setupRoutes(route *routing.Router) {
 	importing.Post("/import/collections", imports.StoreCollections).Timeout(15 * time.Minute)
 
 	running.Get("/settings", settings.Index)
-	running.Put("/settings/storefront", settings.UpdateStorefront)
+	running.Get("/settings/taxes", settings.EditTaxes)
 	running.Put("/settings/taxes", settings.UpdateTaxes)
+	running.Get("/settings/locations", settings.IndexLocations)
 	running.Post("/settings/locations", settings.SaveLocation)
 	running.Put("/settings/locations/{location}", settings.SaveLocation)
 	running.Delete("/settings/locations/{location}", settings.DestroyLocation)
@@ -689,6 +695,7 @@ func setupRoutes(route *routing.Router) {
 	emailing.Put("/email", email.Update)
 	emailing.Delete("/email", email.Destroy)
 	emailing.Put("/email/marketing", marketingaccounts.Update)
+	emailing.Put("/email/webhook", emailwebhooks.Update)
 	emailing.Post("/email/tests", emailtests.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("email-test"))
 
 	watching.Get("/monitor", monitor.Show)

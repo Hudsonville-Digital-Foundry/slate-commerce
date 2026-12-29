@@ -40,7 +40,7 @@ You don't need this to start. It takes the work of sending images off your serve
 1. Make a bucket for this store alone.
 2. Put a CDN in front of it that lets anyone read the files, on a domain such as `images.example.com`. For R2, connect a custom domain to the bucket. For S3, use CloudFront.
 3. Make a key that can read, write, and delete files in this bucket only.
-4. In the admin, open **Image storage** and choose your service. Only owners can, and people with a role that manages modules.
+4. In the admin, open **System**, then **Image storage**, and choose your service. Only owners can, and people with a role that manages modules.
 5. Fill in the form:
 
    | Field | |

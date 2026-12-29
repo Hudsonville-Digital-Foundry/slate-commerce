@@ -13,7 +13,7 @@ Slate serves a static site at `/`, next to the admin and checkout. The site has 
 
 ### Deploying
 
-- In the admin under **Site**, upload a zip of the build.
+- In the admin under **Website**, then **Site files**, upload a zip of the build.
 - On the server, run `./slate site:deploy dist`. With an installed release, the folder has to be [in the container](commands.md#files-on-your-server).
 - From anywhere, such as a build server, send the zip with an [API key](admin-api.md#keys) that has the `write_site` scope:
 
@@ -26,7 +26,7 @@ A site can have up to 20,000 files and 1 GB. Files and folders whose names start
 
 ### Going back
 
-A release goes live all at once. Slate keeps the last ten besides the live one. Under **Site**, choose **Make live** to go back to one, or **Take offline** to show no site at all.
+A release goes live all at once. Slate keeps the last ten besides the live one. Under **Website**, then **Site files**, choose **Make live** to go back to one, or **Take offline** to show no site at all.
 
 ### Addresses
 
@@ -91,7 +91,7 @@ With [several stores](stores.md), only the first one can have a server like this
 
 ## Hosting it somewhere else
 
-1. In the admin under **Stores**, edit your store and fill in the **Address of the site**, so that the checkout, emails, and the Google feed link there. Anyone who opens the front page at Slate's own address is sent there too.
+1. In the admin under **Settings**, then **Stores**, edit your store and fill in the **Address of the site**, so that the checkout, emails, and the Google feed link there. Anyone who opens the front page at Slate's own address is sent there too.
 2. Give the site Slate's address. With the SDK:
 
    ```ts

@@ -1,7 +1,7 @@
 import { Link, usePoll } from '@inertiajs/react';
 
-import { Empty, Pager } from '@/components/admin';
-import { ChangeTable, JobStatus, SyncHeader } from '@/components/sync';
+import { Empty, PageHeader, Pager } from '@/components/admin';
+import { ChangeTable, JobStatus } from '@/components/sync';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDate } from '@/lib/money';
 import { jobKinds, type SyncChange, type SyncConnection, type SyncJob } from '@/lib/sync';
@@ -28,9 +28,9 @@ export default function Job({ job, connection, changes }: Props) {
 
     return (
         <>
-            <SyncHeader title={`${jobKinds[job.kind]}: ${connection.name}`}>
+            <PageHeader title={`${jobKinds[job.kind]}: ${connection.name}`}>
                 <JobStatus job={job} />
-            </SyncHeader>
+            </PageHeader>
             {job.error && (
                 <p
                     role="alert"

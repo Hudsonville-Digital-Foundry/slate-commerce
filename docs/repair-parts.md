@@ -1,6 +1,6 @@
 # Repair parts
 
-There's nothing worse than opening up a console and finding out that the last drive went into someone else's. Slate keeps track of which parts you have, which repair needs them, and what's time to order. You'll find **Parts** in the menu once an owner switches on **Repairs** under **Modules**.
+There's nothing worse than opening up a console and finding out that the last drive went into someone else's. Slate keeps track of which parts you have, which repair needs them, and what's time to order. You'll find **Parts** under **Repairs** once an owner switches on **Repairs** under **Modules**.
 
 ## Adding a part
 

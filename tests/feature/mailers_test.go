@@ -105,7 +105,7 @@ func TestMarketingCanUseASecondSendGridAccount(t *testing.T) {
 		t.Fatalf("sent %d", len(sent))
 	}
 
-	signIn(client, models.RoleManager).Get("/admin/marketing").
+	signIn(client, models.RoleOwner).Get("/admin/email").
 		AssertProp("webhooks.0.service", "resend").AssertProp("webhooks.1.service", "sendgrid").AssertProp("own_account", true)
 }
 
@@ -143,16 +143,16 @@ func TestSendGridReportsBounces(t *testing.T) {
 	body := string(compact)
 
 	// The secret of another service doesn't count
-	manager := signIn(client.NewBrowser(), models.RoleManager)
-	manager.PutJSON("/admin/marketing/webhook", obj{"webhook_secret": "whsec_b3RoZXI="}).AssertRedirectContains("")
-	manager.Get("/admin/marketing").AssertProp("webhooks.0.service", "sendgrid").AssertProp("webhooks.0.ready", false).
+	owner := signIn(client.NewBrowser(), models.RoleOwner)
+	owner.PutJSON("/admin/email/webhook", obj{"webhook_secret": "whsec_b3RoZXI="}).AssertRedirectContains("")
+	owner.Get("/admin/email").AssertProp("webhooks.0.service", "sendgrid").AssertProp("webhooks.0.ready", false).
 		AssertProp("webhooks.0.url", "http://localhost:8000/api/webhooks/email/sendgrid")
 	if status := tell(now, body, body); status != 404 {
 		t.Fatalf("without a key: %d", status)
 	}
 
-	manager.PutJSON("/admin/marketing/webhook", obj{"webhook_secret": base64.StdEncoding.EncodeToString(public)}).AssertRedirectContains("")
-	manager.Get("/admin/marketing").AssertProp("webhooks.0.ready", true)
+	owner.PutJSON("/admin/email/webhook", obj{"webhook_secret": base64.StdEncoding.EncodeToString(public)}).AssertRedirectContains("")
+	owner.Get("/admin/email").AssertProp("webhooks.0.ready", true)
 
 	if status := tell(now, `[]`, body); status != 400 {
 		t.Fatalf("a forged webhook: %d", status)
@@ -226,7 +226,7 @@ func TestAMailServerSendsEmail(t *testing.T) {
 		t.Error("a paused store sent an email")
 	}
 
-	signIn(client, models.RoleManager).Get("/admin/marketing").AssertPropCount("webhooks", 0)
+	signIn(client, models.RoleOwner).Get("/admin/email").AssertPropCount("webhooks", 0)
 }
 
 func TestAMailServerHasToEncrypt(t *testing.T) {

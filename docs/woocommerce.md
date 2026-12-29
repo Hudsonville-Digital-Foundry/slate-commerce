@@ -51,7 +51,7 @@ If your prices include tax, open **Settings**, then **Tax**, and choose that [yo
 You have two ways to go on:
 
 - **Keep your WordPress site.** The [Slate plugin](wordpress.md) shows your products there with your own theme, and takes over WooCommerce's product and category addresses.
-- **Build a new site** with a [storefront](storefronts.md). Then open **Redirects**, choose **Coming from another platform?** and WooCommerce, so that [old links keep working](redirects.md).
+- **Build a new site** with a [storefront](storefronts.md). Then open **Website** and **Redirects**, choose **Coming from another platform?** and WooCommerce, so that [old links keep working](redirects.md).
 
 If a slug had underscores, its address changed. The import's notes list those products, and each needs a redirect of its own.
 

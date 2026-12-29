@@ -9,7 +9,7 @@ With [several stores](stores.md#marketing), each has its own subscribers, campai
 ## Before you start
 
 1. [Set up sending](emails.md#sending-them). Until then, Slate only writes emails to its log.
-2. Under **Marketing**, fill in your store's **Postal address**. Every marketing email shows it, because the law asks for that in the US and many other countries. Nothing can be switched on without it.
+2. Under **Marketing**, then **Settings**, fill in your store's **Postal address**. Every marketing email shows it, because the law asks for that in the US and many other countries. Nothing can be switched on without it.
 3. Turn on **Ask at checkout** to let shoppers agree to marketing emails. The box is never ticked for them, and you choose what it says.
 
 4. [Tell Slate about bounces and complaints](#bounces-and-complaints), so that it stops writing to addresses that don't work.
@@ -28,7 +28,7 @@ Telling people about a blog post, an event, or a guide? Open it and choose [**Dr
 
 - **Who gets it** is all subscribers, or a [segment](#segments). Slate looks at who is in it when the campaign goes out, not when you schedule it.
 - `{first_name|there}` becomes someone's first name, or the word after the line when Slate doesn't know it.
-- A product shows its image, name, and price as they are when the email is sent. Products that aren't for sale anymore are left out. If your storefront has its product pages elsewhere, change **Product page address** under **Marketing**.
+- A product shows its image, name, and price as they are when the email is sent. Products that aren't for sale anymore are left out. If your storefront has its product pages elsewhere, change **Product page address** under **Website**, then **Settings**.
 - **Send me a test** sends it to you alone.
 
 **Send or schedule** sends it now or at a time you choose. Until then, **Change it** makes it a draft again. While it is being sent, **Stop** keeps the rest from going out.
@@ -139,17 +139,17 @@ Someone who ticks the box at checkout is added once they have paid, because anyo
 
 ## Bounces and complaints
 
-Mail providers stop delivering for stores that keep writing to addresses that don't exist, or to people who mark their emails as spam. With SendGrid or Resend, Slate can stop by itself.
+Mail providers stop delivering for stores that keep writing to addresses that don't exist, or to people who mark their emails as spam. With SendGrid or Resend, Slate can stop by itself. Only owners can set this up, unless you give [a role of your own](staff.md#making-your-own-roles) the permission **Set up email**.
 
 With [SendGrid](emails.md#sendgrid):
 
-1. In SendGrid, open **Settings**, **Mail Settings**, **Event Webhooks**, and add one with the address shown under **Marketing**. Choose the events **Dropped**, **Bounced**, and **Spam Reports**.
+1. In SendGrid, open **Settings**, **Mail Settings**, **Event Webhooks**, and add one with the address that Slate shows under **Settings**, then **Email**. Choose the events **Dropped**, **Bounced**, and **Spam Reports**.
 2. Turn on **Signed Event Webhook** and save. SendGrid only makes the key then, so open the webhook again to see it.
 3. Copy the verification key to **Bounces and complaints** in Slate.
 
 With [Resend](emails.md#resend):
 
-1. In Resend, add a webhook with the address shown under **Marketing**, for the events `email.bounced`, `email.complained`, and `email.suppressed`.
+1. In Resend, add a webhook with the address that Slate shows under **Settings**, then **Email**, for the events `email.bounced`, `email.complained`, and `email.suppressed`.
 2. Copy its signing secret to **Bounces and complaints** in Slate.
 
 Any other [mail server](emails.md#smtp) can't tell Slate. It usually sends a note about a bounce to the address that your emails come from, so look at that inbox now and then, and unsubscribe those customers on [their page](customers.md).
@@ -164,9 +164,9 @@ If you send a lot of marketing, you can give it an account of its own at SendGri
 
 1. In SendGrid, make a [subuser](https://www.twilio.com/docs/sendgrid/ui/account-and-settings/subusers), which needs one of their larger plans, or a second account. In Resend, make a second [team](https://resend.com/docs/dashboard/settings/team). Each has its own list of addresses it won't write to.
 2. Confirm a domain there that your first account doesn't use, such as `news.example.com`. Resend allows a domain in one account only.
-3. Make an API key there. In Slate, open **Email**, choose the service under **A second account for marketing**, and paste the key. The two accounts don't have to be at the same service, and the first one can be a mail server.
-4. Under **Marketing**, fill in **Marketing comes from** with an address at the new domain, such as `hello@news.example.com`. With [several stores](stores.md), do this for each one. A store without it keeps sending marketing through your first account.
-5. Add the webhook in the second account too. Then enter both secrets under **Bounces and complaints**, with a space between them.
+3. Make an API key there. In Slate, open **Settings**, then **Email**, choose the service under **A second account for marketing**, and paste the key. The two accounts don't have to be at the same service, and the first one can be a mail server.
+4. Under **Marketing**, then **Settings**, fill in **Marketing comes from** with an address at the new domain, such as `hello@news.example.com`. With [several stores](stores.md), do this for each one. A store without it keeps sending marketing through your first account.
+5. Add the webhook in the second account too. Then enter both secrets under **Settings**, then **Email**, in **Bounces and complaints**, with a space between them.
 6. Open a campaign and choose **Send me a test**.
 
 Campaigns, automatic emails, stock alerts, and sign-up confirmations then come from the new address. Receipts, repair updates, sign-in codes, and emails to staff stay where they were.
