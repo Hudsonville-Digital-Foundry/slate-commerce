@@ -1,81 +1,10 @@
-import { router, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
-import { useState } from 'react';
 
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import type { Release } from '@/lib/whats-new';
 
 export const whatsNewPath = '/admin/whats-new';
 
-/** Opens by itself after an update, with everything since someone last looked. */
-export function WhatsNew() {
-    const { news } = usePage().props;
-    const [closed, setClosed] = useState('');
-
-    if (!news || news.releases.length === 0) {
-        return null;
-    }
-
-    const { version, releases } = news;
-    const close = () => {
-        setClosed(version);
-        router.put(whatsNewPath, { version }, { only: ['news'], preserveScroll: true, preserveState: true });
-    };
-
-    return (
-        <Dialog open={closed !== version} onOpenChange={(open) => !open && close()}>
-            <DialogContent
-                className="max-h-[85vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-xl"
-                onOpenAutoFocus={(event) => {
-                    // Otherwise it goes to the first guide...
-                    event.preventDefault();
-                    (event.currentTarget as HTMLElement).focus();
-                }}
-            >
-                <DialogHeader className="pr-6 text-left">
-                    <DialogTitle>What&rsquo;s new in Slate</DialogTitle>
-                    <DialogDescription>
-                        {releases.length > 1
-                            ? `${releases.length} updates came out since you last looked. The newest is at the top.`
-                            : 'Slate has been updated since you last looked.'}
-                    </DialogDescription>
-                </DialogHeader>
-                <div
-                    role="region"
-                    aria-label="What changed"
-                    tabIndex={0}
-                    className="-mx-6 grid gap-6 overflow-y-auto border-y px-6 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                >
-                    {releases.map((release) => (
-                        <section key={release.version} className="grid gap-4">
-                            {releases.length > 1 && (
-                                <h3 className="text-xs font-medium text-muted-foreground">
-                                    Version {release.version.slice(1)}
-                                </h3>
-                            )}
-                            <Notes release={release} heading={releases.length > 1 ? 'h4' : 'h3'} />
-                        </section>
-                    ))}
-                </div>
-                <DialogFooter>
-                    <Button type="button" onClick={close}>
-                        Got it
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-export function Notes({ release, heading: Heading }: { release: Release; heading: 'h3' | 'h4' }) {
+export function Notes({ release, heading: Heading }: { release: Release; heading: 'h3' }) {
     return (
         <ul className="grid gap-4">
             {release.notes.map(({ title, text, guide }) => (

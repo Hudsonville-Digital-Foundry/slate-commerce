@@ -18,12 +18,12 @@ test('sign in and prepare the store', async ({ page }) => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page, 'Slate should accept SLATE_E2E_EMAIL and SLATE_E2E_PASSWORD').toHaveURL(/\/admin$/);
 
-    // After an update, this covers the page until someone closes it.
-    const news = page.getByRole('dialog', { name: 'What’s new in Slate' });
-    if (await news.isVisible()) {
-        const seen = page.waitForResponse((response) => response.request().method() === 'PUT');
-        await news.getByRole('button', { name: 'Got it' }).click();
-        await seen;
+    // This covers the page for someone new, and after an update.
+    const welcome = page.getByRole('button', { name: 'Dismiss' });
+    if (await welcome.isVisible()) {
+        const answered = page.waitForResponse((response) => response.request().method() === 'PUT');
+        await welcome.click();
+        await answered;
     }
 
     mkdirSync(path.dirname(files.session), { recursive: true });

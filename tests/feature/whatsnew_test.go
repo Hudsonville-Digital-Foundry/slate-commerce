@@ -95,18 +95,18 @@ func TestNewsStaysUntilSomeoneClosesIt(t *testing.T) {
 	wantReleases(t, unseen(owner, "/admin/orders"), "v0.1.0-beta.8", "v0.1.0-beta.7")
 
 	// A page from the version before may still be open during an update...
-	owner.PutJSON(newsPath, obj{"version": "v0.1.0-beta.7"})
+	owner.PutJSON("/admin/tour", obj{"action": "dismiss", "version": "v0.1.0-beta.7"}).AssertOK()
 	wantReleases(t, unseen(owner, "/admin/orders"), "v0.1.0-beta.8")
 
 	for _, unknown := range []string{"v0.1.0-beta.9", "nonsense", ""} {
-		owner.PutJSON(newsPath, obj{"version": unknown})
+		owner.PutJSON("/admin/tour", obj{"action": "dismiss", "version": unknown}).AssertOK()
 		wantReleases(t, unseen(owner, "/admin/orders"), "v0.1.0-beta.8")
 	}
 
-	owner.PutJSON(newsPath, obj{"version": "v0.1.0-beta.8"})
+	owner.PutJSON("/admin/tour", obj{"action": "dismiss", "version": "v0.1.0-beta.8"}).AssertOK()
 	wantReleases(t, unseen(owner, "/admin/orders"))
 
-	owner.PutJSON(newsPath, obj{"version": "v0.1.0-beta.7"})
+	owner.PutJSON("/admin/tour", obj{"action": "dismiss", "version": "v0.1.0-beta.7"}).AssertOK()
 	wantReleases(t, unseen(owner, "/admin/orders"))
 	wantReleases(t, unseen(colleague, "/admin/orders"), "v0.1.0-beta.8", "v0.1.0-beta.7")
 }

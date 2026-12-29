@@ -79,7 +79,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/admin/choose-password/{token}", passwords.Edit)
 	route.Post("/admin/choose-password/{token}", passwords.Update).Middleware(middleware.ThrottlePerMinute(10).WithBucket("passwords"))
 
-	admin(route.Prefix("/admin").Middleware(auth.Authenticate{}, policies.InTheirStores))
+	admin(route.Prefix("/admin").Middleware(auth.Authenticate{}, policies.KeepPracticeOut, policies.InTheirStores))
 
 	// The shop's own pages need no session. Without its cookies, a CDN can keep
 	// them, and crawlers don't fill the sessions table.

@@ -44,9 +44,9 @@ Once a day, Slate asks GitHub which versions are out. GitHub sees your server's 
 
 ### Seeing what's new
 
-The first time you open the admin after an update, Slate shows you what changed. If you've been away for a while, you get everything since your last visit, even if that was five updates ago. Close the window, and it stays away until the next update.
+The first time you open the admin after an update, Slate shows you what changed. If you've been away for a while, you get everything since your last visit, even if that was five updates ago. Select **Dismiss**, and it stays away until the next update. **Skip for now** brings it back the next time you sign in, and **Start the tour** takes you to the [practice store](staff.md#learning-the-ropes).
 
-Everyone on your staff gets their own list, about the things they can use. Someone who only packs orders won't read about tax settings. New people don't get one, since all of Slate is new to them.
+Everyone on your staff gets their own list, about the things they can use. Someone who only packs orders won't read about tax settings. New people get a welcome instead, since all of Slate is new to them.
 
 To read it again, select **What's new** at the bottom of the menu.
 

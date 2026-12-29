@@ -66,6 +66,33 @@ The link works once, for 7 days. Until they've used it, the list says when you i
 
 You can still choose a password for someone yourself. If your store [can't send emails yet](emails.md#sending-them), that's the only way.
 
+## Learning the ropes
+
+The first time someone signs in, Slate welcomes them and offers a tour. It's part walkthrough and part training: they do the real steps of their job in a practice store, with a small guide in the corner that tells them what to do next.
+
+Say you've hired someone to pack orders. An order comes in, and they open it, pick a box, type what the scale says, buy a label, print it, and send the order off. The label is a pretend one, and so are the customer and the money.
+
+Everyone gets the lessons that fit their role:
+
+| Lesson | Who gets it |
+| --- | --- |
+| Look around | Everyone |
+| Pack and send an order | People who can send orders |
+| Correct your stock | People who can count stock |
+| Refund an order | People who can give refunds |
+| Add a product | People who can edit products |
+| Take a trade-in | People who take trade-ins, if the module is on |
+| Take in a repair | People who work on repairs, if the module is on |
+| Add someone to your team | People who manage staff |
+
+- **Nothing in the practice store is real.** It only exists in the browser. Your stock, your reports, and the systems you sync with don't notice, no emails or texts go out, and nothing gets printed or paid for.
+- **You can stop whenever you like.** Select **Pause**, and later **Go on with the tour** at the bottom of the menu. In the same browser, you're back where you were. On another device, the lesson starts from the top.
+- **You can do it again.** The button stays at the bottom of the menu after you finish, for a slow afternoon or a new season.
+
+The first screen has three buttons. **Start the tour** opens the first lesson, **Skip for now** asks again the next time you sign in, and **Dismiss** closes it for good. After an update, the same screen shows [what's new](updating.md#seeing-whats-new).
+
+Parts of Slate that don't have a lesson yet, such as events, consignment, and marketing, get a line in **Look around**.
+
 ## Passwords
 
 Passwords need at least 12 characters. To change yours, select your name at the bottom of the menu. Slate signs you out everywhere else, which is handy if you left yourself signed in on the computer at the counter.

@@ -1,4 +1,5 @@
 import type { Permission } from '@/lib/access';
+import type { Tour } from '@/lib/practice/guide';
 import type { Release } from '@/lib/whats-new';
 
 declare module '@inertiajs/core' {
@@ -16,6 +17,8 @@ declare module '@inertiajs/core' {
             desks?: string[];
             /** What changed in Slate since whoever is signed in last looked, up to this version. */
             news?: { version: string; releases: Release[] };
+            /** How far whoever is signed in is in the tour. */
+            tour?: Tour;
         };
         flashDataType: { success?: string; secret?: string; problem?: string; backup_codes?: string[] };
     }

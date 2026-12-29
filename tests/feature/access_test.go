@@ -42,7 +42,7 @@ func signInAllowed(t testing.TB, client *laraveltest.Client, permissions ...acce
 
 // openToAll are the pages that everyone who is signed in has.
 var openToAll = []string{
-	"GET /admin", "GET /admin/whats-new", "PUT /admin/whats-new", "GET /admin/account", "PUT /admin/account/alerts", "PUT /admin/account/password", "POST /admin/logout",
+	"GET /admin", "GET /admin/whats-new", "GET /admin/practice", "GET /admin/practice/{page...}", "PUT /admin/tour", "GET /admin/account", "PUT /admin/account/alerts", "PUT /admin/account/password", "POST /admin/logout",
 	"POST /admin/account/second-step/setup", "DELETE /admin/account/second-step/setup", "PUT /admin/account/second-step", "DELETE /admin/account/second-step", "POST /admin/account/backup-codes",
 	"GET /admin/forgot-password", "POST /admin/forgot-password", "GET /admin/choose-password/{token}", "POST /admin/choose-password/{token}",
 }

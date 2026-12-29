@@ -1,15 +1,20 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { CircleCheck, ExternalLink, LogOut, Menu, Sparkles, X } from 'lucide-react';
+import { CircleCheck, ExternalLink, GraduationCap, LogOut, Menu, Sparkles, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { Notice } from '@/components/admin';
 import { Select } from '@/components/field';
 import { Mark } from '@/components/mark';
+import { PracticeBar, PracticeGuide, useOneStoreAtATime } from '@/components/practice-guide';
 import { Button } from '@/components/ui/button';
-import { WhatsNew, whatsNewPath } from '@/components/whats-new';
+import { Welcome } from '@/components/welcome';
+import { whatsNewPath } from '@/components/whats-new';
 import { isReadOnly, type Permission, ReadOnly, useCan } from '@/lib/access';
 import { forget } from '@/lib/check-in';
 import { entryOf, groups, locate } from '@/lib/menu';
+import { nextLesson } from '@/lib/practice/guide';
+import { fromPractice, isPractice, lessonsPath } from '@/lib/practice/paths';
+import type { RealPage } from '@/lib/practice/sandbox';
 import { cn } from '@/lib/utils';
 
 // These parts of the admin are about one store at a time.
@@ -24,15 +29,18 @@ const perStore: Permission[] = [
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
-    const { props, url, flash } = usePage();
+    const page = usePage();
+    const { props, url, flash, component } = page;
     const can = useCan();
-    const path = (url.split('?')[0] ?? '').replace(/(.)\/$/, '$1');
+    const path = (fromPractice(url).split('?')[0] ?? '').replace(/(.)\/$/, '$1');
     const here = locate(url)?.area;
+    const practicing = isPractice(url) && component !== 'Admin/Practice';
     const readOnly = isReadOnly(path, can);
     const [open, setOpen] = useState(false);
     const [dismissed, setDismissed] = useState<unknown>(null);
 
     useEffect(() => setOpen(false), [url]);
+    useOneStoreAtATime();
 
     // Another tab may have changed the store since, and this page's forms are
     // still about the one that it shows.
@@ -43,7 +51,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 if (visit.method === 'get') {
                     return;
                 }
-                if (readOnly && !['/admin/logout', whatsNewPath].includes(visit.url.pathname)) {
+                if (readOnly && visit.url.pathname !== '/admin/logout') {
                     return false;
                 }
                 visit.headers['X-Store'] = String(managed);
@@ -132,6 +140,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         View your store
                     </a>
                     <Link
+                        href={lessonsPath}
+                        aria-current={component === 'Admin/Practice' ? 'page' : undefined}
+                        className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+                    >
+                        <GraduationCap className="size-4" aria-hidden />
+                        {tourLabel(page)}
+                    </Link>
+                    <Link
                         href={whatsNewPath}
                         aria-current={path === whatsNewPath ? 'page' : undefined}
                         className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground"
@@ -173,6 +189,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 </div>
             </aside>
             <main id="content" className="mx-auto w-full max-w-6xl min-w-0 space-y-6 p-4 pb-16 md:p-8 md:pb-16">
+                {practicing && <PracticeBar />}
                 {flash.success && dismissed !== flash && (
                     <Flash message={flash.success} secret={flash.secret} dismiss={() => setDismissed(flash)} />
                 )}
@@ -194,9 +211,20 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     <div className={cn('space-y-6', readOnly && 'read-only')}>{children}</div>
                 </ReadOnly>
             </main>
-            <WhatsNew />
+            {practicing ? <PracticeGuide /> : !path.startsWith('/admin/setup') && <Welcome />}
         </div>
     );
+}
+
+/** The tour stays in the menu, also for someone who dismissed it or finished it. */
+function tourLabel(page: RealPage) {
+    const { done, current } = page.props.tour ?? { done: [] as string[], current: '' };
+
+    if (!nextLesson(page, { done, current })) {
+        return 'Tour and practice';
+    }
+
+    return done.length > 0 || current ? 'Go on with the tour' : 'Take the tour';
 }
 
 /** Chooses the store whose settings, discounts and pages the admin shows. */
