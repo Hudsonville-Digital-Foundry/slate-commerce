@@ -61,6 +61,23 @@ test('everyone can use the admin', async ({ admin }) => {
     expect(problems).toEqual([]);
 });
 
+test('everyone can use the admin on a phone', async ({ admin }) => {
+    await admin.setViewportSize({ width: 390, height: 760 });
+    const problems: string[] = [];
+
+    for (const path of ['', '/orders', '/products', '/products/create', '/sync/products', '/discounts', '/staff']) {
+        await admin.goto(`/admin${path}`);
+        await expect(admin.getByRole('heading', { level: 1 })).toBeVisible();
+        problems.push(...(await problemsOn(admin)));
+    }
+
+    await admin.getByRole('button', { name: 'Menu' }).click();
+    await expect(admin.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+    problems.push(...(await problemsOn(admin)));
+
+    expect(problems).toEqual([]);
+});
+
 test('everyone can sign in', async ({ page }) => {
     await page.goto('/login');
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();

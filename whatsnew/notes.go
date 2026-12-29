@@ -7,6 +7,10 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // Releases has the newest first. AGENTS.md says what goes in here and how to
 // write it.
 var Releases = []Release{
+	{"v0.1.0-beta.12", []Note{
+		{Title: "Slate fits your phone", Text: "The pages you use most are in a bar at the bottom of the screen, and the menu next to them fills it. Orders, products, and other lists fit now too, so you don't have to push them sideways.", Guide: "phones"},
+		{Title: "Install Slate as an app", Text: "On your phone, open the menu and tap Install as an app. Slate gets its own icon on your home screen, and opens without the browser around it.", Guide: "phones"},
+	}},
 	{"v0.1.0-beta.11", []Note{
 		{Title: "See what's new after an update", Text: "Slate now tells you what changed since you were last here. You can read it all again under What's new, at the bottom of the menu."},
 		{Title: "Practice without breaking anything", Text: "Take the tour at the bottom of the menu, and Slate walks you through your work in a make-believe store. Pack an order, correct your stock, or give a refund, and nothing real changes.", Guide: "staff"},

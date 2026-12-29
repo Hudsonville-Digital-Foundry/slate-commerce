@@ -61,8 +61,8 @@ function Editor({ report, sources, periods, can_share, dashboard }: Props) {
           : { href: '/admin/reports', label: 'Reports' };
 
     return (
-        <form onSubmit={submit} className="grid gap-6">
-            <PageHeader title={existing ? 'Edit report' : 'New report'} back={back}>
+        <form onSubmit={submit} className="grid grid-cols-1 gap-6">
+            <PageHeader saves title={existing ? 'Edit report' : 'New report'} back={back}>
                 <Button asChild variant="outline">
                     <Link href={back.href}>Cancel</Link>
                 </Button>

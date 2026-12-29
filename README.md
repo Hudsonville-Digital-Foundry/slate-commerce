@@ -132,6 +132,7 @@ For your kind of shop:
 Running your store:
 
 - [Staff and roles](docs/staff.md)
+- [Slate on your phone](docs/phones.md)
 - [Emails](docs/emails.md)
 - [Reports and dashboards](docs/reports.md)
 - [Several stores](docs/stores.md)

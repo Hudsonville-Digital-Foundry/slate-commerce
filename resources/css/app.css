@@ -83,6 +83,35 @@
     --warning-soft: #fdeab8;
     --danger-soft: #fbe9e7;
     --shadow-color: 31 41 46;
+    /* How tall buttons and fields are, and the room inside a card. */
+    --control-xs: 1.5rem;
+    --control-sm: 2rem;
+    --control: 2.25rem;
+    --control-lg: 2.5rem;
+    --card-gap: 1.5rem;
+    /* What the bars at the bottom of a phone cover. */
+    --bars: 0px;
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+    :root {
+        --control-xs: 2.25rem;
+        --control-sm: 2.5rem;
+        --control: 2.75rem;
+        --control-lg: 3rem;
+    }
+}
+
+@media (width < 48rem) {
+    :root {
+        --card-gap: 1rem;
+        --bars: calc(3.5rem + env(safe-area-inset-bottom));
+    }
+
+    :root:has([data-save-bar]) {
+        --bars: calc(7.5rem + env(safe-area-inset-bottom));
+    }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -143,9 +172,9 @@
 }
 
 /* Browsers each put a select's arrow somewhere else, so we draw our own. The 11 by 6 pixel arrow is
-   as far from the right edge as from the top and the bottom of a field that is 2.25rem (h-9) tall. */
+   as far from the right edge as from the top and the bottom of a field that is as tall as --control. */
 @utility field-arrow {
-    --arrow-gap: calc((2.25rem - 6px) / 2 - 1px);
+    --arrow-gap: calc((var(--control) - 6px) / 2 - 1px);
     appearance: none;
     padding-right: calc(var(--arrow-gap) + 19px);
     background-image:
@@ -156,6 +185,10 @@
         right var(--arrow-gap) center;
     background-repeat: no-repeat;
     background-size: 6px 6px;
+}
+
+@utility scrollbar-none {
+    scrollbar-width: none;
 }
 
 /* What staff write in the rich text field, as it looks in the admin. */
@@ -260,5 +293,157 @@
 
     form:not([role='search']) :is(input, textarea, select, [contenteditable], [role='checkbox']) {
         opacity: 0.7;
+    }
+}
+
+/* An iPhone zooms in on a field with smaller letters, and stays that way. */
+@media (pointer: coarse) {
+    input,
+    select,
+    textarea,
+    [contenteditable='true'] {
+        font-size: 1rem;
+    }
+}
+
+/* A table as a list, for a phone. components/ui/table.tsx says which part each cell is. */
+@media (width < 48rem) {
+    [data-list] {
+        &,
+        tbody {
+            display: block;
+        }
+
+        thead,
+        td:empty,
+        [data-phone='hidden'] {
+            display: none;
+        }
+
+        tbody tr {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem 1rem;
+            padding-block: 0.875rem;
+        }
+
+        tbody tr:first-child {
+            padding-top: 0;
+        }
+
+        tbody tr:last-child {
+            padding-bottom: 0;
+        }
+
+        td {
+            min-width: 0;
+            max-width: none;
+            padding: 0;
+            text-align: left;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        [data-part='title'],
+        [data-part='wide'],
+        [data-part='actions'],
+        [data-phone='line'] {
+            grid-column: 1 / -1;
+        }
+
+        [data-part='title'] {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        tr:has([data-phone='corner']) [data-part='title'] {
+            padding-right: 7rem;
+        }
+
+        [data-phone='corner'] {
+            position: absolute;
+            top: 0.875rem;
+            right: 0;
+        }
+
+        tr:first-child [data-phone='corner'] {
+            top: 0;
+        }
+
+        [data-part='detail']:not([data-phone])::before {
+            content: attr(data-label);
+            display: block;
+            color: var(--muted-foreground);
+            font-size: 0.75rem;
+            font-weight: 400;
+        }
+
+        [data-part='actions'] {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        [data-part='actions'] button {
+            border: 1px solid var(--border);
+        }
+
+        /* The link in the title opens from anywhere in the entry, and what else is in there stays on top. */
+        [data-part='title'] a:only-of-type::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        td:not([data-part='title']) :is(a, button, input, select, textarea, label),
+        [data-part='title'] :is(button, input, select) {
+            position: relative;
+            z-index: 1;
+        }
+
+        td select {
+            max-width: 100%;
+        }
+
+        /* Boxes to tick stand before the entries, and the one that ticks them all above the list. */
+        [data-part='tick'] {
+            position: absolute;
+            top: 0.875rem;
+            left: 0;
+        }
+
+        tr:first-child [data-part='tick'] {
+            top: 0;
+        }
+
+        tbody tr:has([data-part='tick']) {
+            padding-left: 2.25rem;
+        }
+
+        thead:has([role='checkbox']) {
+            display: block;
+            margin-bottom: 1rem;
+
+            tr {
+                display: flex;
+            }
+
+            th {
+                display: none;
+            }
+
+            th:has([role='checkbox']) {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                width: auto;
+                padding: 0;
+            }
+
+            th:has([role='checkbox'])::after {
+                content: 'Everything on this page';
+            }
+        }
     }
 }

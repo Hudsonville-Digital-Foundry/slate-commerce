@@ -24,7 +24,7 @@ export default function ChoosePassword({ person }: { person: Person | null }) {
             >
                 <div className="grid gap-2">
                     <Button asChild>
-                        <Link href="/login">Sign in</Link>
+                        <Link href="/admin/login">Sign in</Link>
                     </Button>
                     <Button asChild variant="outline">
                         <Link href="/admin/forgot-password">Get a new link</Link>

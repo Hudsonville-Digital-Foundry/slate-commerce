@@ -27,7 +27,7 @@ export default function FirstAccount({ works, taken }: Props) {
             >
                 {taken ? (
                     <Button asChild className="w-full">
-                        <Link href="/login">Sign in</Link>
+                        <Link href="/admin/login">Sign in</Link>
                     </Button>
                 ) : (
                     <NewLink />

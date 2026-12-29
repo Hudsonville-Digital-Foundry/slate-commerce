@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Check, ChevronLeft, Clock, Info, type LucideIcon, Search as SearchIcon, TriangleAlert } from 'lucide-react';
-import { type FormEvent, type ReactNode, use, useState } from 'react';
+import { type FormEvent, type ReactNode, use, useEffect, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,11 +18,14 @@ interface PageHeaderProps {
     back?: { href: string; label: string };
     /** Says that the page is only about the store that is chosen in the menu, or about the one with this ID. */
     ofStore?: boolean | number;
+    /** The buttons save a form that can be long, so on a phone they stay in reach. */
+    saves?: boolean;
     children?: ReactNode;
 }
 
-export function PageHeader({ title, description, back, ofStore, children }: PageHeaderProps) {
+export function PageHeader({ title, description, back, ofStore, saves, children }: PageHeaderProps) {
     const { store, stores = [] } = usePage().props;
+    const bar = !use(ReadOnly) && saves;
     const about = typeof ofStore === 'number' ? stores.find(({ id }) => id === ofStore) : store;
 
     return (
@@ -31,7 +34,7 @@ export function PageHeader({ title, description, back, ofStore, children }: Page
             {back && (
                 <Link
                     href={back.href}
-                    className="flex w-fit items-center gap-1 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-fit items-center gap-1 rounded text-sm max-md:-my-2 max-md:min-h-11 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <ChevronLeft className="size-4" aria-hidden />
                     {back.label}
@@ -47,7 +50,18 @@ export function PageHeader({ title, description, back, ofStore, children }: Page
                     </h1>
                     {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
                 </div>
-                {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+                {children && (
+                    <div
+                        data-save-bar={bar || undefined}
+                        className={cn(
+                            'flex flex-wrap items-center gap-2',
+                            bar &&
+                                'max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:h-16 max-md:flex-nowrap max-md:justify-end max-md:border-t max-md:bg-background max-md:px-4',
+                        )}
+                    >
+                        {children}
+                    </div>
+                )}
             </div>
             {!back && <Tabs />}
         </header>
@@ -57,17 +71,32 @@ export function PageHeader({ title, description, back, ofStore, children }: Page
 /** The other pages of this part of the admin. lib/menu.ts lists them. */
 function Tabs() {
     const area = useTabs();
+    const nav = useRef<HTMLElement>(null);
+    const current = area?.current;
+
+    // The tab that is open may be past the edge of a phone...
+    useEffect(() => {
+        const tab = nav.current?.querySelector<HTMLElement>('[aria-current]');
+
+        if (nav.current && tab) {
+            nav.current.scrollLeft = tab.offsetLeft - (nav.current.clientWidth - tab.offsetWidth) / 2;
+        }
+    }, [current]);
 
     return (
         area && (
-            <nav aria-label={area.name} className="mt-2 flex gap-4 overflow-x-auto border-b text-sm">
+            <nav
+                ref={nav}
+                aria-label={area.name}
+                className="relative mt-2 flex gap-4 overflow-x-auto border-b text-sm max-md:-mx-4 max-md:scrollbar-none max-md:px-4"
+            >
                 {area.tabs.map(({ to, label }) => (
                     <Link
                         key={to}
                         href={to}
                         aria-current={to === area.current ? 'page' : undefined}
                         className={cn(
-                            'shrink-0 rounded-t border-b-2 border-transparent pb-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                            'shrink-0 rounded-t border-b-2 border-transparent pb-2 max-md:py-3 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                             to === area.current && 'border-foreground font-medium text-foreground',
                         )}
                     >
@@ -246,8 +275,12 @@ export function Search({ path, placeholder, filters, children }: SearchProps) {
     };
 
     return (
-        <form role="search" onSubmit={submit} className="flex flex-wrap gap-2">
-            <div className="relative w-full sm:w-72">
+        <form
+            role="search"
+            onSubmit={submit}
+            className="flex flex-wrap gap-2 max-sm:[&>select]:order-1 max-sm:[&>select]:w-[calc(50%-0.25rem)]"
+        >
+            <div className="relative min-w-0 max-sm:grow max-sm:basis-[calc(100%-7rem)] sm:w-72">
                 <SearchIcon
                     aria-hidden
                     className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"

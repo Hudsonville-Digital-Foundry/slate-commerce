@@ -428,7 +428,7 @@ export function ReportTable({ answer, className }: { answer: Answer; className?:
     return (
         <div className="grid gap-2">
             <div className={cn('overflow-auto', className)}>
-                <Table>
+                <Table scroll>
                     <TableHeader>
                         <TableRow>
                             {columns.map((column, i) => (

@@ -66,13 +66,19 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/tickets/{booking}/cancellation", events.StoreCancellation).Middleware(booking)
 
 	guest := route.Middleware(auth.RedirectIfAuthenticated{})
-	guest.Get("/login", sessions.Create).Name("login")
-	guest.Post("/login", sessions.Store)
-
 	coding := guest.Middleware(middleware.ThrottlePerMinute(10).WithBucket("second-step"))
-	guest.Get("/login/code", secondstep.Create)
-	coding.Post("/login/code", secondstep.Store)
-	coding.Post("/login/texts", secondstep.StoreText)
+	// The installed admin is about /admin, and signing in anywhere else would leave the app. Bookmarks
+	// and pages that were open during an update still use the old addresses.
+	for _, at := range []string{"/login", "/admin/login"} {
+		show := guest.Get(at, sessions.Create)
+		if at == "/admin/login" {
+			show.Name("login")
+		}
+		guest.Post(at, sessions.Store)
+		guest.Get(at+"/code", secondstep.Create)
+		coding.Post(at+"/code", secondstep.Store)
+		coding.Post(at+"/texts", secondstep.StoreText)
+	}
 
 	guest.Get("/admin/forgot-password", passwords.Create)
 	guest.Post("/admin/forgot-password", passwords.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("passwords"))

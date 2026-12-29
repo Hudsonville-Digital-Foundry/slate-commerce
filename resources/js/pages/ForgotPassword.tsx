@@ -49,7 +49,7 @@ export default function ForgotPassword({ only_logged }: { only_logged: boolean }
                     </form>
                 )}
                 <Link
-                    href="/login"
+                    href="/admin/login"
                     className="w-fit justify-self-center rounded text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     Back to sign in

@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	page = "/login/code"
+	page = "/admin/login/code"
 	// patience is how long someone has for the second step.
 	patience   = 15 * time.Minute
 	sessionKey = "second_step"

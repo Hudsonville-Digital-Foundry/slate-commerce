@@ -153,7 +153,7 @@ func TestStaffChooseANewPassword(t *testing.T) {
 
 func TestStaffChangeTheirOwnPassword(t *testing.T) {
 	client := tests.New(t)
-	client.Get("/admin/account").AssertRedirect("/login")
+	client.Get("/admin/account").AssertRedirect("/admin/login")
 	robin := client.Create(factories.User, func(u *models.User) { u.Role = models.RoleFulfillment })
 	client.ActingAs(&robin).PutJSON("/admin/account/password", obj{"current_password": "wrong", "password": strongPassword}).AssertInvalid("current_password")
 	client.ActingAs(&robin).WithoutRedirects().PutJSON("/admin/account/password", obj{"current_password": "password", "password": strongPassword}).AssertFound()

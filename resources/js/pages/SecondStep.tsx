@@ -20,7 +20,7 @@ export default function SecondStep({ app, phone, can_text }: Props) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post('/login/code', { onError: () => form.reset('code') });
+        form.post('/admin/login/code', { onError: () => form.reset('code') });
     };
 
     const where = app
@@ -47,7 +47,7 @@ export default function SecondStep({ app, phone, can_text }: Props) {
                 />
                 <Button disabled={form.processing}>{form.processing ? 'Signing in' : 'Sign in'}</Button>
                 {texts && (
-                    <Button type="button" variant="outline" onClick={() => router.post('/login/texts')}>
+                    <Button type="button" variant="outline" onClick={() => router.post('/admin/login/texts')}>
                         {app ? 'Text me a code instead' : 'Text me a new code'}
                     </Button>
                 )}
@@ -56,7 +56,7 @@ export default function SecondStep({ app, phone, can_text }: Props) {
                     turn off your second step.
                 </p>
                 <Link
-                    href="/login"
+                    href="/admin/login"
                     className="w-fit justify-self-center rounded text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     Sign in as someone else

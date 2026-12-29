@@ -59,7 +59,7 @@ export default function Stores({ first, others, price_lists: priceLists }: Props
                         </TableHeader>
                         <TableBody>
                             <TableRow>
-                                <TableCell>{first.id}</TableCell>
+                                <TableCell phone="hidden">{first.id}</TableCell>
                                 <TableCell className="font-medium">{first.name}</TableCell>
                                 <TableCell>{first.url}</TableCell>
                                 <TableCell className="text-right">
@@ -77,7 +77,7 @@ export default function Stores({ first, others, price_lists: priceLists }: Props
                             </TableRow>
                             {others.map((store) => (
                                 <TableRow key={store.id}>
-                                    <TableCell>{store.id}</TableCell>
+                                    <TableCell phone="hidden">{store.id}</TableCell>
                                     <TableCell className="font-medium">{store.name}</TableCell>
                                     <TableCell>{store.url}</TableCell>
                                     <TableCell className="text-right">

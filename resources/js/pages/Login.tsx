@@ -11,7 +11,7 @@ export default function Login({ unclaimed }: { unclaimed: boolean }) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post('/login', { onFinish: () => form.reset('password') });
+        form.post('/admin/login', { onFinish: () => form.reset('password') });
     };
 
     if (unclaimed) {

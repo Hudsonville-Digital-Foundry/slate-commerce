@@ -73,12 +73,12 @@ func TestAPasswordIsNotEnoughWithASecondStep(t *testing.T) {
 	browser := client.WithoutRedirects()
 	password := obj{"email": user.Email, "password": "password"}
 
-	browser.Get("/login/code").AssertRedirect("/login")
-	browser.PostJSON("/login/code", obj{"code": secondCode}).AssertRedirect("/login")
+	browser.Get("/login/code").AssertRedirect("/admin/login")
+	browser.PostJSON("/login/code", obj{"code": secondCode}).AssertRedirect("/admin/login")
 
 	client.TravelTo(secondMoment)
-	browser.PostJSON("/login", password).AssertRedirect("/login/code")
-	browser.Get("/admin").AssertRedirect("/login")
+	browser.PostJSON("/login", password).AssertRedirect("/admin/login/code")
+	browser.Get("/admin").AssertRedirect("/admin/login")
 	browser.Get("/login/code").AssertProp("app", true).AssertProp("phone", "")
 
 	// The code that turned it on was used already...
@@ -89,15 +89,15 @@ func TestAPasswordIsNotEnoughWithASecondStep(t *testing.T) {
 
 	// A backup code works once, in capitals too...
 	client.TravelTo(laterMoment)
-	browser.PostJSON("/login", password).AssertRedirect("/login/code")
+	browser.PostJSON("/login", password).AssertRedirect("/admin/login/code")
 	browser.PostJSON("/login/code", obj{"code": backups[0]}).AssertRedirect("/admin")
 	browser.PostJSON("/admin/logout", obj{})
-	browser.PostJSON("/login", password).AssertRedirect("/login/code")
+	browser.PostJSON("/login", password).AssertRedirect("/admin/login/code")
 	browser.PostJSON("/login/code", obj{"code": backups[0]}).AssertInvalid("code")
 
 	// Someone who waits too long starts again...
 	client.TravelTo(laterMoment.Add(16 * time.Minute))
-	browser.PostJSON("/login/code", obj{"code": backups[1]}).AssertRedirect("/login")
+	browser.PostJSON("/login/code", obj{"code": backups[1]}).AssertRedirect("/admin/login")
 }
 
 func TestNobodyKeepsGuessingCodes(t *testing.T) {
@@ -126,8 +126,8 @@ func TestANewPasswordStillNeedsTheSecondStep(t *testing.T) {
 
 	client.TravelTo(laterMoment)
 	browser.PostJSON("/admin/forgot-password", obj{"email": user.Email})
-	browser.PostJSON(lastLink(t, client, sent), obj{"password": strongPassword}).AssertRedirect("/login/code")
-	browser.Get("/admin").AssertRedirect("/login")
+	browser.PostJSON(lastLink(t, client, sent), obj{"password": strongPassword}).AssertRedirect("/admin/login/code")
+	browser.Get("/admin").AssertRedirect("/admin/login")
 	browser.PostJSON("/login/code", obj{"code": laterCode}).AssertRedirect("/admin")
 }
 
@@ -145,7 +145,7 @@ func TestStaffGetCodesByText(t *testing.T) {
 
 	browser := client.WithoutRedirects()
 	password := obj{"email": user.Email, "password": "password"}
-	browser.PostJSON("/login", password).AssertRedirect("/login/code")
+	browser.PostJSON("/login", password).AssertRedirect("/admin/login/code")
 	browser.PostJSON("/login/code", obj{"code": twilio.code(t)}).AssertRedirect("/admin")
 	browser.PostJSON("/admin/logout", obj{})
 
@@ -153,7 +153,7 @@ func TestStaffGetCodesByText(t *testing.T) {
 	twilio.status, twilio.refusal = 400, 21610
 	backups, err := secondstep.NewBackupCodes(client.Context(), user.ID)
 	must(t, err)
-	browser.PostJSON("/login", password).AssertRedirect("/login/code")
+	browser.PostJSON("/login", password).AssertRedirect("/admin/login/code")
 	browser.PostJSON("/login/texts", obj{}).AssertInvalid("code")
 	browser.PostJSON("/login/code", obj{"code": backups[0]}).AssertRedirect("/admin")
 }

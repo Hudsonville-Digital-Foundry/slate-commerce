@@ -44,7 +44,8 @@ Stripe protects its payment page against automated browsers and may show a captc
 | `payment.spec.ts` | Totals, paying, a declined card, 3D Secure, leaving Stripe and coming back, canceling, and Stripe's webhook |
 | `orders.spec.ts` | Sending an order in two parcels, and refunding it in two parts |
 | `shop.spec.ts` | From the shop's home page to the checkout |
-| `accessibility.spec.ts` | Contrast, names of fields and buttons, and everything else that [axe](https://github.com/dequelabs/axe-core) can check by itself, in light and dark, on each kind of page in the admin, the checkout, and the shop. It can't tell whether a page makes sense with a screen reader. |
+| `phone.spec.ts` | On a screen the size of a phone: the menu, the bar at the bottom, lists that fit, and what you see without internet |
+| `accessibility.spec.ts` | Contrast, names of fields and buttons, and everything else that [axe](https://github.com/dequelabs/axe-core) can check by itself, in light and dark, on each kind of page in the admin, some of them on a phone, the checkout, and the shop. It can't tell whether a page makes sense with a screen reader. |
 
 ## What they leave behind
 

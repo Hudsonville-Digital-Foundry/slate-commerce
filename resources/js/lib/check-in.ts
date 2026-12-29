@@ -77,6 +77,21 @@ export function forget() {
     }
 }
 
+function started(registration: ServiceWorkerRegistration) {
+    const worker = registration.active ?? registration.waiting ?? registration.installing;
+
+    return new Promise<ServiceWorker | null>((resolve) => {
+        const look = () => {
+            if (!worker || worker.state === 'activated' || worker.state === 'redundant') {
+                resolve(registration.active);
+            }
+        };
+
+        worker?.addEventListener('statechange', look);
+        look();
+    });
+}
+
 /** Lets this page open without internet from now on. */
 export async function keepPage() {
     if (!('serviceWorker' in navigator)) {
@@ -84,8 +99,9 @@ export async function keepPage() {
     }
 
     try {
-        await navigator.serviceWorker.register('/admin/check-in/worker.js');
-        const { active } = await navigator.serviceWorker.ready;
+        // The rest of the admin has a worker too, so .ready could be about that one.
+        const registration = await navigator.serviceWorker.register('/admin/check-in/worker.js');
+        const active = await started(registration);
         const files = performance
             .getEntriesByType('resource')
             .map(({ name }) => name)

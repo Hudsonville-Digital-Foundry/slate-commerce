@@ -44,6 +44,7 @@ export function Welcome() {
     return (
         <Dialog open={shows} onOpenChange={(open) => !open && answer('skip')}>
             <DialogContent
+                sheet={false}
                 showCloseButton={false}
                 className="h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-[calc(100dvh-3rem)] sm:w-[calc(100vw-3rem)] sm:max-w-none sm:rounded-2xl sm:border lg:grid-cols-[minmax(18rem,2fr)_3fr] lg:grid-rows-1"
                 onOpenAutoFocus={(event) => {

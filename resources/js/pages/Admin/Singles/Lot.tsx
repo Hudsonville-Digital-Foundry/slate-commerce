@@ -330,7 +330,7 @@ function Found({ single, conditions, path }: { single: Single; conditions: Condi
                         type="number"
                         min={1}
                         max={available}
-                        className="h-8 w-20"
+                        className="h-(--control-sm) w-20"
                         aria-label={`How many ${single.card.name} to add`}
                         disabled={available === 0}
                         value={form.data.quantity}

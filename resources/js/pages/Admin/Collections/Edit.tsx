@@ -57,6 +57,7 @@ export default function Edit({ collection, products, tags }: Props) {
     return (
         <>
             <PageHeader
+                saves
                 ofStore
                 title={isNew ? 'Add collection' : collection.title}
                 back={{ href: '/admin/collections', label: 'Collections' }}

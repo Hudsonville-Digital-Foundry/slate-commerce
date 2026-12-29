@@ -232,6 +232,27 @@ function nameOf(area: Area, tab: Tab) {
     return ['Overview', 'People', 'Settings'].includes(tab.label) ? area.label : tab.label;
 }
 
+// What people reach for while they walk around the shop. The first four that someone can open are in the bar.
+const handy = [
+    '/admin',
+    '/admin/orders',
+    '/admin/products',
+    '/admin/customers',
+    '/admin/repairs',
+    '/admin/trade-ins',
+    '/admin/singles',
+    '/admin/events',
+    '/admin/prints',
+    '/admin/reports',
+];
+
+/** The areas in the bar at the bottom of a phone, next to the button for the whole menu. */
+export function barAreas(can: Can, desks?: string[]) {
+    return handy
+        .flatMap((to) => areas.filter((area) => area.tabs[0]?.to === to && entryOf(area, can, desks)))
+        .slice(0, 4);
+}
+
 /** The tabs of the page that is open, or none when it has no others next to it. */
 export function useTabs() {
     const { url, props } = usePage();
