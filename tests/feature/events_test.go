@@ -254,6 +254,21 @@ func TestPaidTicketsFollowTheirOrder(t *testing.T) {
 	client.Get("/api/storefront/events/tournament").AssertJSONPath("dates.0.seats_left", 2)
 }
 
+func TestTypingTheAddressOfACompanyStillCostsTax(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	taxedLocation(t, ctx)
+	enable(t, ctx, "test_payments", nil)
+	company(t, ctx, models.Company{Name: "Arcade", TaxExempt: true, TaxCertificate: "IN-1"}, "arcade@example.com")
+	event := addEvent(t, client, "Tournament", obj{"admission": "tickets", "price": 1000, "taxable": true})
+
+	client.WithoutRedirects().WithHeader("X-Inertia", "true").PostJSON("/book/"+text(event.Dates[0].ID),
+		obj{"name": "Sam Vale", "email": "arcade@example.com", "quantity": 1, "provider": "test_payments", "price": 1000})
+	if order := onlyOrder(t, ctx); order.TaxTotal != 70 || order.TaxExempt || order.CompanyID != nil {
+		t.Errorf("the order is %+v", order)
+	}
+}
+
 func TestPhonesCheckPeopleIn(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()

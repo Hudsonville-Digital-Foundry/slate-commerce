@@ -7,6 +7,9 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // Releases has the newest first. AGENTS.md says what goes in here and how to
 // write it.
 var Releases = []Release{
+	{"v0.1.0-beta.12", []Note{
+		{Title: "Descriptions leave scripts out of your shop", Text: "Styles, tables, and videos in a product's description still show up. Scripts and forms no longer do, so nobody can use one to get into your admin.", Guide: "products", For: about(access.EditProducts)},
+	}},
 	{"v0.1.0-beta.11", []Note{
 		{Title: "See what's new after an update", Text: "Slate now tells you what changed since you were last here. You can read it all again under What's new, at the bottom of the menu."},
 		{Title: "Practice without breaking anything", Text: "Take the tour at the bottom of the menu, and Slate walks you through your work in a make-believe store. Pack an order, correct your stock, or give a refund, and nothing real changes.", Guide: "staff"},

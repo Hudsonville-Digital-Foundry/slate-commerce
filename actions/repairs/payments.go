@@ -16,6 +16,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/credit"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tax"
@@ -140,8 +141,13 @@ func Pay(ctx context.Context, repair models.Repair, provider string, expected in
 		return "", &Problem{"payment", "What you have to pay has changed. Reload the page and check it again."}
 	}
 
+	terms, err := pricing.For(ctx, &repair.CustomerID, nil)
+	if err != nil {
+		return "", err
+	}
+
 	bill := checkout.Bill{
-		Customer: *repair.Customer, Provider: provider,
+		Customer: *repair.Customer, Company: terms.Company, Provider: provider,
 		Placed: func(ctx context.Context, order models.Order) error {
 			_, err := db.Exec(ctx, "insert into repair_orders (order_id, repair_id) values (?, ?)", order.ID, repair.ID)
 

@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -78,6 +79,29 @@ func TestStaffSignIn(t *testing.T) {
 		AssertInertia("Admin/Dashboard").AssertProp("auth.id", user.ID)
 	client.Post("/admin/logout", nil)
 	client.WithoutRedirects().Get("/admin").AssertRedirect("/login")
+}
+
+func TestSignInAttemptsAreCountedByNetwork(t *testing.T) {
+	client := tests.New(t)
+	client.Create(factories.User, func(u *models.User) { u.Email = "owner@example.com" })
+
+	try := func(ip, email, password string) *webtest.Response {
+		return client.NewBrowser().WithIP(ip).PostJSON("/login", obj{"email": email, "password": password})
+	}
+
+	// Every one of these addresses can belong to the same person...
+	for i := range 5 {
+		try(fmt.Sprintf("2001:db8:1:2::%d", i+1), "owner@example.com", "wrong").AssertInvalid("email")
+	}
+	try("2001:db8:1:2::99", "owner@example.com", "password").AssertInvalid("email").AssertSee("Too many")
+	try("2001:db8:1:3::1", "owner@example.com", "password").AssertInertia("Admin/Dashboard")
+
+	// ...and so can one address that tries many accounts.
+	for i := range 20 {
+		try("203.0.113.9", fmt.Sprintf("person%d@example.com", i), "wrong").AssertInvalid("email")
+	}
+	try("203.0.113.9", "someone@example.com", "wrong").AssertInvalid("email").AssertSee("Too many")
+	try("203.0.113.10", "someone@example.com", "wrong").AssertInvalid("email")
 }
 
 func productForm() obj {

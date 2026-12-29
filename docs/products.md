@@ -30,6 +30,8 @@ Write a product's description the way you'd write a document. The buttons above 
 
 If you'd rather write HTML, choose the **HTML** button. It's also the way to edit a description that you brought from another system with styles or code of its own. The editor can't show those, and it tells you when a description has some. They stay as they are until you change the text in the editor.
 
+Styles, videos, and embedded players show up in your shop. Scripts and forms don't, because your site and the admin can share an address, and a script in a description could then do things in the admin. If you need one, such as a size calculator, have it built into your site instead.
+
 Pictures are handy for things like a size chart. Photos and videos of the product itself belong in the gallery below, where shoppers look for them first.
 
 The descriptions of collections work the same way.

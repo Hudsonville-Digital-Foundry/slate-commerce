@@ -3,6 +3,7 @@ package sessions
 
 import (
 	"errors"
+	"net/netip"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
@@ -45,13 +46,21 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	key := "login:" + form.Email + "|" + r.IP()
-	if _, err := rate.Attempt(r, key, rate.PerMinute(5)); err != nil {
-		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
-			return web.Fail(tooMany.On("email", "Too many login attempts. Please try again in :seconds seconds."))
-		}
+	from := network(r.IP())
+	key := "login:" + form.Email + "|" + from
 
-		return web.Fail(err)
+	for key, limit := range map[string]rate.Limit{
+		key: rate.PerMinute(5),
+		// Someone could also try one password on many accounts...
+		"logins:" + from: rate.PerMinute(20),
+	} {
+		if _, err := rate.Attempt(r, key, limit); err != nil {
+			if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
+				return web.Fail(tooMany.On("email", "Too many login attempts. Please try again in :seconds seconds."))
+			}
+
+			return web.Fail(err)
+		}
 	}
 
 	user, err := auth.Validate[models.User](r, form.Email, form.Password)
@@ -75,6 +84,17 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	return auth.RedirectIntendedRoute("admin.dashboard")
+}
+
+// network is what login attempts are counted by. One IPv6 connection has more
+// addresses than anyone can count, and they all start the same.
+func network(ip string) string {
+	address, err := netip.ParseAddr(ip)
+	if err != nil || address.Unmap().Is4() {
+		return ip
+	}
+
+	return netip.PrefixFrom(address.WithZone(""), 64).Masked().String()
 }
 
 func Destroy(r *web.Request) *web.Response {

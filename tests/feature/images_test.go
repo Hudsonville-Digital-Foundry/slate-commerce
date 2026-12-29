@@ -369,6 +369,7 @@ func TestPicturesInDescriptions(t *testing.T) {
 	const elsewhere = `<div class="tabs"><IMG style="float:left" src='https://elsewhere.example/a.png'></div>`
 	written := `<h2>Sizes</h2><img src="http://localhost:8000` + address + `" alt="Size chart">` + elsewhere
 	short := `<h2>Sizes</h2><img src="` + address + `" alt="Size chart">` + elsewhere
+	const shownElsewhere = `<div class="tabs"><img style="float:left" src="https://elsewhere.example/a.png"></div>`
 
 	product, err := catalog.Save(ctx, catalog.Product{
 		Title: "Tee", Description: written, Status: models.ProductActive, Variants: []catalog.Variant{{SKU: "TEE", Price: 1000}},
@@ -383,7 +384,7 @@ func TestPicturesInDescriptions(t *testing.T) {
 
 	for _, path := range []string{"/products/tee", "/collections/tees"} {
 		shown := client.Get("/api/storefront" + path).AssertOK().JSON[obj]()["description_html"].(string)
-		for _, part := range []string{`src="http://localhost:8000` + address, `srcset="`, `width="1200"`, `alt="Size chart"`, elsewhere} {
+		for _, part := range []string{`src="http://localhost:8000` + address, `srcset="`, `width="1200"`, `alt="Size chart"`, shownElsewhere} {
 			if !strings.Contains(shown, part) {
 				t.Errorf("%s: %s isn't in %s", path, part, shown)
 			}

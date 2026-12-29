@@ -175,7 +175,7 @@ var Groups = []Group{
 		{ID: SetUpSync, Name: "Set up sync", Help: "Connect other systems, and choose which one is right about what.", Needs: needs(ViewSync), EveryStore: true, least: owners},
 		{ID: ManageModules, Name: "Switch modules on and off", Help: "That includes how you take payments, connected social accounts, wallet passes, and where your images are kept.", EveryStore: true, least: owners},
 		{ID: ManageEmail, Name: "Set up email", Help: "Choose what sends your store's email. Only for people you trust with everything, because links to choose a new password go out this way.", EveryStore: true, least: owners},
-		{ID: PublishSite, Name: "Publish the storefront", least: owners},
+		{ID: PublishSite, Name: "Publish the storefront", Help: "Only for people you trust with everything, because the site can share an address with the admin.", least: owners},
 		{ID: ManageStores, Name: "Add and change stores", EveryStore: true, least: owners},
 		{ID: ManageStaff, Name: "Manage staff and roles", Help: "They can only give someone what they can do themselves.", EveryStore: true, least: owners},
 		{ID: ManageAPI, Name: "Manage API keys and webhooks", Help: "Only for people you trust with everything, because webhooks send your orders and customers to other software.", EveryStore: true, least: owners},

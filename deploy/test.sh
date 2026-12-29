@@ -336,6 +336,14 @@ running v0.0.1
 running v0.0.1
 expect "Paused" "$(paused)" no
 
+step Tell visitors apart behind another web server
+# left ADDRESSES prints how many requests a visitor has left this minute.
+left() { curl -sS -H 'Host: shop.example.com' -H "X-Forwarded-For: $1" -o /dev/null -w '%header{x-ratelimit-remaining}' http://127.0.0.1:8123/api/storefront/store; }
+first=$(left 203.0.113.1)
+expect "Another visitor" "$(left 203.0.113.2)" "$first"
+# Visitors can send anything, and only the last address comes from the web server in front.
+expect "The first visitor with a made-up address" "$(left '198.51.100.7, 203.0.113.1')" "$((first - 1))"
+
 step Run a storefront next to Slate
 cat > "$work/Storefront" <<END
 :4321 {

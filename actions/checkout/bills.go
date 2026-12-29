@@ -9,7 +9,6 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
-	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -45,6 +44,8 @@ func TaxOn(ctx context.Context, sale tax.Sale) (Taxes, error) {
 // Bill is something that a customer pays for without a cart, such as a repair.
 type Bill struct {
 	Customer models.Customer
+	// Company is set when staff know that the customer buys for one.
+	Company  *models.Company
 	Provider string
 	Lines    []BillLine
 	// Paid is what the customer paid for it before, and PaidTitle says how. It
@@ -113,11 +114,7 @@ func placeBill(ctx context.Context, bill Bill) (models.Order, []models.OrderItem
 		PlacedAt: now, ExpiresAt: new(now.Add(paymentWindow)),
 	}
 
-	terms, err := pricing.For(ctx, &bill.Customer.ID, nil)
-	if err != nil {
-		return models.Order{}, nil, err
-	}
-	boughtFor(&order, terms.Company)
+	boughtFor(&order, bill.Company)
 
 	if bill.Customer.Email != nil {
 		order.Email = *bill.Customer.Email
