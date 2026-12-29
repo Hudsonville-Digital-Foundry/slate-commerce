@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -186,6 +187,22 @@ func TestSomeoneTellsSlateNotToWaitForAStep(t *testing.T) {
 	if steps(t, owner)["tax"].Waived {
 		t.Fatal("still waived")
 	}
+}
+
+func TestAStoreIsNotReadyWhileSomeoneElseHasWorkLeft(t *testing.T) {
+	client := tests.New(t)
+	owner := signIn(client.NewBrowser(), models.RoleOwner)
+	some := signInAllowed(t, client.NewBrowser(), access.ManageModules, access.ManageSystem, access.ManageEmail, access.PublishSite)
+
+	for _, step := range some.Get("/admin/setup/finish").Prop[[]setupStep]("steps") {
+		some.PutJSON("/admin/setup/"+step.ID+"/waiver", obj{})
+	}
+	some.Get("/admin/setup/finish").AssertProp("ready", false)
+
+	for id := range steps(t, owner) {
+		owner.PutJSON("/admin/setup/"+id+"/waiver", obj{})
+	}
+	some.Get("/admin/setup/finish").AssertProp("ready", true)
 }
 
 func TestEachStoreHasItsOwnSteps(t *testing.T) {

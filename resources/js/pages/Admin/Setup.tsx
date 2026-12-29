@@ -27,6 +27,8 @@ interface Props extends Partial<TaxProps> {
     /** The ones that whoever is signed in may do. */
     steps: SetupStep[];
     asks_kinds: boolean;
+    /** Nothing is open, not even what someone else has to do. */
+    ready: boolean;
     kinds?: Kind[];
     first?: FirstStore;
     account?: Account;
@@ -61,7 +63,7 @@ export default function Setup(props: Props) {
                         <Step key={current.id} {...props} done={current.done} />
                     </>
                 )}
-                {step === 'finish' && <Finish steps={steps} />}
+                {step === 'finish' && <Finish steps={steps} ready={props.ready} />}
                 {next && (
                     <footer className="flex flex-wrap items-center gap-2 border-t pt-4 max-sm:flex-col-reverse max-sm:items-stretch">
                         {previous && (
@@ -426,16 +428,15 @@ function BackupsStep() {
     );
 }
 
-function Finish({ steps }: { steps: SetupStep[] }) {
+function Finish({ steps, ready }: Pick<Props, 'steps' | 'ready'>) {
     const can = useCan();
     const left = steps.filter(isOpen);
-    const mine = useIsWholeStore();
 
     return (
         <>
             {left.length === 0 ? (
-                <Heading title={mine ? 'You’re ready to open' : 'Your part is done'}>
-                    {mine
+                <Heading title={ready ? 'You’re ready to open' : 'Your part is done'}>
+                    {ready
                         ? 'Everything on the list is taken care of. Now you just need customers.'
                         : 'Everything you can do here is taken care of. An owner does the rest.'}
                 </Heading>
@@ -480,11 +481,6 @@ function Finish({ steps }: { steps: SetupStep[] }) {
             </Button>
         </>
     );
-}
-
-/** Whether whoever is signed in sees every step, and not only those for their role. */
-function useIsWholeStore() {
-    return useCan()('modules.manage', 'system.manage', 'email.manage', 'site.publish');
 }
 
 function Choices({ note, children }: { note?: ReactNode; children: ReactNode }) {

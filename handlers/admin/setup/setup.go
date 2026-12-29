@@ -32,18 +32,20 @@ const (
 	finish = "finish"
 )
 
-// theirs are the steps that whoever is signed in can do something about.
-func theirs(r *web.Request) ([]readiness.Step, error) {
+// theirs are the steps that whoever is signed in can do something about, and
+// whether nothing is open anymore, for them or anyone else.
+func theirs(r *web.Request) ([]readiness.Step, bool, error) {
 	steps, err := readiness.Steps(r)
+	ready := !slices.ContainsFunc(steps, open)
 
-	return slices.DeleteFunc(steps, func(s readiness.Step) bool { return !s.Mine }), err
+	return slices.DeleteFunc(steps, func(s readiness.Step) bool { return !s.Mine }), ready, err
 }
 
 func open(s readiness.Step) bool { return !s.Done && !s.Waived }
 
 // Index goes to where someone left off.
 func Index(r *web.Request) *web.Response {
-	steps, err := theirs(r)
+	steps, _, err := theirs(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -62,7 +64,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	steps, err := theirs(r)
+	steps, ready, err := theirs(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -80,7 +82,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	props["step"], props["steps"], props["asks_kinds"] = step, steps, switches
+	props["step"], props["steps"], props["asks_kinds"], props["ready"] = step, steps, switches, ready
 
 	return inertia.Render("Admin/Setup", props)
 }
@@ -200,7 +202,7 @@ func StoreKinds(r *web.Request) *web.Response {
 		}
 	}
 
-	steps, err := theirs(r)
+	steps, _, err := theirs(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -235,7 +237,7 @@ func DestroyWaiver(r *web.Request) *web.Response {
 }
 
 func change(r *web.Request, save func(step string) error) *web.Response {
-	steps, err := theirs(r)
+	steps, _, err := theirs(r)
 	if err != nil {
 		return web.Fail(err)
 	}
