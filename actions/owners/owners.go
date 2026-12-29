@@ -26,6 +26,10 @@ const LinkLifetime = 24 * time.Hour
 
 const cacheKey = "first-owner"
 
+// The link comes from a command, and the server has to know it too. The usual
+// cache can be in the memory of one of the two.
+var links = cache.Use("database")
+
 var (
 	// ErrTaken means that someone has an account already.
 	ErrTaken = errors.New("someone already has an account")
@@ -53,7 +57,7 @@ func NewLink(ctx context.Context) (string, error) {
 
 	token := rand.Text()
 
-	return store.First(ctx).URL + "/admin/first-account/" + token, cache.Put(ctx, cacheKey, digest(token), LinkLifetime)
+	return store.First(ctx).URL + "/admin/first-account/" + token, links.Put(ctx, cacheKey, digest(token), LinkLifetime)
 }
 
 // Check returns ErrLink unless the first account can be made with a token.
@@ -63,7 +67,7 @@ func Check(ctx context.Context, token string) error {
 		return err
 	}
 
-	expected, found, err := cache.Get[string](ctx, cacheKey)
+	expected, found, err := links.Get[string](ctx, cacheKey)
 	if err != nil {
 		return err
 	}

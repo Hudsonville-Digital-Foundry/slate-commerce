@@ -116,8 +116,18 @@ func propsOf(r *web.Request, step string) (inertia.Props, error) {
 		}
 
 		testing, err := module.From(r).TestPayments(r)
+		if err != nil {
+			return nil, err
+		}
 
-		return inertia.Props{"modules": rows, "test_payments": testing}, err
+		testTax, err := module.From(r).TestTax(r)
+		if err != nil {
+			return nil, err
+		}
+
+		providers, err := modules.Rows(r, func(m module.Info) bool { return testTax != "" && m.Name == testTax })
+
+		return inertia.Props{"modules": rows, "test_payments": testing, "test_tax": providers}, err
 	case readiness.TestOrder:
 		return orderProps(r)
 	}

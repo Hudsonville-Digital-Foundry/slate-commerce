@@ -34,6 +34,8 @@ interface Props extends Partial<TaxProps> {
     shipping_rates?: ShippingRate[];
     modules?: Module[];
     test_payments?: string[];
+    /** The service that works out tax, while it has a test key. */
+    test_tax?: Module[];
     order?: { id: number; number: string; payment_status: string } | null;
 }
 
@@ -373,7 +375,7 @@ function OrderLink({ id }: { id: number }) {
     );
 }
 
-function LiveStep({ modules = [], test_payments: testing = [] }: Props) {
+function LiveStep({ modules = [], test_payments: testing = [], test_tax: testTax = [] }: Props) {
     const on = modules.filter(({ enabled }) => enabled);
 
     if (on.length === 0) {
@@ -386,15 +388,17 @@ function LiveStep({ modules = [], test_payments: testing = [] }: Props) {
 
     return (
         <>
-            {testing.length > 0 ? (
+            {testing.length > 0 && (
                 <Notice>
                     {testing.join(' and ')} still {testing.length === 1 ? 'has' : 'have'} test keys, so nobody really
                     pays.
                 </Notice>
-            ) : (
-                <Notice tone="info">Everything here takes real money.</Notice>
             )}
-            {on.map((module) => (
+            {testTax.map(({ id, name }) => (
+                <Notice key={id}>{name} has a test key, so the tax it works out may be wrong.</Notice>
+            ))}
+            {testing.length + testTax.length === 0 && <Notice tone="info">Everything here takes real money.</Notice>}
+            {[...on, ...testTax].map((module) => (
                 <ModuleCard key={module.id} module={module} />
             ))}
         </>

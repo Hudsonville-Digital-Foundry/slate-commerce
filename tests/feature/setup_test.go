@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
@@ -57,6 +59,15 @@ func TestTheFirstOwnerMakesAnAccountWithTheLinkFromTheServer(t *testing.T) {
 	stranger.Get("/login").AssertProp("unclaimed", false)
 	client.Command("setup:link").AssertFailed()
 	assertSignsIn(t, client, owner.Email)
+}
+
+func TestTheServerKnowsTheLinkFromACommand(t *testing.T) {
+	client := tests.New(t)
+	setupLink(t, client)
+
+	if kept, err := db.Table("cache").WhereLike("key", "%first-owner", true).Count(client.Context()); err != nil || kept != 1 {
+		t.Fatalf("%d links in the database, %v", kept, err)
+	}
 }
 
 func TestTheLinkForTheFirstOwnerRunsOut(t *testing.T) {
@@ -131,8 +142,9 @@ func TestHomeShowsWhatANewStoreStillNeeds(t *testing.T) {
 }
 
 func TestTestKeysKeepALiveStoreFromBeingReady(t *testing.T) {
-	client := production(t, "http://example.com")
+	client := production(t, "https://example.com")
 	ctx := client.Context()
+	newStripeTax(client).Respond("api.stripe.com/v1/checkout/sessions?*", httpclienttest.JSON(obj{"data": []obj{}}))
 	owner := signIn(client, models.RoleOwner)
 	if live, asked := steps(t, owner)["live"]; !asked || live.Done {
 		t.Fatalf("got %v", live)
@@ -142,6 +154,17 @@ func TestTestKeysKeepALiveStoreFromBeingReady(t *testing.T) {
 	if steps(t, owner)["live"].Done {
 		t.Fatal("a payment module that is off counts")
 	}
+
+	enable(t, ctx, "stripe", module.Settings{"secret_key": "sk_live_1", "webhook_secret": "whsec_1"})
+	if !steps(t, owner)["live"].Done {
+		t.Fatal("live keys don't count")
+	}
+
+	enable(t, ctx, "stripe_tax", module.Settings{"secret_key": "sk_test_1"})
+	if steps(t, owner)["live"].Done {
+		t.Fatal("a test key for tax counts as live")
+	}
+	owner.Get("/admin/setup/live").AssertInertia("Admin/Setup").AssertProp("test_tax.0.id", "stripe_tax")
 }
 
 func TestSomeoneTellsSlateNotToWaitForAStep(t *testing.T) {
