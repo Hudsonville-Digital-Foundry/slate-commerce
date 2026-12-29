@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/events"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/owners"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/passwords"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/secondstep"
@@ -78,6 +79,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 	// Someone may open their invitation where a colleague is signed in...
 	route.Get("/admin/choose-password/{token}", passwords.Edit)
 	route.Post("/admin/choose-password/{token}", passwords.Update).Middleware(middleware.ThrottlePerMinute(10).WithBucket("passwords"))
+
+	guest.Get("/admin/first-account/{token}", owners.Create)
+	guest.Post("/admin/first-account/{token}", owners.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("passwords"))
 
 	admin(route.Prefix("/admin").Middleware(auth.Authenticate{}, policies.InTheirStores))
 

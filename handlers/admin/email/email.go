@@ -2,6 +2,7 @@
 package email
 
 import (
+	"context"
 	"log/slog"
 
 	"go.laravel.com/inertia"
@@ -38,8 +39,15 @@ func shown(a mailers.Account) account {
 	}
 }
 
+// Sending is what the form for the store's own email shows.
+func Sending(ctx context.Context) (inertia.Props, error) {
+	main, err := mailers.Main(ctx)
+
+	return inertia.Props{"account": shown(main), "server": mailers.FromServer(ctx).Service}, err
+}
+
 func Show(r *web.Request) *web.Response {
-	main, err := mailers.Main(r)
+	props, err := Sending(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -59,10 +67,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Email", inertia.Props{
-		"account": shown(main), "marketing": shown(second), "server": mailers.FromServer(r).Service,
-		"webhooks": webhooks, "own_account": ownAccount,
-	})
+	props["marketing"], props["webhooks"], props["own_account"] = shown(second), webhooks, ownAccount
+
+	return inertia.Render("Admin/Email", props)
 }
 
 type form struct {

@@ -269,6 +269,19 @@ func (r *Registry) Desks(ctx context.Context) ([]string, error) {
 	return desks, err
 }
 
+// TakesPayments reports whether a module offers a way to pay, also while it's off.
+func (r *Registry) TakesPayments(id string) bool {
+	_, found := r.Payment(id)
+
+	return found
+}
+
+// WorksOutTax reports whether a module can take over from the store's tax rates,
+// also while it's off.
+func (r *Registry) WorksOutTax(id string) bool {
+	return slices.ContainsFunc(r.taxes, func(offer offered[tax.Provider]) bool { return offer.info.ID == id })
+}
+
 // Payments lists the payment providers whose modules are switched on.
 func (r *Registry) Payments(ctx context.Context) ([]PaymentOption, error) {
 	on, err := enabledModules(ctx)

@@ -35,3 +35,13 @@ export function FrontDoor({
         </main>
     );
 }
+
+/** Tells the owner of a store without accounts how to get in. */
+export function NewLink() {
+    return (
+        <p className="text-sm">
+            Run <code>./slate setup:link</code> in Slate&rsquo;s folder on your server. It gives you a link to make your
+            account with, which works for 24 hours.
+        </p>
+    );
+}
