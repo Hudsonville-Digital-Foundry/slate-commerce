@@ -1,10 +1,9 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, type Tone, ToneBadge } from '@/components/admin';
+import { type Tone, ToneBadge } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import {
     ago,
@@ -23,7 +22,6 @@ import {
     type SyncConnection,
     type SyncJob,
 } from '@/lib/sync';
-import { cn } from '@/lib/utils';
 
 const listingTones: Record<Listing['status'], Tone> = {
     waiting: 'waiting',
