@@ -21,15 +21,15 @@ type Saying =
     | { action: 'start'; lesson: string; version?: string }
     | { action: 'finish'; lesson: string };
 
-/** Lets the server know how far someone is. */
+let saving: Promise<unknown> = Promise.resolve();
+
+/** Lets the server know how far someone is, one thing at a time, so that nothing it hears gets lost. */
 export function remember(saying: Saying): Promise<Tour> {
-    const answer = sandbox.sendForReal<Tour>({ method: 'put', url: '/admin/tour', data: saying });
+    const answer = saving.then(() => sandbox.sendForReal<Tour>({ method: 'put', url: '/admin/tour', data: saying }));
     saving = answer.catch(() => undefined);
 
     return answer;
 }
-
-let saving: Promise<unknown> = Promise.resolve();
 
 interface Guide {
     lesson: Lesson;
