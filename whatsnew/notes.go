@@ -10,6 +10,7 @@ var Releases = []Release{
 	{"v0.1.0-beta.12", []Note{
 		{Title: "Slate fits your phone", Text: "The pages you use most are in a bar at the bottom of the screen, and the menu next to them fills it. Orders, products, and other lists fit now too, so you don't have to push them sideways.", Guide: "phones"},
 		{Title: "Install Slate as an app", Text: "On your phone, open the menu and tap Install as an app. Slate gets its own icon on your home screen, and opens without the browser around it.", Guide: "phones"},
+		{Title: "Ask everyone for a second step", Text: "Under Staff, an owner can make everyone use a code from an app or a text when they sign in. Whoever doesn't have one yet sets it up on the next page they open.", Guide: "staff", For: about(access.ManageStaff)},
 	}},
 	{"v0.1.0-beta.11", []Note{
 		{Title: "See what's new after an update", Text: "Slate now tells you what changed since you were last here. You can read it all again under What's new, at the bottom of the menu."},

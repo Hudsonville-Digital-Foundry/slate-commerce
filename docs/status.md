@@ -61,7 +61,7 @@ Slate is an early beta, and it isn't ready for live stores yet. This page says w
 ### Running it
 
 - [Several stores](stores.md) of one company in one installation
-- Staff roles, [invitations by email](staff.md#inviting-someone), [alerts](staff.md#alerts) that each person chooses, and a [second step](staff.md#a-second-step-when-you-sign-in) when they sign in
+- Staff roles, [invitations by email](staff.md#inviting-someone), [alerts](staff.md#alerts) that each person chooses, and a [second step](staff.md#a-second-step-when-you-sign-in) when they sign in, which you can ask everyone for
 - Modules that you switch on in the admin
 - A [system monitor](monitor.md) for the server and the background work
 - [Installing](install.md), backing up, restoring, and going back with one command each
@@ -116,6 +116,6 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Editing or deleting customers in the admin, and changing many products at once
 - A point of sale of Slate's own. At the counter, Slate works with Square and Lightspeed R-Series.
 - Running on [several servers](availability.md#why-not-several-servers), with a managed database or on Kubernetes
-- A way to make every member of staff use a second step at sign-in, and backups that are encrypted by themselves. See [Keeping your store secure](security.md).
+- Backups that are encrypted by themselves. See [Keeping your store secure](security.md).
 
 To ask for something or report a problem, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues).

@@ -42,7 +42,7 @@ type shortcut struct {
 // shouldn't be asked to install it.
 func IsStaffPage(component string) bool {
 	switch component {
-	case "Login", "SecondStep", "ForgotPassword", "ChoosePassword", "FirstAccount", "CheckIn":
+	case "Login", "SecondStep", "ForgotPassword", "ChoosePassword", "FirstAccount", "SetUpSecondStep", "CheckIn":
 		return true
 	}
 
