@@ -1,6 +1,6 @@
 import type { Can, Permission } from '@/lib/access';
 import { entryOf, groups } from '@/lib/menu';
-import { button, card, field, type Found, menuLink, openDialog, shown } from '@/lib/practice/find';
+import { button, card, field, type Found, menuItem, menuLink, openDialog, shown } from '@/lib/practice/find';
 import { orderIds, variantIds, type World } from '@/lib/practice/store';
 
 /** Where someone is, for a step to look at. */
@@ -144,13 +144,13 @@ export const lessons: Lesson[] = [
                 title: 'Your own account',
                 text: 'Select your name to change your password, choose which emails you get, and add a second step to signing in.',
                 page: '/admin',
-                at: () => shown('#admin-menu a[href="/admin/account"]'),
+                at: () => menuItem('/admin/account'),
             },
             {
                 title: 'Come back any time',
                 text: "The button for this tour stays at the bottom of the menu. What's new is right next to it, for when you want to read up on an update.",
                 page: '/admin',
-                at: () => shown('#admin-menu a[href="/admin/practice"]'),
+                at: () => menuItem('/admin/practice'),
             },
         ],
     },

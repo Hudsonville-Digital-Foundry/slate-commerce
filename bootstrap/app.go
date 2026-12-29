@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"context"
+	"html/template"
 	"time"
 
 	laravel "go.laravel.com"
@@ -18,6 +20,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/migrations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/schema"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/seeders"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/webapp"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
@@ -142,6 +145,9 @@ func Options() laravel.Options {
 			})
 		},
 		Views: resources.Views,
+		ViewFuncs: func(context.Context) template.FuncMap {
+			return template.FuncMap{"staffPage": webapp.IsStaffPage}
+		},
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,

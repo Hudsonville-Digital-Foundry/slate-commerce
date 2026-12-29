@@ -8,7 +8,7 @@ const isShown = (element: Element) => element.getClientRects().length > 0;
 const says = (text: string | null | undefined, name: Name) =>
     typeof name === 'string' ? text?.trim() === name : name.test(text?.trim() ?? '');
 
-export const openDialog = () => [...document.querySelectorAll('[role=dialog]')].at(-1) ?? null;
+export const openDialog = () => [...document.querySelectorAll('[role=dialog]:not(#admin-menu)')].at(-1) ?? null;
 
 /** What is in the dialog that is open, or on the page. The guide itself doesn't count. */
 const all = (selector: string) =>
@@ -32,7 +32,14 @@ export const field = (label: string) => {
 export const card = (title: string) =>
     all('[data-slot=card]').find((element) => says(element.querySelector('h2')?.textContent, title));
 
+/** On a phone, the menu has to be opened first. */
+const menuButton = () => [...document.querySelectorAll('#menu-button')].find(isShown);
+
 export const menuLink = (label: string) =>
-    [...document.querySelectorAll('#admin-menu a')].find((link) => isShown(link) && says(link.textContent, label));
+    [...document.querySelectorAll('#admin-menu a')].find((link) => isShown(link) && says(link.textContent, label)) ??
+    menuButton();
+
+export const menuItem = (href: string) =>
+    [...document.querySelectorAll(`#admin-menu a[href="${href}"]`)].find(isShown) ?? menuButton();
 
 export const shown = (selector: string) => all(selector)[0];

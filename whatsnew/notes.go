@@ -8,6 +8,8 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // write it.
 var Releases = []Release{
 	{"v0.1.0-beta.12", []Note{
+		{Title: "Slate fits your phone", Text: "The pages you use most are in a bar at the bottom of the screen, and the menu next to them fills it. Orders, products, and other lists fit now too, so you don't have to push them sideways.", Guide: "phones"},
+		{Title: "Install Slate as an app", Text: "On your phone, open the menu and tap Install as an app. Slate gets its own icon on your home screen, and opens without the browser around it.", Guide: "phones"},
 		{Title: "Ask everyone for a second step", Text: "Under Staff, an owner can make everyone use a code from an app or a text when they sign in. Whoever doesn't have one yet sets it up on the next page they open.", Guide: "staff", For: about(access.ManageStaff)},
 		{Title: "Descriptions leave scripts out of your shop", Text: "Styles, tables, and videos in a product's description still show up. Scripts and forms no longer do, so nobody can use one to get into your admin.", Guide: "products", For: about(access.EditProducts)},
 	}},

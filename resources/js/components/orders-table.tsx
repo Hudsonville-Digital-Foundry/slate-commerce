@@ -68,10 +68,12 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                                 </p>
                             )}
                         </TableCell>
-                        <TableCell>{formatDate(order.placed_at)}</TableCell>
-                        {!compact && <TableCell>{buyerOf(order)}</TableCell>}
+                        <TableCell phone={compact ? 'line' : 'plain'} className="max-md:text-muted-foreground">
+                            {formatDate(order.placed_at)}
+                        </TableCell>
+                        {!compact && <TableCell phone="line">{buyerOf(order)}</TableCell>}
                         {!compact && (
-                            <TableCell>
+                            <TableCell phone={storeName(order.store_id) ? 'line' : 'hidden'}>
                                 {order.origin || sourceName(order.source)}
                                 {order.origin && (
                                     <p className="text-xs text-muted-foreground">
@@ -83,13 +85,15 @@ export function OrdersTable({ orders, compact }: { orders: Order[]; compact?: bo
                                 )}
                             </TableCell>
                         )}
-                        <TableCell>
+                        <TableCell phone="plain">
                             <Status value={isOverdue(order) ? 'overdue' : order.payment_status} />
                         </TableCell>
-                        <TableCell>
+                        <TableCell phone="plain">
                             <Status value={order.status === 'canceled' ? 'canceled' : order.fulfillment_status} />
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{money(order.total, order.currency)}</TableCell>
+                        <TableCell phone="corner" className="text-right tabular-nums">
+                            {money(order.total, order.currency)}
+                        </TableCell>
                     </TableRow>
                 ))}
             </TableBody>

@@ -45,7 +45,7 @@ export default function Role({ role, permissions, groups }: Props) {
 
     return (
         <form onSubmit={submit} className="space-y-6">
-            <PageHeader title={role ? role.name : 'New role'} back={{ href: root, label: 'Roles' }}>
+            <PageHeader saves title={role ? role.name : 'New role'} back={{ href: root, label: 'Roles' }}>
                 <Button disabled={form.processing}>Save</Button>
             </PageHeader>
             {(errors?.role ?? form.errors.permissions) && (

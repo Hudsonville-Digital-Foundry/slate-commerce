@@ -140,6 +140,7 @@ export default function Edit({
     return (
         <form onSubmit={submit} className="space-y-6">
             <PageHeader
+                saves
                 title={product.id === 0 ? 'Add product' : product.title}
                 back={{ href: '/admin/products', label: 'Products' }}
             >

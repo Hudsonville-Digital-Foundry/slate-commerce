@@ -295,7 +295,7 @@ function Connection({ line, waiting, ready }: { line: Line; waiting: number; rea
         return (
             <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm">
                 You've been signed out. {waiting > 0 && `${left} on this phone. `}
-                <a href="/login" target="_blank" rel="noreferrer" className="font-medium underline">
+                <a href="/admin/login" target="_blank" rel="noreferrer" className="font-medium underline">
                     Sign in again
                 </a>{' '}
                 and come back to this page.

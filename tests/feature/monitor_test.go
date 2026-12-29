@@ -94,6 +94,6 @@ func TestTheMonitorForgetsOldSamples(t *testing.T) {
 func TestTheMonitorIsForOwners(t *testing.T) {
 	client := tests.New(t)
 
-	client.WithoutRedirects().Get("/admin/monitor").AssertRedirect("/login")
+	client.WithoutRedirects().Get("/admin/monitor").AssertRedirect("/admin/login")
 	signIn(client, models.RoleManager).Get("/admin/monitor").AssertForbidden()
 }

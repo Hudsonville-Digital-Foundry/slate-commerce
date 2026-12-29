@@ -207,7 +207,7 @@ function Arrange({ dashboard, tiles, choices, can_share, close }: Props & { clos
 
     return (
         <form onSubmit={submit} className="grid gap-6">
-            <PageHeader title="Edit dashboard" back={{ href: '/admin/reports', label: 'Reports' }}>
+            <PageHeader saves title="Edit dashboard" back={{ href: '/admin/reports', label: 'Reports' }}>
                 <Button type="button" variant="outline" onClick={close}>
                     Cancel
                 </Button>

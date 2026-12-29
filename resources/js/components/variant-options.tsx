@@ -222,7 +222,7 @@ function Value({
     };
 
     return (
-        <span className="flex h-9 items-center rounded-md border border-input bg-background pr-1 shadow-xs focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
+        <span className="flex h-(--control) items-center rounded-md border border-input bg-background pr-1 shadow-xs focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
             <input
                 aria-label={`Rename ${value}`}
                 aria-invalid={taken}

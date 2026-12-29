@@ -121,13 +121,13 @@ export default function Index({ products, available, filters }: Props) {
                                                 </span>
                                             </Link>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell phone="corner">
                                             <Status value={product.status} />
                                         </TableCell>
                                         {several && (
                                             <TableCell>{product.store_ids?.map(storeName).join(', ')}</TableCell>
                                         )}
-                                        <TableCell>{product.variants.length}</TableCell>
+                                        <TableCell phone="hidden">{product.variants.length}</TableCell>
                                         <TableCell>{stock(product)}</TableCell>
                                         <TableCell className="text-right tabular-nums">{price(product)}</TableCell>
                                     </TableRow>

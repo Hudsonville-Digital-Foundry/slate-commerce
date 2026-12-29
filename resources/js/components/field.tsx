@@ -136,7 +136,7 @@ export function Select({ options, className, ...props }: ComponentProps<'select'
         <select
             {...props}
             className={cn(
-                'field-arrow h-9 rounded-md border border-input bg-background pl-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive',
+                'field-arrow h-(--control) rounded-md border border-input bg-background pl-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive',
                 className,
             )}
         >

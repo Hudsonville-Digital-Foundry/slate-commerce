@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test';
 
 import type { Can, Permission } from '@/lib/access';
-import { entryOf, groups, locate, openTabs } from '@/lib/menu';
+import { barAreas, entryOf, groups, locate, openTabs } from '@/lib/menu';
 
 const areas = groups.flatMap((group) => group.areas);
 const allow =
@@ -32,6 +32,15 @@ describe('the menu', () => {
     test('has no place for pages of its own', () => {
         expect(locate('/admin/account')).toBeNull();
         expect(locate('/admin/sites')).toBeNull();
+    });
+
+    test('puts what someone can open in the bar of a phone', () => {
+        const labels = (can: Can, desks?: string[]) =>
+            barAreas(can, desks).map((area) => entryOf(area, can, desks)?.label);
+
+        expect(labels(() => true)).toEqual(['Home', 'Orders', 'Products', 'Customers']);
+        expect(labels(allow('repairs.view', 'inventory.view'), ['repairs'])).toEqual(['Home', 'Inventory', 'Repairs']);
+        expect(labels(allow('repairs.view'))).toEqual(['Home']);
     });
 
     test('lists each page once', () => {

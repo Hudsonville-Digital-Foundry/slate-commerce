@@ -56,9 +56,9 @@ export default function Index({ customers, filters }: Props) {
                                                 {customerLabel(personOf(customer))}
                                             </Link>
                                         </TableCell>
-                                        <TableCell>{customer.email}</TableCell>
-                                        <TableCell>{customer.phone}</TableCell>
-                                        <TableCell>{placeOf(customer)}</TableCell>
+                                        <TableCell phone="line">{customer.email}</TableCell>
+                                        <TableCell phone="plain">{customer.phone}</TableCell>
+                                        <TableCell phone="plain">{placeOf(customer)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

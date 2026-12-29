@@ -54,7 +54,7 @@ func TestStaffOnlySeeWhatTheirRoleAllows(t *testing.T) {
 	rank := map[string]int{models.RoleFulfillment: 0, models.RoleManager: 1, models.RoleOwner: 2}
 
 	for path := range adminPages {
-		client.NewBrowser().WithoutRedirects().Get(path).AssertRedirect("/login")
+		client.NewBrowser().WithoutRedirects().Get(path).AssertRedirect("/admin/login")
 	}
 
 	for role := range rank {
@@ -78,7 +78,7 @@ func TestStaffSignIn(t *testing.T) {
 	client.Post("/login", url.Values{"email": {"Owner@example.com"}, "password": {"password"}}).
 		AssertInertia("Admin/Dashboard").AssertProp("auth.id", user.ID)
 	client.Post("/admin/logout", nil)
-	client.WithoutRedirects().Get("/admin").AssertRedirect("/login")
+	client.WithoutRedirects().Get("/admin").AssertRedirect("/admin/login")
 }
 
 func TestSignInAttemptsAreCountedByNetwork(t *testing.T) {
