@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
@@ -77,7 +78,15 @@ func Index(r *web.Request) *web.Response {
 		people[i] = person{user, access.RoleOf(user), mine, slices.Contains(guarded, user.ID)}
 	}
 
-	return inertia.Render("Admin/Staff/Index", inertia.Props{"users": people, "roles": options, "only_logged": marketing.OnlyLogged(r)})
+	required, err := secondstep.Required(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Staff/Index", inertia.Props{
+		"users": people, "roles": options, "only_logged": marketing.OnlyLogged(r), "second_step_required": required,
+		"owner": models.CurrentUser(r).Role == models.RoleOwner,
+	})
 }
 
 // may reports whether whoever is signed in can hand out a role, or touch the
@@ -293,7 +302,54 @@ func StoreSecondStepReset(r *web.Request) *web.Response {
 		return web.Invalid("user", "Turn off your own second step under your name at the bottom of the menu.")
 	}
 
-	return respond.Saved(r, secondstep.TurnOff(r, user.ID), user.Name+" can sign in with only their password now.")
+	required, err := secondstep.Required(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	message := user.Name + " can sign in with only their password now."
+	if required {
+		message = user.Name + " can sign in with their password now, and has to set up a new second step right after."
+	}
+
+	return respond.Saved(r, secondstep.TurnOff(r, user.ID), message)
+}
+
+type secondStepForm struct {
+	Required        bool   `json:"required"`
+	CurrentPassword string `json:"current_password"`
+}
+
+func (f *secondStepForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.CurrentPassword, rule.Required, auth.CurrentPassword))
+}
+
+// UpdateSecondStep decides whether everyone needs a second step. That includes
+// the owners, so only they can.
+func UpdateSecondStep(r *web.Request) *web.Response {
+	user := models.CurrentUser(r)
+	if err := auth.Allow(user.Role == models.RoleOwner); err != nil {
+		return web.Fail(err)
+	}
+
+	f, err := r.Validate[secondStepForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if !f.Required {
+		return respond.Saved(r, secondstep.Require(r, false), "Everyone can choose for themselves now.")
+	}
+
+	step, err := secondstep.Of(r, user.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !step.On() {
+		return web.Invalid("current_password", "Turn on your own second step first, under your name at the bottom of the menu.")
+	}
+
+	return respond.Saved(r, secondstep.Require(r, true), "Everyone needs a second step now. Whoever doesn't have one sets it up on the next page they open.")
 }
 
 func Destroy(r *web.Request) *web.Response {

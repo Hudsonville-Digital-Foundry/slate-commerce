@@ -28,9 +28,12 @@ type Store struct {
 	ReplyTo string `json:"reply_to"`
 	// PriceListID is what everyone pays there, except business accounts with a
 	// list of their own. Without it, products have their usual price.
-	PriceListID *int64    `json:"price_list_id"`
-	CreatedAt   time.Time `json:"-"`
-	UpdatedAt   time.Time `json:"-"`
+	PriceListID *int64 `json:"price_list_id"`
+	// StaffNeedSecondStep says that nobody works in the admin with only a
+	// password. It only counts on the first store, for the staff of all of them.
+	StaffNeedSecondStep bool      `json:"-"`
+	CreatedAt           time.Time `json:"-"`
+	UpdatedAt           time.Time `json:"-"`
 }
 
 // SoldIn leaves out products that a store doesn't sell.

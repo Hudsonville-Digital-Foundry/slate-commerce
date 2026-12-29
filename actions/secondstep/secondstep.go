@@ -48,6 +48,26 @@ func Guarded(ctx context.Context) ([]int64, error) {
 	return db.Select[int64](ctx, "select user_id from second_steps where secret is not null or phone <> ''")
 }
 
+// Required reports whether everyone on the staff needs a second step.
+func Required(ctx context.Context) (bool, error) {
+	return db.SelectOne[bool](ctx, "select staff_need_second_step from stores where id = ?", models.FirstStore)
+}
+
+// Require makes everyone on the staff use a second step, or leaves it to them.
+func Require(ctx context.Context, on bool) error {
+	_, err := model.Query[models.Store]().WhereEq("id", models.FirstStore).Update(ctx, db.Values{"staff_need_second_step": on})
+
+	return err
+}
+
+// Missing reports whether someone still has to set up the second step that
+// everyone needs.
+func Missing(ctx context.Context, userID int64) (bool, error) {
+	return db.SelectOne[bool](ctx, `select staff_need_second_step and not exists (
+			select 1 from second_steps where user_id = ? and (secret is not null or phone <> '')
+		) from stores where id = ?`, userID, models.FirstStore)
+}
+
 // CanText reports whether the store can text codes to staff. They come from the
 // first store, because an account is for all of them.
 func CanText(ctx context.Context) (bool, error) {

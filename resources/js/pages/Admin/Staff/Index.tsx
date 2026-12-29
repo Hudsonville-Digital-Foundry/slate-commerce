@@ -5,7 +5,7 @@ import { Confirm, EditDialog, Notice, PageHeader } from '@/components/admin';
 import { CheckField, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCan } from '@/lib/access';
 import { formatDate } from '@/lib/money';
@@ -36,9 +36,13 @@ interface Props {
     users: User[];
     roles: Role[];
     only_logged: boolean;
+    /** Whether everyone needs a code to sign in. */
+    second_step_required: boolean;
+    /** Whether you are an owner, because only they decide about that. */
+    owner: boolean;
 }
 
-export default function Staff({ users, roles, only_logged }: Props) {
+export default function Staff({ users, roles, only_logged, second_step_required, owner }: Props) {
     const { auth, errors, stores = [] } = usePage().props;
     const several = stores.length > 1;
     const can = useCan();
@@ -155,7 +159,84 @@ export default function Staff({ users, roles, only_logged }: Props) {
                     </Table>
                 </CardContent>
             </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        <h2>Second step for everyone</h2>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <SecondStepRule users={users} required={second_step_required} owner={owner} />
+                </CardContent>
+            </Card>
         </>
+    );
+}
+
+function SecondStepRule({ users, required, owner }: { users: User[]; required: boolean; owner: boolean }) {
+    const missing = users.filter(({ second_step }) => !second_step).map(({ name }) => name);
+    const names = new Intl.ListFormat('en-US').format(missing);
+
+    return (
+        <div className="grid gap-4 text-sm">
+            <p className="max-w-prose text-muted-foreground">
+                {required
+                    ? 'Everyone needs a code from an app or a text to sign in, on top of their password.'
+                    : 'Ask everyone for a code from an app or a text when they sign in, so a stolen password isn’t enough to get in. Whoever doesn’t have a second step yet sets it up on the next page they open.'}
+            </p>
+            <p>
+                {missing.length === 0
+                    ? 'Everyone has their second step on.'
+                    : required
+                      ? `Not set up yet: ${names}. Until that's done, someone with a stolen password could set it up instead.`
+                      : `Not set up yet: ${names}.`}
+            </p>
+            {owner ? (
+                <EditDialog
+                    title={required ? 'Let everyone choose for themselves?' : 'Ask everyone for a second step?'}
+                    trigger={
+                        <Button variant={required ? 'outline' : 'default'} className="w-fit">
+                            {required ? 'Stop asking everyone' : 'Ask everyone'}
+                        </Button>
+                    }
+                >
+                    {(close) => <SecondStepRuleForm required={required} close={close} />}
+                </EditDialog>
+            ) : (
+                <p className="text-muted-foreground">Only an owner can change this.</p>
+            )}
+        </div>
+    );
+}
+
+function SecondStepRuleForm({ required, close }: { required: boolean; close: () => void }) {
+    const form = useForm({ required: !required, current_password: '' });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put('/admin/staff/second-step', { preserveScroll: true, onSuccess: close });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <p className="text-sm text-muted-foreground">
+                {required
+                    ? 'Whoever has a second step keeps it, but they can turn it off.'
+                    : 'Colleagues without one have to set it up before they can go on working, so pick a quiet moment.'}
+            </p>
+            <TextField
+                label="Your password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={form.data.current_password}
+                error={form.errors.current_password}
+                onChange={(password) => form.setData('current_password', password)}
+            />
+            <Button variant={required ? 'destructive' : 'default'} disabled={form.processing}>
+                {required ? 'Stop asking everyone' : 'Ask everyone'}
+            </Button>
+        </form>
     );
 }
 

@@ -11,6 +11,8 @@ export interface SecondStep {
     /** How many backup codes they haven't used. */
     backup_codes: number;
     can_text: boolean;
+    /** Whether the shop asks everyone for one. */
+    required: boolean;
     /** What they are turning on right now. */
     setup: { way: 'app' | 'text'; qr: string; secret: string } | null;
 }
@@ -41,11 +43,14 @@ export function SecondStepSettings({ step }: { step: SecondStep }) {
                             ? "You've used all your backup codes. Make new ones."
                             : `You have ${step.backup_codes} backup ${step.backup_codes === 1 ? 'code' : 'codes'} left.`}
                     </li>
+                    {step.required && <li>Your shop asks everyone for a second step, so it stays on.</li>}
                 </ul>
             ) : (
                 <p className="max-w-prose text-sm text-muted-foreground">
-                    Ask for a code after your password, so that a stolen password isn't enough to get in. An
-                    authenticator app is the safest choice, and it works without a signal. Texts are better than
+                    {step.required
+                        ? "With a code on top of your password, a stolen password isn't enough to get in."
+                        : "Ask for a code after your password, so that a stolen password isn't enough to get in."}{' '}
+                    An authenticator app is the safest choice, and it works without a signal. Texts are better than
                     nothing, but someone who takes over your phone number gets them too.
                 </p>
             )}
@@ -66,9 +71,11 @@ export function SecondStepSettings({ step }: { step: SecondStep }) {
                             <Button variant="outline" onClick={() => setTask('backup')}>
                                 Make new backup codes
                             </Button>
-                            <Button variant="ghost" onClick={() => setTask('off')}>
-                                Turn it off
-                            </Button>
+                            {!step.required && (
+                                <Button variant="ghost" onClick={() => setTask('off')}>
+                                    Turn it off
+                                </Button>
+                            )}
                         </>
                     )}
                 </div>
@@ -188,7 +195,7 @@ function Confirm({ setup }: { setup: NonNullable<SecondStep['setup']> }) {
     );
 }
 
-function BackupCodes({ codes }: { codes: string[] }) {
+export function BackupCodes({ codes }: { codes: string[] }) {
     return (
         <div className="grid gap-3 rounded-lg border bg-secondary p-4">
             <h3 className="font-medium">Your backup codes</h3>

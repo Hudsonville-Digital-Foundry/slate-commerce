@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/secondstep"
 	"github.com/hudsonville-digital-foundry/slate-commerce/database/factories"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -175,4 +176,67 @@ func TestSomeoneWhoLostTheirPhoneGetsBackIn(t *testing.T) {
 	client.Command("staff:reset-second-step --email " + other.Email).AssertSuccessful()
 	client.AssertDatabaseCount("second_steps", 0)
 	client.AssertDatabaseCount("backup_codes", 0)
+}
+
+const rulePath = "/admin/staff/second-step"
+
+func TestOnlyAnOwnerWithASecondStepAsksEveryoneForOne(t *testing.T) {
+	client := tests.New(t)
+	on := obj{"required": true, "current_password": "password"}
+
+	signIn(client, models.RoleManager).PutJSON(rulePath, on).AssertForbidden()
+	signInAllowed(t, client, access.ManageStaff).PutJSON(rulePath, on).AssertForbidden()
+	signIn(client, models.RoleOwner).PutJSON(rulePath, on).AssertInvalid("current_password")
+
+	user, _ := withApp(t, client)
+	owner := client.ActingAs(&user).WithoutRedirects()
+	owner.PutJSON(rulePath, obj{"required": true, "current_password": "something else"}).AssertInvalid("current_password")
+	owner.Get("/admin/staff").AssertProp("second_step_required", false)
+
+	owner.PutJSON(rulePath, on).AssertFound()
+	owner.Get("/admin/staff").AssertProp("second_step_required", true)
+	owner.DeleteJSON(stepPath, obj{"current_password": "password"}).AssertInvalid("current_password")
+	client.AssertDatabaseCount("second_steps", 1)
+
+	owner.PutJSON(rulePath, obj{"required": false, "current_password": "password"}).AssertFound()
+	owner.DeleteJSON(stepPath, obj{"current_password": "password"}).AssertFound()
+	client.AssertDatabaseCount("second_steps", 0)
+}
+
+func TestStaffWithoutASecondStepSetItUpFirst(t *testing.T) {
+	client := tests.New(t)
+	client.TravelTo(firstMoment)
+	user := client.Create(factories.User)
+	browser := client.WithoutRedirects()
+
+	browser.PostJSON("/login", obj{"email": user.Email, "password": "password"}).AssertRedirect("/admin")
+	browser.Get("/admin").AssertOK()
+
+	// It counts right away for someone who is signed in already...
+	must(t, secondstep.Require(client.Context(), true))
+	browser.Get("/admin").AssertRedirect("/admin/second-step")
+	browser.Get("/admin/account").AssertRedirect("/admin/second-step")
+	browser.PutJSON("/admin/account/password", obj{"current_password": "password", "password": strongPassword}).AssertForbidden()
+	browser.PostJSON("/admin/account/backup-codes", obj{"current_password": "password"}).AssertForbidden()
+
+	browser.PostJSON("/admin/logout", obj{}).AssertRedirect("/login")
+	browser.PostJSON("/login", obj{"email": user.Email, "password": "password"}).AssertRedirect("/admin")
+	browser.Get("/admin").AssertRedirect("/admin/second-step")
+	browser.Get("/admin/second-step").AssertProp("second_step.app", false).AssertProp("second_step.required", true)
+
+	browser.PostJSON(stepPath+"/setup", obj{"way": "app", "current_password": "password"}).AssertFound()
+	browser.Get("/admin").AssertRedirect("/admin/second-step")
+
+	_, err := model.Query[models.SecondStep]().WhereEq("user_id", user.ID).Update(client.Context(), db.Values{"new_secret": crypt.NewEncrypted(appSecret)})
+	must(t, err)
+	browser.PutJSON(stepPath, obj{"code": firstCode}).AssertFound()
+
+	if codes := browser.Get("/admin/second-step").AssertProp("second_step.app", true).Flash[[]string]("backup_codes"); len(codes) != 10 {
+		t.Fatalf("the page shows %d backup codes", len(codes))
+	}
+	browser.Get("/admin").AssertOK()
+
+	// Whoever lost their phone sets up a new one...
+	client.Command("staff:reset-second-step --email " + user.Email).AssertSuccessful()
+	browser.Get("/admin").AssertRedirect("/admin/second-step")
 }
