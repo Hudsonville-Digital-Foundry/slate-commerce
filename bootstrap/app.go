@@ -62,6 +62,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/syncing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/texts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/tour"
 	"github.com/hudsonville-digital-foundry/slate-commerce/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/webhooks"
 	"github.com/hudsonville-digital-foundry/slate-commerce/whatsnew"
@@ -197,6 +198,7 @@ func share(r *web.Request) (inertia.Props, error) {
 			return nil, err
 		}
 		props["news"] = map[string]any{"version": whatsnew.Current(r), "releases": news}
+		props["tour"] = tour.Of(r, *user)
 	}
 
 	return props, nil

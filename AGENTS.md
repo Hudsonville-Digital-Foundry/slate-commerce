@@ -60,6 +60,14 @@ After an update, staff see what changed since they last looked (`whatsnew/`). A 
 - Say what someone can do now and where to find it, in one or two sentences. Leave out what only developers notice.
 - `For` lists the permissions of the people it's about, and `Desk` is for pages that come with a module. `Guide` is the file in `docs/`.
 
+## The tour
+
+New staff learn their work in a practice store (`resources/js/lib/practice/`). It shows the real pages with made-up data, and answers every request in the browser, so nothing reaches the server.
+
+- A change to a page that a lesson uses may need the same change in `store.ts`, which stands in for the handlers, or in `lessons.ts`, which finds buttons and fields by their words. `tests/e2e/practice.spec.ts` walks through every lesson.
+- A new part of the menu needs a line in `areas` in `lessons.ts`. A new job that staff do every day deserves a lesson, with the permissions it needs.
+- Keep requests in pages going through Inertia (`router`, `useForm`, `useHttp`), so that the practice store can catch them.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

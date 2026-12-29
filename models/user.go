@@ -32,9 +32,17 @@ type User struct {
 	Alerts *db.JSON[[]string] `json:"-"`
 	// NewsSeen is the version of Slate whose news they saw last, or nil when they
 	// haven't signed in yet.
-	NewsSeen  *string   `json:"-"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	NewsSeen *string `json:"-"`
+	// Tour is how far they are in the tour, or nil when nobody welcomed them yet.
+	Tour      *db.JSON[Tour] `json:"-"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+}
+
+// Tour is what someone did of the tour of the admin.
+type Tour struct {
+	Done    []string `json:"done,omitempty"`
+	Current string   `json:"current,omitempty"`
 }
 
 const (

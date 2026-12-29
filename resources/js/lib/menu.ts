@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 
 import { type Can, type Permission, useCan } from '@/lib/access';
+import { fromPractice } from '@/lib/practice/paths';
 
 export interface Tab {
     to: string;
@@ -178,7 +179,7 @@ export const groups: { name: string; areas: Area[] }[] = [
 const areas = groups.flatMap((group) => group.areas);
 
 function split(url: string): [path: string, kind: string | null] {
-    const [path = '', query = ''] = url.split('?');
+    const [path = '', query = ''] = fromPractice(url).split('?');
 
     return [path.replace(/(.)\/$/, '$1'), new URLSearchParams(query).get('kind')];
 }

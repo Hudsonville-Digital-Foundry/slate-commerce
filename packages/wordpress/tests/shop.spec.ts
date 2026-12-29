@@ -13,6 +13,14 @@ const wp = (...args: string[]) =>
 
 const cartLine = (page: Page, title: string) => page.locator('.slate-line').filter({ hasText: title });
 
+async function signIn(page: Page) {
+    await page.goto(`${slate}/login`);
+    await page.getByLabel('Email').fill('owner@example.com');
+    await page.getByLabel('Password').fill('password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+}
+
 async function openSettings(page: Page) {
     await page.goto('/wp-login.php');
     // WordPress focuses this field a moment after the page loads, and would catch the password...
@@ -93,10 +101,7 @@ test('a product page is ready for search engines', async ({ page, request }) => 
 });
 
 test('choosing a variant shows its own picture', async ({ page }) => {
-    await page.goto(`${slate}/login`);
-    await page.getByLabel('Email').fill('owner@example.com');
-    await page.getByLabel('Password').fill('password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signIn(page);
     await page.getByRole('link', { name: 'Products', exact: true }).click();
     await page.getByRole('link', { name: 'Everyday tee' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Everyday tee');
@@ -130,10 +135,7 @@ test('choosing a variant shows its own picture', async ({ page }) => {
 });
 
 test('staff preview a draft, which stays hidden from everyone else', async ({ page, request }) => {
-    await page.goto(`${slate}/login`);
-    await page.getByLabel('Email').fill('owner@example.com');
-    await page.getByLabel('Password').fill('password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signIn(page);
     await page.getByRole('link', { name: 'Products', exact: true }).click();
     await page.getByRole('link', { name: 'Add product' }).click();
     // The list of products has a field for a title too...
@@ -170,10 +172,7 @@ test('unknown products are missing, and the page behind them stays hidden', asyn
 });
 
 test('old addresses lead to the new ones that Slate knows', async ({ page, request }) => {
-    await page.goto(`${slate}/login`);
-    await page.getByLabel('Email').fill('owner@example.com');
-    await page.getByLabel('Password').fill('password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signIn(page);
     await page.getByRole('link', { name: 'Website', exact: true }).click();
     await page.getByRole('link', { name: 'Redirects' }).click();
     await expect(page.getByRole('button', { name: 'Add redirect' })).toBeVisible();
@@ -345,10 +344,7 @@ test('the update adds the pages that a site from before lacks', async ({ page })
 
 test('a post from Slate shows on the site, and the site keeps its own', async ({ page, request }) => {
     const title = `Game night ${Date.now()}`;
-    await page.goto(`${slate}/login`);
-    await page.getByLabel('Email').fill('owner@example.com');
-    await page.getByLabel('Password').fill('password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signIn(page);
     await page.getByRole('link', { name: 'Website', exact: true }).click();
     await page.getByRole('link', { name: 'Write a post' }).first().click();
     await expect(page.getByRole('heading', { name: 'New post' })).toBeVisible();

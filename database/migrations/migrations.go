@@ -105,4 +105,5 @@ var All = []db.Migration{
 	{Name: "2026_12_28_000400_add_news_seen_to_users", Run: addNewsSeenToUsers},
 	{Name: "2026_12_29_000000_add_note_to_site_releases", Run: addNoteToSiteReleases},
 	{Name: "2026_12_29_000100_create_setup_waivers_table", Run: createSetupWaiversTable},
+	{Name: "2026_12_29_000200_add_tour_to_users", Run: addTourToUsers},
 }

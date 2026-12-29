@@ -87,6 +87,11 @@ await admin.getByLabel('Password').fill('password');
 await Promise.all([admin.waitForURL('**/admin'), admin.keyboard.press('Enter')]);
 await admin.waitForLoadState('networkidle');
 
+const welcome = admin.getByRole('button', { name: 'Dismiss' });
+if (await welcome.isVisible()) {
+    await Promise.all([admin.waitForResponse('**/admin/tour'), welcome.click()]);
+}
+
 if (await admin.getByText('No orders yet').isVisible()) {
     for (const order of orders) {
         const context = await browser.newContext(desktop);

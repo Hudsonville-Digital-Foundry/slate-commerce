@@ -69,6 +69,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tcgplayer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tours"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
@@ -121,7 +122,9 @@ func everyoneRoutes(route *routing.Router) {
 	route.Post("/logout", sessions.Destroy)
 
 	route.Get("/whats-new", whatsnew.Index)
-	route.Put("/whats-new", whatsnew.Update)
+	route.Get("/practice", tours.Show)
+	route.Get("/practice/{page...}", tours.Show)
+	route.Put("/tour", tours.Update)
 
 	route.Get("/account", account.Show)
 	route.Put("/account/alerts", account.UpdateAlerts)

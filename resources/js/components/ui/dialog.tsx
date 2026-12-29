@@ -1,12 +1,18 @@
 import * as React from 'react';
+import { usePage } from '@inertiajs/react';
+import { isPractice } from '@/lib/practice/paths';
 import { cn } from '@/lib/utils';
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
 
+// In the practice store, the guide next to a dialog has to stay within reach, and
+// a modal one would keep people out of it.
+const usePracticing = () => isPractice(usePage().url);
+
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-    return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+    return <DialogPrimitive.Root data-slot="dialog" modal={!usePracticing()} {...props} />;
 }
 
 function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
@@ -22,6 +28,11 @@ function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.C
 }
 
 function DialogOverlay({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+    // Radix only covers the page behind a modal dialog...
+    if (usePracticing()) {
+        return <div aria-hidden className="fixed inset-0 z-50 bg-black/50" />;
+    }
+
     return (
         <DialogPrimitive.Overlay
             data-slot="dialog-overlay"
@@ -52,6 +63,14 @@ function DialogContent({
                     className,
                 )}
                 {...props}
+                onInteractOutside={(event) => {
+                    const target = event.target as Element;
+                    // The guide's button may be gone by now, because it led to the next step...
+                    if (!target.isConnected || target.closest('[data-guide]')) {
+                        event.preventDefault();
+                    }
+                    props.onInteractOutside?.(event);
+                }}
             >
                 {children}
                 {showCloseButton && (
