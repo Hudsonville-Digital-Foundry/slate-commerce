@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -84,8 +85,22 @@ var PublicOnly = &http.Transport{
 	TLSHandshakeTimeout: 5 * time.Second,
 }
 
+// reserved are ranges that Go counts as public, but that can lead back inside:
+// private networks of providers and VPNs, test networks, and IPv6 addresses
+// that stand for an IPv4 one.
+var reserved = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10"), netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"), netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("64:ff9b::/96"), netip.MustParsePrefix("64:ff9b:1::/48"), netip.MustParsePrefix("2002::/16"),
+}
+
 func public(ip net.IP) bool {
-	return ip.IsGlobalUnicast() && !ip.IsPrivate()
+	address, ok := netip.AddrFromSlice(ip)
+	if !ok || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+		return false
+	}
+
+	return !slices.ContainsFunc(reserved, func(p netip.Prefix) bool { return p.Contains(address.Unmap()) })
 }
 
 func listening(ctx context.Context, topic string) ([]string, error) {

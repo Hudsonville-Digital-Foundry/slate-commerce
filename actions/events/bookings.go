@@ -15,7 +15,6 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/accounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
-	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -168,7 +167,7 @@ func pay(ctx context.Context, event models.Event, d models.EventDate, booking *m
 		return "", err
 	}
 
-	taxes, err := taxesOn(ctx, event, customer.ID, guest.Quantity)
+	taxes, err := taxesOn(ctx, event, guest.Quantity)
 	if err != nil {
 		return "", err
 	}
@@ -178,6 +177,7 @@ func pay(ctx context.Context, event models.Event, d models.EventDate, booking *m
 
 	booking.Status, booking.CustomerID = models.BookingPending, &customer.ID
 
+	// Anyone can type the email address of a company, so this isn't for one...
 	return checkout.PayBill(ctx, checkout.Bill{
 		Customer: customer, Provider: guest.Provider, Taxes: taxes,
 		Lines: []checkout.BillLine{{
@@ -208,7 +208,7 @@ func Title(event models.Event) string {
 
 // taxesOn works out the tax where the store is. It asks a tax service, so it
 // runs outside transactions.
-func taxesOn(ctx context.Context, event models.Event, customerID, quantity int64) (checkout.Taxes, error) {
+func taxesOn(ctx context.Context, event models.Event, quantity int64) (checkout.Taxes, error) {
 	included, err := store.PricesIncludeTax(ctx)
 	none := checkout.Taxes{Lines: make([][]tax.Tax, 1), Included: included}
 	if err != nil {
@@ -217,11 +217,6 @@ func taxesOn(ctx context.Context, event models.Event, customerID, quantity int64
 
 	if !event.Taxable {
 		return none, nil
-	}
-
-	terms, err := pricing.For(ctx, &customerID, nil)
-	if err != nil || terms.TaxExempt() {
-		return none, err
 	}
 
 	location, err := models.Kept[models.Location]().OrderBy("id").First(ctx)

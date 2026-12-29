@@ -10,11 +10,12 @@ When you host your own store, you're the one holding your customers' details. No
 | HTTPS | The installed release gets a certificate for your domain and renews it by itself |
 | The database | Isn't reachable from outside the server |
 | Keys of your modules and connections | Are encrypted in the database with `APP_KEY` |
-| Staff | Have accounts of their own with [a role](staff.md) that says what they can see and do. They choose their own password, with a link that works once. Passwords need 12 characters, and Slate stops accepting sign-ins for a moment after five wrong ones. They can turn on a [second step](staff.md#a-second-step-when-you-sign-in), with a code from an app or by text, and an owner can [ask everyone for one](staff.md#asking-everyone-for-a-second-step). |
+| Staff | Have accounts of their own with [a role](staff.md) that says what they can see and do. They choose their own password, with a link that works once. Passwords need 12 characters. After five wrong ones for an account, or 20 tries from one connection, Slate makes that connection wait a moment. They can turn on a [second step](staff.md#a-second-step-when-you-sign-in), with a code from an app or by text, and an owner can [ask everyone for one](staff.md#asking-everyone-for-a-second-step). |
 | Customers | [Sign in with a code by email](customers.md#accounts), or by text if they choose to, so there are no customer passwords to leak |
 | Other software | Uses [API keys](admin-api.md#keys) with only the scopes you pick. A key is shown once. |
 | Webhooks | Are [signed](webhooks.md#checking-the-signature), so the receiver can check that they came from your store |
 | Addresses | Slate only answers to the address in `APP_URL` and its subdomains |
+| Descriptions | Scripts and forms that someone put in a product or collection's description don't reach your site |
 | Photos | What the camera wrote in an image, such as the place, [is removed](images.md#sizes) |
 
 What Slate doesn't have yet:
@@ -54,6 +55,7 @@ A site that Slate hosts is served from the same address as the admin. A script o
 
 - Only deploy sites you built or trust, and be as careful with the scripts you add to them: chat windows, trackers, and tag managers included.
 - If you want that risk gone, [host the storefront somewhere else](hosting.md#hosting-it-somewhere-else), on an address of its own.
+- Only let people publish the site if you'd trust them with everything, and be just as careful with the key that does it.
 - Give the key that deploys your site only the `write_site` scope.
 
 ## Backups

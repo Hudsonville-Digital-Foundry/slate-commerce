@@ -426,7 +426,7 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 	described := make([]product, len(products))
 	for i, p := range products {
 		described[i] = describeProduct(ctx, p, stock, terms, settings)
-		described[i].Description = images.ShowIn(ctx, p.Description, pictures)
+		described[i].Description = catalog.WithoutScripts(images.ShowIn(ctx, p.Description, pictures))
 		described[i].Rating = ratings[p.ID]
 		described[i].Card = cards[p.ID]
 		described[i].SubscriptionOnly = offers.Only(p)
@@ -534,7 +534,7 @@ func describeCollections(ctx context.Context, found []models.Collection) ([]coll
 	described := make([]collection, len(found))
 	for i, c := range found {
 		described[i] = collection{
-			ID: c.ID, Handle: c.Handle, Title: c.Title, Description: images.ShowIn(ctx, c.Description, pictures), ProductsCount: counts[c.ID], Sort: c.Sort,
+			ID: c.ID, Handle: c.Handle, Title: c.Title, Description: catalog.WithoutScripts(images.ShowIn(ctx, c.Description, pictures)), ProductsCount: counts[c.ID], Sort: c.Sort,
 			SEOTitle: c.SEOTitle, SEODescription: c.SEODescription, UpdatedAt: c.UpdatedAt,
 		}
 		if picture := c.Picture(); picture != nil {
