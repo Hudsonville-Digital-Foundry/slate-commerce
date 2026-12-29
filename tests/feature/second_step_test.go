@@ -209,7 +209,7 @@ func TestStaffWithoutASecondStepSetItUpFirst(t *testing.T) {
 	user := client.Create(factories.User)
 	browser := client.WithoutRedirects()
 
-	browser.PostJSON("/login", obj{"email": user.Email, "password": "password"}).AssertRedirect("/admin")
+	browser.PostJSON("/admin/login", obj{"email": user.Email, "password": "password"}).AssertRedirect("/admin")
 	browser.Get("/admin").AssertOK()
 
 	// It counts right away for someone who is signed in already...
@@ -219,8 +219,8 @@ func TestStaffWithoutASecondStepSetItUpFirst(t *testing.T) {
 	browser.PutJSON("/admin/account/password", obj{"current_password": "password", "password": strongPassword}).AssertForbidden()
 	browser.PostJSON("/admin/account/backup-codes", obj{"current_password": "password"}).AssertForbidden()
 
-	browser.PostJSON("/admin/logout", obj{}).AssertRedirect("/login")
-	browser.PostJSON("/login", obj{"email": user.Email, "password": "password"}).AssertRedirect("/admin")
+	browser.PostJSON("/admin/logout", obj{}).AssertRedirect("/admin/login")
+	browser.PostJSON("/admin/login", obj{"email": user.Email, "password": "password"}).AssertRedirect("/admin")
 	browser.Get("/admin").AssertRedirect("/admin/second-step")
 	browser.Get("/admin/second-step").AssertProp("second_step.app", false).AssertProp("second_step.required", true)
 
