@@ -1,7 +1,7 @@
 import { Link, router, usePoll } from '@inertiajs/react';
 
-import { Empty, Notice } from '@/components/admin';
-import { JobTable, StateBadge, SyncHeader } from '@/components/sync';
+import { Empty, Notice, PageHeader } from '@/components/admin';
+import { JobTable, StateBadge } from '@/components/sync';
 import { useStoreName } from '@/components/stores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,13 +25,13 @@ export default function Index({ connections, jobs, attention, rules, warnings, u
 
     return (
         <>
-            <SyncHeader title="Sync">
+            <PageHeader title="Sync">
                 {owner && (
                     <Button asChild>
                         <Link href="/admin/sync/connections/create">Add connection</Link>
                     </Button>
                 )}
-            </SyncHeader>
+            </PageHeader>
             <Steps connections={connections} rules={rules} />
             {owner && warnings > 0 && (
                 <Notice>

@@ -1,8 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 
-import { Empty, Pager } from '@/components/admin';
+import { Empty, PageHeader, Pager } from '@/components/admin';
 import { Select } from '@/components/field';
-import { SyncHeader } from '@/components/sync';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMoney } from '@/lib/money';
@@ -66,7 +65,7 @@ export default function Comparison({ hours, differences, connections, filters, m
 
     return (
         <>
-            <SyncHeader title="Comparison" />
+            <PageHeader title="Comparison" />
             <p className="max-w-3xl text-sm text-muted-foreground">
                 Once a minute, Slate compares what each system has with what your rules say it should have. That works
                 while Slate only reads too, so you can see whether it agrees with the service that does your syncing

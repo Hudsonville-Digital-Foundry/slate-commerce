@@ -57,7 +57,7 @@ func SaveFlow(ctx context.Context, flow models.MarketingFlow, active bool, audie
 			return err
 		}
 		if settings.PostalAddress == "" {
-			return &Problem{"active", "Add your store's postal address first, under Marketing. Marketing emails have to show it."}
+			return &Problem{"active", "Add your store's postal address first, under Marketing, then Settings. Marketing emails have to show it."}
 		}
 
 		values["activated_at"] = date.Now(ctx)

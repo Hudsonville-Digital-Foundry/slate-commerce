@@ -1,9 +1,9 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
+import { PageHeader } from '@/components/admin';
 import { TextField } from '@/components/field';
 import { type Setting, SettingFields } from '@/components/settings';
-import { SyncHeader } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,7 @@ export default function Create({ systems, first }: { systems: System[]; first: b
 
     return (
         <>
-            <SyncHeader title="Add connection" />
+            <PageHeader title="Add connection" />
             {stores.length > 1 && (
                 <p className="max-w-prose text-sm text-muted-foreground">
                     This account will be for <strong className="font-medium text-foreground">{store.name}</strong>. Its

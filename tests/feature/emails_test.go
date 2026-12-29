@@ -81,9 +81,9 @@ func TestMarketingCanHaveAMailAccountOfItsOwn(t *testing.T) {
 	}
 
 	manager := signIn(client.NewBrowser(), models.RoleManager).WithoutRedirects()
-	manager.Get("/admin/marketing").AssertProp("own_account", true)
+	manager.Get("/admin/marketing/settings").AssertProp("own_account", true)
 	settings := obj{
-		"postal_address": "1 Main St", "consent_text": "News", "signup_form": true, "signup_text": "News", "product_path": "/products/{handle}",
+		"postal_address": "1 Main St", "consent_text": "News", "signup_form": true, "signup_text": "News",
 	}
 	manager.PutJSON("/admin/marketing/settings", merged(settings, obj{"sender": "news"})).AssertInvalid("sender")
 	manager.PutJSON("/admin/marketing/settings", merged(settings, obj{"sender": "hello@news.example.com"})).AssertFound()

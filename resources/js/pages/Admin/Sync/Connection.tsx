@@ -1,11 +1,11 @@
 import { Link, router, useForm, useHttp, usePage, usePoll } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
-import { Confirm, Notice } from '@/components/admin';
+import { Confirm, Notice, PageHeader } from '@/components/admin';
 import { CollectionRules } from '@/components/collection-rules';
 import { CheckField, SelectField, TextField } from '@/components/field';
 import { type Setting, SettingFields } from '@/components/settings';
-import { StateBadge, SyncHeader } from '@/components/sync';
+import { StateBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Rule } from '@/lib/collections';
@@ -37,9 +37,9 @@ export default function Connection(props: Props) {
 
     return (
         <>
-            <SyncHeader title={connection.name}>
+            <PageHeader title={connection.name}>
                 <StateBadge connection={connection} />
-            </SyncHeader>
+            </PageHeader>
             {(flash.problem || connection.last_error) && (
                 <p
                     role="alert"

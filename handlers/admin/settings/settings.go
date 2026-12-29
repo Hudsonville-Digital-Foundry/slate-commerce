@@ -1,9 +1,8 @@
-// Package settings covers where the store keeps stock, how it delivers and
-// what tax it adds.
+// Package settings covers how the store delivers, the boxes it uses, and its
+// tax rates.
 package settings
 
 import (
-	"net/http"
 	"strings"
 
 	"go.laravel.com/db"
@@ -15,23 +14,13 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
-	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/regions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
+// Index has the delivery rates, and the boxes that parcels go in.
 func Index(r *web.Request) *web.Response {
-	locations, err := models.Kept[models.Location]().OrderBy("position").OrderBy("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	shipping, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).OrderBy("amount").OrderBy("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	taxes, err := model.Query[models.TaxRate]().OrderBy("country").OrderBy("region").OrderBy("id").Get(r)
+	rates, err := model.Query[models.ShippingRate]().WhereEq("store_id", store.Managed(r).ID).OrderBy("amount").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -41,139 +30,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, service, err := module.From(r).Tax(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	storefront, err := store.StorefrontSettings(store.Managing(r))
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return inertia.Render("Admin/Settings", inertia.Props{
-		"storefront": storefront,
-		"locations":  locations, "boxes": boxes, "shipping_rates": shipping, "tax_rates": taxes, "tax_service": service.Name,
-	})
-}
-
-type storefrontForm struct {
-	StockCounts string `json:"stock_counts"`
-	LowStock    int64  `json:"low_stock"`
-}
-
-func (f *storefrontForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.StockCounts, rule.Required, rule.In(models.StockCountsNever, models.StockCountsLow, models.StockCountsAlways)),
-		rule.Field(&f.LowStock, rule.Between(int64(1), int64(1000))),
-	)
-}
-
-func UpdateStorefront(r *web.Request) *web.Response {
-	f, err := r.Validate[storefrontForm]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	_, _, err = model.UpdateOrCreate[models.StorefrontSettings](r, db.Values{"store_id": store.Managed(r).ID}, db.Values{
-		"stock_counts": f.StockCounts, "low_stock": f.LowStock,
-	})
-
-	return respond.Saved(r, err, "Saved.")
-}
-
-type taxesForm struct {
-	PricesIncludeTax bool `json:"prices_include_tax"`
-}
-
-// UpdateTaxes says whether the prices of a store have the tax in them.
-func UpdateTaxes(r *web.Request) *web.Response {
-	f, err := r.Bind[taxesForm]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	settings, err := store.StorefrontSettings(store.Managing(r))
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	settings.PricesIncludeTax = f.PricesIncludeTax
-
-	return respond.Saved(r, models.Save(r, settings.ID, &settings), "Saved.")
-}
-
-type locationForm struct {
-	Name        string `json:"name"`
-	SellsOnline bool   `json:"sells_online"`
-	Position    int    `json:"position"`
-	// Address is empty for a place that sends no parcels.
-	Address models.Address `json:"address"`
-}
-
-func (f *locationForm) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(255)))
-}
-
-func SaveLocation(r *web.Request) *web.Response {
-	location, err := found[models.Location](r, "location")
-	if err != nil {
-		return web.Fail(err)
-	}
-	if location.DeletedAt != nil {
-		return web.Abort(http.StatusNotFound)
-	}
-
-	f, err := r.Validate[locationForm]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	location.Name, location.SellsOnline, location.Position, location.Address = f.Name, f.SellsOnline, f.Position, nil
-
-	if a := f.Address; !a.Empty() {
-		if a.Address1 == "" || a.City == "" || a.PostalCode == "" || len(a.Country) != 2 {
-			return web.Invalid("address", "An address needs a street, a city, a postal code and a two letter country code.")
-		}
-
-		a.Country = strings.ToUpper(a.Country)
-		location.Address = new(db.NewJSON(a))
-	}
-
-	return respond.Saved(r, models.Save(r, location.ID, &location), "Location saved.")
-}
-
-func DestroyLocation(r *web.Request) *web.Response {
-	location, err := models.Kept[models.Location]().FromRoute(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	stocked, err := model.Query[models.InventoryLevel]().WhereEq("location_id", location.ID).
-		WhereRaw("(on_hand <> 0 and variant_id in (select id from variants where deleted_at is null) or committed <> 0)").Exists(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	others, err := models.Kept[models.Location]().WhereNe("id", location.ID).Exists(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	if stocked || !others {
-		return web.Invalid("location", "A location can only be deleted when it has no stock and there is another one.")
-	}
-
-	expecting, err := model.Query[models.PartOrder]().WhereEq("location_id", location.ID).WhereEq("status", models.PartsOrdered).Exists(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	if expecting {
-		return web.Invalid("location", "Parts that you ordered are on their way there. Receive or close the order first.")
-	}
-
-	return respond.Saved(r, models.Delete[models.Location](r, location.ID), "Location deleted.")
+	return inertia.Render("Admin/Settings/Delivery", inertia.Props{"boxes": boxes, "shipping_rates": rates})
 }
 
 type boxForm struct {

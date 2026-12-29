@@ -1,9 +1,8 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
-import { Confirm, EditDialog, Notice } from '@/components/admin';
+import { Confirm, EditDialog, Notice, PageHeader } from '@/components/admin';
 import { CheckField, SelectField, TextField } from '@/components/field';
-import { StaffHeader } from '@/components/staff';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -46,11 +45,11 @@ export default function Staff({ users, roles, only_logged }: Props) {
 
     return (
         <>
-            <StaffHeader>
+            <PageHeader title="Staff">
                 <EditDialog title="Add staff" trigger={<Button>Add staff</Button>}>
                     {(close) => <StaffForm roles={roles} emails={!only_logged} close={close} />}
                 </EditDialog>
-            </StaffHeader>
+            </PageHeader>
             {errors?.user && <Notice tone="danger">{errors.user}</Notice>}
             {only_logged && (
                 <Notice tone="info">

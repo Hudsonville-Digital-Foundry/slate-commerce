@@ -1,6 +1,6 @@
 # Webhooks
 
-Slate can call an address of yours when something happens, so that you don't have to keep asking. An owner adds addresses under **API and webhooks**. They have to start with `https://` and be reachable from the internet. The signing secret is shown once.
+Slate can call an address of yours when something happens, so that you don't have to keep asking. An owner adds addresses under **System**, then **API and webhooks**. They have to start with `https://` and be reachable from the internet. The signing secret is shown once.
 
 ## Events
 

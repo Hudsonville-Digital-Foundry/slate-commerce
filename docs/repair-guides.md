@@ -1,6 +1,6 @@
 # Repair guides
 
-When the one person who knows how to fix that old console is out sick, it's good to have it written down. Repair guides are where your staff keep what they know. Only your staff can read them, unless you decide to share one. You'll find **Repair guides** in the menu once an owner switches on **Repairs** under **Modules**.
+When the one person who knows how to fix that old console is out sick, it's good to have it written down. Repair guides are where your staff keep what they know. Only your staff can read them, unless you decide to share one. You'll find **Repair guides** under **Repairs** once an owner switches on **Repairs** under **Modules**.
 
 ## Writing a guide
 

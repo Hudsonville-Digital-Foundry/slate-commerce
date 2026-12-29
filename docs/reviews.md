@@ -13,7 +13,7 @@ A review says **Verified buyer** when the customer had already paid for that pro
 
 ## Reading and publishing
 
-New reviews wait under **Reviews**, and **Home** says how many there are. For each one you can:
+New reviews wait under **Products**, then **Reviews**, and **Home** says how many there are. For each one you can:
 
 | | |
 | :-- | :-- |

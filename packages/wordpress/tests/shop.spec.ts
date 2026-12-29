@@ -174,6 +174,7 @@ test('old addresses lead to the new ones that Slate knows', async ({ page, reque
     await page.getByLabel('Email').fill('owner@example.com');
     await page.getByLabel('Password').fill('password');
     await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('link', { name: 'Website', exact: true }).click();
     await page.getByRole('link', { name: 'Redirects' }).click();
     await expect(page.getByRole('button', { name: 'Add redirect' })).toBeVisible();
 

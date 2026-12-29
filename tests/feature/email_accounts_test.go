@@ -149,7 +149,8 @@ func TestMarketingGetsASecondAccountInTheAdmin(t *testing.T) {
 	if sent := fake.Sent(); len(sent) != 1 || sent[0].Header.Get("Authorization") != "Bearer re_2" || !strings.Contains(string(sent[0].Body), "hello@news.example.com") {
 		t.Fatalf("sent %d", len(sent))
 	}
-	owner.Get("/admin/marketing").AssertProp("own_account", true).AssertProp("webhooks.0.service", "sendgrid").AssertProp("webhooks.1.service", "resend")
+	owner.Get("/admin/marketing/settings").AssertProp("own_account", true)
+	owner.Get("/admin/email").AssertProp("own_account", true).AssertProp("webhooks.0.service", "sendgrid").AssertProp("webhooks.1.service", "resend")
 
 	owner.PutJSON("/admin/email/marketing", obj{"service": ""}).AssertRedirectContains("")
 	client.AssertDatabaseMissing("email_accounts", db.Values{"purpose": "marketing"})

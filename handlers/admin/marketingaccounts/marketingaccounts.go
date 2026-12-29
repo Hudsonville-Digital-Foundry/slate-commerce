@@ -28,7 +28,7 @@ func Update(r *web.Request) *web.Response {
 
 	message := "Saved. Marketing goes out with everything else."
 	if f.Service != "" {
-		message = "Saved. Now choose who it comes from, under Marketing."
+		message = "Saved. Now choose who it comes from, under Marketing, then Settings."
 	}
 
 	return respond.Saved(r, mailers.SaveMarketing(r, f.Service, f.Key), message)

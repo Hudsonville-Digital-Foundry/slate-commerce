@@ -47,9 +47,6 @@ export interface EventDetails {
     repeats_until: string | null;
 }
 
-/** The module that a kind belongs to. */
-export const desks: Partial<Record<WebsiteKind, string>> = { event: 'events', guide: 'repairs' };
-
 export const kinds = {
     post: {
         one: 'Post',

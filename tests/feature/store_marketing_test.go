@@ -131,8 +131,10 @@ func TestACampaignOnlyReachesItsStore(t *testing.T) {
 	at := "/admin/marketing/campaigns/" + text(made.ID)
 	manager.WithHeader("X-Store", "1").PostJSON(at+"/schedule", obj{}).AssertFound()
 	manager.Get("/admin/marketing/campaigns?store=1").AssertPropCount("campaigns.data", 0)
-	manager.Get("/admin/marketing?store=1").AssertProp("subscribers", 1).AssertProp("segments", 0).AssertProp("settings.postal_address", "")
-	manager.Get("/admin/marketing?store="+text(second.ID)).AssertProp("segments", 1).AssertProp("settings.postal_address", "2 Soda St")
+	manager.Get("/admin/marketing?store=1").AssertProp("subscribers", 1).AssertProp("segments", 0)
+	manager.Get("/admin/marketing/settings?store=1").AssertProp("settings.postal_address", "")
+	manager.Get("/admin/marketing?store="+text(second.ID)).AssertProp("segments", 1)
+	manager.Get("/admin/marketing/settings").AssertProp("settings.postal_address", "2 Soda St")
 
 	work(t, client, 0)
 	sent.AssertSentTimes[marketing.Newsletter](1)

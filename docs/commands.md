@@ -44,4 +44,4 @@ An installed release runs in a container, which can't see the files on your serv
 ./slate import:shopify products /tmp/products.csv
 ```
 
-For a file of up to 64 MB it is easier to upload it under **Import** in the admin. For a site, upload a zip under **Site** or [send it with an API key](hosting.md#deploying) instead of using `site:deploy`.
+For a file of up to 64 MB it is easier to upload it under **Import** in the admin. For a site, upload a zip under **Website**, then **Site files**, or [send it with an API key](hosting.md#deploying) instead of using `site:deploy`.

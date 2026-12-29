@@ -1,10 +1,9 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, type Tone, ToneBadge } from '@/components/admin';
+import { type Tone, ToneBadge } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useCan } from '@/lib/access';
 import { useMoney } from '@/lib/money';
 import {
     ago,
@@ -23,50 +22,6 @@ import {
     type SyncConnection,
     type SyncJob,
 } from '@/lib/sync';
-import { cn } from '@/lib/utils';
-
-export function SyncHeader({ title, children }: { title: string; children?: ReactNode }) {
-    const { url } = usePage();
-    const can = useCan();
-    const path = url.split('?')[0] ?? '';
-    const tabs: [string, string][] = [
-        ['/admin/sync', 'Overview'],
-        ['/admin/sync/products', 'Products'],
-        ['/admin/sync/selling', "Where it's sold"],
-        ['/admin/sync/matches', 'Matches'],
-        ['/admin/sync/comparison', 'Comparison'],
-        ['/admin/sync/jobs', 'Jobs'],
-    ];
-
-    if (can('sync.setup')) {
-        tabs.push(['/admin/sync/rules', 'Rules']);
-    }
-
-    return (
-        <header className="space-y-4">
-            <PageHeader title={title}>{children}</PageHeader>
-            <nav aria-label="Sync" className="flex gap-4 overflow-x-auto border-b text-sm">
-                {tabs.map(([to, label]) => {
-                    const active = to === '/admin/sync' ? path === to : path.startsWith(to);
-
-                    return (
-                        <Link
-                            key={to}
-                            href={to}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                '-mb-px shrink-0 border-b-2 border-transparent pb-2 text-muted-foreground hover:text-foreground',
-                                active && 'border-foreground font-medium text-foreground',
-                            )}
-                        >
-                            {label}
-                        </Link>
-                    );
-                })}
-            </nav>
-        </header>
-    );
-}
 
 const listingTones: Record<Listing['status'], Tone> = {
     waiting: 'waiting',

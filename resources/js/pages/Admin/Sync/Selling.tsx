@@ -1,9 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { EditDialog, Empty, Pager, Search } from '@/components/admin';
+import { EditDialog, Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Select, SelectField } from '@/components/field';
-import { StandingBadge, SyncHeader } from '@/components/sync';
+import { StandingBadge } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -50,7 +50,7 @@ export default function Selling({ products, connections, filters, kinds }: Props
 
     return (
         <>
-            <SyncHeader title="Where it's sold" />
+            <PageHeader title="Where it's sold" />
             <p className="max-w-3xl text-sm text-muted-foreground">
                 {chooses
                     ? "Find the products you want, tick them, and say where to sell them. That can be a whole vendor at once. What you choose here wins over the rules on a system's own page."

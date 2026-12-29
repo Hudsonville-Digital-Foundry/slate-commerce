@@ -165,7 +165,7 @@ var Groups = []Group{
 	{"Marketing and website", []Info{
 		{ID: ViewMarketing, Name: "See emails, texts, and social posts", least: managers},
 		{ID: ManageMarketing, Name: "Send emails, texts, and social posts", Needs: needs(ViewMarketing), least: managers},
-		{ID: ManageWebsite, Name: "Write pages and posts", Help: "Also add events to the website, and set up redirects.", least: managers},
+		{ID: ManageWebsite, Name: "Write pages and posts", Help: "Also add events to the website, set up redirects, and choose how the site shows your products.", least: managers},
 	}},
 	{"Setup", []Info{
 		{ID: ManageSettings, Name: "Change delivery, tax, and locations", least: managers},

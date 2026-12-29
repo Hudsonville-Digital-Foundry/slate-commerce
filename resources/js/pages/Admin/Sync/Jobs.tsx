@@ -1,8 +1,8 @@
 import { router, usePoll } from '@inertiajs/react';
 
-import { Empty, Pager } from '@/components/admin';
+import { Empty, PageHeader, Pager } from '@/components/admin';
 import { Select } from '@/components/field';
-import { JobTable, SyncHeader } from '@/components/sync';
+import { JobTable } from '@/components/sync';
 import { Card, CardContent } from '@/components/ui/card';
 import type { SyncConnection, SyncJob } from '@/lib/sync';
 import type { Paginated } from '@/types';
@@ -30,7 +30,7 @@ export default function Jobs({ jobs, connections, filters }: Props) {
 
     return (
         <>
-            <SyncHeader title="Sync jobs" />
+            <PageHeader title="Sync jobs" />
             <div className="flex flex-wrap items-center gap-2">
                 <Select
                     aria-label="Connection"

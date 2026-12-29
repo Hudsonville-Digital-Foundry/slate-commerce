@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -276,7 +277,7 @@ func TestAgreeingAtCheckout(t *testing.T) {
 	client.Get("/checkout/"+cart).AssertProp("consent", "").AssertProp("reminds", false)
 
 	manager := signIn(client.NewBrowser(), models.RoleManager)
-	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "1 Main St", "ask_at_checkout": true, "consent_text": "Yes to news", "signup_text": "News", "product_path": "/products/{handle}"}).AssertRedirectContains("")
+	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "1 Main St", "ask_at_checkout": true, "consent_text": "Yes to news", "signup_text": "News"}).AssertRedirectContains("")
 	client.Get("/checkout/"+cart).AssertProp("consent", "Yes to news")
 
 	form := checkoutForm(2500)
@@ -293,6 +294,36 @@ func TestAgreeingAtCheckout(t *testing.T) {
 	client.AssertDatabaseHas("marketing_consents", db.Values{"email": "shopper@example.com", "granted": true, "source": "checkout", "wording": "Yes to news"})
 }
 
+func TestPostalAddressIsOnlyNeededToSendMarketing(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	manager := signIn(client, models.RoleManager)
+	settings := obj{"postal_address": " ", "consent_text": "News", "signup_text": "News"}
+	save := func(change obj) *webtest.Response {
+		return manager.PutJSON("/admin/marketing/settings", merged(settings, change))
+	}
+
+	save(nil).AssertRedirectContains("")
+	client.AssertDatabaseHas("marketing_settings", db.Values{"store_id": 1, "postal_address": ""})
+	save(obj{"signup_form": true}).AssertInvalid("postal_address")
+
+	subscribers(t, ctx, "ann@example.com")
+	draft := campaign(t, ctx)
+	save(nil).AssertRedirectContains("")
+	if err := marketing.Schedule(ctx, draft.ID, nil); err == nil {
+		t.Error("a campaign was scheduled without a postal address")
+	}
+
+	save(obj{"postal_address": "1 Main St"}).AssertRedirectContains("")
+	must(t, marketing.Schedule(ctx, draft.ID, nil))
+	save(nil).AssertInvalid("postal_address")
+	must(t, marketing.Cancel(ctx, draft.ID))
+	save(nil).AssertRedirectContains("")
+
+	abandonedCarts(t, ctx, models.AudienceSubscribers)
+	save(nil).AssertInvalid("postal_address")
+}
+
 func TestStaffManageReminders(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
@@ -307,7 +338,6 @@ func TestStaffManageReminders(t *testing.T) {
 	manager := signIn(client, models.RoleManager)
 	manager.Get("/admin/marketing").AssertOK().AssertInertia("Admin/Marketing/Index").AssertProp("only_logged", true)
 	manager.PutJSON(path, obj{"active": true, "audience": "everyone"}).AssertInvalid("active")
-	manager.PutJSON("/admin/marketing/settings", obj{"postal_address": "", "consent_text": "News"}).AssertInvalid("postal_address")
 	abandonedCarts(t, ctx, models.AudienceSubscribers)
 	manager.Get(path).AssertOK().AssertProp("flow.active", true)
 

@@ -41,7 +41,7 @@ const product = await slate.products.get(handle, { preview });
 
 A static site has no page for a product it wasn't built with, so it needs one page that gets the product in the browser. The [Astro starter](../templates/astro) has that at `/preview`, and its other pages send visitors with a `slate_preview` there.
 
-Slate finds the address with **Product page address** under **Marketing**. Change it there if your products aren't at `/products/{handle}`.
+Slate finds the address with **Product page address** under **Website**, then **Settings**. Change it there if your products aren't at `/products/{handle}`.
 
 ## Next
 

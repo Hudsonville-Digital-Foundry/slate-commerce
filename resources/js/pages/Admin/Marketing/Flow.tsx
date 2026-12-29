@@ -122,7 +122,7 @@ export default function Flow({ flow, steps, results, messages, codes, wanted, on
                             help={
                                 flow.audience === 'everyone'
                                     ? 'Many countries, such as those in the EU, only allow this for people who agreed. Check the rules where you sell.'
-                                    : 'Turn on "Ask at checkout" under Marketing, so that new shoppers can agree.'
+                                    : 'Turn on "Ask at checkout" in the settings of Marketing, so that new shoppers can agree.'
                             }
                             onChange={(audience) => save({ audience: audience as FlowData['audience'] })}
                         />

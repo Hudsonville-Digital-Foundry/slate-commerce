@@ -21,6 +21,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/email"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailtests"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailwebhooks"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/filemoves"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/flows"
@@ -30,10 +31,12 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/labels"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/listings"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/locations"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lookups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketingaccounts"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/marketingsettings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/orders"
@@ -62,11 +65,13 @@ import (
 	adminsubscriptions "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/syncs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxcodes"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/taxes"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tcgplayer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/texts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/updates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/websitesettings"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/whatsnew"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/sessions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/policies"
@@ -534,7 +539,8 @@ func marketingRoutes(route *routing.Router) {
 	connect := route.Middleware(policies.Require(access.ManageModules))
 
 	see.Get("/marketing", marketing.Index)
-	change.Put("/marketing/settings", marketing.UpdateSettings)
+	see.Get("/marketing/settings", marketingsettings.Edit)
+	change.Put("/marketing/settings", marketingsettings.Update)
 	see.Get("/marketing/flows/{flow}", flows.Show)
 	change.Put("/marketing/flows/{flow}", flows.Update)
 	change.Post("/marketing/flows/{flow}/steps", flows.StoreStep)
@@ -542,7 +548,6 @@ func marketingRoutes(route *routing.Router) {
 	change.Delete("/marketing/steps/{step}", flows.DestroyStep)
 	see.Get("/marketing/steps/{step}/preview", flows.ShowPreview)
 	change.Post("/marketing/steps/{step}/tests", flows.StoreTest)
-	change.Put("/marketing/webhook", marketing.UpdateWebhook)
 	change.Get("/marketing/products", campaigns.IndexProducts)
 	see.Get("/marketing/campaigns", campaigns.Index)
 	change.Post("/marketing/campaigns", campaigns.Store)
@@ -600,6 +605,9 @@ func websiteRoutes(route *routing.Router) {
 	write.Delete("/website/articles/{article}/publication", articles.DestroyPublication)
 	announce.Post("/website/articles/{article}/campaigns", articles.StoreCampaign)
 	announce.Post("/website/articles/{article}/social-posts", articles.StoreSocialPost)
+
+	write.Get("/website/settings", websitesettings.Edit)
+	write.Put("/website/settings", websitesettings.Update)
 
 	write.Get("/redirects", redirects.Index)
 	write.Post("/redirects", redirects.Store)
@@ -666,11 +674,12 @@ func setupRoutes(route *routing.Router) {
 	importing.Post("/import/collections", imports.StoreCollections).Timeout(15 * time.Minute)
 
 	running.Get("/settings", settings.Index)
-	running.Put("/settings/storefront", settings.UpdateStorefront)
-	running.Put("/settings/taxes", settings.UpdateTaxes)
-	running.Post("/settings/locations", settings.SaveLocation)
-	running.Put("/settings/locations/{location}", settings.SaveLocation)
-	running.Delete("/settings/locations/{location}", settings.DestroyLocation)
+	running.Get("/settings/taxes", taxes.Edit)
+	running.Put("/settings/taxes", taxes.Update)
+	running.Get("/settings/locations", locations.Index)
+	running.Post("/settings/locations", locations.Store)
+	running.Put("/settings/locations/{location}", locations.Update)
+	running.Delete("/settings/locations/{location}", locations.Destroy)
 	running.Post("/settings/boxes", settings.SaveBox)
 	running.Put("/settings/boxes/{box}", settings.SaveBox)
 	running.Delete("/settings/boxes/{box}", settings.DestroyBox)
@@ -689,6 +698,7 @@ func setupRoutes(route *routing.Router) {
 	emailing.Put("/email", email.Update)
 	emailing.Delete("/email", email.Destroy)
 	emailing.Put("/email/marketing", marketingaccounts.Update)
+	emailing.Put("/email/webhook", emailwebhooks.Update)
 	emailing.Post("/email/tests", emailtests.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("email-test"))
 
 	watching.Get("/monitor", monitor.Show)

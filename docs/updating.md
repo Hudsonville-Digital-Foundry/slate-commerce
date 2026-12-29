@@ -26,7 +26,7 @@ A version that brings a newer Postgres or Caddy restarts those, which interrupts
 
 ### Updating from the admin
 
-**Updates** in the admin shows owners which version they have and whether a newer one is out. Home mentions a new one too. It says beforehand whether your store stays open or closes for a few minutes, and whether you can go back.
+**Updates**, under **System** in the admin, shows owners which version they have and whether a newer one is out. Home mentions a new one too. It says beforehand whether your store stays open or closes for a few minutes, and whether you can go back.
 
 Choose **Install**, and the server starts within a minute. It does exactly what `./slate update` does. You can follow it on the page or do something else in the meantime. If it doesn't work, the page says why, and `updates.log` on the server says more. You can switch [automatic updates](#automatic-updates) on and off there too.
 

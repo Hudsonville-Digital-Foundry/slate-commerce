@@ -1,9 +1,8 @@
 import { router, useForm } from '@inertiajs/react';
 import { type FormEvent, useEffect, useRef } from 'react';
 
-import { Empty, Notice } from '@/components/admin';
+import { Empty, Notice, PageHeader } from '@/components/admin';
 import { Select } from '@/components/field';
-import { SyncHeader } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -55,7 +54,7 @@ export default function Rules({ rules, connections, advice }: Props) {
     if (connections.length === 0) {
         return (
             <>
-                <SyncHeader title="Rules" />
+                <PageHeader title="Rules" />
                 <Empty>Add a connection first.</Empty>
             </>
         );
@@ -95,7 +94,7 @@ export default function Rules({ rules, connections, advice }: Props) {
 
     return (
         <>
-            <SyncHeader title="Rules" />
+            <PageHeader title="Rules" />
             <p className="max-w-prose text-sm text-muted-foreground">
                 Choose for each system which way a detail travels. When it goes only to a system, a change that someone
                 makes there is put back. The source of truth is the one that&apos;s right when two systems differ. Sales

@@ -60,7 +60,7 @@ Slate makes the variants for you:
 3. Do the same for the next option, such as Color. You get a variant for every combination.
 4. Set the prices and SKUs. **One price for all** and **Fill in** save you some typing, and the arrow on a variant shows the rest of what you can set.
 5. Remove the combinations you don't sell, and choose **Save**.
-6. Count your [stock](inventory.md) on the **Inventory** page. New variants start at zero.
+6. Count your [stock](inventory.md) under **Products**, then **Inventory**. New variants start at zero.
 
 When you change the options later:
 
@@ -123,7 +123,7 @@ Shoppers find their files on the page of their order as soon as they have paid, 
 
 ## Collections
 
-Collections group products, such as Puzzles or Under $20, so your site can give each group a page. You add them under **Collections**. There are two ways to fill one, and you can use both at once.
+Collections group products, such as Puzzles or Under $20, so your site can give each group a page. You add them under **Products**, then **Collections**. There are two ways to fill one, and you can use both at once.
 
 **Rules** fill it for you. Say you add the rule "Tag is puzzles". Every product with that tag is in the collection from then on, including the ones you add next year. Take the tag off, and the product is out again. You never have to come back and tidy up.
 

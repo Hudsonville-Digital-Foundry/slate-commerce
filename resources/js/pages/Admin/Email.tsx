@@ -1,7 +1,8 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
-import { Confirm, Notice, PageHeader } from '@/components/admin';
+import { Confirm, Notice, PageHeader, Status } from '@/components/admin';
+import { CopyAddress } from '@/components/copy-address';
 import { CheckField, FieldNote, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,11 +20,21 @@ interface Account {
     saved: boolean;
 }
 
+interface Webhook {
+    service: 'resend' | 'sendgrid';
+    url: string;
+    /** Whether Slate has the secret for it. */
+    ready: boolean;
+}
+
 interface Props {
     account: Account;
     marketing: Account;
     /** What the settings on the server send with. */
     server: string;
+    webhooks: Webhook[];
+    /** Whether marketing has a mail account of its own. */
+    own_account: boolean;
 }
 
 const names: Record<string, string> = {
@@ -40,7 +51,7 @@ const keyHelp: Record<string, string> = {
 
 const savedSecret = 'Saved. Type to replace it.';
 
-export default function Email({ account, marketing, server }: Props) {
+export default function Email({ account, marketing, server, webhooks, own_account: ownAccount }: Props) {
     const sends = account.service !== 'log';
 
     return (
@@ -64,6 +75,7 @@ export default function Email({ account, marketing, server }: Props) {
             <AccountForm key={`${account.service}-${account.saved}`} account={account} server={server} />
             {sends && <TestEmail />}
             <MarketingForm key={`${marketing.service}-${marketing.saved}`} marketing={marketing} />
+            {sends && <WebhookForm webhooks={webhooks} ownAccount={ownAccount} />}
         </>
     );
 }
@@ -297,9 +309,9 @@ function MarketingForm({ marketing }: { marketing: Account }) {
                     )}
                     {marketing.service !== '' && (
                         <p className="text-sm text-muted-foreground">
-                            Each store uses this once you fill in <strong>Marketing comes from</strong> under{' '}
-                            <Link href="/admin/marketing" className="underline underline-offset-4">
-                                Marketing
+                            Each store uses this once you fill in <strong>Marketing comes from</strong> in the{' '}
+                            <Link href="/admin/marketing/settings" className="underline underline-offset-4">
+                                settings of Marketing
                             </Link>
                             .
                         </p>
@@ -308,6 +320,95 @@ function MarketingForm({ marketing }: { marketing: Account }) {
                         Save
                     </Button>
                 </form>
+            </CardContent>
+        </Card>
+    );
+}
+
+const services = {
+    resend: {
+        name: 'Resend',
+        where: 'In Resend, add a webhook for the events email.bounced, email.complained, and email.suppressed to this address:',
+        secret: 'Resend shows the signing secret with the webhook. It starts with whsec_.',
+    },
+    sendgrid: {
+        name: 'SendGrid',
+        where: 'In SendGrid, open Settings, Mail Settings, and Event Webhooks. Add one for the events Dropped, Bounced, and Spam Reports to this address, and turn on Signed Event Webhook:',
+        secret: 'SendGrid shows the verification key when you edit the webhook after you save it.',
+    },
+};
+
+function WebhookForm({ webhooks, ownAccount }: { webhooks: Webhook[]; ownAccount: boolean }) {
+    const { stores = [] } = usePage().props;
+    const form = useForm({ webhook_secret: '' });
+    const ready = webhooks.length > 0 && webhooks.every((webhook) => webhook.ready);
+    const some = webhooks.some((webhook) => webhook.ready);
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put('/admin/email/webhook', { preserveScroll: true, onSuccess: () => form.reset() });
+    };
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-wrap items-center gap-2">
+                <CardTitle>
+                    <h2>Bounces and complaints</h2>
+                </CardTitle>
+                <Status value={ready ? 'on' : 'off'} />
+            </CardHeader>
+            <CardContent>
+                {webhooks.length === 0 ? (
+                    <p className="max-w-xl text-sm text-muted-foreground">
+                        When you send with SendGrid or Resend, they can tell Slate which addresses don&apos;t exist and
+                        who marked an email as spam, so that it stops writing to them. Other mail servers can&apos;t.
+                        They usually send a note about it to the address your emails come from, so keep an eye on that
+                        inbox and unsubscribe those customers on their page.
+                    </p>
+                ) : (
+                    <form onSubmit={submit} className="grid max-w-xl gap-5">
+                        <p className="text-sm text-muted-foreground">
+                            Slate stops sending marketing to addresses that don&apos;t exist and to people who mark an
+                            email as spam, when {webhooks.map(({ service }) => services[service].name).join(' or ')}{' '}
+                            tells it.
+                        </p>
+                        {webhooks.map(({ service, url }) => (
+                            <div key={service} className="grid gap-2">
+                                <p className="text-sm text-muted-foreground">{services[service].where}</p>
+                                <CopyAddress address={url} />
+                            </div>
+                        ))}
+                        {stores.length > 1 && !ownAccount && (
+                            <p className="text-sm text-muted-foreground">
+                                You only need this once. It covers the emails of all your stores.
+                            </p>
+                        )}
+                        {ownAccount && (
+                            <p className="text-sm text-muted-foreground">
+                                Marketing has an account of its own, so add a webhook in both. Then paste both secrets
+                                below, with a space between them.
+                            </p>
+                        )}
+                        <TextField
+                            label={
+                                some ? 'New signing secret or verification key' : 'Signing secret or verification key'
+                            }
+                            help={
+                                some
+                                    ? 'Slate has one, and a new one replaces it. Save this empty to stop listening.'
+                                    : webhooks.map(({ service }) => services[service].secret).join(' ')
+                            }
+                            type="password"
+                            autoComplete="off"
+                            value={form.data.webhook_secret}
+                            error={form.errors.webhook_secret}
+                            onChange={(secret) => form.setData('webhook_secret', secret)}
+                        />
+                        <Button className="w-fit" disabled={form.processing || (!some && !form.isDirty)}>
+                            Save
+                        </Button>
+                    </form>
+                )}
             </CardContent>
         </Card>
     );

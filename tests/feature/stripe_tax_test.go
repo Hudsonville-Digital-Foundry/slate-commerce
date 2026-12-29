@@ -274,5 +274,5 @@ func TestStripeTaxHasToBeSetUpInStripe(t *testing.T) {
 
 	stripe.registrations = []obj{{"id": "taxreg_1"}}
 	owner.WithoutRedirects().PutJSON("/admin/modules/stripe_tax", form).AssertFound()
-	owner.Get("/admin/settings").AssertProp("tax_service", "Stripe Tax")
+	owner.Get("/admin/settings/taxes").AssertProp("tax_service", "Stripe Tax")
 }

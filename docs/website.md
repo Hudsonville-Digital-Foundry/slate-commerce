@@ -7,7 +7,13 @@ Write the pages and blog posts of your site in the admin under **Website**. Your
 - **Events** have a date and a place, and tickets if you want them. [Events and tickets](events.md) is about those.
 - **Guides** are the [repair guides](repair-guides.md#share-a-guide-with-your-customers) that you share with your customers.
 
-With [several stores](stores.md), each one has its own pages and posts.
+The other tabs under **Website** are about the site itself:
+
+- **Redirects** [keep old links working](redirects.md).
+- **Settings** has the address of your product pages, and whether shoppers see [how many are left](inventory.md#showing-shoppers-how-many-are-left).
+- **Site files** is where owners [put a new version of the site online](hosting.md).
+
+With [several stores](stores.md), each one has its own pages, posts, and settings.
 
 ## Write one
 

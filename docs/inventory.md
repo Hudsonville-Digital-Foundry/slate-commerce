@@ -17,7 +17,7 @@ A [bundle](bundles.md) isn't on the **Inventory** page, because it has no stock 
 
 ## Changing a count
 
-Open **Inventory**, find the product by name or SKU, and select the number at a location. Enter the units on the shelf, including any that are promised to an order or a [repair](repair-parts.md), and a reason if you like, such as Damaged.
+Open **Products**, then **Inventory**, find the product by name or SKU, and select the number at a location. Enter the units on the shelf, including any that are promised to an order or a [repair](repair-parts.md), and a reason if you like, such as Damaged.
 
 Select the product to see everything that changed its stock: orders, returns, counts, and sales on other channels, with the order and the member of staff.
 
@@ -29,7 +29,7 @@ Holding happens in the database, so two shoppers who want the last one can't bot
 
 ## Showing shoppers how many are left
 
-Shoppers always see whether something is in stock. If you'd like them to see that you're down to the last two, open **Settings** and look for **Stock on your site**. You can show the number always, or only when there are a few left, and you decide how many a few is.
+Shoppers always see whether something is in stock. If you'd like them to see that you're down to the last two, open **Website**, then **Settings**, and look for **Show how many are left**. You can show the number always, or only when there are a few left, and you decide how many a few is.
 
 It counts what can be bought online right now, so not what is held for someone who is paying, or what is in a location that only sells in person. With [several stores](stores.md), each one has its own choice. A site that someone built for you has to use the number, so ask them if nothing changes.
 

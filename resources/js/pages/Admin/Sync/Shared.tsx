@@ -1,9 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Empty, Pager } from '@/components/admin';
+import { Empty, PageHeader, Pager } from '@/components/admin';
 import { Select } from '@/components/field';
-import { SideCell, SyncHeader } from '@/components/sync';
+import { SideCell } from '@/components/sync';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -56,7 +56,7 @@ function Codes({ codes }: { codes: Paginated<SharedCode> }) {
 
     return (
         <>
-            <SyncHeader title="Products that share a code" />
+            <PageHeader title="Products that share a code" />
             <p className="max-w-3xl text-sm text-muted-foreground">
                 It&apos;s fine when several products have the same barcode, like a new and a used copy of one game.
                 Slate tells them apart by title, then by price. For these it couldn&apos;t. Where one title is clearly

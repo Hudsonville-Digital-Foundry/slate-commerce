@@ -80,7 +80,7 @@ async function look(page: Page): Promise<Omit<Run, 'id' | 'apiKey'>> {
     const { modules } = await pageProps<{ modules: { id: string; enabled: boolean; stored: string[] }[] }>(page);
     const stripe = modules.find((module) => module.id === 'stripe');
 
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings/locations');
     const settings = await pageProps<{
         store: { currency: string };
         locations: { id: number; name: string; sells_online: boolean }[];
@@ -100,14 +100,16 @@ async function look(page: Page): Promise<Omit<Run, 'id' | 'apiKey'>> {
 async function addRates(page: Page, id: string, currency: string): Promise<void> {
     await page.goto('/admin/settings');
 
-    const delivery = await open(page, card(page, 'Delivery').getByRole('button', { name: 'Add' }));
+    const delivery = await open(page, card(page, 'Delivery rates').getByRole('button', { name: 'Add' }));
     await delivery.getByLabel('Name').fill(id);
     await delivery.getByLabel('Price').fill(typeMoney(rates.shipping, currency));
     await delivery.getByLabel('Countries').fill(country);
     await delivery.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('status')).toContainText('Shipping rate saved.');
 
-    const tax = await open(page, card(page, 'Tax').getByRole('button', { name: 'Add' }));
+    await page.goto('/admin/settings/taxes');
+
+    const tax = await open(page, card(page, 'Tax rates').getByRole('button', { name: 'Add' }));
     await tax.getByLabel('Name').fill(id);
     await tax.getByLabel('Percent').fill(String(rates.taxPercent));
     await tax.getByLabel('Country').fill(country);

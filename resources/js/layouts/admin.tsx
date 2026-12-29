@@ -1,47 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    Activity,
-    BookOpen,
-    Boxes,
-    CalendarDays,
-    ChartColumn,
-    CircleArrowUp,
-    CircleCheck,
-    Cog,
-    ExternalLink,
-    Gift,
-    Globe,
-    HandCoins,
-    Handshake,
-    House,
-    Images,
-    KeyRound,
-    Layers,
-    LogOut,
-    type LucideIcon,
-    Mail,
-    Megaphone,
-    Menu,
-    Newspaper,
-    Package,
-    Printer,
-    Puzzle,
-    RefreshCw,
-    Repeat,
-    Settings,
-    ShoppingBag,
-    Signpost,
-    Sparkles,
-    SquareStack,
-    Star,
-    Store,
-    TicketPercent,
-    Upload,
-    UserCog,
-    Users,
-    Wrench,
-    X,
-} from 'lucide-react';
+import { CircleCheck, ExternalLink, LogOut, Menu, Sparkles, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { Notice } from '@/components/admin';
@@ -51,57 +9,8 @@ import { Button } from '@/components/ui/button';
 import { WhatsNew, whatsNewPath } from '@/components/whats-new';
 import { isReadOnly, type Permission, ReadOnly, useCan } from '@/lib/access';
 import { forget } from '@/lib/check-in';
+import { entryOf, groups, locate } from '@/lib/menu';
 import { cn } from '@/lib/utils';
-
-type Entry = [path: string, label: string, icon: LucideIcon, needs: Permission | null, desk?: string];
-
-const groups: { name: string; entries: Entry[] }[] = [
-    {
-        name: 'Store',
-        entries: [
-            ['/admin', 'Home', House, null],
-            ['/admin/reports', 'Reports', ChartColumn, 'reports.view'],
-            ['/admin/orders', 'Orders', ShoppingBag, 'orders.view'],
-            ['/admin/products', 'Products', Package, 'products.view'],
-            ['/admin/singles', 'Singles', SquareStack, 'singles.view', 'singles'],
-            ['/admin/collections', 'Collections', Layers, 'products.view'],
-            ['/admin/inventory', 'Inventory', Boxes, 'inventory.view'],
-            ['/admin/trade-ins', 'Trade-ins', HandCoins, 'tradeins.view', 'trade_ins'],
-            ['/admin/consignments', 'Consignment', Handshake, 'consignment.view', 'consignment'],
-            ['/admin/repairs', 'Repairs', Wrench, 'repairs.view', 'repairs'],
-            ['/admin/parts', 'Parts', Cog, 'repairs.view', 'repairs'],
-            ['/admin/guides', 'Repair guides', BookOpen, 'repairs.view', 'repairs'],
-            ['/admin/prints', 'Prints', Printer, 'prints.view', 'prints'],
-            ['/admin/rewards', 'Rewards', Gift, 'rewards.view', 'rewards'],
-            ['/admin/subscriptions', 'Subscriptions', Repeat, 'subscriptions.view', 'subscriptions'],
-            ['/admin/events', 'Events', CalendarDays, 'events.view', 'events'],
-            ['/admin/customers', 'Customers', Users, 'customers.view'],
-            ['/admin/wholesale', 'Wholesale', Store, 'wholesale.view', 'wholesale'],
-            ['/admin/reviews', 'Reviews', Star, 'reviews.view'],
-            ['/admin/discounts', 'Discounts', TicketPercent, 'discounts.view'],
-            ['/admin/marketing', 'Marketing', Megaphone, 'marketing.view'],
-            ['/admin/website', 'Website', Newspaper, 'website.manage'],
-        ],
-    },
-    {
-        name: 'Setup',
-        entries: [
-            ['/admin/settings', 'Settings', Settings, 'settings.manage'],
-            ['/admin/import', 'Import', Upload, 'imports.run'],
-            ['/admin/sync', 'Sync', RefreshCw, 'sync.view'],
-            ['/admin/redirects', 'Redirects', Signpost, 'website.manage'],
-            ['/admin/modules', 'Modules', Puzzle, 'modules.manage'],
-            ['/admin/email', 'Email', Mail, 'email.manage'],
-            ['/admin/site', 'Site', Globe, 'site.publish'],
-            ['/admin/storage', 'Image storage', Images, 'modules.manage'],
-            ['/admin/integrations', 'API and webhooks', KeyRound, 'api.manage'],
-            ['/admin/stores', 'Stores', Store, 'stores.manage'],
-            ['/admin/staff', 'Staff', UserCog, 'staff.manage'],
-            ['/admin/monitor', 'System monitor', Activity, 'monitor.view'],
-            ['/admin/updates', 'Updates', CircleArrowUp, 'system.manage'],
-        ],
-    },
-];
 
 // These parts of the admin are about one store at a time.
 const perStore: Permission[] = [
@@ -118,6 +27,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     const { props, url, flash } = usePage();
     const can = useCan();
     const path = (url.split('?')[0] ?? '').replace(/(.)\/$/, '$1');
+    const here = locate(url)?.area;
     const readOnly = isReadOnly(path, can);
     const [open, setOpen] = useState(false);
     const [dismissed, setDismissed] = useState<unknown>(null);
@@ -172,15 +82,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         open ? 'flex max-h-[calc(100vh-3.5rem)]' : 'hidden',
                     )}
                 >
-                    {perStore.some((permission) => can(permission)) && <StoreSwitcher path={path} />}
+                    {perStore.some((permission) => can(permission)) && <StoreSwitcher />}
                     <nav aria-label="Admin" className="flex-1">
-                        {groups.map(({ name, entries }) => {
-                            const allowed = entries.filter(
-                                ([, , , needs, desk]) =>
-                                    (!needs || can(needs)) && (!desk || props.desks?.includes(desk)),
-                            );
+                        {groups.map(({ name, areas }) => {
+                            const entries = areas.flatMap((area) => {
+                                const entry = entryOf(area, can, props.desks);
 
-                            if (allowed.length === 0) {
+                                return entry ? [{ ...entry, icon: area.icon, active: area === here }] : [];
+                            });
+
+                            if (entries.length === 0) {
                                 return null;
                             }
 
@@ -188,13 +99,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                                 <div key={name} className="mt-4 first:mt-2">
                                     <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">{name}</p>
                                     <ul className="grid gap-0.5">
-                                        {allowed.map(([to, label, Icon]) => {
-                                            const active =
-                                                to === '/admin'
-                                                    ? path === to
-                                                    : path.startsWith(to) ||
-                                                      (to === '/admin/reports' && path.startsWith('/admin/dashboards'));
-
+                                        {entries.map(({ to, label, icon: Icon, active }) => {
                                             return (
                                                 <li key={to}>
                                                     <Link
@@ -295,15 +200,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 }
 
 /** Chooses the store whose settings, discounts and pages the admin shows. */
-function StoreSwitcher({ path }: { path: string }) {
-    const { store, stores = [] } = usePage().props;
+function StoreSwitcher() {
+    const { props, url } = usePage();
+    const { store, stores = [] } = props;
 
     if (stores.length < 2) {
         return null;
     }
 
     // What a deeper page shows may belong to the store that is left...
-    const section = path.split('/').slice(0, 3).join('/');
+    const section = locate(url)?.tab.to ?? '/admin';
 
     return (
         <Select

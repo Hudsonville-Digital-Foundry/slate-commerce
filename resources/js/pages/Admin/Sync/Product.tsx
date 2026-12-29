@@ -1,8 +1,8 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
-import { EditDialog } from '@/components/admin';
-import { ChangeTable, StandingBadge, SyncHeader } from '@/components/sync';
+import { EditDialog, PageHeader } from '@/components/admin';
+import { ChangeTable, StandingBadge } from '@/components/sync';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -67,7 +67,7 @@ export default function Product(props: Props) {
 
     return (
         <>
-            <SyncHeader title={product.fields.title || 'Untitled'}>
+            <PageHeader title={product.fields.title || 'Untitled'}>
                 {failed && (
                     <Button onClick={() => router.post(`${path}/retries`, {}, { preserveScroll: true })}>
                         Try again now
@@ -80,7 +80,7 @@ export default function Product(props: Props) {
                     {product.paused ? 'Sync this product again' : 'Leave this product alone'}
                 </Button>
                 <Separate product={product} records={records} connections={connections} />
-            </SyncHeader>
+            </PageHeader>
             <Problems records={records} levels={props.levels} connections={connections} />
             {props.selling.length > 0 && <Selling {...props} />}
             <Fields

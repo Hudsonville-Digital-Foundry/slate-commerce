@@ -4,7 +4,7 @@ For software that manages the store, such as a warehouse, a bookkeeping tool, or
 
 ## Keys
 
-An owner creates keys in the admin under **API and webhooks**. Pick only the scopes that the software needs. The key is shown once.
+An owner creates keys in the admin under **System**, then **API and webhooks**. Pick only the scopes that the software needs. The key is shown once.
 
 ```shell
 curl -H "Authorization: Bearer $SLATE_KEY" https://shop.example.com/api/admin/orders
@@ -30,7 +30,7 @@ All of them start with `/api/admin`. Customers, discounts, settings, and refunds
 
 ## Several stores
 
-A key works for [every store](stores.md) of the installation, at any of their addresses. Orders have a `store_id` and products have `store_ids`. The numbers are in the admin under **Stores**, and the first store is 1.
+A key works for [every store](stores.md) of the installation, at any of their addresses. Orders have a `store_id` and products have `store_ids`. The numbers are in the admin under **Settings**, then **Stores**, and the first store is 1.
 
 The address matters for two requests: a new product without `store_ids` is sold in the store you send it to, and a site goes live there.
 

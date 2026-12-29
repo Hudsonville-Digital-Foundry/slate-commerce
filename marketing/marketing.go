@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"strings"
 	"time"
 
 	laravel "go.laravel.com"
@@ -106,6 +107,57 @@ func LoadSettings(ctx context.Context) (models.MarketingSettings, error) {
 	}
 
 	return settings, err
+}
+
+// SaveSettings changes how a store does its marketing, but not the address of
+// its product pages, which is with the settings of its website. It can do without a
+// postal address for as long as nothing sends emails that have to show it.
+func SaveSettings(ctx context.Context, settings models.MarketingSettings) error {
+	settings.PostalAddress = strings.TrimSpace(settings.PostalAddress)
+
+	if settings.PostalAddress == "" {
+		use, err := addressUse(ctx, settings)
+		if err != nil {
+			return err
+		}
+		if use != "" {
+			return &Problem{"postal_address", "Add your store's postal address. " + use + ", and those emails have to show it."}
+		}
+	}
+
+	_, _, err := model.UpdateOrCreate[models.MarketingSettings](ctx, db.Values{"store_id": store.From(ctx).ID}, db.Values{
+		"postal_address": settings.PostalAddress, "reply_to": settings.ReplyTo, "sender": settings.Sender,
+		"ask_at_checkout": settings.AskAtCheckout, "consent_text": settings.ConsentText,
+		"signup_form": settings.SignupForm, "signup_text": settings.SignupText,
+	})
+
+	return err
+}
+
+// addressUse says what sends emails with the postal address in them, if
+// anything does.
+func addressUse(ctx context.Context, settings models.MarketingSettings) (string, error) {
+	if settings.SignupForm {
+		return "People who sign up on your storefront get an email to confirm it", nil
+	}
+
+	storeID := store.From(ctx).ID
+
+	on, err := model.Query[models.MarketingFlow]().WhereEq("store_id", storeID).WhereEq("active", true).Exists(ctx)
+	if err != nil {
+		return "", err
+	}
+	if on {
+		return "You have automatic emails switched on", nil
+	}
+
+	going, err := model.Query[models.MarketingCampaign]().WhereEq("store_id", storeID).
+		WhereIn("status", []string{models.CampaignScheduled, models.CampaignSending}).Exists(ctx)
+	if err != nil || !going {
+		return "", err
+	}
+
+	return "You have a campaign on its way", nil
 }
 
 // OnlyLogged reports whether emails are written to the log and go nowhere,

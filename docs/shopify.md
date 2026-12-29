@@ -83,14 +83,14 @@ Slate copies the title, description, picture, order, search title, and address o
 
 When Slate can't copy a collection's rules, it still makes the collection and tells you why under **Latest imports**, so you know which ones to finish yourself. Copying again brings everything back in line with Shopify, which replaces what you changed about those collections in Slate.
 
-If you only have a handful, you can skip all this. Add them under **Collections** with the same handles as in Shopify, and their addresses stay the same.
+If you only have a handful, you can skip all this. Add them under **Products**, then **Collections**, with the same handles as in Shopify, and their addresses stay the same.
 
 > [!NOTE]
 > Copying has been tried with a made-up store and a made-up file, and the questions Slate asks have been checked against a real Shopify store. The whole copy hasn't been run on a real store yet, so compare a few collections before you rely on it.
 
 ## Old links
 
-Product addresses, `/products/...`, stay the same if your new site uses them too, as the [Astro starter](../templates/astro) does. For the rest, open **Redirects** and choose **Coming from another platform?**. See [Keeping old links working](redirects.md).
+Product addresses, `/products/...`, stay the same if your new site uses them too, as the [Astro starter](../templates/astro) does. For the rest, open **Website**, then **Redirects**, and choose **Coming from another platform?**. See [Keeping old links working](redirects.md).
 
 ## Blog posts and pages
 

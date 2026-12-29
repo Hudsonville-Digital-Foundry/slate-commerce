@@ -30,11 +30,11 @@ What's off stays out of your menu. Switching something off doesn't delete anythi
 
 ## 4. Send email
 
-A new store only writes its emails to the log. Open **Email**, choose SendGrid, Resend, or your own mail server, and [send yourself a test](emails.md#sending-them). Until you do, customers don't get a receipt and can't sign in.
+A new store only writes its emails to the log. Open **Settings**, then **Email**, choose SendGrid, Resend, or your own mail server, and [send yourself a test](emails.md#sending-them). Until you do, customers don't get a receipt and can't sign in.
 
 ## 5. Publish your shop
 
-Slate has no shop of its own until you give it one. Deploy a [storefront](storefronts.md) under **Site**, or connect [your WordPress site](wordpress.md). Until then, visitors see a placeholder.
+Slate has no shop of its own until you give it one. Deploy a [storefront](storefronts.md) under **Website**, then **Site files**, or connect [your WordPress site](wordpress.md). Until then, visitors see a placeholder.
 
 ## 6. Let others in
 

@@ -18,7 +18,7 @@ The store keeps running on the version it had. `./slate status` names the versio
 
 ## The store is slow or stops
 
-Open **System monitor** in the admin. It says when the CPU, memory, disk, or database is running out, also for the past seven days. See [Watching your server](monitor.md).
+Open **System**, then **System monitor**, in the admin. It says when the CPU, memory, disk, or database is running out, also for the past seven days. See [Watching your server](monitor.md).
 
 ## Nobody can sign in
 
@@ -45,7 +45,7 @@ Slate asks the payment provider before it calls an order paid. The webhook makes
 
 ## Images don't upload or don't show
 
-If you use a [bucket](images.md#using-a-bucket-and-a-cdn), open **Image storage** in the admin and save it again. Slate tries the bucket then, and says whether Slate can't write to the bucket or shoppers can't read from it.
+If you use a [bucket](images.md#using-a-bucket-and-a-cdn), open **System**, then **Image storage**, in the admin and save it again. Slate tries the bucket then, and says whether Slate can't write to the bucket or shoppers can't read from it.
 
 ## A video isn't in the shop
 
@@ -53,7 +53,7 @@ Open the product. It says whether the video is waiting, being converted, or fail
 
 ## Customers get no email
 
-A new store only writes them to the log. See [Emails](emails.md). If you've set up sending, open **API and webhooks** and look at **Events that haven't arrived**: it says why an email couldn't be sent. When a mail server can't be reached, your hosting company may [block its port](emails.md#smtp).
+A new store only writes them to the log. See [Emails](emails.md). If you've set up sending, open **System**, then **API and webhooks**, and look at **Events that haven't arrived**: it says why an email couldn't be sent. When a mail server can't be reached, your hosting company may [block its port](emails.md#smtp).
 
 If only one customer gets nothing, SendGrid or Resend may have stopped writing to them. See [Bounces and complaints](marketing.md#bounces-and-complaints).
 

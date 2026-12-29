@@ -11,7 +11,7 @@ You need WordPress 6.4 or later and a Slate store that shoppers can reach, such 
 
 1. Download `slate-commerce.zip` from the version of Slate that you run, on [the releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases). In WordPress, open **Plugins**, **Add New**, **Upload Plugin**, and activate it.
 2. Open **Settings**, **Slate**, and enter the address of your store.
-3. In Slate's admin under **Stores**, edit your store and enter your WordPress site as the **Address of the site**, so that the checkout and emails link back to it.
+3. In Slate's admin under **Settings**, then **Stores**, edit your store and enter your WordPress site as the **Address of the site**, so that the checkout and emails link back to it.
 
 The plugin adds six pages:
 
@@ -84,7 +84,7 @@ If Slate is down, WordPress keeps showing the products it already knows for up t
 
 ## Previews
 
-To [preview a product](products.md#previewing-a-product) before shoppers can see it, first tell Slate where your products are: under **Marketing**, set **Product page address** to `/product/{handle}`. **Preview** then opens the product on your WordPress site, in your own theme. The plugin never keeps a preview, so you always see what you saved last.
+To [preview a product](products.md#previewing-a-product) before shoppers can see it, first tell Slate where your products are: under **Website**, then **Settings**, set **Product page address** to `/product/{handle}`. **Preview** then opens the product on your WordPress site, in your own theme. The plugin never keeps a preview, so you always see what you saved last.
 
 ## Search engines
 

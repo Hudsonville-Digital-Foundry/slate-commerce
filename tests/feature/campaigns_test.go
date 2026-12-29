@@ -355,10 +355,10 @@ func TestTheMailProviderReportsBounces(t *testing.T) {
 		t.Fatalf("without a secret: %d", status)
 	}
 
-	manager := signIn(client.NewBrowser(), models.RoleManager)
-	manager.PutJSON("/admin/marketing/webhook", obj{"webhook_secret": "nope"}).AssertInvalid("webhook_secret")
+	owner := signIn(client.NewBrowser(), models.RoleOwner)
+	owner.PutJSON("/admin/email/webhook", obj{"webhook_secret": "nope"}).AssertInvalid("webhook_secret")
 	// Whoever has two accounts enters the secrets of both...
-	manager.PutJSON("/admin/marketing/webhook", obj{"webhook_secret": "whsec_b3RoZXI=  " + secret}).AssertRedirectContains("")
+	owner.PutJSON("/admin/email/webhook", obj{"webhook_secret": "whsec_b3RoZXI=  " + secret}).AssertRedirectContains("")
 
 	if status := tell(now.Add(-10*time.Minute), bounce); status != 400 {
 		t.Fatalf("an old webhook: %d", status)
@@ -385,7 +385,7 @@ func TestTheMailProviderReportsBounces(t *testing.T) {
 	for _, email := range []string{"a@example.com", "c@example.com"} {
 		customer, err := model.Query[models.Customer]().WhereEq("email", email).First(ctx)
 		must(t, err)
-		manager.PutJSON("/admin/customers/"+text(customer.ID)+"/subscription", obj{"store_id": 1, "subscribed": true})
+		owner.PutJSON("/admin/customers/"+text(customer.ID)+"/subscription", obj{"store_id": 1, "subscribed": true})
 	}
 	client.AssertDatabaseCount("email_suppressions", 2)
 	client.AssertDatabaseHas("customers", db.Values{"email": "c@example.com", "accepts_marketing": false})

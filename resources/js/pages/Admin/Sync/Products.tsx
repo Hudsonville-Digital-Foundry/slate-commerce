@@ -1,8 +1,7 @@
 import { Link } from '@inertiajs/react';
 
-import { Empty, Pager, Search } from '@/components/admin';
+import { Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Select } from '@/components/field';
-import { SyncHeader } from '@/components/sync';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -38,7 +37,7 @@ function standing(product: SyncProduct, connection: SyncConnection): [string, 's
 export default function Products({ products, connections, filters }: Props) {
     return (
         <>
-            <SyncHeader title="Synced products" />
+            <PageHeader title="Synced products" />
             <Search path="/admin/sync/products" placeholder="Title, SKU or barcode" filters={filters}>
                 <Select
                     name="show"

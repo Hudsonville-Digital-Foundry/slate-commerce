@@ -35,7 +35,7 @@ export default function Site({ releases, url, has_server: hasServer }: Props) {
     if (hasServer) {
         return (
             <>
-                <PageHeader ofStore title="Site">
+                <PageHeader ofStore title="Site files">
                     <Button asChild variant="outline">
                         <a href={url} target="_blank" rel="noreferrer">
                             View site
@@ -56,7 +56,7 @@ export default function Site({ releases, url, has_server: hasServer }: Props) {
 
     return (
         <>
-            <PageHeader ofStore title="Site">
+            <PageHeader ofStore title="Site files">
                 {releases.some((release) => release.active) && (
                     <>
                         <Button asChild variant="outline">
