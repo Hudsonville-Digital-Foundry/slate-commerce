@@ -206,7 +206,7 @@ END
 mkdir "$work/bucket"
 chmod 777 "$work/bucket"
 chmod a+r "$work/bucket.py"
-docker run -d --name slate-test-bucket --network "$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$(docker compose ps -q db)")" \
+docker run -d --name slate-test-bucket --user "$(id -u)" --network "$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$(docker compose ps -q db)")" \
     -v "$work/bucket.py:/bucket.py:ro" -v "$work/bucket:/files" python:3.13-alpine python /bucket.py > /dev/null
 files 'head -c 20000000 /dev/urandom > storage/app/public/large'
 # An owner saves the bucket in the admin, which encrypts its keys.
