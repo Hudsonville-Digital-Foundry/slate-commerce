@@ -230,6 +230,8 @@ func (s *Shelves) Take(parts []Part, quantity int64) (taken []Taken, made, short
 		if len(limited) > 0 {
 			units = s.at(id, limited, left)
 			left -= units
+			// No location has a complete one anymore, so each of these waits.
+			made += units
 		}
 
 		for _, p := range limited {
@@ -246,12 +248,12 @@ func (s *Shelves) Take(parts []Part, quantity int64) (taken []Taken, made, short
 	}
 
 	if len(limited) > 0 {
-		short = left
+		return taken, made, left
 	}
 	for _, p := range makeable {
-		missing := (quantity-short)*p.Quantity - takes[p.VariantID]
+		missing := quantity*p.Quantity - takes[p.VariantID]
 		made = max(made, (missing+p.Quantity-1)/p.Quantity)
 	}
 
-	return taken, made, short
+	return taken, made, 0
 }

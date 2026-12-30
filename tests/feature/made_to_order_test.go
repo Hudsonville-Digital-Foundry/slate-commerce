@@ -1,12 +1,14 @@
 package feature_test
 
 import (
+	"fmt"
 	"testing"
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/prints"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -202,6 +204,26 @@ func TestABundleUsesLeftoversAndPrintsTheRest(t *testing.T) {
 	}
 	if got := inShop(t, client, "starter-set"); got["availability"] != "sold_out" {
 		t.Fatalf("the shop says %v", got)
+	}
+}
+
+func TestLeftoversInTwoPlacesDontCompleteABundle(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	newBambuddy(t, client)
+	enable(t, ctx, "test_payments", nil)
+	flatRate(t, ctx, 0)
+	boxcar, caboose, paint := makes(t, client, "Boxcar", 1), makes(t, client, "Caboose", 0), sell(t, ctx, "Paint", 500, 1)
+	attic := models.Location{Name: "Attic", SellsOnline: true, Position: 1}
+	must(t, model.Create(ctx, &attic))
+	for _, v := range []models.Variant{caboose, paint} {
+		must(t, inventory.SetOnHand(ctx, 1, inventory.Movement{VariantID: v.ID, LocationID: attic.ID, Key: fmt.Sprintf("attic:%d", v.ID)}))
+	}
+
+	set := bundleOf(t, ctx, "Train", 2000, in(boxcar, 1), in(caboose, 1), in(paint, 1))
+	order := buyBundle(t, client, set, 2, 4000)
+	if made := order.Items[0].MadeQuantity; made != 2 {
+		t.Fatalf("%d of the 2 trains wait for a print", made)
 	}
 }
 
