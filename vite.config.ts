@@ -21,6 +21,7 @@ export default defineConfig(({ isSsrBuild }) => ({
             '**/*.{yaml,yml}',
             'resources/views/**',
             'packages/storefront/src/api.ts',
+            'mcp/inputs.json',
         ],
     },
     plugins: lazyPlugins(() => [

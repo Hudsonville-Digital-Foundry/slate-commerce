@@ -121,7 +121,14 @@ export default defineConfig({
                 {
                     label: 'Running your store',
                     collapsed: true,
-                    items: ['docs/staff', 'docs/phones', 'docs/emails', 'docs/reports', 'docs/stores'],
+                    items: [
+                        'docs/staff',
+                        'docs/assistants',
+                        'docs/phones',
+                        'docs/emails',
+                        'docs/reports',
+                        'docs/stores',
+                    ],
                 },
                 {
                     label: 'Moving to Slate',

@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/account"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/applications"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/articles"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/assistants"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/brandfiles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
@@ -759,6 +760,13 @@ func setupRoutes(route *routing.Router) {
 	connecting.Post("/integrations/endpoints", integrations.StoreEndpoint)
 	connecting.Delete("/integrations/endpoints/{endpoint}", integrations.DestroyEndpoint)
 	connecting.Post("/integrations/deliveries/{delivery}/retry", integrations.Retry)
+
+	assisting := route.Middleware(policies.Require(access.ConnectAssistants))
+	assisting.Get("/assistants", assistants.Index)
+	assisting.Post("/assistants", assistants.Store)
+	assisting.Delete("/assistants/{connection}", assistants.Destroy)
+	assisting.Get("/assistants/authorize", assistants.CreateAuthorization)
+	assisting.Post("/assistants/authorize", assistants.StoreAuthorization)
 
 	publishing.Get("/site", sites.Index)
 	publishing.Post("/site", sites.Store).Limits(web.Limits{Uploads: sites.UploadLimit}).Timeout(10 * time.Minute)

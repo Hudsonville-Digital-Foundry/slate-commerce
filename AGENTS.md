@@ -62,6 +62,15 @@ After an update, staff see what changed since they last looked (`whatsnew/`). A 
 - Say what someone can do now and where to find it, in one or two sentences. Leave out what only developers notice.
 - `For` lists the permissions of the people it's about, and `Desk` is for pages that come with a module. `Guide` is the file in `docs/`.
 
+## AI assistants
+
+Assistants work with the store through the MCP server in `mcp/`. Its tools call the admin's own routes, so permissions, checks, and messages are those of the admin.
+
+- A new admin route needs a tool in `mcp/tools_*.go`, or a reason in `mcp/without.go` not to have one. A test fails otherwise. Leave out what hands out access, such as staff, keys, and passwords.
+- Run `go generate ./mcp` when a route or a form changed. It writes down what the forms take in `mcp/inputs.json`, with the comments of their fields, which assistants read.
+- A tool for a `PUT` names the page in `From` that shows the record, so that what an assistant leaves out stays. When that page shows a field under another name, say so in `Called`. Add the record to `TestAnUpdateKeepsWhatNobodyMentioned`.
+- Say in `Text` what comes of it, such as an email to the customer, and set `Reaches`.
+
 ## The tour
 
 New staff learn their work in a practice store (`resources/js/lib/practice/`). It shows the real pages with made-up data, and answers every request in the browser, so nothing reaches the server.

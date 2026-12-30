@@ -8,6 +8,7 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // write it.
 var Releases = []Release{
 	{"v0.1.0-beta.13", []Note{
+		{Title: "Ask an AI assistant about your store", Text: "Connect Claude or another assistant under System, then AI assistants. It can look things up and do chores for you, never gets further than you do, and you decide whether it may change anything.", Guide: "assistants", For: about(access.ConnectAssistants)},
 		{Title: "Sell your leftovers before you make more", Text: "If you make something to order but have a few on the shelf, count them and turn on Make more when it runs out on the product. Orders use up your stock first, and only the rest goes to your printers.", Guide: "inventory", For: about(access.EditProducts, access.WorkOnPrints)},
 		{Title: "Give your checkout the look of your site", Text: "Add your logo, colors, and fonts under Website, then Branding. Your checkout, account page, order pages, tickets, and repair pages use them right away, and each of your stores can have its own look.", Guide: "website", For: about(access.ManageWebsite)},
 		{Title: "Install Slate as an app behind another sign-in", Text: "If your admin sits behind a sign-in such as Cloudflare's, Install as an app works there too now. Open the menu on your phone and tap it.", Guide: "phones"},

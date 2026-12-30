@@ -155,7 +155,7 @@ var shared = []string{
 	"/consignors/{customer}", "/guides/{repair_guide}", "/parts/{part}", "/parts/orders/{part_order}", "/suppliers/{supplier}",
 	"/print-files/library/{file}", "/print-files/{print_file}", "/marketing/social/products/{product}",
 	"/settings/locations/{location}", "/settings/boxes/{box}", "/settings/tax-rates/{tax_rate}", "/reports/{report}", "/dashboards/{dashboard}", "/report-emails/{email}",
-	"/choose-password/{token}", "/first-account/{token}", "/setup/{step}",
+	"/choose-password/{token}", "/first-account/{token}", "/setup/{step}", "/assistants/{connection}",
 	// Only for people who work on every store...
 	"/sync/", "/modules/", "/stores/", "/staff/", "/integrations/",
 }

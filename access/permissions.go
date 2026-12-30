@@ -59,19 +59,20 @@ const (
 	ManageMarketing Permission = "marketing.manage"
 	ManageWebsite   Permission = "website.manage"
 
-	ManageSettings Permission = "settings.manage"
-	RunImports     Permission = "imports.run"
-	ViewSync       Permission = "sync.view"
-	FollowSync     Permission = "sync.follow"
-	SetUpSync      Permission = "sync.setup"
-	ManageModules  Permission = "modules.manage"
-	ManageEmail    Permission = "email.manage"
-	PublishSite    Permission = "site.publish"
-	ManageAPI      Permission = "api.manage"
-	ManageStores   Permission = "stores.manage"
-	ManageStaff    Permission = "staff.manage"
-	ViewMonitor    Permission = "monitor.view"
-	ManageSystem   Permission = "system.manage"
+	ManageSettings    Permission = "settings.manage"
+	RunImports        Permission = "imports.run"
+	ViewSync          Permission = "sync.view"
+	FollowSync        Permission = "sync.follow"
+	SetUpSync         Permission = "sync.setup"
+	ManageModules     Permission = "modules.manage"
+	ManageEmail       Permission = "email.manage"
+	PublishSite       Permission = "site.publish"
+	ManageAPI         Permission = "api.manage"
+	ConnectAssistants Permission = "assistants.connect"
+	ManageStores      Permission = "stores.manage"
+	ManageStaff       Permission = "staff.manage"
+	ViewMonitor       Permission = "monitor.view"
+	ManageSystem      Permission = "system.manage"
 )
 
 // Info describes a permission to whoever puts a role together.
@@ -179,6 +180,7 @@ var Groups = []Group{
 		{ID: ManageStores, Name: "Add and change stores", EveryStore: true, least: owners},
 		{ID: ManageStaff, Name: "Manage staff and roles", Help: "They can only give someone what they can do themselves.", EveryStore: true, least: owners},
 		{ID: ManageAPI, Name: "Manage API keys and webhooks", Help: "Only for people you trust with everything, because webhooks send your orders and customers to other software.", EveryStore: true, least: owners},
+		{ID: ConnectAssistants, Name: "Connect AI assistants", Help: "An assistant such as Claude can then see and do what they can. What it looks up goes to the company behind it.", least: owners},
 		{ID: ViewMonitor, Name: "See the system monitor", EveryStore: true, least: owners},
 		{ID: ManageSystem, Name: "Install updates", Help: "Also switch everything on again in a store you restored from a backup.", EveryStore: true, least: owners},
 	}},

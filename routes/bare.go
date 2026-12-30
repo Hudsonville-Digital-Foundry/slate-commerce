@@ -15,4 +15,6 @@ func Bare(route *routing.Router, _ *config.Config) {
 	route.Get("/brand-files/{file}", brand.Show)
 	route.Get("/admin/app.webmanifest", webapp.ShowManifest)
 	route.Get("/admin/worker.js", webapp.ShowWorker)
+
+	assistantRoutes(route)
 }

@@ -78,6 +78,7 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
 - **Shipping labels.** Slate has never bought one from Shippo itself. [Try a test token first](shipping-labels.md#trying-it).
 - **3D printing.** Orders have gone to a real [Bambuddy](bambuddy.md) server, but with a pretend printer. [Start with one small print](bambuddy.md#trying-it). [Printago](printago.md) has never had an order from Slate at all, so [try that one](printago.md#trying-it) before you count on it.
+- **AI assistants.** We tried the [connection](assistants.md) with the standard software that assistants are built with, but not from Claude or ChatGPT themselves. Start with **Look things up**.
 - **Text messages.** Slate has never sent one through Twilio itself. [Start with your own phone](texts.md#setting-it-up).
 - **Social media.** Posts have never gone to a real Facebook, Instagram, Threads, or Bluesky account. [Start with one post](social-media.md) on each.
 - **Square.** Start with a Square sandbox.
