@@ -5,3 +5,4 @@ export * from './gallery.js';
 export * from './image.js';
 export * from './money.js';
 export * from './product.js';
+export * from './status.js';

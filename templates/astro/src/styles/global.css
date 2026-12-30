@@ -376,6 +376,17 @@ button.plain {
     backdrop-filter: blur(10px);
 }
 
+.store-notice {
+    margin: 0;
+    padding: 0.75rem 0;
+    background: var(--highlight);
+    color: #1f292e;
+}
+
+.store-notice .wrap {
+    display: block;
+}
+
 .top nav {
     display: flex;
     flex-wrap: wrap;

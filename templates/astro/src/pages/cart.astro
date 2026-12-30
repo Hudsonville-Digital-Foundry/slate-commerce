@@ -41,7 +41,7 @@ import Page from '../layouts/Page.astro';
 <script>
     import { formatMoney } from '@slate-commerce/storefront';
 
-    import { cart, make } from '../lib/browser';
+    import { cart, explain, make, status } from '../lib/browser';
 
     const root = document.querySelector<HTMLElement>('#cart')!;
     const template = document.querySelector<HTMLTemplateElement>('#line')!;
@@ -71,7 +71,9 @@ import Page from '../layouts/Page.astro';
 
         if (!current || current.lines.length === 0) {
             if (error) {
-                root.append(alert(error.message));
+                root.append(alert(explain(error)));
+
+                return;
             }
 
             root.append(empty.content.cloneNode(true));
@@ -83,7 +85,7 @@ import Page from '../layouts/Page.astro';
         const list = make('ul', 'lines');
 
         if (error) {
-            left.append(alert(error.message));
+            left.append(alert(explain(error)));
         }
 
         for (const line of current.lines) {
@@ -152,6 +154,7 @@ import Page from '../layouts/Page.astro';
         total.append(make('span', '', 'Subtotal'), make('strong', '', formatMoney(current.subtotal, current.currency)));
         const checkout = make('a', 'button', 'Check out');
         checkout.href = current.checkout_url;
+        checkout.hidden = !status.getState().open;
         const more = make('a', 'more quiet', 'Keep shopping');
         more.href = '/';
         summary.append(total, make('p', 'quiet', current.taxes_included ? 'Any tax is included. Delivery is added at checkout.' : 'Delivery and tax are added at checkout.'), checkout, more);
@@ -159,6 +162,7 @@ import Page from '../layouts/Page.astro';
     };
 
     cart.subscribe(render);
+    status.subscribe(render);
 
     // Until the first answer from Slate, the page says that it is loading...
     if (cart.getState().cart) {

@@ -101,6 +101,13 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                 </a>
             </nav>
         </header>
+        <div role="status">
+            <p class="store-notice" id="store-notice" hidden>
+                <span class="wrap">
+                    <strong>You can look around, but you can't check out right now.</strong> The store is taking a short break. Anything in your cart will still be there when it's back.
+                </span>
+            </p>
+        </div>
         <main>
             <slot />
         </main>
@@ -159,7 +166,7 @@ const here = Astro.url.pathname.replace(/\/$/, '');
         <script>
             import { SlateError } from '@slate-commerce/storefront';
 
-            import { cart, slate } from '../lib/browser';
+            import { cart, slate, status as store } from '../lib/browser';
 
             const count = document.querySelector('#cart-count')!;
 
@@ -170,7 +177,23 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                 count.setAttribute('aria-label', units === 1 ? '1 item' : `${units} items`);
             });
             // The state holds the error, and the cart page shows it...
-            cart.load().catch(() => undefined);
+            const load = (): Promise<void> =>
+                cart.load().catch((error) => {
+                    if (!(error instanceof SlateError) || error.status >= 500) {
+                        void store.back().then(load);
+                    }
+                });
+            void load();
+
+            store.subscribe(() => {
+                const { open } = store.getState();
+                document.querySelector<HTMLElement>('#store-notice')!.hidden = open;
+
+                if (open) {
+                    void load();
+                }
+            });
+            store.watch();
 
             const signup = document.querySelector<HTMLFormElement>('#signup');
 
