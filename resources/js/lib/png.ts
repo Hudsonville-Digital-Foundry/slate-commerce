@@ -31,8 +31,11 @@ export async function toPNG(file: File): Promise<File> {
 /** An SVG may only have a viewBox, and browsers don't agree on how big it is then. */
 async function sizeOf(file: File, image: HTMLImageElement): Promise<[number, number]> {
     if (file.type === 'image/svg+xml') {
-        const root = new DOMParser().parseFromString(await file.text(), 'image/svg+xml').documentElement;
-        const [, , width, height] = (root.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
+        const viewBox = /<svg\b[^>]*?\sviewBox\s*=\s*["']([^"']+)["']/.exec(await file.text())?.[1] ?? '';
+        const [, , width, height] = viewBox
+            .trim()
+            .split(/[\s,]+/)
+            .map(Number);
 
         if (width && height) {
             return [width, height];
