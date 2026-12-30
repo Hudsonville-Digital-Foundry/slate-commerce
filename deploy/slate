@@ -334,11 +334,14 @@ backup() {
 # copy_to_places FILE. Slate knows the places and has the keys to them, and gets
 # the file through its input, because it can't read what is in this folder.
 copy_to_places() {
-    # A version from before there were places doesn't know this command...
     if ! places=$(docker compose run --rm -T --no-deps migrate backups:record "${1##*/}" "$(wc -c < "$1" | tr -d ' ')" \
         "$(cd backups && ls slate-*.tar.gz | paste -sd , -)" < /dev/null); then
-        say "Slate couldn't take note of this backup, so it's only on this server."
-        return 0
+        # A version from before there were places doesn't know this command...
+        if known=$(docker compose run --rm -T --no-deps migrate list < /dev/null) && ! printf '%s' "$known" | grep -q backups:record; then
+            say "This version of Slate can't copy backups, so it's only on this server."
+            return 0
+        fi
+        fail "The backup is on this server, but Slate couldn't take note of it, so it wasn't copied anywhere. See updates.log on the server."
     fi
 
     missed=

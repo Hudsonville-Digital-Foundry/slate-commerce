@@ -265,6 +265,12 @@ cron && { echo "A backup that wasn't copied counts as done."; exit 1; }
 expect "State" "$(says BACKUP_STATE)" failed
 expect "Copies" "$(copies)" "deleted done done done failed failed"
 rm "$work/bucket/closed"
+sql "alter table backups rename to hidden"
+sleep 1
+asks backup 3
+cron && { echo "A backup that Slate couldn't take note of counts as done."; exit 1; }
+expect "State" "$(says BACKUP_STATE)" failed
+sql "alter table hidden rename to backups"
 sql "delete from backup_places"
 docker rm -f slate-test-bucket > /dev/null
 files 'rm storage/app/public/large'

@@ -324,6 +324,16 @@ func TestASetUpIsReadyOnceABackupIsSomewhereElse(t *testing.T) {
 	if !ready() {
 		t.Fatal("a backup in a bucket doesn't count")
 	}
+
+	place := backupsPath + "/places/" + text(int64(s.owner.Get(backupsPath).Prop[float64]("places.0.id")))
+	s.owner.PutJSON(place, bucket.place(obj{"keep": 9})).AssertOK()
+	if !ready() {
+		t.Fatal("keeping fewer copies forgets the ones that are there")
+	}
+	s.owner.PutJSON(place, bucket.place(obj{"folder": "elsewhere"})).AssertOK()
+	if ready() {
+		t.Fatal("a copy in the old place counts for the new one")
+	}
 }
 
 func TestAPausedCopyLeavesTheRealStoresBackupsAlone(t *testing.T) {

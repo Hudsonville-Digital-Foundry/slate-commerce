@@ -71,14 +71,14 @@ func Places(ctx context.Context) ([]Place, error) {
 // SavePlace adds a place, or changes the row, once it has tried it. An empty
 // secret key keeps the one that is stored, because the form never shows it.
 func SavePlace(ctx context.Context, row *models.BackupPlace, p Place) error {
-	now := images.Bucket{}
+	before := Place{}
 	if row.ID != 0 {
-		now = placeOf(*row).Bucket
+		before = placeOf(*row)
 	}
 
 	// Nobody but the owners should get at a backup, so there is no public address...
 	p.URL = ""
-	bucket, err := p.Bucket.Checked(now)
+	bucket, err := p.Bucket.Checked(before.Bucket)
 	if problem, ok := errors.AsType[*images.Problem](err); ok {
 		return &Problem{problem.Field, problem.Message}
 	}
@@ -126,7 +126,19 @@ func SavePlace(ctx context.Context, row *models.BackupPlace, p Place) error {
 		"access_key": p.AccessKey, "secret_key": p.SecretKey,
 	})
 
-	return models.Save(ctx, row.ID, row)
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := models.Save(ctx, row.ID, row); err != nil {
+			return err
+		}
+		if before.ID == 0 || (before.Bucket.Same(p.Bucket) && before.Folder == p.Folder) {
+			return nil
+		}
+
+		// The copies are still in the old place, and none has arrived in this one...
+		_, err := model.Query[models.BackupCopy]().WhereEq("backup_place_id", row.ID).Delete(ctx)
+
+		return err
+	})
 }
 
 // try writes a small file to a place, and makes sure that strangers can't read it.
