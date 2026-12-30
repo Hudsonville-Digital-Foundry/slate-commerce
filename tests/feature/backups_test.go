@@ -359,3 +359,55 @@ func TestAPausedCopyLeavesTheRealStoresBackupsAlone(t *testing.T) {
 		t.Fatalf("files: %v", got)
 	}
 }
+
+func TestStaffHearAboutABackupMadeByHand(t *testing.T) {
+	bucket := newBucket(t)
+	s := newServer(t, "v0.2.0")
+	s.says(t, "ADMIN=on")
+	sent := mailtest.New(s.Client)
+	robin := colleague(s.Client, models.RoleOwner, alerts.Backups)
+	s.owner.PostJSON(backupsPath+"/places", bucket.place(nil)).AssertOK()
+
+	bucket.refuse = http.MethodPut
+	if failed := s.backsUp(t, "slate-1.tar.gz"); len(failed) != 1 {
+		t.Fatalf("got %v", failed)
+	}
+	must(t, s.Tick("backups"))
+	must(t, s.Tick("backups"))
+	deliverEvents(t, s.Client)
+	sent.AssertSent(func(m mails.Alert, e *mail.Email) bool {
+		return e.HasTo(robin.Email) && strings.Contains(m.Text, "couldn't be copied to shop")
+	})
+	s.owner.Get(backupsPath).AssertProp("plan.enabled", false).AssertProp("plan.keep", 14)
+	s.wantRequest(t, "")
+}
+
+// interrupted does something else once someone starts to read.
+type interrupted struct {
+	*strings.Reader
+	do func()
+}
+
+func (i *interrupted) Read(p []byte) (int, error) {
+	if i.do != nil {
+		i.do()
+		i.do = nil
+	}
+
+	return i.Reader.Read(p)
+}
+
+func TestACopyOnItsWayDoesntCountForWhereAPlaceMoved(t *testing.T) {
+	bucket := newBucket(t)
+	s := newServer(t, "v0.2.0")
+	s.owner.PostJSON(backupsPath+"/places", bucket.place(nil)).AssertOK()
+	id := text(int64(s.owner.Get(backupsPath).Prop[float64]("places.0.id")))
+
+	ids, err := backups.Record(s.Context(), "slate-1.tar.gz", 6, nil)
+	must(t, err)
+	must(t, backups.Copy(s.Context(), "slate-1.tar.gz", ids[0], &interrupted{strings.NewReader("backup"), func() {
+		s.owner.PutJSON(backupsPath+"/places/"+id, bucket.place(obj{"folder": "elsewhere"})).AssertOK()
+	}}))
+
+	s.owner.Get(backupsPath).AssertPropCount("backups.0.copies", 0).AssertProp("state.safe", false)
+}

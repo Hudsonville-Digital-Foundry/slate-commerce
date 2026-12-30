@@ -125,8 +125,21 @@ func Start(ctx context.Context) error {
 
 // Work asks for the backup that is due, and tells staff when one is missing.
 func Work(ctx context.Context) error {
+	// Someone may make backups by hand and never save a schedule. They hear about
+	// problems too, and this row is where Slate remembers that it told them...
+	saved, err := model.Query[models.BackupSettings]().Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if !saved {
+		now := date.Now(ctx)
+		if _, err := db.Exec(ctx, "insert into backup_settings (id, time_zone, created_at, updated_at) values (1, '', ?, ?) on conflict (id) do nothing", now, now); err != nil {
+			return err
+		}
+	}
+
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		settings, err := model.Query[models.BackupSettings]().WhereEq("enabled", true).LockForUpdate().SkipLocked().First(ctx)
+		settings, err := model.Query[models.BackupSettings]().LockForUpdate().SkipLocked().First(ctx)
 		if db.IsNotFound(err) {
 			return nil
 		}
@@ -135,7 +148,7 @@ func Work(ctx context.Context) error {
 		}
 
 		now := date.Now(ctx)
-		if settings.NextAt != nil && !settings.NextAt.After(now) {
+		if settings.Enabled && settings.NextAt != nil && !settings.NextAt.After(now) {
 			err := updates.From(ctx).BackUp(ctx, settings.Keep)
 			if errors.Is(err, updates.ErrBusy) {
 				// Such as with an update, so it's tried again in a minute...

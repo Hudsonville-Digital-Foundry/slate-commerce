@@ -207,21 +207,30 @@ func Copy(ctx context.Context, name string, placeID int64, file io.Reader) error
 	if err != nil {
 		return err
 	}
-	row, err := model.Find[models.BackupPlace](ctx, placeID)
+
+	place, copied := Place{}, models.BackupCopy{}
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		row, err := model.Query[models.BackupPlace]().WhereEq("id", placeID).LockForUpdate().First(ctx)
+		if err != nil {
+			return err
+		}
+		place = placeOf(row)
+		copied, _, err = model.UpdateOrCreate[models.BackupCopy](ctx, db.Values{"backup_id": backup.ID, "backup_place_id": placeID},
+			db.Values{"status": models.CopyRunning, "sent": 0, "problem": "", "updated_at": date.Now(ctx)})
+
+		return err
+	})
 	if err != nil {
 		return err
 	}
-	place := placeOf(row)
 
-	which := db.Values{"backup_id": backup.ID, "backup_place_id": placeID}
+	// The row is gone when the place moved to another bucket in the meantime, and
+	// this copy doesn't count for that one...
 	note := func(values db.Values) error {
 		// The time tells that it's still going on, even when nothing else changed...
 		values["updated_at"] = date.Now(ctx)
-		_, _, err := model.UpdateOrCreate[models.BackupCopy](context.WithoutCancel(ctx), which, values)
+		_, err := model.Query[models.BackupCopy]().WhereEq("id", copied.ID).Update(context.WithoutCancel(ctx), values)
 
-		return err
-	}
-	if err := note(db.Values{"status": models.CopyRunning, "sent": 0, "problem": ""}); err != nil {
 		return err
 	}
 
