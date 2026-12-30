@@ -243,7 +243,7 @@ func Copy(ctx context.Context, name string, placeID int64, file io.Reader) error
 	if err := note(db.Values{"status": models.CopyDone, "sent": backup.Size}); err != nil {
 		return err
 	}
-	if err := makeRoom(ctx, place); err != nil {
+	if err := makeRoom(ctx, copied); err != nil {
 		slog.WarnContext(ctx, "Slate couldn't delete old backups", "place", place.Label(), "error", err)
 
 		return note(db.Values{"problem": "It arrived, but Slate couldn't delete older ones there. The answer was: " + err.Error()})
@@ -291,9 +291,30 @@ func (m *meter) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// makeRoom deletes the oldest copies in a place. It only knows the ones that
-// Slate put there, because someone else may use the same folder.
-func makeRoom(ctx context.Context, place Place) error {
+// makeRoom deletes the oldest copies in the place that just got one. It only
+// knows the ones that Slate put there, because someone else may use the same folder.
+func makeRoom(ctx context.Context, copied models.BackupCopy) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		// Nobody can move the place to another bucket until this is done...
+		row, err := model.Query[models.BackupPlace]().WhereEq("id", copied.BackupPlaceID).LockForUpdate().First(ctx)
+		if db.IsNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		// ...and if someone did during the upload, the copies that count are elsewhere.
+		counts, err := model.Query[models.BackupCopy]().WhereEq("id", copied.ID).Exists(ctx)
+		if err != nil || !counts {
+			return err
+		}
+
+		return deleteOld(ctx, placeOf(row))
+	})
+}
+
+func deleteOld(ctx context.Context, place Place) error {
 	if place.Keep == nil {
 		return nil
 	}

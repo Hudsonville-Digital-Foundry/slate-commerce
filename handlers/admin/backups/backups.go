@@ -6,12 +6,8 @@ import (
 	"log/slog"
 
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -72,68 +68,4 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	return respond.Saved(r, err, "The server starts on it within a minute.")
-}
-
-// UpdatePlan changes when backups are made, and how many stay on the server.
-func UpdatePlan(r *web.Request) *web.Response {
-	plan, err := r.Validate[backups.Plan]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	message := "Saved. Slate doesn't make backups by itself anymore."
-	if plan.Enabled {
-		message = "Saved. Slate makes your backups from now on."
-	}
-
-	return respond.Saved(r, backups.Save(r, plan), message)
-}
-
-type placeForm struct {
-	images.Bucket
-	SecretKey string `json:"secret_key"`
-	Folder    string `json:"folder"`
-	Keep      *int   `json:"keep"`
-}
-
-func (f *placeForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Name, rule.Max(255)),
-		rule.Field(&f.Endpoint, rule.Max(255)),
-		rule.Field(&f.Region, rule.Max(100)),
-		rule.Field(&f.AccessKey, rule.Max(255)),
-		rule.Field(&f.SecretKey, rule.Max(255)),
-		rule.Field(&f.Folder, rule.Max(200)),
-	)
-}
-
-// SavePlace adds or changes a bucket that gets copies.
-func SavePlace(r *web.Request) *web.Response {
-	f, err := r.Validate[placeForm]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	row := models.BackupPlace{}
-	if r.PathValue("place") != "" {
-		if row, err = model.FromRoute[models.BackupPlace](r, "place"); err != nil {
-			return web.Fail(err)
-		}
-	}
-
-	bucket := f.Bucket
-	bucket.SecretKey = f.SecretKey
-	err = backups.SavePlace(r, &row, backups.Place{Bucket: bucket, Folder: f.Folder, Keep: f.Keep})
-
-	return respond.Saved(r, err, "Slate tried the bucket and it works. Your next backup goes there too.")
-}
-
-// DestroyPlace stops copying to a bucket. What is in it stays.
-func DestroyPlace(r *web.Request) *web.Response {
-	place, err := model.FromRoute[models.BackupPlace](r, "place")
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return respond.Saved(r, model.Delete(r, &place), "Removed. The copies in that bucket are still there.")
 }

@@ -163,7 +163,21 @@ func Work(ctx context.Context) error {
 				return err
 			}
 
-			return model.Update(ctx, &settings, db.Values{"next_at": next(settings.EveryHours, settings.Hour, zone, now), "due_at": now})
+			values := db.Values{"next_at": next(settings.EveryHours, settings.Hour, zone, now)}
+
+			// One that never came stays due, or a frequent schedule would push the
+			// moment ahead each time before anyone hears about it...
+			came := settings.DueAt == nil
+			if !came {
+				if came, err = model.Query[models.Backup]().Where("made_at", ">=", *settings.DueAt).Exists(ctx); err != nil {
+					return err
+				}
+			}
+			if came {
+				values["due_at"] = now
+			}
+
+			return model.Update(ctx, &settings, values)
 		}
 
 		return watch(ctx, settings)

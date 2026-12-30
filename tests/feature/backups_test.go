@@ -429,3 +429,46 @@ func TestAnOlderBackupThatArrivesLastDoesntPushOutANewerOne(t *testing.T) {
 	}
 	s.owner.Get(backupsPath).AssertProp("state.safe", true).AssertProp("backups.1.copies.0.status", models.CopyDeleted)
 }
+
+func TestACopyOnItsWayDeletesNothingWhereAPlaceMoved(t *testing.T) {
+	bucket := newBucket(t)
+	s := newServer(t, "v0.2.0")
+	s.owner.PostJSON(backupsPath+"/places", bucket.place(obj{"keep": 1})).AssertOK()
+	id := text(int64(s.owner.Get(backupsPath).Prop[float64]("places.0.id")))
+
+	ids, err := backups.Record(s.Context(), "slate-1.tar.gz", 6, nil)
+	must(t, err)
+	must(t, backups.Copy(s.Context(), "slate-1.tar.gz", ids[0], &interrupted{strings.NewReader("backup"), func() {
+		s.owner.PutJSON(backupsPath+"/places/"+id, bucket.place(obj{"folder": "elsewhere", "keep": 5})).AssertOK()
+		for _, name := range []string{"slate-2.tar.gz", "slate-3.tar.gz"} {
+			s.Travel(time.Minute)
+			s.backsUp(t, name)
+		}
+	}}))
+
+	s.owner.Get(backupsPath).AssertProp("state.safe", true).AssertProp("backups.0.copies.0.status", models.CopyDone).
+		AssertProp("backups.1.copies.0.status", models.CopyDone)
+}
+
+func TestStaffHearAboutMissingBackupsOnAFrequentSchedule(t *testing.T) {
+	s := newServer(t, "v0.2.0")
+	s.says(t, "ADMIN=on")
+	sent := mailtest.New(s.Client)
+	colleague(s.Client, models.RoleOwner, alerts.Backups)
+	s.owner.PutJSON(backupsPath+"/plan", plan(obj{"every_hours": 3})).AssertOK()
+
+	for range 3 {
+		s.TravelTo(s.owner.Get(backupsPath).Prop[time.Time]("plan.next_at"))
+		must(t, s.Tick("backups"))
+		s.takes(t, "backup 7")
+		s.Travel(time.Minute)
+		must(t, s.Tick("backups"))
+	}
+	// Once to each of the two owners...
+	deliverEvents(t, s.Client)
+	sent.AssertSentTimes[mails.Alert](2)
+
+	s.backsUp(t, "slate-1.tar.gz")
+	must(t, s.Tick("backups"))
+	s.owner.Get("/admin").AssertProp("backup_trouble", "")
+}
