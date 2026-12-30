@@ -274,6 +274,28 @@ func TestAnUpdateOfADashboardKeepsItsReports(t *testing.T) {
 	}
 }
 
+func TestAssistantsStartCampaignsFromATemplate(t *testing.T) {
+	client := tests.New(t)
+	sell(t, client.Context(), "Blue mug", 1800, 4)
+	claude := connect(t, client, staff(client, models.RoleOwner), true)
+	tables := []string{"marketing_campaigns"}
+
+	for _, template := range claude.do("campaigns_list_templates", obj{})["templates"].([]any) {
+		claude.do("campaigns_create_from_template", obj{"template": template.(obj)["id"]})
+		id, err := db.SelectOne[int64](client.Context(), "select max(id) from marketing_campaigns")
+		must(t, err)
+
+		before := rowsOf(t, client, tables)
+		claude.do("campaigns_update", obj{"campaign_id": id})
+		if after := rowsOf(t, client, tables); after != before {
+			t.Errorf("it was\n%s\nand now it's\n%s", before, after)
+		}
+	}
+	if count, err := model.Query[models.MarketingCampaign]().Count(client.Context()); err != nil || count < 3 {
+		t.Fatalf("%d campaigns: %v", count, err)
+	}
+}
+
 func TestAssistantsTryOutHowEmailsLook(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"MAIL_MAILER": "resend", "RESEND_API_KEY": "re_1"}))
 	sent := mailtest.New(client)

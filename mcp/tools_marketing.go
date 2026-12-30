@@ -7,7 +7,11 @@ const (
 )
 
 var campaignFields = map[string]string{
-	"blocks":               "The email from top to bottom. kind is heading, text, image, button, product, or divider. heading and text use text, image uses image_url and text for what it shows, button uses text and url, and product uses product_id.",
+	"blocks": "The email from top to bottom, with up to 50 parts. kind is heading, text, image, button, product, discount, columns, space, or divider. heading uses text. text uses html with p, br, strong, em, u, s, ul, ol, li, and a, or plain text in text. " +
+		"image uses image_url, text for what it shows, and url. button uses text and url. product uses product_ids, or source with newest or popular and a count, up to 12. per_row is up to 3, and button is the text of a button below each. " +
+		"discount uses code, which has to be there already, and text above it. columns has two lists of parts in columns, which can't have columns themselves, and wide is left, right, or empty. " +
+		"align is empty, center, or right. size is small, medium, or large, or bleed for an image from edge to edge. tone is the background: empty, soft, button, header, or own with a color such as #ffefce. " +
+		"{first_name|there} becomes the first name, or there without one. An email with something in square brackets, as in templates, can't go out until that is filled in. Leave id out for a new part.",
 	"marketing_segment_id": "The segment that gets it, or null for every subscriber.",
 	"name":                 "What staff call it.", "preview_text": "The line that inboxes show after the subject.",
 }
@@ -43,6 +47,8 @@ var marketingTools = []Tool{
 	{Name: "campaigns_list", Title: "List email campaigns", Route: "GET /marketing/campaigns", Text: "Lists email campaigns with their results. " + page},
 	{Name: "campaigns_get", Title: "Open an email campaign", Route: "GET /marketing/campaigns/{campaign}", Text: "Shows a campaign: its text while it's a draft, and its results after that."},
 	{Name: "campaigns_create", Title: "Draft an email campaign", Route: "POST /marketing/campaigns", Adds: true, Fields: campaignFields, Text: "Saves an email to subscribers as a draft. It sends nothing."},
+	{Name: "campaigns_list_templates", Title: "List templates for email campaigns", Route: "GET /marketing/campaigns/create", Text: "Lists the designs that an email campaign can start from, and the latest campaigns, which campaigns_copy copies."},
+	{Name: "campaigns_create_from_template", Title: "Start an email campaign from a template", Route: "POST /marketing/templates/{template}/campaigns", Adds: true, Texts: []string{"template"}, Text: "Makes a draft from a template, with the store's own look and products. It sends nothing. campaigns_get shows its parts, and what is in square brackets has to be filled in."},
 	{Name: "campaigns_update", Title: "Change an email campaign", Route: "PUT /marketing/campaigns/{campaign}", From: "/marketing/campaigns/{campaign} campaign", Fields: campaignFields, Text: "Changes a campaign that is still a draft. The blocks replace the ones that were there."},
 	{Name: "campaigns_delete", Title: "Delete a draft campaign", Route: "DELETE /marketing/campaigns/{campaign}", Text: "Deletes a campaign that is still a draft."},
 	{Name: "campaigns_copy", Title: "Copy an email campaign", Route: "POST /marketing/campaigns/{campaign}/copies", Adds: true, Text: "Makes a new draft with what another campaign says."},

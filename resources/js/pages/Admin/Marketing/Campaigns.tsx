@@ -1,9 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Send } from 'lucide-react';
-import type { FormEvent } from 'react';
 
-import { EditDialog, Empty, PageHeader, Pager, Status } from '@/components/admin';
-import { TextField } from '@/components/field';
+import { Empty, PageHeader, Pager, Status } from '@/components/admin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -26,7 +24,7 @@ export default function Campaigns({ campaigns, results }: { campaigns: Paginated
             </PageHeader>
             {campaigns.data.length === 0 ? (
                 <Empty icon={Send} title="No campaigns yet">
-                    Write to your subscribers about something new, a sale or a story.
+                    Write to your subscribers about something new, a sale, or a story.
                 </Empty>
             ) : (
                 <Card>
@@ -89,34 +87,9 @@ export default function Campaigns({ campaigns, results }: { campaigns: Paginated
 }
 
 export function NewCampaign() {
-    const form = useForm({
-        name: '',
-        blocks: [
-            { kind: 'heading', text: '' },
-            { kind: 'text', text: '' },
-        ],
-    });
-
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        form.post('/admin/marketing/campaigns');
-    };
-
     return (
-        <EditDialog title="New campaign" trigger={<Button>New campaign</Button>}>
-            {() => (
-                <form onSubmit={submit} className="grid gap-4">
-                    <TextField
-                        label="Name"
-                        help="Only your staff sees it, such as Spring sale."
-                        required
-                        value={form.data.name}
-                        error={form.errors.name}
-                        onChange={(name) => form.setData('name', name)}
-                    />
-                    <Button disabled={form.processing}>Write it</Button>
-                </form>
-            )}
-        </EditDialog>
+        <Button asChild>
+            <Link href="/admin/marketing/campaigns/create">New campaign</Link>
+        </Button>
     );
 }

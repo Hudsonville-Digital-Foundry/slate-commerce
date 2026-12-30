@@ -153,7 +153,7 @@ var shared = []string{
 	"/products/{product}", "/videos/{video}", "/inventory/{variant}", "/singles/{single}", "/reviews/{review}", "/customers/{customer}",
 	"/subscription-plans/{subscription_plan}", "/wholesale/accounts/{company}", "/wholesale/price-lists/{price_list}", "/rewards/customers/{customer}",
 	"/consignors/{customer}", "/guides/{repair_guide}", "/parts/{part}", "/parts/orders/{part_order}", "/suppliers/{supplier}",
-	"/print-files/library/{file}", "/print-files/{print_file}", "/marketing/social/products/{product}",
+	"/print-files/library/{file}", "/print-files/{print_file}", "/marketing/social/products/{product}", "/marketing/templates/{template}",
 	"/settings/locations/{location}", "/settings/boxes/{box}", "/settings/tax-rates/{tax_rate}", "/reports/{report}", "/dashboards/{dashboard}", "/report-emails/{email}",
 	"/choose-password/{token}", "/first-account/{token}", "/setup/{step}", "/assistants/{connection}",
 	// Only for people who work on every store...

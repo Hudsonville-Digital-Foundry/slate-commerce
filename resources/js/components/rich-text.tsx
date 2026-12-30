@@ -75,6 +75,8 @@ interface RichTextFieldProps {
     uploadTo?: string;
     /** Whether staff can write the HTML themselves. The server has to take it as it is. */
     html?: boolean;
+    /** Only what every mail app can show: bold, italic, links, and lists. */
+    simple?: boolean;
 }
 
 /** A text with headings, lists, links and tables. */
@@ -87,6 +89,7 @@ export function RichTextField({
     media,
     uploadTo = '/admin/products/images',
     html = false,
+    simple = false,
 }: RichTextFieldProps) {
     const id = useId();
     const [source, setSource] = useState<string | null>(null);
@@ -95,10 +98,10 @@ export function RichTextField({
         extensions: [
             StarterKit.configure({
                 heading: false,
+                ...(simple && { blockquote: false, code: false, codeBlock: false, horizontalRule: false }),
                 link: { openOnClick: false, HTMLAttributes: { target: null, rel: null } },
             }),
-            Headings,
-            TableKit.configure({ table: { resizable: false } }),
+            ...(simple ? [] : [Headings, TableKit.configure({ table: { resizable: false } })]),
             ...(media ? [Image, Embed] : []),
         ],
         content: value,
@@ -108,7 +111,7 @@ export function RichTextField({
                 'aria-multiline': 'true',
                 'aria-labelledby': `${id}-label`,
                 ...(note ? { 'aria-describedby': `${id}-note` } : {}),
-                class: cn('written px-4 py-3 outline-none', html ? 'min-h-40' : 'min-h-64'),
+                class: cn('written px-4 py-3 outline-none', simple ? 'min-h-28' : html ? 'min-h-40' : 'min-h-64'),
             },
         },
         onUpdate: ({ editor: changed }) => onChange(changed.isEmpty ? '' : tidy(changed.getHTML())),
@@ -141,6 +144,7 @@ export function RichTextField({
                             editor={editor}
                             media={media}
                             uploadTo={uploadTo}
+                            simple={simple}
                             onSource={html ? toggleSource : undefined}
                         />
                         {html && !isPlain(value) && (
@@ -183,10 +187,11 @@ interface ToolbarProps {
     editor: Editor;
     media: RichTextFieldProps['media'];
     uploadTo: string;
+    simple: boolean;
     onSource?: () => void;
 }
 
-function Toolbar({ editor, media, uploadTo, onSource }: ToolbarProps) {
+function Toolbar({ editor, media, uploadTo, simple, onSource }: ToolbarProps) {
     const [panel, setPanel] = useState<Panel>(null);
     const on = useEditorState({
         editor,
@@ -212,18 +217,22 @@ function Toolbar({ editor, media, uploadTo, onSource }: ToolbarProps) {
     return (
         <div className="sticky top-0 z-10 rounded-t-md border-b bg-background">
             <div role="toolbar" aria-label="Formatting" className="flex flex-wrap gap-0.5 p-1">
-                <Tool
-                    icon={Heading2}
-                    label="Heading"
-                    on={on.h2}
-                    run={() => chain().toggleHeading({ level: 2 }).run()}
-                />
-                <Tool
-                    icon={Heading3}
-                    label="Smaller heading"
-                    on={on.h3}
-                    run={() => chain().toggleHeading({ level: 3 }).run()}
-                />
+                {!simple && (
+                    <>
+                        <Tool
+                            icon={Heading2}
+                            label="Heading"
+                            on={on.h2}
+                            run={() => chain().toggleHeading({ level: 2 }).run()}
+                        />
+                        <Tool
+                            icon={Heading3}
+                            label="Smaller heading"
+                            on={on.h3}
+                            run={() => chain().toggleHeading({ level: 3 }).run()}
+                        />
+                    </>
+                )}
                 <Tool icon={Bold} label="Bold" on={on.bold} run={() => chain().toggleBold().run()} />
                 <Tool icon={Italic} label="Italic" on={on.italic} run={() => chain().toggleItalic().run()} />
                 <Tool icon={LinkIcon} label="Link" on={on.link || panel === 'link'} run={() => toggle('link')} />
@@ -234,14 +243,20 @@ function Toolbar({ editor, media, uploadTo, onSource }: ToolbarProps) {
                     on={on.numbers}
                     run={() => chain().toggleOrderedList().run()}
                 />
-                <Tool icon={Quote} label="Quote" on={on.quote} run={() => chain().toggleBlockquote().run()} />
-                <Tool icon={Code} label="Code" on={on.code} run={() => chain().toggleCodeBlock().run()} />
-                <Tool
-                    icon={Table}
-                    label="Table"
-                    on={on.table}
-                    run={() => !on.table && chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()}
-                />
+                {!simple && (
+                    <>
+                        <Tool icon={Quote} label="Quote" on={on.quote} run={() => chain().toggleBlockquote().run()} />
+                        <Tool icon={Code} label="Code" on={on.code} run={() => chain().toggleCodeBlock().run()} />
+                        <Tool
+                            icon={Table}
+                            label="Table"
+                            on={on.table}
+                            run={() =>
+                                !on.table && chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()
+                            }
+                        />
+                    </>
+                )}
                 {media && (
                     <>
                         <Tool icon={ImagePlus} label="Picture" on={panel === 'image'} run={() => toggle('image')} />

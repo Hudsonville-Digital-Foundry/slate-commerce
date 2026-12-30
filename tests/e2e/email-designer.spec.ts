@@ -1,0 +1,47 @@
+import { expect, test } from './support/fixtures';
+
+test('staff start an email from a template, and drag a part into it', async ({ admin, run }) => {
+    await admin.goto('/admin/marketing/campaigns/create');
+    await admin.getByRole('button', { name: /^Newsletter/ }).click();
+
+    const email = admin.getByRole('region', { name: 'Email' });
+    const story = email.getByRole('button', { name: 'Heading: [Your first story]' });
+    await story.scrollIntoViewIfNeeded();
+    await expect(story).toBeVisible();
+
+    const from = (await admin.getByRole('button', { name: 'Button', exact: true }).boundingBox())!;
+    const to = (await story.boundingBox())!;
+    await admin.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await admin.mouse.down();
+    await admin.mouse.move(to.x + 40, to.y + to.height + 4, { steps: 10 });
+    await admin.mouse.up();
+    await admin.getByLabel('What it says').fill(`${run.id} story`);
+
+    // What is inside columns stays in reach while the columns are selected...
+    await email
+        .getByRole('button', { name: 'Two columns' })
+        .first()
+        .click({ position: { x: 5, y: 2 } });
+    await story.click();
+    await expect(story).toHaveAttribute('aria-pressed', 'true');
+    await email.getByRole('button', { name: `Button: ${run.id} story` }).click();
+
+    const parts = email.locator('button[aria-keyshortcuts]');
+    const names = () => parts.evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')));
+    const moved = async () => {
+        const all = await names();
+
+        return all.indexOf(`Button: ${run.id} story`) - all.indexOf('Heading: [Your first story]');
+    };
+    await expect.poll(moved).toBe(1);
+
+    await admin.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(async () => (await names()).includes(`Button: ${run.id} story`)).toBe(false);
+    await admin.getByRole('button', { name: 'Redo' }).click();
+    await expect.poll(moved).toBe(1);
+
+    await admin.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(admin.getByRole('button', { name: 'Saved' })).toBeVisible();
+    await admin.reload();
+    await expect.poll(moved).toBe(1);
+});

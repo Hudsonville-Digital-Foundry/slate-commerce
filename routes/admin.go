@@ -15,6 +15,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/brandfiles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigntemplates"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/companies"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/consignment"
@@ -560,6 +561,9 @@ func marketingRoutes(route *routing.Router) {
 	change.Post("/marketing/steps/{step}/tests", flows.StoreTest)
 	change.Get("/marketing/products", campaigns.IndexProducts)
 	see.Get("/marketing/campaigns", campaigns.Index)
+	change.Get("/marketing/campaigns/create", campaigns.Create)
+	change.Get("/marketing/templates/{template}", campaigntemplates.Show)
+	change.Post("/marketing/templates/{template}/campaigns", campaigntemplates.Store)
 	change.Post("/marketing/campaigns", campaigns.Store)
 	change.Post("/marketing/previews", campaigns.StorePreview)
 	see.Get("/marketing/campaigns/{campaign}", campaigns.Show)

@@ -47,12 +47,32 @@ const (
 	CampaignSent      = "sent"
 	CampaignCanceled  = "canceled"
 
-	BlockHeading = "heading"
-	BlockText    = "text"
-	BlockImage   = "image"
-	BlockButton  = "button"
-	BlockProduct = "product"
-	BlockDivider = "divider"
+	BlockHeading  = "heading"
+	BlockText     = "text"
+	BlockImage    = "image"
+	BlockButton   = "button"
+	BlockProduct  = "product"
+	BlockDivider  = "divider"
+	BlockSpace    = "space"
+	BlockColumns  = "columns"
+	BlockDiscount = "discount"
+
+	// ProductsNewest and ProductsPopular let Slate choose the products when it
+	// sends an email. Popular leaves out what someone has bought.
+	ProductsNewest  = "newest"
+	ProductsPopular = "popular"
+
+	// A part of an email has the color of the page unless it has one of these.
+	ToneSoft   = "soft"
+	ToneButton = "button"
+	ToneHeader = "header"
+	ToneOwn    = "own"
+
+	SizeSmall  = "small"
+	SizeMedium = "medium"
+	SizeLarge  = "large"
+	// SizeBleed is an image from edge to edge.
+	SizeBleed = "bleed"
 )
 
 // MarketingSettings has a row for the first store, and for each other one that
@@ -290,11 +310,50 @@ type MarketingCampaign struct {
 }
 
 // Block is a part of a campaign's email. Which fields it uses depends on its
-// kind.
+// kind. Those that are left out of the JSON came later, so emails from before
+// don't have them.
 type Block struct {
 	Kind      string `json:"kind"`
 	Text      string `json:"text"`
 	URL       string `json:"url"`
 	ImageURL  string `json:"image_url"`
 	ProductID int64  `json:"product_id"`
+
+	// ID tells the designer which part is which.
+	ID string `json:"id,omitempty"`
+	// HTML is a text with bold words, lists, and links. Without it, Text counts.
+	HTML string `json:"html,omitempty"`
+	// Align is empty for the left, or center or right.
+	Align string `json:"align,omitempty"`
+	Size  string `json:"size,omitempty"`
+	// Outline is for a button that is only a line.
+	Outline bool   `json:"outline,omitempty"`
+	Tone    string `json:"tone,omitempty"`
+	// Color goes with ToneOwn.
+	Color string `json:"color,omitempty"`
+
+	// ProductIDs are the products that staff chose, unless Source says how Slate
+	// chooses Count of them.
+	ProductIDs []int64 `json:"product_ids,omitempty"`
+	Source     string  `json:"source,omitempty"`
+	Count      int     `json:"count,omitempty"`
+	PerRow     int     `json:"per_row,omitempty"`
+	// Button is what the button below each product says, if there is one.
+	Button string `json:"button,omitempty"`
+
+	Code string `json:"code,omitempty"`
+
+	// Columns are next to each other, and below each other on a phone. Wide says
+	// which of the two is wider: left, right, or neither.
+	Columns [][]Block `json:"columns,omitempty"`
+	Wide    string    `json:"wide,omitempty"`
+}
+
+// Products are the products that staff chose.
+func (b Block) Products() []int64 {
+	if len(b.ProductIDs) == 0 && b.ProductID != 0 {
+		return []int64{b.ProductID}
+	}
+
+	return b.ProductIDs
 }
