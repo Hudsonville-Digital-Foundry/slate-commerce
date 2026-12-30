@@ -150,7 +150,7 @@ func productEmail(ctx context.Context, message models.MarketingMessage, variant 
 	}
 
 	shop := store.From(ctx)
-	picture := pictureOf(ctx, *variant.Product)
+	picture := pictureOf(ctx, *variant.Product, pictureWidth)
 	if own := images.Showing(*variant.Product, variant); own != nil {
 		picture = images.ForMail(ctx, *own, pictureWidth)
 	}

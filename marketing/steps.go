@@ -5,6 +5,7 @@ import (
 	"context"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -213,9 +214,18 @@ func unreviewed(ctx context.Context, order models.Order) ([]int64, error) {
 // suggest returns what sold best in the last three months, apart from what
 // someone has bought. New products follow when that isn't enough.
 func suggest(ctx context.Context, email string, address func(models.Product) string) ([]Tile, error) {
+	ids, err := popular(ctx, email, suggested)
+	if err != nil {
+		return nil, err
+	}
+
+	return tiles(ctx, ids, address)
+}
+
+func popular(ctx context.Context, email string, limit int) ([]int64, error) {
 	storeID := store.From(ctx).ID
 
-	ids, err := db.Select[int64](ctx, `
+	return db.Select[int64](ctx, `
 		select p.id from products p left join (
 			select i.product_id, sum(i.quantity) as units from order_items i join orders o on o.id = i.order_id
 			where o.store_id = ? and o.paid_at > ? and o.status <> 'canceled' group by i.product_id
@@ -226,16 +236,26 @@ func suggest(ctx context.Context, email string, address func(models.Product) str
 			select 1 from order_items i join orders o on o.id = i.order_id
 			where i.product_id = p.id and o.email = ? and o.paid_at is not null
 		)
-		order by coalesce(s.units, 0) desc, p.id desc limit ?`, storeID, date.Now(ctx).AddDate(0, -3, 0), storeID, storeID, email, suggested)
-	if err != nil {
-		return nil, err
-	}
+		order by coalesce(s.units, 0) desc, p.id desc limit ?`, storeID, date.Now(ctx).AddDate(0, -3, 0), storeID, storeID, email, limit)
+}
 
-	return tiles(ctx, ids, address)
+// newest returns what was added last, those with a picture first.
+func newest(ctx context.Context, limit int) ([]int64, error) {
+	storeID := store.From(ctx).ID
+
+	return db.Select[int64](ctx, `
+		select p.id from products p where p.status = 'active' and p.deleted_at is null and `+models.SoldInSQL("p.id")+`
+		and exists (select 1 from variants v where v.product_id = p.id and v.deleted_at is null and `+inventory.BuyableSQL+`)
+		order by exists (select 1 from product_media m where m.product_id = p.id) desc, p.id desc limit ?`, storeID, storeID, limit)
 }
 
 // tiles describes products in the order of their IDs.
 func tiles(ctx context.Context, ids []int64, address func(models.Product) string) ([]Tile, error) {
+	return tilesOf(ctx, ids, pictureWidth, address)
+}
+
+// tilesOf is tiles with pictures of another width.
+func tilesOf(ctx context.Context, ids []int64, width int, address func(models.Product) string) ([]Tile, error) {
 	products, err := productsByID(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -247,7 +267,7 @@ func tiles(ctx context.Context, ids []int64, address func(models.Product) string
 	for _, id := range ids {
 		if product, ok := products[id]; ok {
 			shown = append(shown, Tile{
-				Title: product.Title, ImageURL: pictureOf(ctx, product), Price: priceOf(product, terms, store.From(ctx).Currency), URL: address(product),
+				Title: product.Title, ImageURL: pictureOf(ctx, product, width), Price: priceOf(product, terms, store.From(ctx).Currency), URL: address(product),
 			})
 		}
 	}
@@ -255,17 +275,21 @@ func tiles(ctx context.Context, ids []int64, address func(models.Product) string
 	return shown, err
 }
 
-func pictureOf(ctx context.Context, product models.Product) string {
+func pictureOf(ctx context.Context, product models.Product, width int) string {
 	pictures := images.Of(product)
 	if len(pictures) == 0 {
 		return ""
 	}
 
-	return images.ForMail(ctx, pictures[0], pictureWidth)
+	return images.ForMail(ctx, pictures[0], width)
 }
 
 // working returns a discount code if it works now.
 func working(ctx context.Context, code string) (string, error) {
+	return workingAt(ctx, code, date.Now(ctx))
+}
+
+func workingAt(ctx context.Context, code string, at time.Time) (string, error) {
 	if code == "" {
 		return "", nil
 	}
@@ -274,7 +298,7 @@ func working(ctx context.Context, code string) (string, error) {
 	if db.IsNotFound(err) {
 		return "", nil
 	}
-	if err != nil || found.Discount.StoreID != store.From(ctx).ID || !found.Discount.Runs(date.Now(ctx)) || found.Discount.UsedUp() {
+	if err != nil || found.Discount.StoreID != store.From(ctx).ID || !found.Discount.Runs(at) || found.Discount.UsedUp() {
 		return "", err
 	}
 
@@ -362,7 +386,7 @@ func Sample(ctx context.Context, kind string, step models.MarketingFlowStep, fir
 		for _, id := range ids {
 			if product, ok := products[id]; ok {
 				email.Lines = append(email.Lines, Line{
-					Title: product.Title, Price: terms.Price(product.Variants[0], 1), Quantity: 1, ImageURL: pictureOf(ctx, product),
+					Title: product.Title, Price: terms.Price(product.Variants[0], 1), Quantity: 1, ImageURL: pictureOf(ctx, product, pictureWidth),
 				})
 			}
 		}

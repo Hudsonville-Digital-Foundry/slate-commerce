@@ -22,6 +22,18 @@ type Palette struct {
 	Link       string `json:"link"`
 	Header     string `json:"header"`
 	HeaderText string `json:"header_text"`
+
+	fixed bool
+}
+
+// Class is for what gets other colors in a mail app that is set to dark. A
+// part that keeps its own background keeps the colors on it too.
+func (p Palette) Class(name string) string {
+	if p.fixed {
+		return ""
+	}
+
+	return name
 }
 
 const (
@@ -58,6 +70,26 @@ func PaletteOf(b models.Branding) Palette {
 		Dark: dark, Page: page, Around: around, Text: text, Muted: readable(mix(text, page, 0.3), areas), Border: mix(page, text, 0.18),
 		Button: button, ButtonText: textOn(button, page, text), Link: readable(button, areas), Header: header, HeaderText: textOn(header, text, page),
 	}
+}
+
+// On is the palette for a part with a background of its own. Its button stands
+// out from that, also when the background is the color of the button.
+func (p Palette) On(area string) Palette {
+	if area == p.Page {
+		return p
+	}
+
+	text := textOn(area, p.Text, p.Page)
+	on := Palette{
+		Dark: opposite(area) == white, Page: area, Around: area, Header: area, HeaderText: text,
+		Text: text, Muted: readable(mix(text, area, 0.3), []string{area}), Border: mix(area, text, 0.18),
+		Button: p.Button, ButtonText: p.ButtonText, Link: readable(p.Button, []string{area}),
+	}
+	if contrast(p.Button, area) < 1.5 {
+		on.Button, on.ButtonText, on.Link = text, textOn(text, area), text
+	}
+
+	return on
 }
 
 func parse(color string) (parts [3]float64) {
