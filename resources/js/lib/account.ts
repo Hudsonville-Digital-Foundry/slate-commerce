@@ -24,8 +24,14 @@ export function useAccount(): AccountState {
     return useSyncExternalStore(account.subscribe, account.getState, () => guest);
 }
 
-export const explain = (error: unknown) =>
-    error instanceof Error ? error.message : 'Something went wrong. Try again in a moment.';
+export function explain(error: unknown) {
+    // Browsers throw this one when the connection drops, each in words of its own...
+    if (error instanceof TypeError) {
+        return "We couldn't reach the store. Check your connection and try again.";
+    }
+
+    return error instanceof Error ? error.message : 'Something went wrong. Try again in a moment.';
+}
 
 interface Listed {
     data: unknown[];

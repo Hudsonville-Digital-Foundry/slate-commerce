@@ -352,10 +352,12 @@ export function RewardsPanel({ rewards, onChange }: { rewards: Rewards; onChange
     const { standing, birthday, referral } = rewards;
     const money = (amount: number) => formatMoney(amount, rewards.currency);
 
-    const redeem = (id: number, amount: number, key: string) =>
+    const redeem = (id: number, amount: number, key: string, onRedeemed: () => void) =>
         attempt(
             async () => {
-                onChange(await slate.account.redeem(id, key));
+                const changed = await slate.account.redeem(id, key);
+                onRedeemed();
+                onChange(changed);
                 await account.load();
             },
             `You have ${money(amount)} more store credit.`,
@@ -387,7 +389,7 @@ export function RewardsPanel({ rewards, onChange }: { rewards: Rewards; onChange
                             missing={reward.points - rewards.points}
                             amount={money(reward.amount)}
                             busy={busy}
-                            onRedeem={(key) => redeem(reward.id, reward.amount, key)}
+                            onRedeem={(key, onRedeemed) => redeem(reward.id, reward.amount, key, onRedeemed)}
                         />
                     ))}
                 </ul>
@@ -437,7 +439,7 @@ interface OfferProps {
     missing: number;
     amount: string;
     busy: boolean;
-    onRedeem: (key: string) => Promise<void>;
+    onRedeem: (key: string, onRedeemed: () => void) => Promise<void>;
 }
 
 function Offer({ reward, missing, amount, busy, onRedeem }: OfferProps) {
@@ -457,7 +459,7 @@ function Offer({ reward, missing, amount, busy, onRedeem }: OfferProps) {
                     size="sm"
                     className="w-fit"
                     disabled={busy}
-                    onClick={() => onRedeem(key).then(() => setKey(newKey()))}
+                    onClick={() => onRedeem(key, () => setKey(newKey()))}
                 >
                     Get {amount} of store credit
                 </Button>
