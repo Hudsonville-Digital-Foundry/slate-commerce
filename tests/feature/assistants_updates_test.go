@@ -7,7 +7,9 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -111,5 +113,73 @@ func TestEveryLookUpWorks(t *testing.T) {
 		if said, ok := claude.try(tool["name"].(string), obj{}); !ok && !strings.Contains(said, "is missing.") {
 			t.Errorf("%s: %s", tool["name"], said)
 		}
+	}
+}
+
+// Settings and a few records that take more to set up keep what nobody mentioned too.
+func TestAnUpdateOfSettingsKeepsWhatNobodyMentioned(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	location := mainLocation(t, ctx)
+	_, bluesky := connectBluesky(t, client)
+	removed := models.SocialAccount{StoreID: models.FirstStore, Network: "bluesky", Name: "@old", Account: "did:plc:2"}
+	must(t, model.Create(ctx, &removed))
+
+	owner := client.NewBrowser().ActingAs(new(staff(client, models.RoleOwner))).WithoutRedirects()
+	logo := sendBrandFile(owner, "image", "logo.svg", drawing).AssertCreated().JSON[branding.File]()
+	font := sendBrandFile(owner, "font", "font.ttf", fontWith("cmap", "fvar")).AssertCreated().JSON[branding.File]()
+
+	claude := connect(t, client, staff(client, models.RoleOwner), true)
+	for _, id := range []string{"events", "wholesale", "rewards", "singles", "social", "tcgplayer"} {
+		claude.try("modules_update", obj{"module": id, "enabled": true})
+	}
+	last := func(table string) int64 {
+		id, err := db.SelectOne[int64](ctx, "select max(id) from "+table)
+		must(t, err)
+
+		return id
+	}
+
+	claude.do("singles_create", obj{"location_id": location, "language": "en", "card": obj{"game": "Magic", "name": "Forest", "set_name": "Alpha", "number": "1"}, "copies": []obj{{"condition": "nm", "quantity": 2, "price": 450}}})
+	claude.do("website_create_article", obj{"kind": "event", "title": "Draft night", "body": "<p>Come</p>", "event": obj{"starts_at": "2027-02-01T18:00:00-05:00", "place": "Shop", "seats": 20, "time_zone": "America/Detroit"}})
+	claude.do("social_create", obj{"text": "New mugs", "link": "https://shop.example/mug", "accounts": []obj{{"id": bluesky.ID, "text": "Mugs, new"}, {"id": removed.ID}}})
+	_, err := db.Exec(ctx, "update social_deliveries set social_account_id = null where social_account_id = ?", removed.ID)
+	must(t, err)
+
+	for _, c := range []struct {
+		update string
+		change obj
+		keep   obj
+		tables []string
+	}{
+		{"singles_update", obj{"single_id": last("card_variants"), "price": 500}, obj{"single_id": last("card_variants")}, []string{"card_variants", "variants"}},
+		{"events_update_date", obj{"date_id": last("event_dates"), "seats": 12, "ends_at": "2027-02-01T21:00:00-05:00"}, obj{"date_id": last("event_dates")}, []string{"event_dates"}},
+		{"website_update_branding", obj{"logo_id": logo.ID, "body_font_id": font.ID, "page_color": "#ffefce", "corners": "square"}, obj{}, []string{"brandings"}},
+		{"website_update_settings", obj{"product_path": "/p/{handle}", "stock_counts": "low", "low_stock": 4}, obj{}, []string{"storefront_settings"}},
+		{"marketing_update_settings", obj{"sender": "ada@example.com", "reply_to": "ada@example.com", "postal_address": "1 Main", "signup_form": true}, obj{}, []string{"marketing_settings"}},
+		{"texts_update_settings", obj{"birthdays": true, "birthday_text": "Happy birthday!", "rewards": false, "time_zone": "America/Detroit", "from_hour": 10}, obj{}, []string{"text_settings"}},
+		{"wholesale_update_application_settings", obj{"takes_applications": true, "introduction": "Hi"}, obj{}, []string{"wholesale_settings"}},
+		{"singles_update_pricing", obj{"percent": 95, "offer_rules": []obj{{"from": 0, "below": 100, "cash_percent": 10, "credit_percent": 20}}}, obj{}, []string{"card_pricing"}},
+		{"tcgplayer_update_settings", obj{"percent": 105, "keep": 1}, obj{}, []string{"tcgplayer_settings"}},
+		{"rewards_update_program", obj{"starts_at": "2026-12-01T00:00:00Z", "time_zone": "America/Detroit", "rate_milli": 1000, "join_points": 5, "birthday_points": 5, "friend_points": 5, "referrer_points": 5, "level_months": 12, "skipped_connections": []int{}}, obj{}, []string{"reward_programs"}},
+	} {
+		t.Run(c.update, func(t *testing.T) {
+			claude := assistant{t, claude.client}
+			claude.do(c.update, c.change)
+
+			before := rowsOf(t, client, c.tables)
+			claude.do(c.update, c.keep)
+			if after := rowsOf(t, client, c.tables); after != before {
+				t.Errorf("it was\n%s\nand now it's\n%s", before, after)
+			}
+		})
+	}
+
+	post := last("social_posts")
+	claude.do("social_update", obj{"post_id": post, "text": "Newer mugs"})
+	kept, err := model.Query[models.SocialDelivery]().WhereEq("social_post_id", post).Get(ctx)
+	must(t, err)
+	if len(kept) != 1 || *kept[0].SocialAccountID != bluesky.ID || kept[0].Text != "Mugs, new" {
+		t.Fatalf("the post goes to %+v", kept)
 	}
 }

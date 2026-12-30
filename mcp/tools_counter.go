@@ -1,7 +1,7 @@
 package mcp
 
 const (
-	cardCondition = "NM, LP, MP, HP, or DMG, or empty for a graded card."
+	cardCondition = "nm, lp, mp, hp, or dmg, or empty for a graded card."
 	lotShow       = "Nothing for what is in stock, all, or waiting for prices that someone has to look at."
 	inTrade       = "What the store sells one for."
 	wordCondition = "Such as Like New, Good, or Near Mint."
@@ -23,7 +23,7 @@ var singleTools = []Tool{
 	{Name: "singles_find_cards", Title: "Find a card in a catalog", Route: "GET /singles/create", Pick: []string{"games", "results", "problem", "locations", "conditions", "languages", "graders"}, Text: "Finds trading cards in the catalog of a game, to add one to the stock.", Fields: map[string]string{"set": "The code of a set.", "number": "The number on the card."}},
 	{Name: "singles_get_card", Title: "See a card's prices", Route: "GET /singles/card", Text: "Shows a card's finishes, what it sells for on the market, and the copies that the store has."},
 	{Name: "singles_create", Title: "Add cards to the stock", Route: "POST /singles", Adds: true, Fields: copyFields, Needs: []string{"copies", "copies[].quantity", "location_id"}, Text: "Adds copies of a card to the stock, which puts them on sale."},
-	{Name: "singles_update", Title: "Change a card's price", Route: "PUT /singles/{single}", From: "/singles singles", Text: "Changes the price of a card in one condition, or lets it follow the market."},
+	{Name: "singles_update", Title: "Change a card's price", Route: "PUT /singles/{single}", From: "/singles singles", Called: map[string]string{"price": "variant.price"}, Text: "Changes the price of a card in one condition, or lets it follow the market."},
 	{Name: "singles_follow_market", Title: "Let many prices follow the market", Route: "PUT /singles/following", Optional: []string{"condition", "game", "search", "show"}, Fields: map[string]string{"show": lotShow, "condition": cardCondition, "follow": "True to follow the market, and false to keep the prices as they are."}, Text: "Switches following the market on or off for every card that the filters find. Without filters, that is all of them."},
 	{Name: "singles_get_pricing", Title: "See the price rules for cards", Route: "GET /singles/pricing", Text: "Shows how the store works out what it asks and pays for cards."},
 	{Name: "singles_update_pricing", Title: "Change the price rules for cards", Route: "PUT /singles/pricing", Fields: map[string]string{"offer_rules[].from": "The lowest market price that this is for.", "offer_rules[].below": "The market price where it stops, or null.", "offer_rules[].cash_percent": "What the store pays in cash, or 0 for cards that it doesn't buy."}, From: "/singles/pricing rules", Text: "Changes how the store works out what it asks and pays for cards. Prices that follow the market change within minutes."},
@@ -162,7 +162,7 @@ var eventTools = []Tool{
 	{Name: "events_get_check_in", Title: "See who is here", Route: "GET /check-in/{date}", Pick: []string{"date", "guests"}, Text: "Lists the guests of a date, and who has checked in."},
 	{Name: "events_check_in", Title: "Check guests in", Route: "POST /check-in/{date}/scans", Needs: []string{"scans", "scans[].code", "scans[].at", "scans[].key"}, Fields: map[string]string{"scans[].code": "The code of the ticket, from the guest list.", "scans[].key": "Any unique text. Taking a check-in back uses the same one.", "scans[].at": "When they came in.", "scans[].out": "True to take a check-in back."}, Text: "Checks tickets in at the door, or takes a check-in back."},
 	{Name: "events_add_date", Title: "Add a date to an event", Route: "POST /website/articles/{article}/dates", Adds: true, Reaches: true, Text: "Adds a date to an event, besides those that it repeats on."},
-	{Name: "events_update_date", Title: "Move an event date", Route: "PUT /events/dates/{date}", From: "/events/dates/{date} date", Reaches: true, Fields: map[string]string{"seats": "How many people fit, or null for no limit."}, Text: "Changes when one date starts and ends, and how many people fit. The website shows it right away."},
+	{Name: "events_update_date", Title: "Move an event date", Route: "PUT /events/dates/{date}", From: "/events/dates/{date}", Called: map[string]string{"starts_at": "date.starts_at", "ends_at": "date.ends_at"}, Reaches: true, Fields: map[string]string{"seats": "How many people fit, or null for no limit."}, Text: "Changes when one date starts and ends, and how many people fit. The website shows it right away."},
 	{Name: "events_cancel_date", Title: "Cancel an event date", Route: "POST /events/dates/{date}/cancellation", Reaches: true, Text: "Cancels a date, and emails everyone who has a ticket."},
 	{Name: "events_restore_date", Title: "Put a canceled date back on", Route: "DELETE /events/dates/{date}/cancellation", Reaches: true, Text: "Puts a canceled date on again, and emails everyone who has a ticket."},
 	{Name: "events_cancel_booking", Title: "Cancel a booking", Route: "DELETE /events/bookings/{booking}", Reaches: true, Text: "Cancels all tickets of a booking, and emails the guest. Money that was paid for them goes back with orders_refund."},

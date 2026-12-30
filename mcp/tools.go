@@ -45,7 +45,9 @@ type Tool struct {
 	// leaves out then stays the way it is.
 	From string
 	// Called says where that page has a field under another name, by path, such as
-	// "codes[].code" for codes. The word day after it takes the day of a moment.
+	// "codes[].code" for codes. The word day after it takes the day of a moment, and
+	// the word set takes whether there is anything. A list of records has a line for
+	// each of their fields, such as "accounts[].id".
 	Called map[string]string
 	// Optional are the fields that may be missing when a record is replaced as a whole.
 	Optional []string

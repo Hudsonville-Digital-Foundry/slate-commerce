@@ -269,15 +269,7 @@ func (a Admin) body(ctx context.Context, who caller, t *Tool, v visit, parts map
 		fields := inputs[t.Route].Body["properties"].(map[string]any)
 		kept := map[string]any{}
 		for name, field := range fields {
-			value, there := current[name]
-			if path, ok := t.Called[name]; ok {
-				path, asDay := strings.CutSuffix(path, " day")
-				value, there = find(current, path)
-				if asDay {
-					moment, _ := value.(string)
-					value = moment[:min(len(moment), len(time.DateOnly))]
-				}
-			}
+			value, there := t.now(current, name)
 			if !there {
 				continue
 			}
@@ -319,6 +311,63 @@ func (a Admin) body(ctx context.Context, who caller, t *Tool, v visit, parts map
 	return body, nil
 }
 
+// now returns what a field of the form is at the moment.
+func (t *Tool) now(record map[string]any, name string) (any, bool) {
+	if path, ok := t.Called[name]; ok {
+		return calledSo(record, path)
+	}
+
+	var rows []any
+	for of, path := range t.Called {
+		field, ok := strings.CutPrefix(of, name+"[].")
+		if !ok {
+			continue
+		}
+
+		found, there := calledSo(record, path)
+		values, _ := found.([]any)
+		if !there || rows != nil && len(values) != len(rows) {
+			return nil, false
+		}
+		if rows == nil {
+			rows = make([]any, len(values))
+			for i := range rows {
+				rows[i] = map[string]any{}
+			}
+		}
+		for i, value := range values {
+			rows[i].(map[string]any)[field] = value
+		}
+	}
+	if rows != nil {
+		// An ID of nothing is a record that is gone, such as an account that someone
+		// removed.
+		return slices.DeleteFunc(rows, func(row any) bool {
+			id, has := row.(map[string]any)["id"]
+
+			return has && id == nil
+		}), true
+	}
+
+	value, there := record[name]
+
+	return value, there
+}
+
+func calledSo(record map[string]any, called string) (any, bool) {
+	path, as, _ := strings.Cut(called, " ")
+	value, there := find(record, path)
+	switch as {
+	case "day":
+		moment, _ := value.(string)
+		value = moment[:min(len(moment), len(time.DateOnly))]
+	case "set":
+		value = value != nil
+	}
+
+	return value, there
+}
+
 // find returns what is at a path. A part that ends in [] has the rest of the path in
 // each of its items.
 func find(value any, path string) (any, bool) {
@@ -327,6 +376,9 @@ func find(value any, path string) (any, bool) {
 	value, there := asObject(value)[part]
 	if !there || !more {
 		return value, there
+	}
+	if value == nil {
+		return nil, true
 	}
 	if !listed {
 		return find(value, rest)
