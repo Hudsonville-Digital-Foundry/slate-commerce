@@ -480,10 +480,10 @@ func priceOf(product models.Product, terms pricing.Terms, currency string) strin
 
 	lowest := slices.Min(prices)
 	if lowest != slices.Max(prices) {
-		return "From " + money.Format(lowest, currency)
+		return "From " + money.Show(lowest, currency)
 	}
 
-	return money.Format(lowest, currency)
+	return money.Show(lowest, currency)
 }
 
 // ProductURL is where the storefront shows a product.

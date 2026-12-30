@@ -157,7 +157,7 @@ func productEmail(ctx context.Context, message models.MarketingMessage, variant 
 
 	email.name(title)
 	email.URL = link(ctx, message) + "/go"
-	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Format(terms.Price(variant, 1), shop.Currency), URL: email.URL}}
+	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Show(terms.Price(variant, 1), shop.Currency), URL: email.URL}}
 	email.Code, err = working(ctx, message.MarketingFlowStep.DiscountCode)
 
 	return email, "", err

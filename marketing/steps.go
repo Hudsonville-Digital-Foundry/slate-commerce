@@ -53,7 +53,7 @@ func (e Email) Build() mail.Message {
 }
 
 // Money writes an amount in the store's currency.
-func (e Email) Money(amount int64) string { return money.Format(amount, e.Currency) }
+func (e Email) Money(amount int64) string { return money.Show(amount, e.Currency) }
 
 // Line is something in the cart that an email is about.
 type Line struct {

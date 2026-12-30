@@ -1,0 +1,73 @@
+{{$look := look}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{{if not isText}}<meta name="color-scheme" content="{{if $look.Night}}light dark{{else if $look.Dark}}dark{{else}}light{{end}}">
+<meta name="supported-color-schemes" content="{{if $look.Night}}light dark{{else if $look.Dark}}dark{{else}}light{{end}}">{{end}}
+<title>{{$look.Store}}</title>
+{{mso `<noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>`}}
+<style>
+body { margin: 0; padding: 0; background-color: {{$look.Around}}; }
+.content h1 { margin: 0 0 16px; color: {{$look.Text}}; font-size: 26px; font-weight: 700; line-height: 1.25; }
+.content h2 { margin: 0 0 8px; color: {{$look.Text}}; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.content p { margin: 0 0 16px; }
+.content a { color: {{$look.Link}}; text-decoration: underline; word-wrap: break-word; overflow-wrap: anywhere; }
+.content ul { margin: 0 0 16px; padding-left: 24px; }
+.fine-print a { color: {{$look.Muted}}; text-decoration: underline; }
+@media only screen and (max-width: 620px) {
+.gutter { padding: 0 !important; }
+.card { border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+.side { padding-left: 20px !important; padding-right: 20px !important; }
+.half { display: block !important; width: 100% !important; padding-right: 0 !important; }
+}
+{{if or $look.BodyFont $look.HeadingFont}}@media screen {
+{{$look.FontFaces}}
+{{with $look.BodyFont}}.inner, .inner p, .inner td, .inner a, .inner span { font-family: {{.}} !important; }{{end}}
+{{with $look.HeadingFont}}.inner h1, .inner h2, .inner a.name { font-family: {{.}} !important; }{{end}}
+}{{end}}
+{{with $look.Night}}@media (prefers-color-scheme: dark) {
+body, .around { background-color: {{.Around}} !important; }
+.card, .header { background-color: {{.Page}} !important; }
+.card, .line { border-color: {{.Border}} !important; }
+.content, .content h1, .content h2, .content strong, .name { color: {{.Text}} !important; }
+.muted, .fine-print, .fine-print a { color: {{.Muted}} !important; }
+.content a { color: {{.Link}} !important; }
+.button-cell { background-color: {{.Button}} !important; }
+.content a.button { color: {{.ButtonText}} !important; }
+.soft { background-color: {{.Around}} !important; }
+}{{end}}
+</style>
+{{block "head" .}}{{end}}
+</head>
+<body class="around" style="margin: 0; padding: 0; background-color: {{$look.Around}};">
+{{if not isText}}<div style="display: none; max-height: 0; overflow: hidden;">{{block "preheader" .}}{{end}}</div>{{end}}
+<table class="around" width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="{{$look.Around}}" style="background-color: {{$look.Around}};">
+<tr>
+<td class="gutter" align="center" style="padding: 32px 12px;">
+<table class="inner card" width="600" cellpadding="0" cellspacing="0" role="presentation" bgcolor="{{$look.Page}}" style="width: 100%; max-width: 600px; background-color: {{$look.Page}}; border: 1px solid {{$look.Border}}; border-collapse: separate; border-radius: {{$look.Radius}}px; overflow: hidden; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.55; color: {{$look.Text}}; text-align: left;">
+{{template "mail::header"}}
+<tr>
+<td class="content side" style="padding: 32px 36px 16px; color: {{$look.Text}}; font-size: 16px; line-height: 1.55;">
+{{template "content" .}}
+</td>
+</tr>
+<tr>
+<td class="side" style="padding: 0 36px 28px;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<tr>
+<td class="fine-print line" style="padding-top: 20px; border-top: 1px solid {{$look.Border}}; color: {{$look.Muted}}; font-size: 14px; line-height: 1.55;">
+{{block "footer" .}}{{end}}
+{{block "signoff" .}}{{template "mails.parts.signoff"}}{{end}}
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</body>
+</html>

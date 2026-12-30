@@ -10,6 +10,8 @@ export interface BrandFile {
 /** How a store wants the pages that Slate hosts for its customers to look. An empty color is Slate's own. */
 export interface Look {
     logo: BrandFile | null;
+    /** The logo for emails, unless mail apps can show the other one. */
+    logo_png: BrandFile | null;
     icon: BrandFile | null;
     heading_font: BrandFile | null;
     body_font: BrandFile | null;

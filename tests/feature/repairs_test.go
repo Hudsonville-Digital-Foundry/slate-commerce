@@ -155,7 +155,7 @@ func TestCustomersGetEmailsAboutTheirRepair(t *testing.T) {
 
 	sent.AssertSentTimes[mails.Repair](2)
 	sent.AssertSent(func(m mails.Repair, email *mail.Email) bool {
-		return m.Total == "80.00 USD" && strings.Contains(m.URL, "/repairs/")
+		return m.Total == "$80.00" && strings.Contains(m.URL, "/repairs/")
 	})
 }
 

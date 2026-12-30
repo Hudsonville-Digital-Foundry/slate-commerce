@@ -2,20 +2,19 @@
 
 {{define "head"}}<style>.content .lines img { display: block; border-radius: 6px; }</style>{{end}}
 
-{{define "header"}}<tr><td style="padding-bottom: 24px; color: #18181b; font-size: 18px; font-weight: 600;">
-    {{if and .Step.PreviewText (not isText)}}<div style="display: none; max-height: 0; overflow: hidden;">{{.Step.PreviewText}}</div>{{end}}{{.Store}}
-</td></tr>{{end}}
+{{define "preheader"}}{{.Step.PreviewText}}{{end}}
 
 {{define "content"}}
+{{$look := look}}
 <h1>{{.Step.Heading}}</h1>
 {{with .Step.Body}}<p style="white-space: pre-line;">{{.}}</p>{{end}}
 {{with .Lines}}
 <table class="lines" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 24px;">
     {{range .}}
     <tr>
-        {{if not isText}}<td width="72" style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;">{{with .ImageURL}}<img src="{{.}}" width="56" height="56" alt="" style="object-fit: cover;">{{end}}</td>{{end}}
-        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}</td>
-        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7; text-align: right; white-space: nowrap;">{{$.Money .Total}}</td>
+        {{if not isText}}<td class="line" width="72" style="padding: 12px 0; border-bottom: 1px solid {{$look.Border}};">{{with .ImageURL}}<img src="{{.}}" width="56" height="56" alt="" style="object-fit: cover;">{{end}}</td>{{end}}
+        <td class="line" style="padding: 12px 0; border-bottom: 1px solid {{$look.Border}};">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}</td>
+        <td class="line" style="padding: 12px 0; border-bottom: 1px solid {{$look.Border}}; text-align: right; white-space: nowrap;">{{$.Money .Total}}</td>
     </tr>
     {{end}}
 </table>
@@ -27,13 +26,13 @@
 {{template "tiles" .}}{{end}}
 {{end}}
 
-{{define "tiles"}}{{if .}}
+{{define "tiles"}}{{$look := look}}{{if .}}
 <table class="lines" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom: 24px;">
     {{range .}}
     <tr>
-        {{if not isText}}<td width="72" style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;">{{if .ImageURL}}<a href="{{.URL}}"><img src="{{.ImageURL}}" width="56" height="56" alt="" style="object-fit: cover;"></a>{{end}}</td>{{end}}
-        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7;"><a href="{{.URL}}">{{.Title}}</a></td>
-        <td style="padding: 12px 0; border-bottom: 1px solid #e4e4e7; text-align: right; white-space: nowrap;">{{.Price}}</td>
+        {{if not isText}}<td class="line" width="72" style="padding: 12px 0; border-bottom: 1px solid {{$look.Border}};">{{if .ImageURL}}<a href="{{.URL}}"><img src="{{.ImageURL}}" width="56" height="56" alt="" style="object-fit: cover;"></a>{{end}}</td>{{end}}
+        <td class="line" style="padding: 12px 0; border-bottom: 1px solid {{$look.Border}};"><a href="{{.URL}}">{{.Title}}</a></td>
+        <td class="line" style="padding: 12px 0; border-bottom: 1px solid {{$look.Border}}; text-align: right; white-space: nowrap;">{{.Price}}</td>
     </tr>
     {{end}}
 </table>
@@ -41,5 +40,7 @@
 
 {{define "footer"}}
 <p style="margin: 0 0 8px;">You get this email because {{.Why}}. <a href="{{.UnsubscribeURL}}">Unsubscribe</a></p>
-<p style="margin: 0; white-space: pre-line;">{{.PostalAddress}}</p>
+<p style="margin: 0 0 8px; white-space: pre-line;">{{.PostalAddress}}</p>
 {{end}}
+
+{{define "signoff"}}<p style="margin: 0;"><a href="{{(look).Home}}">{{.Store}}</a></p>{{end}}

@@ -3,6 +3,8 @@ package bootstrap
 import (
 	"context"
 	"html/template"
+	"strings"
+	"sync"
 	"time"
 
 	laravel "go.laravel.com"
@@ -146,8 +148,13 @@ func Options() laravel.Options {
 			})
 		},
 		Views: resources.Views,
-		ViewFuncs: func(context.Context) template.FuncMap {
-			return template.FuncMap{"staffPage": webapp.IsStaffPage}
+		ViewFuncs: func(ctx context.Context) template.FuncMap {
+			return template.FuncMap{
+				"staffPage": webapp.IsStaffPage,
+				// Outlook runs lines together that only end in a newline...
+				"lines": func(text string) []string { return strings.Split(text, "\n") },
+				"look":  sync.OnceValues(func() (branding.Email, error) { return branding.ForEmail(ctx) }),
+			}
 		},
 
 		Drivers:    []db.Driver{postgres.Driver},

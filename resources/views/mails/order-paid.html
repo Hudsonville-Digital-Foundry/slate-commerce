@@ -1,23 +1,20 @@
-<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
-    <h1 style="font-size: 20px;">{{if .Order.DueAt}}Thank you for your payment{{else}}Thank you for your order{{end}}</h1>
-    <p>We have received your payment for order {{.Order.Number}}{{with .Order.PONumber}} (your PO number {{.}}){{end}}.{{if and .Ships (eq .Order.FulfillmentStatus "unfulfilled")}} We'll email you when it ships.{{end}}</p>
-    {{if .Downloads}}
-    <p>Your files are ready:</p>
-    <ul>
-        {{range .Downloads}}<li><a href="{{$.DownloadURL .}}">{{.Filename}}</a></li>{{end}}
-    </ul>
-    {{end}}
-    <table style="width: 100%; border-collapse: collapse;">
-        {{range .Order.Items}}
-        <tr>
-            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7;">{{.Title}}{{with .VariantTitle}} ({{.}}){{end}} × {{.Quantity}}{{if .Components}}<br><span style="color: #71717a;">{{if gt .Quantity 1}}In each one: {{end}}{{range $i, $c := .Components}}{{if $i}}<br>{{end}}{{$c.Quantity}} × {{$c.Title}}{{with $c.VariantTitle}} ({{.}}){{end}}{{end}}</span>{{end}}{{range .Properties.V}}<br><span style="color: #71717a;">{{.Name}}: {{.Value}}</span>{{end}}</td>
-            <td style="padding: 8px 0; border-bottom: 1px solid #e4e4e7; text-align: right;">{{$.Money .Total}}</td>
-        </tr>
-        {{end}}
-        {{if .Order.ShippingMethod}}<tr><td style="padding: 8px 0;">{{.Order.ShippingMethod}}</td><td style="text-align: right;">{{.Money .Order.ShippingTotal}}</td></tr>{{end}}
-        <tr><td style="padding: 8px 0;"><strong>Total</strong></td><td style="text-align: right;"><strong>{{.Money .Order.Total}}</strong></td></tr>
-    </table>
-    <p><a href="{{.URL}}">View your order</a></p>
-    {{with .ManageURL}}<p>This order came from your subscription. You can <a href="{{.}}">change, pause, or cancel it</a> whenever you like.</p>{{end}}
-    <p style="color: #71717a;">{{.Store}}</p>
-</div>
+{{template "mail::layout" .}}
+
+{{define "preheader"}}{{.Order.Number}}, {{.Money .Order.Total}}.{{if .Ships}} We'll email you when it ships.{{end}}{{end}}
+
+{{define "content"}}
+<h1>{{.Heading}}</h1>
+<p>We've received your payment for order {{.Order.Number}}{{with .Order.PONumber}} (your PO number {{.}}){{end}}.{{if and .Ships (eq .Order.FulfillmentStatus "unfulfilled")}} We'll email you when it ships.{{end}}</p>
+{{template "mails.parts.words" .Message}}
+{{if .Downloads}}
+<h2>Your files are ready</h2>
+<ul>
+{{range .Downloads}}<li><a href="{{$.DownloadURL .}}">{{.Filename}}</a></li>{{end}}
+</ul>
+{{end}}
+{{template "mail::button" (dict "Label" "View your order" "URL" .URL)}}
+{{template "mails.parts.lines" .Lines}}
+{{template "mails.parts.totals" .Totals}}
+{{template "mails.parts.addresses" .Places}}
+{{with .ManageURL}}<p>This order came from your subscription. You can <a href="{{.}}">change, pause, or cancel it</a> whenever you like.</p>{{end}}
+{{end}}

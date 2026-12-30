@@ -1,16 +1,16 @@
-import { useForm, useHttp, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useId } from 'react';
 
 import { Notice, PageHeader } from '@/components/admin';
+import { BrandFileField } from '@/components/brand-file';
 import { Lines, Totals } from '@/components/checkout';
 import { CheckField, FieldNote, SelectField, TextField } from '@/components/field';
-import { FileButton } from '@/components/gallery';
 import { StorePage } from '@/components/store-page';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { type BrandFile, defaults, type Look, palette } from '@/lib/branding';
+import { defaults, type Look, palette } from '@/lib/branding';
 import { formatMoney } from '@/lib/money';
 
 export default function Branding({ look }: { look: Look }) {
@@ -28,9 +28,10 @@ function BrandingForm({ look }: { look: Look }) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform(({ logo, icon, heading_font, body_font, ...rest }) => ({
+        form.transform(({ logo, logo_png, icon, heading_font, body_font, ...rest }) => ({
             ...rest,
             logo_id: logo?.id ?? null,
+            logo_png_id: logo_png?.id ?? null,
             icon_id: icon?.id ?? null,
             heading_font_id: heading_font?.id ?? null,
             body_font_id: body_font?.id ?? null,
@@ -44,22 +45,22 @@ function BrandingForm({ look }: { look: Look }) {
                 ofStore
                 saves
                 title="Branding"
-                description="Make your checkout and the other pages Slate hosts look like the rest of your site."
+                description="Make your checkout, your emails, and the other pages Slate hosts look like the rest of your site."
             >
                 <Button disabled={form.processing || !form.isDirty}>Save</Button>
             </PageHeader>
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <div className="grid gap-6">
                     <Section title="Logo and icon">
-                        <FileField
+                        <BrandFileField
                             kind="image"
                             label="Logo"
                             help="Goes at the top of every page. Without one, customers see your store's name. SVG, PNG, JPG, or WebP."
                             file={data.logo}
                             error={errors.logo_id}
-                            onChange={(logo) => form.setData('logo', logo)}
+                            onChange={(logo, png) => form.setData((now) => ({ ...now, logo, logo_png: png }))}
                         />
-                        <FileField
+                        <BrandFileField
                             kind="image"
                             label="Tab icon"
                             help="The small picture in the browser's tab. A square one works best."
@@ -106,7 +107,7 @@ function BrandingForm({ look }: { look: Look }) {
                         />
                     </Section>
                     <Section title="Fonts and corners">
-                        <FileField
+                        <BrandFileField
                             kind="font"
                             label="Font for headings"
                             help="Upload the font that your site uses, as a WOFF2, WOFF, TTF, or OTF file."
@@ -114,7 +115,7 @@ function BrandingForm({ look }: { look: Look }) {
                             error={errors.heading_font_id}
                             onChange={(font) => form.setData('heading_font', font)}
                         />
-                        <FileField
+                        <BrandFileField
                             kind="font"
                             label="Font for everything else"
                             help="Headings use this one too if they don't have their own."
@@ -147,6 +148,10 @@ function BrandingForm({ look }: { look: Look }) {
                         The page where people pay belongs to Stripe, PayPal, or Square. If they let you change how it
                         looks, you do that in your account there.
                     </Notice>
+                    <Notice tone="info">
+                        Your emails use this look too. You can see them and change what they say under{' '}
+                        <Link href="/admin/website/emails">Emails</Link>.
+                    </Notice>
                 </div>
             </div>
         </form>
@@ -163,60 +168,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
             </CardHeader>
             <CardContent className="grid gap-5">{children}</CardContent>
         </Card>
-    );
-}
-
-interface FileFieldProps {
-    kind: 'image' | 'font';
-    label: string;
-    help: string;
-    file: BrandFile | null;
-    error?: string;
-    onChange: (file: BrandFile | null) => void;
-}
-
-/** A file that is uploaded as soon as someone chooses it, and used once they save. */
-function FileField({ kind, label, help, file, error, onChange }: FileFieldProps) {
-    const upload = useHttp<{ kind: string; file: File | null }, BrandFile>({ kind, file: null });
-    const id = useId();
-
-    const send = (chosen: File | undefined) => {
-        if (chosen) {
-            upload.transform(() => ({ kind, file: chosen }));
-            void upload.post('/admin/website/branding/files', { onSuccess: onChange });
-        }
-    };
-
-    return (
-        <div role="group" aria-labelledby={id} className="grid justify-items-start gap-2">
-            <p id={id} className="text-sm leading-none font-medium">
-                {label}
-            </p>
-            {file && kind === 'image' && (
-                <img
-                    src={file.url}
-                    alt={`Your ${label.toLowerCase()}`}
-                    className="h-16 max-w-full rounded-md border bg-[repeating-conic-gradient(#d5d9da_0_25%,#eef0f0_0_50%)] bg-size-[1rem_1rem] object-contain p-2"
-                />
-            )}
-            {file && kind === 'font' && (
-                <p className="text-sm text-muted-foreground">You have your own font here. The preview shows it.</p>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-                <FileButton
-                    label={upload.processing ? 'Uploading...' : file ? 'Choose another' : 'Choose a file'}
-                    accept={kind === 'image' ? '.svg,.png,.jpg,.jpeg,.webp' : '.woff2,.woff,.ttf,.otf'}
-                    busy={upload.processing}
-                    onChoose={send}
-                />
-                {file && (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
-                        Remove
-                    </Button>
-                )}
-            </div>
-            <FieldNote id={`${id}-note`} error={upload.errors.file ?? error} help={help} />
-        </div>
     );
 }
 

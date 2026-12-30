@@ -25,6 +25,19 @@ To remind shoppers of a cart that they left behind, or to write to many customer
 
 With [several stores](stores.md#emails), each email carries the name of its own store.
 
+## How they look
+
+Your emails have the logo, colors, fonts, and corners of your [branding](website.md#branding-your-checkout). An order email also shows pictures of what someone bought, what it all came to, and where it's going. For the rest, open **Website**, then **Emails**:
+
+1. Upload a **Logo for emails** if you'd like another one than your checkout has. It has to be a PNG or JPG, because Gmail and Outlook don't show SVG files. If your usual logo is an SVG, Slate makes a PNG of it when you upload it, so you don't have to.
+2. Choose how big the logo is and where it goes, and whether products have pictures.
+3. Fill in what goes **At the bottom of every email**, such as your address or your hours. Marketing emails leave it out, because they already have your postal address there, and so do emails to your staff.
+4. Under **Your own words**, pick an email about an order. You can give it another heading, and add a message, such as how long you need to make things.
+
+The preview changes along while you type. When it looks right, choose **Send it to** yourself, and open it on your phone and your computer. Then choose **Save**.
+
+Every mail app does its own thing with emails, so don't expect them to match to the pixel. Apple Mail loads your fonts, but Gmail and Outlook use one of their own. If you have your own logo or colors, Slate asks mail apps to keep them in dark mode too. Most do, though Gmail and some others may darken them anyway.
+
 ## To your staff
 
 Slate emails people an [invitation](staff.md#inviting-someone) when you add them, and a link when they forget their password. Everyone can also choose [alerts](staff.md#alerts) about new orders, low stock, repairs, and wholesale applications.
