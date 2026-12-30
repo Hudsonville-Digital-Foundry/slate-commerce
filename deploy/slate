@@ -669,12 +669,12 @@ command=${1:-help}
 [ $# -eq 0 ] || shift
 
 case $command in
-    update | rollback | restore | restart | asked)
+    update | rollback | restore | restart | asked | backup)
         # An update at night and one by hand would get in each other's way...
         if command -v flock > /dev/null; then
             exec 9> .lock
-            # The update at night waits for a backup that takes long...
-            case "$command ${1:-}" in 'update --auto') patience='-w 7200' ;; *) patience=-n ;; esac
+            # What cron starts at night waits for a backup that takes long...
+            case "$command ${1:-}" in 'update --auto' | 'backup '*) patience='-w 7200' ;; *) patience=-n ;; esac
             # shellcheck disable=SC2086
             flock $patience 9 || fail "An update, a restore, or a backup is already going on."
         fi
@@ -688,7 +688,7 @@ case $command in
         ! paused || say "This store is paused, so nothing leaves it. To switch everything on, run ./slate resume."
         docker compose ps
         ;;
-    backup | start | updates) "$command" "$@" ;;
+    start | updates) "$command" "$@" ;;
     admin-updates) admin_updates "$@" ;;
     stop) docker compose stop ;;
     logs) docker compose logs --follow --tail 100 "$(live)" ;;

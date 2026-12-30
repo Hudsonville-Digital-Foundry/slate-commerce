@@ -411,3 +411,21 @@ func TestACopyOnItsWayDoesntCountForWhereAPlaceMoved(t *testing.T) {
 
 	s.owner.Get(backupsPath).AssertPropCount("backups.0.copies", 0).AssertProp("state.safe", false)
 }
+
+func TestAnOlderBackupThatArrivesLastDoesntPushOutANewerOne(t *testing.T) {
+	bucket := newBucket(t)
+	s := newServer(t, "v0.2.0")
+	s.owner.PostJSON(backupsPath+"/places", bucket.place(obj{"keep": 1})).AssertOK()
+
+	ids, err := backups.Record(s.Context(), "slate-1.tar.gz", 6, nil)
+	must(t, err)
+	must(t, backups.Copy(s.Context(), "slate-1.tar.gz", ids[0], &interrupted{strings.NewReader("backup"), func() {
+		s.Travel(time.Minute)
+		s.backsUp(t, "slate-2.tar.gz", "slate-1.tar.gz")
+	}}))
+
+	if got := bucket.names(); !slices.Equal(got, []string{"slate-2.tar.gz"}) {
+		t.Fatalf("got %v", got)
+	}
+	s.owner.Get(backupsPath).AssertProp("state.safe", true).AssertProp("backups.1.copies.0.status", models.CopyDeleted)
+}

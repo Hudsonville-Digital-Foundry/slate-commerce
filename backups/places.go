@@ -238,13 +238,18 @@ func Copy(ctx context.Context, name string, placeID int64, file io.Reader) error
 		return errors.Join(err, note(db.Values{"status": models.CopyFailed, "problem": "The answer was: " + err.Error()}))
 	}
 
-	problem := ""
+	// It counts before older ones go, because it may be an older one itself, when
+	// two were on their way at once...
+	if err := note(db.Values{"status": models.CopyDone, "sent": backup.Size}); err != nil {
+		return err
+	}
 	if err := makeRoom(ctx, place); err != nil {
 		slog.WarnContext(ctx, "Slate couldn't delete old backups", "place", place.Label(), "error", err)
-		problem = "It arrived, but Slate couldn't delete older ones there. The answer was: " + err.Error()
+
+		return note(db.Values{"problem": "It arrived, but Slate couldn't delete older ones there. The answer was: " + err.Error()})
 	}
 
-	return note(db.Values{"status": models.CopyDone, "sent": backup.Size, "problem": problem})
+	return nil
 }
 
 func send(ctx context.Context, place Place, backup models.Backup, file io.Reader, note func(db.Values) error) error {
@@ -297,10 +302,9 @@ func makeRoom(ctx context.Context, place Place) error {
 		ID   int64
 		Name string
 	}
-	// The new one isn't noted as done yet, so it counts as one more...
 	copies, err := db.Select[old](ctx, `
 		select c.id, b.name from backup_copies c join backups b on b.id = c.backup_id
-		where c.backup_place_id = ? and c.status = ? order by b.made_at desc, b.id desc offset ?`, place.ID, models.CopyDone, *place.Keep-1)
+		where c.backup_place_id = ? and c.status = ? order by b.made_at desc, b.id desc offset ?`, place.ID, models.CopyDone, *place.Keep)
 	if err != nil || len(copies) == 0 {
 		return err
 	}
