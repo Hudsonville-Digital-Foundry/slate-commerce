@@ -317,6 +317,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's repairs, newest first, 20 at a time */
+        get: operations["listRepairs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/trade-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the customer brought in to sell to the store, newest first, 20 at a time */
+        get: operations["listTradeIns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/consignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the store sells for the customer, newest first, 20 at a time */
+        get: operations["listConsignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's tickets for events, the latest event first, 20 at a time */
+        get: operations["listBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/store-credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What changed the customer's store credit, newest first, 20 at a time */
+        get: operations["listCreditChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/rewards": {
         parameters: {
             query?: never;
@@ -860,6 +945,8 @@ export interface components {
             copy_alerts: boolean;
             /** @description What to show above the form where a business applies for an account. Null when the store takes no applications. */
             wholesale_text: string | null;
+            /** @description The page where customers sign in and see their account, for a site that has none of its own */
+            account_url: string;
         };
         Image: {
             /** @description The image as it was uploaded */
@@ -1162,8 +1249,148 @@ export interface components {
                 quantity: number;
                 total: number;
             }[];
+            /** @description What the store sent */
+            parcels: {
+                /** @description The carrier, or empty */
+                company: string;
+                /** @description The tracking number, or empty */
+                number: string;
+                /** @description Where the carrier says how far it is, or empty */
+                url: string;
+                /** Format: date-time */
+                sent_at: string;
+            }[];
             /** @description The page with everything about the order, such as its delivery and files */
             url: string;
+        };
+        Repair: {
+            number: string;
+            /**
+             * @description The customer has to approve the price of one that is estimated, on its page
+             * @enum {string}
+             */
+            status: "received" | "estimated" | "working" | "waiting_for_parts" | "ready" | "picked_up" | "canceled";
+            device: string;
+            /** @description What the customer said is wrong */
+            problem: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the store promised to have it ready, if it did
+             */
+            due_at: string | null;
+            currency: string;
+            /** @description What it costs, or null while the store has not said yet */
+            total: number | null;
+            paid: number;
+            /** @description What the customer can pay now, such as a deposit */
+            amount_due: number;
+            /** @description The page where the customer follows it, approves the price, and pays */
+            url: string;
+        };
+        TradeIn: {
+            number: string;
+            /** @enum {string} */
+            status: "offered" | "accepted" | "declined";
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the customer accepted or declined
+             */
+            decided_at: string | null;
+            currency: string;
+            /** @description What the store offers for everything in cash */
+            cash: number;
+            /** @description What it offers in store credit instead */
+            credit: number;
+            /**
+             * @description How the customer was paid, or empty until they accept
+             * @enum {string}
+             */
+            payout: "" | "cash" | "credit" | "check";
+            /** @description What they got */
+            total: number;
+            items: {
+                title: string;
+                condition: string;
+                quantity: number;
+                /** @description For one */
+                cash: number;
+                /** @description For one */
+                credit: number;
+            }[];
+        };
+        ConsignmentPage: {
+            data: components["schemas"]["Consignment"][];
+            meta: components["schemas"]["PageMeta"];
+            currency: string;
+            /** @description What the customer still gets for what was sold, in all stores of the installation */
+            owed: number;
+            /** @description The part of it that they can have now. The rest waits in case a buyer returns something. */
+            payable: number;
+            /** @description The latest 50 payouts, newest first */
+            payouts: {
+                number: string;
+                /** @enum {string} */
+                method: "cash" | "credit" | "check";
+                amount: number;
+                /** Format: date-time */
+                paid_at: string;
+            }[];
+        };
+        Consignment: {
+            number: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the customer takes back what was not sold. It is the end of a day in UTC.
+             */
+            ends_at: string;
+            items: {
+                title: string;
+                condition: string;
+                /** @description How many the customer brought */
+                quantity: number;
+                sold: number;
+                /** @description How many the customer got back */
+                returned: number;
+                /** @description What the store asks for one */
+                price: number;
+                /** @description The customer's part of a sale before tax */
+                share_percent: number;
+            }[];
+        };
+        Booking: {
+            title: string;
+            place: string;
+            address: string;
+            /** @description Where the event is, such as America/Detroit. Show its times in this one. */
+            time_zone: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string | null;
+            /** @description How many tickets there are that were not canceled */
+            tickets: number;
+            /** @description Whether the tickets or the event were canceled */
+            canceled: boolean;
+            over: boolean;
+            /** @description The page with the tickets */
+            url: string;
+        };
+        CreditChange: {
+            /** @description Below zero for credit that was used or taken back */
+            amount: number;
+            /**
+             * @description What it was for. An order uses credit, and one that nobody finished paying for gives it back as released. Used is for credit spent in person.
+             * @enum {string}
+             */
+            kind: "trade_in" | "consignment" | "order" | "released" | "refund" | "used" | "adjusted" | "reward";
+            /** Format: date-time */
+            happened_at: string;
         };
         Product: {
             id: number;
@@ -2107,6 +2334,133 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Subscription"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    listRepairs: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of repairs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Repair"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    listTradeIns: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of trade-ins */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TradeIn"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    listConsignments: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of consignments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsignmentPage"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    listBookings: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Booking"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["SignedOut"];
+        };
+    };
+    listCreditChanges: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of changes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreditChange"][];
                         meta: components["schemas"]["PageMeta"];
                     };
                 };

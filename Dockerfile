@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json vite.config.ts ./
 COPY resources resources
+COPY packages/storefront/src packages/storefront/src
 COPY public public
 RUN npm run build
 

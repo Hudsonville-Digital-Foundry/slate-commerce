@@ -60,7 +60,7 @@ function blocks(): array {
 		),
 		'account'     => array(
 			'title'       => __( 'Slate account', 'slate-commerce' ),
-			'description' => __( 'Lets customers sign in, and shows their orders, addresses and reviews.', 'slate-commerce' ),
+			'description' => __( 'Lets customers sign in, and shows their orders, repairs, rewards, addresses, and reviews.', 'slate-commerce' ),
 			'icon'        => 'admin-users',
 			'render'      => __NAMESPACE__ . '\\render_account',
 			'options'     => array(),
@@ -233,80 +233,132 @@ add_action(
 			// The script puts a product's handle in its place...
 			'itemUrl'    => item_url( 'product', 'SLATE-HANDLE' ),
 			'messages'   => array(
-				'add'           => __( 'Add to cart', 'slate-commerce' ),
-				'soldOut'       => __( 'Sold out', 'slate-commerce' ),
-				'notAvailable'  => __( 'Not available', 'slate-commerce' ),
-				'added'         => __( 'Added.', 'slate-commerce' ),
-				'viewCart'      => __( 'View your cart', 'slate-commerce' ),
-				'empty'         => __( 'Your cart is empty.', 'slate-commerce' ),
-				'shop'          => __( 'Go to the shop', 'slate-commerce' ),
-				'remove'        => __( 'Remove', 'slate-commerce' ),
-				'quantity'      => __( 'Quantity', 'slate-commerce' ),
-				'discount'      => __( 'Discount', 'slate-commerce' ),
-				'discountCode'  => __( 'Discount code', 'slate-commerce' ),
-				'apply'         => __( 'Apply', 'slate-commerce' ),
-				'subtotal'      => __( 'Subtotal', 'slate-commerce' ),
-				'atCheckout'    => __( 'Delivery and tax are added at checkout.', 'slate-commerce' ),
-				'taxIncluded'   => __( 'Any tax is included. Delivery is added at checkout.', 'slate-commerce' ),
-				'checkOut'      => __( 'Check out', 'slate-commerce' ),
-				'unreachable'   => __( 'We can’t reach the shop right now. Try again in a moment.', 'slate-commerce' ),
+				'add'               => __( 'Add to cart', 'slate-commerce' ),
+				'soldOut'           => __( 'Sold out', 'slate-commerce' ),
+				'notAvailable'      => __( 'Not available', 'slate-commerce' ),
+				'added'             => __( 'Added.', 'slate-commerce' ),
+				'viewCart'          => __( 'View your cart', 'slate-commerce' ),
+				'empty'             => __( 'Your cart is empty.', 'slate-commerce' ),
+				'shop'              => __( 'Go to the shop', 'slate-commerce' ),
+				'remove'            => __( 'Remove', 'slate-commerce' ),
+				'quantity'          => __( 'Quantity', 'slate-commerce' ),
+				'discount'          => __( 'Discount', 'slate-commerce' ),
+				'discountCode'      => __( 'Discount code', 'slate-commerce' ),
+				'apply'             => __( 'Apply', 'slate-commerce' ),
+				'subtotal'          => __( 'Subtotal', 'slate-commerce' ),
+				'atCheckout'        => __( 'Delivery and tax are added at checkout.', 'slate-commerce' ),
+				'taxIncluded'       => __( 'Any tax is included. Delivery is added at checkout.', 'slate-commerce' ),
+				'checkOut'          => __( 'Check out', 'slate-commerce' ),
+				'unreachable'       => __( 'We can’t reach the shop right now. Try again in a moment.', 'slate-commerce' ),
 				/* translators: %s: a number from 1 to 5 */
-				'stars'         => __( '%s of 5 stars', 'slate-commerce' ),
-				'verified'      => __( 'Verified buyer', 'slate-commerce' ),
-				'reply'         => __( 'The store replied', 'slate-commerce' ),
-				'reviewSent'    => __( 'Thank you. We read reviews before we show them here.', 'slate-commerce' ),
+				'stars'             => __( '%s of 5 stars', 'slate-commerce' ),
+				'verified'          => __( 'Verified buyer', 'slate-commerce' ),
+				'reply'             => __( 'The store replied', 'slate-commerce' ),
+				'reviewSent'        => __( 'Thank you. We read reviews before we show them here.', 'slate-commerce' ),
 				/* translators: %s: the number of an order */
-				'order'         => __( 'Order %s', 'slate-commerce' ),
+				'order'             => __( 'Order %s', 'slate-commerce' ),
 				/* translators: %s: an amount of money */
-				'credit'        => __( 'You have %s of store credit. You can use it at checkout.', 'slate-commerce' ),
+				'credit'            => __( 'You have %s of store credit. You can use it at checkout.', 'slate-commerce' ),
 				/* translators: %s: a number of points */
-				'points'        => __( 'You have %s points. You\'ll earn more when you buy something.', 'slate-commerce' ),
+				'points'            => __( 'You have %s points. You\'ll earn more when you buy something.', 'slate-commerce' ),
 				/* translators: %s: a number of points */
-				'takes'         => __( '%s points', 'slate-commerce' ),
+				'takes'             => __( '%s points', 'slate-commerce' ),
 				/* translators: %s: a number of points */
-				'toGo'          => __( '%s to go', 'slate-commerce' ),
-				'inStore'       => __( 'Ask for it at the counter', 'slate-commerce' ),
+				'toGo'              => __( '%s to go', 'slate-commerce' ),
+				'inStore'           => __( 'Ask for it at the counter', 'slate-commerce' ),
 				/* translators: %s: an amount of money */
-				'redeem'        => __( 'Get %s of store credit', 'slate-commerce' ),
+				'redeem'            => __( 'Get %s of store credit', 'slate-commerce' ),
 				/* translators: 1: the name of a level, 2: a number such as 1.5 */
-				'level'         => __( 'You\'re on the %1$s level. Your orders earn %2$s times the points.', 'slate-commerce' ),
+				'level'             => __( 'You\'re on the %1$s level. Your orders earn %2$s times the points.', 'slate-commerce' ),
 				/* translators: 1: an amount of money, 2: the name of a level */
-				'nextLevel'     => __( 'Spend %1$s more to reach %2$s.', 'slate-commerce' ),
+				'nextLevel'         => __( 'Spend %1$s more to reach %2$s.', 'slate-commerce' ),
 				/* translators: %s: a code */
-				'yourCode'      => __( 'Your code is %s.', 'slate-commerce' ),
+				'yourCode'          => __( 'Your code is %s.', 'slate-commerce' ),
 				/* translators: %s: a number of points */
-				'forYou'        => __( 'You get %s points after a friend’s first order.', 'slate-commerce' ),
+				'forYou'            => __( 'You get %s points after a friend’s first order.', 'slate-commerce' ),
 				/* translators: %s: a number of points */
-				'forFriend'     => __( 'Your friend gets %s points.', 'slate-commerce' ),
+				'forFriend'         => __( 'Your friend gets %s points.', 'slate-commerce' ),
 				/* translators: %s: a number of points */
-				'birthday'      => __( 'Tell us your birthday and get %s points each year. You can only enter it once, so check it first.', 'slate-commerce' ),
-				'noOrders'      => __( 'You haven’t ordered anything yet.', 'slate-commerce' ),
-				'noAddresses'   => __( 'You have no addresses yet.', 'slate-commerce' ),
-				'default'       => __( 'Default', 'slate-commerce' ),
-				'change'        => __( 'Change', 'slate-commerce' ),
-				'delete'        => __( 'Delete', 'slate-commerce' ),
-				'saved'         => __( 'Saved.', 'slate-commerce' ),
+				'birthday'          => __( 'Tell us your birthday and get %s points each year. You can only enter it once, so check it first.', 'slate-commerce' ),
+				'noOrders'          => __( 'You haven’t ordered anything yet.', 'slate-commerce' ),
+				'noAddresses'       => __( 'You have no addresses yet.', 'slate-commerce' ),
+				'default'           => __( 'Default', 'slate-commerce' ),
+				'change'            => __( 'Change', 'slate-commerce' ),
+				'delete'            => __( 'Delete', 'slate-commerce' ),
+				'saved'             => __( 'Saved.', 'slate-commerce' ),
 				/* translators: 1: phone number, 2: word to reply */
-				'textsInvited'  => __( 'We sent a text to %1$s. Reply %2$s to it to get our texts.', 'slate-commerce' ),
+				'textsInvited'      => __( 'We sent a text to %1$s. Reply %2$s to it to get our texts.', 'slate-commerce' ),
 				/* translators: %s: phone number */
-				'textsJoined'   => __( 'You\'re getting our texts at %s.', 'slate-commerce' ),
+				'textsJoined'       => __( 'You\'re getting our texts at %s.', 'slate-commerce' ),
 				/* translators: 1: phone number, 2: the store's phone number */
-				'textsStopped'  => __( 'You\'ve stopped our texts to %1$s. Changed your mind? Text START to %2$s from that phone.', 'slate-commerce' ),
+				'textsStopped'      => __( 'You\'ve stopped our texts to %1$s. Changed your mind? Text START to %2$s from that phone.', 'slate-commerce' ),
 				/* translators: %s: email address */
-				'codeEmailed'   => __( 'We sent a code to %s. It works for 15 minutes.', 'slate-commerce' ),
-				'codeTexted'    => __( 'If you\'ve added a phone number to your account, we\'ve texted you a new code. If not, it\'s in your email. It works for 15 minutes.', 'slate-commerce' ),
+				'codeEmailed'       => __( 'We sent a code to %s. It works for 15 minutes.', 'slate-commerce' ),
+				'codeTexted'        => __( 'If you\'ve added a phone number to your account, we\'ve texted you a new code. If not, it\'s in your email. It works for 15 minutes.', 'slate-commerce' ),
 				/* translators: %s: phone number */
-				'codePhone'     => __( 'When you sign in, you can get your code by text at %s. We can still email it too.', 'slate-commerce' ),
-				'codePhoneSent' => __( 'We\'ve texted you a code. Enter it here to confirm that the number is yours.', 'slate-commerce' ),
-				'noCodePhone'   => __( 'Want your sign-in codes by text? Add your number.', 'slate-commerce' ),
-				'gettingReady'  => __( 'Getting ready', 'slate-commerce' ),
-				'partlySent'    => __( 'Partly sent', 'slate-commerce' ),
-				'sent'          => __( 'Sent', 'slate-commerce' ),
-				'canceled'      => __( 'Canceled', 'slate-commerce' ),
-				'refunded'      => __( 'Refunded', 'slate-commerce' ),
-				'pending'       => __( 'Waiting for the store', 'slate-commerce' ),
-				'published'     => __( 'Published', 'slate-commerce' ),
-				'rejected'      => __( 'Not shown', 'slate-commerce' ),
+				'codePhone'         => __( 'When you sign in, you can get your code by text at %s. We can still email it too.', 'slate-commerce' ),
+				'codePhoneSent'     => __( 'We\'ve texted you a code. Enter it here to confirm that the number is yours.', 'slate-commerce' ),
+				'noCodePhone'       => __( 'Want your sign-in codes by text? Add your number.', 'slate-commerce' ),
+				'gettingReady'      => __( 'Getting ready', 'slate-commerce' ),
+				'partlySent'        => __( 'Partly sent', 'slate-commerce' ),
+				'sent'              => __( 'Sent', 'slate-commerce' ),
+				'canceled'          => __( 'Canceled', 'slate-commerce' ),
+				'refunded'          => __( 'Refunded', 'slate-commerce' ),
+				'pending'           => __( 'Waiting for the store', 'slate-commerce' ),
+				'published'         => __( 'Published', 'slate-commerce' ),
+				'rejected'          => __( 'Not shown', 'slate-commerce' ),
+				'track'             => __( 'Track it', 'slate-commerce' ),
+				/* translators: %s: a date */
+				'sentOn'            => __( 'Sent on %s', 'slate-commerce' ),
+				/* translators: %s: a date */
+				'nextOrder'         => __( 'Next order on %s', 'slate-commerce' ),
+				'paused'            => __( 'Paused', 'slate-commerce' ),
+				'cardDeclined'      => __( 'Your card was declined', 'slate-commerce' ),
+				'repairReceived'    => __( 'We have it', 'slate-commerce' ),
+				'repairEstimated'   => __( 'Waiting for your OK', 'slate-commerce' ),
+				'repairWorking'     => __( 'We’re working on it', 'slate-commerce' ),
+				'repairWaiting'     => __( 'Waiting for parts', 'slate-commerce' ),
+				'repairReady'       => __( 'Ready to pick up', 'slate-commerce' ),
+				'repairPickedUp'    => __( 'Picked up', 'slate-commerce' ),
+				/* translators: %1$s: the number of the repair, %2$s: a date */
+				'repairNumber'      => __( 'Repair %1$s, brought in on %2$s', 'slate-commerce' ),
+				/* translators: %s: an amount */
+				'payNow'            => __( 'You can pay %s now', 'slate-commerce' ),
+				/* translators: %s: how many */
+				'tickets'           => __( 'Tickets: %s', 'slate-commerce' ),
+				'over'              => __( 'Over', 'slate-commerce' ),
+				/* translators: %s: its number */
+				'tradeIn'           => __( 'Trade-in %s', 'slate-commerce' ),
+				/* translators: %1$s: an amount of store credit, %2$s: an amount of cash */
+				'offer'             => __( '%1$s credit or %2$s cash', 'slate-commerce' ),
+				'ourOffer'          => __( 'Our offer', 'slate-commerce' ),
+				'declined'          => __( 'You kept it', 'slate-commerce' ),
+				'inCash'            => __( 'In cash', 'slate-commerce' ),
+				'inCredit'          => __( 'In store credit', 'slate-commerce' ),
+				'byCheck'           => __( 'By check', 'slate-commerce' ),
+				/* translators: %s: its number */
+				'consignment'       => __( 'Consignment %s', 'slate-commerce' ),
+				/* translators: %s: a date */
+				'onSaleUntil'       => __( 'On sale until %s', 'slate-commerce' ),
+				/* translators: %s: how many */
+				'onSale'            => __( '%s on sale', 'slate-commerce' ),
+				/* translators: %s: how many */
+				'sold'              => __( '%s sold', 'slate-commerce' ),
+				/* translators: %s: how many */
+				'back'              => __( '%s back with you', 'slate-commerce' ),
+				/* translators: %s: a percentage */
+				'share'             => __( 'You get %s.', 'slate-commerce' ),
+				/* translators: %1$s: what the store owes the customer, %2$s: the part they can have now */
+				'owed'              => __( 'We owe you %1$s. You can have %2$s of that now.', 'slate-commerce' ),
+				'owedNothing'       => __( 'We don’t owe you anything right now.', 'slate-commerce' ),
+				'creditTradeIn'     => __( 'Trade-in', 'slate-commerce' ),
+				'creditConsignment' => __( 'Consignment payout', 'slate-commerce' ),
+				'creditOrder'       => __( 'Used for an order', 'slate-commerce' ),
+				'creditReleased'    => __( 'Back from an order that wasn’t paid', 'slate-commerce' ),
+				'creditRefund'      => __( 'Refund', 'slate-commerce' ),
+				'creditUsed'        => __( 'Used in the store', 'slate-commerce' ),
+				'creditAdjusted'    => __( 'Changed by the store', 'slate-commerce' ),
+				'creditReward'      => __( 'For your points', 'slate-commerce' ),
 			),
 		);
 

@@ -111,6 +111,12 @@ func parseServer(address string) (*url.URL, error) {
 	return server, nil
 }
 
+// AccountPath is where Slate shows customers their account. A site often has
+// its own at /account.
+const AccountPath = "/my-account"
+
+func (s Store) AccountURL() string { return s.URL + AccountPath }
+
 // Absolute completes the address of something Slate serves itself, so that a
 // storefront elsewhere can use it.
 func (s Store) Absolute(address string) string {

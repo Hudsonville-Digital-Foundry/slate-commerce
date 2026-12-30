@@ -100,6 +100,32 @@ import Page from '../layouts/Page.astro';
                 <ul id="orders" class="rows"></ul>
                 <button type="button" class="light" id="more-orders" hidden>Show older orders</button>
             </section>
+            <section class="section" id="repairs" aria-labelledby="repairs-title" hidden>
+                <h2 id="repairs-title">Your repairs</h2>
+                <ul id="repairs-rows" class="rows"></ul>
+                <button type="button" class="light" id="more-repairs" hidden>Show older ones</button>
+            </section>
+            <section class="section" id="tickets" aria-labelledby="tickets-title" hidden>
+                <h2 id="tickets-title">Your tickets</h2>
+                <ul id="tickets-rows" class="rows"></ul>
+                <button type="button" class="light" id="more-tickets" hidden>Show older ones</button>
+            </section>
+            <section class="section" id="trade-ins" aria-labelledby="trade-ins-title" hidden>
+                <h2 id="trade-ins-title">Your trade-ins</h2>
+                <ul id="trade-ins-rows" class="rows"></ul>
+                <button type="button" class="light" id="more-trade-ins" hidden>Show older ones</button>
+            </section>
+            <section class="section" id="consignments" aria-labelledby="consignments-title" hidden>
+                <h2 id="consignments-title">What we sell for you</h2>
+                <p id="owed"></p>
+                <ul id="consignments-rows" class="rows"></ul>
+                <button type="button" class="light" id="more-consignments" hidden>Show older ones</button>
+            </section>
+            <section class="section" id="store-credit" aria-labelledby="store-credit-title" hidden>
+                <h2 id="store-credit-title">Your store credit</h2>
+                <ul id="store-credit-rows" class="rows"></ul>
+                <button type="button" class="light" id="more-store-credit" hidden>Show older ones</button>
+            </section>
             <section class="section" aria-labelledby="addresses-title">
                 <div class="heading">
                     <h2 id="addresses-title">Your addresses</h2>
@@ -154,7 +180,20 @@ import Page from '../layouts/Page.astro';
 </Page>
 
 <script>
-    import { type CodePhone, formatMoney, type Order, type Rewards, type SavedAddress, type Texts } from '@slate-commerce/storefront';
+    import {
+        type Booking,
+        type CodePhone,
+        type Consignment,
+        type CreditChange,
+        formatMoney,
+        type Order,
+        type Page,
+        type Repair,
+        type Rewards,
+        type SavedAddress,
+        type Texts,
+        type TradeIn,
+    } from '@slate-commerce/storefront';
 
     import { account, make, slate } from '../lib/browser';
 
@@ -265,6 +304,21 @@ import Page from '../layouts/Page.astro';
         return order.payment_status === 'refunded' ? 'Refunded' : (states[order.fulfillment_status] ?? '');
     };
 
+    const parcelLine = ({ company, number, url, sent_at: sentAt }: Order['parcels'][number]) => {
+        const name = [company, number].filter(Boolean).join(' ');
+        const line = make('div', 'quiet', `Sent on ${date.format(new Date(sentAt))}. `);
+
+        if (url) {
+            const track = make('a', '', name ? `Track ${name}` : 'Track it');
+            track.href = url;
+            line.append(track);
+        } else {
+            line.append(name);
+        }
+
+        return line;
+    };
+
     const showOrders = async (page: number) => {
         const { data, meta } = await slate.account.orders({ page });
         const rows = data.map((order) => {
@@ -280,6 +334,7 @@ import Page from '../layouts/Page.astro';
                 make('div', 'quiet', `${stateOf(order)} · ${date.format(new Date(order.placed_at))}`),
             );
             row.append(about, facts);
+            about.append(...order.parcels.map(parcelLine));
 
             return row;
         });
@@ -292,6 +347,153 @@ import Page from '../layouts/Page.astro';
         more.hidden = page >= meta.last_page;
         more.onclick = () => attempt(more, () => showOrders(page + 1));
     };
+
+    // Repairs, tickets, trade-ins, consignment, and store credit
+
+    interface Line {
+        title: string;
+        url?: string;
+        about?: string[];
+        facts?: string[];
+    }
+
+    const several = (quantity: number, title: string) => (quantity > 1 ? `${quantity} × ${title}` : title);
+    const day = (moment: string) => date.format(new Date(moment));
+
+    const lineRow = ({ title, url, about = [], facts = [] }: Line) => {
+        const row = make('li');
+        const text = make('div');
+        const name = url ? make('a', 'title', title) : make('div', 'title', title);
+
+        if (url && name instanceof HTMLAnchorElement) {
+            name.href = url;
+        }
+
+        text.append(name, ...about.filter(Boolean).map((line) => make('div', 'quiet', line)));
+        const right = make('div', 'facts');
+        right.append(...facts.filter(Boolean).map((fact) => make('div', '', fact)));
+        row.append(text, right);
+
+        return row;
+    };
+
+    /** Fills a section that only shows for customers who have something in it. */
+    const showHistory = async <T, P extends Page<T>>(
+        id: string,
+        load: (params: { page: number }) => Promise<P>,
+        describe: (row: T) => Line,
+        page = 1,
+    ): Promise<P> => {
+        const found = await load({ page });
+        find(`#${id}`).hidden = found.meta.total === 0;
+        find(`#${id}-rows`)[page === 1 ? 'replaceChildren' : 'append'](
+            ...found.data.map((row) => lineRow(describe(row))),
+        );
+
+        const more = find<HTMLButtonElement>(`#more-${id}`);
+        more.hidden = page >= found.meta.last_page;
+        more.onclick = () => attempt(more, () => showHistory(id, load, describe, page + 1));
+
+        return found;
+    };
+
+    const repairStates: Record<Repair['status'], string> = {
+        received: 'We have it',
+        estimated: 'Waiting for your OK',
+        working: "We're working on it",
+        waiting_for_parts: 'Waiting for parts',
+        ready: 'Ready to pick up',
+        picked_up: 'Picked up',
+        canceled: 'Canceled',
+    };
+    const describeRepair = (repair: Repair): Line => ({
+        title: repair.device,
+        url: repair.url,
+        about: [repair.problem, `Repair ${repair.number}, brought in on ${day(repair.created_at)}`],
+        facts: [
+            repair.total === null ? '' : formatMoney(repair.total, repair.currency),
+            repairStates[repair.status],
+            repair.amount_due > 0 ? `You can pay ${formatMoney(repair.amount_due, repair.currency)} now` : '',
+        ],
+    });
+
+    const describeBooking = (booking: Booking): Line => ({
+        title: booking.title,
+        url: booking.url,
+        about: [
+            new Date(booking.starts_at).toLocaleString('en', {
+                dateStyle: 'full',
+                timeStyle: 'short',
+                timeZone: booking.time_zone,
+            }),
+            booking.place,
+        ],
+        facts: [
+            booking.canceled ? 'Canceled' : booking.tickets === 1 ? '1 ticket' : `${booking.tickets} tickets`,
+            booking.over && !booking.canceled ? 'Over' : '',
+        ],
+    });
+
+    const payouts = { '': '', cash: 'In cash', credit: 'In store credit', check: 'By check' };
+    const describeTradeIn = (trade: TradeIn): Line => {
+        const money = (amount: number) => formatMoney(amount, trade.currency);
+
+        return {
+            title: `Trade-in ${trade.number}`,
+            about: [
+                trade.items
+                    .map(({ quantity, title, condition }) => several(quantity, title) + (condition && ` (${condition})`))
+                    .join(', '),
+            ],
+            facts: [
+                trade.status === 'accepted'
+                    ? money(trade.total)
+                    : `${money(trade.credit)} credit or ${money(trade.cash)} cash`,
+                { offered: 'Our offer', accepted: payouts[trade.payout], declined: 'You kept it' }[trade.status],
+                day(trade.decided_at ?? trade.created_at),
+            ],
+        };
+    };
+
+    const showConsignments = async () => {
+        // The last day ends in UTC, wherever the customer is.
+        const lastDay = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
+        const found = await showHistory('consignments', slate.account.consignments, (consignment: Consignment) => ({
+            title: `Consignment ${consignment.number}`,
+            about: consignment.items.map(({ quantity, title, sold, returned, share_percent: share }) => {
+                const left = quantity - sold - returned;
+                const parts = [left && `${left} on sale`, sold && `${sold} sold`, returned && `${returned} back with you`];
+
+                return `${several(quantity, title)}: ${parts.filter(Boolean).join(', ')}. You get ${share}%.`;
+            }),
+            facts: [`On sale until ${lastDay.format(new Date(consignment.ends_at))}`],
+        }));
+        const money = (amount: number) => formatMoney(amount, found.currency);
+        find('#owed').textContent =
+            found.owed === 0
+                ? "We don't owe you anything right now."
+                : `We owe you ${money(found.owed)}. You can have ${money(found.payable)} of that now.`;
+    };
+
+    const reasons: Record<CreditChange['kind'], string> = {
+        trade_in: 'Trade-in',
+        consignment: 'Consignment payout',
+        order: 'Used for an order',
+        released: "Back from an order that wasn't paid",
+        refund: 'Refund',
+        used: 'Used in the store',
+        adjusted: 'Changed by the store',
+        reward: 'For your points',
+    };
+    const showStoreCredit = () =>
+        showHistory('store-credit', slate.account.storeCredit, (change: CreditChange) => ({
+            title: reasons[change.kind],
+            facts: [
+                (change.amount > 0 ? '+' : '') +
+                    formatMoney(change.amount, account.getState().account?.currency ?? 'USD'),
+                day(change.happened_at),
+            ],
+        }));
 
     // Subscriptions
 
@@ -388,6 +590,7 @@ import Page from '../layouts/Page.astro';
                             async () => {
                                 showRewards(await slate.account.redeem(reward.id, key));
                                 await account.load();
+                                await showStoreCredit();
                             },
                             `You have ${amount} more store credit. You can use it at checkout.`,
                         ),
@@ -642,11 +845,16 @@ import Page from '../layouts/Page.astro';
             Promise.all([
                 showOrders(1),
                 showSubscriptions(),
+                showHistory('repairs', slate.account.repairs, describeRepair),
+                showHistory('tickets', slate.account.tickets, describeBooking),
+                showHistory('trade-ins', slate.account.tradeIns, describeTradeIn),
+                showConsignments(),
+                showStoreCredit(),
                 showReviews(),
                 slate.account.rewards().then(showRewards),
                 slate.account.texts().then(showTexts),
                 slate.account.codePhone().then(showCodePhone),
-            ]).catch(() => say("We couldn't load your orders. Reload the page to try again.", true));
+            ]).catch(() => say("We couldn't load everything. Reload the page to try again.", true));
         }
     });
 

@@ -70,7 +70,7 @@ func ShowStore(r *web.Request) *web.Response {
 
 	return web.JSON(map[string]any{
 		"name": s.Name, "currency": s.Currency, "prices_include_tax": included, "signup_text": signup, "stock_alerts": alerts, "copy_alerts": copyAlerts,
-		"wholesale_text": introduction,
+		"wholesale_text": introduction, "account_url": s.AccountURL(),
 	})
 }
 

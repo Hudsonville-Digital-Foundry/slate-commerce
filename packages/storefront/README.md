@@ -115,7 +115,7 @@ await account.requestCode('ada@example.com');
 await account.signIn('123456');
 ```
 
-`account.getState().account` is `null` for a guest. `update`, `saveAddress`, `deleteAddress`, and `signOut` change it. While someone is signed in, `slate.account.orders()` and `slate.account.reviews()` list what is theirs. In React, use `useAccount(account)`.
+`account.getState().account` is `null` for a guest. `update`, `saveAddress`, `deleteAddress`, and `signOut` change it. While someone is signed in, `slate.account.orders()` and `slate.account.reviews()` list what is theirs, and so do `subscriptions()`, `repairs()`, `tickets()`, `tradeIns()`, `consignments()`, and `storeCredit()`. If you'd rather not build an account page, link to the `account_url` of `slate.store()`, which is Slate's own. In React, use `useAccount(account)`.
 
 Customers can get their code by text once they've confirmed a phone number. While someone is signed in, `slate.account.requestCodePhone(phone)` texts them a code, and `slate.account.confirmCodePhone(code)` saves the number. After that, `account.requestCode(email, { byText: true })` texts the code instead of emailing it. Offer that when `account.getState().canText` is true, and tell people to look at their email too, because the code goes there when it can't be texted.
 

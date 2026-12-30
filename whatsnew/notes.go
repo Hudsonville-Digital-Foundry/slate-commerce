@@ -9,6 +9,7 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 var Releases = []Release{
 	{"v0.1.0-beta.13", []Note{
 		{Title: "Install Slate as an app behind another sign-in", Text: "If your admin sits behind a sign-in such as Cloudflare's, Install as an app works there too now. Open the menu on your phone and tap it.", Guide: "phones"},
+		{Title: "Customers see more in their account", Text: "Repairs, tracking, event tickets, trade-ins, consignment, and store credit are in there now. If your site has no account page, link to the one Slate has at /my-account.", Guide: "customers", For: about(access.ViewCustomers)},
 	}},
 	{"v0.1.0-beta.12", []Note{
 		{Title: "Slate fits your phone", Text: "The pages you use most are in a bar at the bottom of the screen, and the menu next to them fills it. Orders, products, and other lists fit now too, so you don't have to push them sideways.", Guide: "phones"},

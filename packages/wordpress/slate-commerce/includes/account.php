@@ -22,6 +22,12 @@ function render_account(): string {
 		. code_phone_forms()
 		. '<h2>' . esc_html__( 'Your orders', 'slate-commerce' ) . '</h2><ul class="slate-rows" data-slate-part="orders"></ul>'
 		. text_button( __( 'Show older orders', 'slate-commerce' ), 'data-slate-part="more-orders" hidden' )
+		. history( 'subscriptions', __( 'Your subscriptions', 'slate-commerce' ) )
+		. history( 'repairs', __( 'Your repairs', 'slate-commerce' ) )
+		. history( 'tickets', __( 'Your tickets', 'slate-commerce' ) )
+		. history( 'trade-ins', __( 'Your trade-ins', 'slate-commerce' ) )
+		. history( 'consignments', __( 'What we sell for you', 'slate-commerce' ), '<p data-slate-part="owed"></p>' )
+		. history( 'store-credit', __( 'Your store credit', 'slate-commerce' ) )
 		. '<h2>' . esc_html__( 'Your addresses', 'slate-commerce' ) . '</h2><ul class="slate-addresses" data-slate-part="addresses"></ul>'
 		. button( __( 'Add an address', 'slate-commerce' ), 'type="button" data-slate-part="new-address"' )
 		. address_form()
@@ -34,6 +40,12 @@ function render_account(): string {
 		. checkbox( __( 'Send me news and offers by email', 'slate-commerce' ), 'accepts_marketing' )
 		. '<div class="slate-wide">' . button( __( 'Save', 'slate-commerce' ), 'type="submit"' ) . '</div></form>'
 		. '</div><p class="slate-message" role="status" data-slate-part="message"></p></div>';
+}
+
+/** A list that only shows for customers who have something in it. */
+function history( string $part, string $title, string $intro = '' ): string {
+	return sprintf( '<div data-slate-part="%1$s" hidden><h2>%2$s</h2>%3$s<ul class="slate-rows" data-slate-part="%1$s-rows"></ul>', $part, esc_html( $title ), $intro )
+		. text_button( __( 'Show older ones', 'slate-commerce' ), 'data-slate-part="more-' . $part . '" hidden' ) . '</div>';
 }
 
 function reward_forms(): string {

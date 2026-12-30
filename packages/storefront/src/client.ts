@@ -55,6 +55,18 @@ export type Order = components['schemas']['Order'];
 export type SubscriptionPlan = components['schemas']['SubscriptionPlan'];
 /** What a customer gets again and again. */
 export type Subscription = components['schemas']['Subscription'];
+/** A repair of the customer's own device. */
+export type Repair = components['schemas']['Repair'];
+/** What the customer brought in to sell to the store. */
+export type TradeIn = components['schemas']['TradeIn'];
+/** What the store sells for the customer. */
+export type Consignment = components['schemas']['Consignment'];
+/** A page of consignments, with what the store owes the customer for all of them. */
+export type ConsignmentPage = components['schemas']['ConsignmentPage'];
+/** The customer's tickets for one date of an event. */
+export type Booking = components['schemas']['Booking'];
+/** Something that changed the customer's store credit. */
+export type CreditChange = components['schemas']['CreditChange'];
 type SignIn = components['schemas']['SignIn'];
 type Session = components['schemas']['Session'];
 export type ProductQuery = NonNullable<operations['listProducts']['parameters']['query']>;
@@ -212,6 +224,19 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
             /** Send the customer to the url of one to skip, pause, change, or cancel it. */
             subscriptions: (params: { page?: number } = {}) =>
                 own<Page<Subscription>>('GET', `/account/subscriptions${query(params)}`),
+            /** Send the customer to the url of one to follow it, approve its price, or pay. */
+            repairs: (params: { page?: number } = {}) => own<Page<Repair>>('GET', `/account/repairs${query(params)}`),
+            /** What the customer brought in to sell to the store. */
+            tradeIns: (params: { page?: number } = {}) =>
+                own<Page<TradeIn>>('GET', `/account/trade-ins${query(params)}`),
+            /** What the store sells for the customer, and what it owes them for it. */
+            consignments: (params: { page?: number } = {}) =>
+                own<ConsignmentPage>('GET', `/account/consignments${query(params)}`),
+            /** The customer's tickets for events, those for the latest event first. */
+            tickets: (params: { page?: number } = {}) => own<Page<Booking>>('GET', `/account/tickets${query(params)}`),
+            /** What changed the customer's store credit. The account has how much there is. */
+            storeCredit: (params: { page?: number } = {}) =>
+                own<Page<CreditChange>>('GET', `/account/store-credit${query(params)}`),
             /** The customer's points, or null when the store has no rewards. */
             rewards: async (): Promise<Rewards | null> => {
                 try {

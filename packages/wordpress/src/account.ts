@@ -1,4 +1,13 @@
-import type { CodePhone, Order, Rewards, SavedAddress, Texts } from '@slate-commerce/storefront';
+import type {
+    CodePhone,
+    CreditChange,
+    Order,
+    Page,
+    Repair,
+    Rewards,
+    SavedAddress,
+    Texts,
+} from '@slate-commerce/storefront';
 
 import { element, link, say, textButton, value } from './dom.js';
 import type { Shop } from './shared.js';
@@ -119,6 +128,14 @@ export function showAccount(root: HTMLElement, shop: Shop) {
                             .map(({ quantity, title }) => (quantity > 1 ? `${quantity} × ${title}` : title))
                             .join(', '),
                     }),
+                    ...order.parcels.map(({ company, number, url, sent_at: sentAt }) =>
+                        element('div', { className: 'slate-quiet' }, [
+                            [messages.sentOn.replace('%s', date(sentAt)), [company, number].filter(Boolean).join(' ')]
+                                .filter(Boolean)
+                                .join(', '),
+                            ...(url ? [' · ', link(url, messages.track)] : []),
+                        ]),
+                    ),
                 ]),
                 element('div', {}, [
                     element('div', { textContent: money(order.total, order.currency) }),
@@ -138,6 +155,176 @@ export function showAccount(root: HTMLElement, shop: Shop) {
         more.hidden = page >= meta.last_page;
         more.onclick = () => attempt(more, () => showOrders(page + 1));
     };
+
+    interface Line {
+        title: string;
+        url?: string;
+        about?: string[];
+        facts: (string | false)[];
+    }
+
+    const quiet = (textContent: string) => element('div', { className: 'slate-quiet', textContent });
+
+    /** Fills a list that only shows for customers who have something in it. */
+    const showHistory = async <P extends Page<unknown>>(
+        name: string,
+        load: (params: { page: number }) => Promise<P>,
+        describe: (row: P['data'][number]) => Line,
+        page = 1,
+    ): Promise<P> => {
+        const found = await load({ page });
+        part(name).hidden = found.meta.total === 0;
+        part(`${name}-rows`)[page === 1 ? 'replaceChildren' : 'append'](
+            ...found.data.map(describe).map(({ title, url, about = [], facts }) =>
+                element('li', {}, [
+                    element('div', {}, [
+                        url ? link(url, title) : element('div', { textContent: title }),
+                        ...about.filter(Boolean).map(quiet),
+                    ]),
+                    element(
+                        'div',
+                        {},
+                        facts.filter((fact) => fact !== false && fact !== '').map((fact) => quiet(String(fact))),
+                    ),
+                ]),
+            ),
+        );
+
+        const more = part<HTMLButtonElement>(`more-${name}`);
+        more.hidden = page >= found.meta.last_page;
+        more.onclick = () => attempt(more, () => showHistory(name, load, describe, page + 1));
+
+        return found;
+    };
+
+    const fill = (text: string, ...values: string[]) =>
+        values.reduce((filled, value, index) => filled.replace(`%${index + 1}$s`, value).replace('%s', value), text);
+    const several = (quantity: number, title: string) => (quantity > 1 ? `${quantity} × ${title}` : title);
+
+    const showSubscriptions = () =>
+        showHistory('subscriptions', slate.account.subscriptions, (subscription) => ({
+            title: subscription.items.map(({ quantity, title }) => several(quantity, title)).join(', '),
+            url: subscription.url,
+            facts: [
+                `${money(subscription.subtotal, subscription.currency)} ${subscription.every}`,
+                subscription.needs_card
+                    ? messages.cardDeclined
+                    : {
+                          active: fill(messages.nextOrder, date(subscription.next_at)),
+                          paused: messages.paused,
+                          canceled: messages.canceled,
+                      }[subscription.status],
+            ],
+        }));
+
+    const repairStates: Record<Repair['status'], string> = {
+        received: messages.repairReceived,
+        estimated: messages.repairEstimated,
+        working: messages.repairWorking,
+        waiting_for_parts: messages.repairWaiting,
+        ready: messages.repairReady,
+        picked_up: messages.repairPickedUp,
+        canceled: messages.canceled,
+    };
+    const showRepairs = () =>
+        showHistory('repairs', slate.account.repairs, (repair) => ({
+            title: repair.device,
+            url: repair.url,
+            about: [repair.problem, fill(messages.repairNumber, repair.number, date(repair.created_at))],
+            facts: [
+                repair.total !== null && money(repair.total, repair.currency),
+                repairStates[repair.status],
+                repair.amount_due > 0 && fill(messages.payNow, money(repair.amount_due, repair.currency)),
+            ],
+        }));
+
+    const showTickets = () =>
+        showHistory('tickets', slate.account.tickets, (booking) => ({
+            title: booking.title,
+            url: booking.url,
+            about: [
+                new Date(booking.starts_at).toLocaleString(document.documentElement.lang || undefined, {
+                    dateStyle: 'full',
+                    timeStyle: 'short',
+                    timeZone: booking.time_zone,
+                }),
+                booking.place,
+            ],
+            facts: [
+                booking.canceled ? messages.canceled : fill(messages.tickets, String(booking.tickets)),
+                booking.over && !booking.canceled && messages.over,
+            ],
+        }));
+
+    const showTradeIns = () =>
+        showHistory('trade-ins', slate.account.tradeIns, (trade) => ({
+            title: fill(messages.tradeIn, trade.number),
+            about: trade.items.map(
+                ({ quantity, title, condition }) => several(quantity, title) + (condition && ` (${condition})`),
+            ),
+            facts: [
+                trade.status === 'accepted'
+                    ? money(trade.total, trade.currency)
+                    : fill(messages.offer, money(trade.credit, trade.currency), money(trade.cash, trade.currency)),
+                {
+                    offered: messages.ourOffer,
+                    accepted: { '': '', cash: messages.inCash, credit: messages.inCredit, check: messages.byCheck }[
+                        trade.payout
+                    ],
+                    declined: messages.declined,
+                }[trade.status],
+                date(trade.decided_at ?? trade.created_at),
+            ],
+        }));
+
+    const showConsignments = async () => {
+        const found = await showHistory('consignments', slate.account.consignments, (consignment) => ({
+            title: fill(messages.consignment, consignment.number),
+            about: consignment.items.map(({ quantity, title, sold, returned, share_percent: share }) => {
+                const left = quantity - sold - returned;
+                const parts = [
+                    left > 0 && fill(messages.onSale, String(left)),
+                    sold > 0 && fill(messages.sold, String(sold)),
+                    returned > 0 && fill(messages.back, String(returned)),
+                ];
+
+                return `${several(quantity, title)}: ${parts.filter(Boolean).join(', ')}. ${fill(messages.share, `${share}%`)}`;
+            }),
+            facts: [
+                fill(
+                    messages.onSaleUntil,
+                    // The last day ends in UTC, wherever the customer is.
+                    new Date(consignment.ends_at).toLocaleDateString(document.documentElement.lang || undefined, {
+                        dateStyle: 'long',
+                        timeZone: 'UTC',
+                    }),
+                ),
+            ],
+        }));
+        part('owed').textContent =
+            found.owed === 0
+                ? messages.owedNothing
+                : fill(messages.owed, money(found.owed, found.currency), money(found.payable, found.currency));
+    };
+
+    const reasons: Record<CreditChange['kind'], string> = {
+        trade_in: messages.creditTradeIn,
+        consignment: messages.creditConsignment,
+        order: messages.creditOrder,
+        released: messages.creditReleased,
+        refund: messages.creditRefund,
+        used: messages.creditUsed,
+        adjusted: messages.creditAdjusted,
+        reward: messages.creditReward,
+    };
+    const showStoreCredit = () =>
+        showHistory('store-credit', slate.account.storeCredit, (change) => ({
+            title: reasons[change.kind],
+            facts: [
+                (change.amount > 0 ? '+' : '') + money(change.amount, account.getState().account?.currency ?? 'USD'),
+                date(change.happened_at),
+            ],
+        }));
 
     const showRewards = (found: Rewards | null) => {
         part('rewards').hidden = found === null;
@@ -199,6 +386,7 @@ export function showAccount(root: HTMLElement, shop: Shop) {
                                   async () => {
                                       showRewards(await slate.account.redeem(id, key));
                                       await account.load();
+                                      await showStoreCredit();
                                   },
                                   messages.saved,
                               ),
@@ -425,6 +613,12 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             input(codePhoneForm, 'phone').value = found.phone;
             Promise.all([
                 showOrders(1),
+                showSubscriptions(),
+                showRepairs(),
+                showTickets(),
+                showTradeIns(),
+                showConsignments(),
+                showStoreCredit(),
                 showOwnReviews(),
                 slate.account.rewards().then(showRewards),
                 slate.account.texts().then(showTexts),
