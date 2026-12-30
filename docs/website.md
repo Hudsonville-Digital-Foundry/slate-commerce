@@ -49,7 +49,7 @@ They're only drafts. Nothing goes out until you send it, so read it over and mak
 
 ## Branding your checkout
 
-Your site looks the way you built it. The checkout doesn't live there, though. Slate hosts it, along with the pages for orders, repairs, tickets, and subscriptions, and the ones where people confirm or stop your emails. Under **Website**, then **Branding**, you can make all of those look like the shop your customer just came from.
+Your site looks the way you built it. The checkout doesn't live there, though. Slate hosts it, along with the [account page](customers.md#where-customers-find-their-account), the pages for orders, repairs, tickets, and subscriptions, and the ones where people confirm or stop your emails. Under **Website**, then **Branding**, you can make all of those look like the shop your customer just came from.
 
 1. Upload your **Logo**. An SVG stays sharp on every screen, but PNG, JPG, and WebP work too. Without a logo, customers see your store's name.
 2. Upload a **Tab icon**, which is the small picture in the browser's tab.
