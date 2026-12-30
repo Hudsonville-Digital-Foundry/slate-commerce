@@ -6,8 +6,8 @@ Just want a look around? [Trying Slate](trying-slate.md) runs a demo store on yo
 
 ## Installing a release
 
-> [!WARNING]
-> Every version so far is a beta. It's fine for trying Slate on a server, but please don't take real orders with it yet. [Test versions](updating.md#test-versions) explains how updates from a beta differ.
+> [!NOTE]
+> Every version so far is a beta. [What's ready](status.md) says what has been tried for real, and [Test versions](updating.md#test-versions) explains how updates from a beta differ.
 
 You need a Linux server and a domain that points at it. If the server doesn't have Docker, the installer offers to install it when you run it as root.
 
