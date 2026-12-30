@@ -100,7 +100,7 @@ func Low(ctx context.Context, variantIDs []int64) ([]LowVariant, error) {
 			coalesce(sum(l.on_hand - l.committed), 0)::bigint as "left"
 		from variants v join products p on p.id = v.product_id
 		left join inventory_levels l on l.variant_id = v.id
-		where v.id in (?) and v.track_inventory and not v.one_of_a_kind and v.deleted_at is null and p.status = 'active'
+		where v.id in (?) and v.track_inventory and not v.made_to_order and not v.one_of_a_kind and v.deleted_at is null and p.status = 'active'
 			and v.id not in (select bundle_id from bundle_items)
 		group by p.id, v.id having coalesce(sum(l.on_hand - l.committed), 0) <= ?
 		order by "left", p.title, v.position, v.id`, db.In(variantIDs), models.LowStock)

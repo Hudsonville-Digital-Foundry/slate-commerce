@@ -416,7 +416,7 @@ func Match(ctx context.Context) (int, error) {
 		return 0, &Problem{"match", Explain(err)}
 	}
 
-	variants, err := models.Kept[models.Variant]().WhereEq("track_inventory", false).WhereRaw(`sku <> ''
+	variants, err := models.Kept[models.Variant]().WhereRaw(`(not track_inventory or made_to_order) and sku <> ''
 		and exists (select 1 from products p where p.id = product_id and p.deleted_at is null)
 		and not exists (select 1 from print_files f where f.variant_id = variants.id)`).OrderBy("id").Get(ctx)
 	if err != nil {

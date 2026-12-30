@@ -48,6 +48,7 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
         <p id="price" class="price" hidden={differs && !product.available}>{formatMoney(product.price_min, product.currency)}</p>
         {store.prices_include_tax && <p class="quiet">Any tax is included.</p>}
         <p id="terms" class="quiet" hidden></p>
+        <p id="stock" class="quiet" hidden></p>
         <p id="none" class="quiet" hidden={!differs || product.available}>We don't have one of these right now.</p>
         <form id="buy" data-handle={product.handle} data-preview={preview ? '' : undefined} hidden={regular.variants.length === 0}>
             <div id="options">
@@ -197,6 +198,7 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
     const quantity = form.querySelector<HTMLInputElement>('#quantity')!;
     const price = document.querySelector('#price')!;
     const terms = document.querySelector<HTMLElement>('#terms')!;
+    const stock = document.querySelector<HTMLElement>('#stock')!;
     const message = document.querySelector('#message')!;
     const alert = document.querySelector<HTMLFormElement>('#alert');
     const previews = 'preview' in form.dataset;
@@ -318,6 +320,14 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
                 alert.hidden = !variant || variant.available;
                 alert.querySelector('[role=status]')!.textContent = '';
             }
+
+            stock.hidden = !variant?.made_to_order;
+            stock.textContent =
+                variant?.availability === 'made_to_order'
+                    ? 'Made to order. We make it after you buy it.'
+                    : variant?.units_left
+                      ? `${variant.units_left} ready to send. We make more to order.`
+                      : 'In stock, and ready to send.';
 
             const every = plan();
             const amount = formatMoney(planPrice(variant?.price ?? product.price_min, every), product.currency);

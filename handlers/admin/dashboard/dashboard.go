@@ -82,7 +82,7 @@ func Show(r *web.Request) *web.Response {
 			(select count(*) from (
 				select v.id from variants v join products p on p.id = v.product_id
 				left join inventory_levels l on l.variant_id = v.id
-				where v.track_inventory and v.deleted_at is null and p.status = 'active' and not v.one_of_a_kind and v.id not in (select bundle_id from bundle_items)
+				where v.track_inventory and not v.made_to_order and v.deleted_at is null and p.status = 'active' and not v.one_of_a_kind and v.id not in (select bundle_id from bundle_items)
 				group by v.id having coalesce(sum(l.on_hand - l.committed), 0) <= `+strconv.Itoa(models.LowStock)+`
 			) low) as low_stock,
 			(select count(*) from sync_issues) + (select count(*) from outbox_deliveries where status = 'failed') as problems,

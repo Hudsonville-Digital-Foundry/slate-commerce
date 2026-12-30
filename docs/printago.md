@@ -37,7 +37,12 @@ One SKU in Printago makes one product in Slate. If a product takes several parts
 
 ## Products you print to order
 
-Slate only prints to order what it doesn't keep a count of, also when it's sold in a [bundle](bundles.md). When you count a product's stock, an order takes one from your shelf, so there's nothing to print. New products start out with **Count stock** on. To print a product for every order, open it and switch that off.
+An order only prints what isn't on your shelf, also when it's sold in a [bundle](bundles.md). There are two ways to set that up in the product:
+
+- **You print every order.** Turn off **Count stock**.
+- **You sometimes have a few in stock**, such as leftovers from a show. Keep **Count stock** on, and turn on **Make more when it runs out**. Orders [use up your stock first](inventory.md#selling-what-you-make-yourself), and only the rest is printed.
+
+New products start out with only **Count stock** on. Those stop selling at zero, and nothing is printed.
 
 ## Following the prints
 

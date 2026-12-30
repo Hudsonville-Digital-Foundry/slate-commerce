@@ -227,15 +227,16 @@ func partOf(ctx context.Context, variantIDs []int64) (string, error) {
 // are announced.
 func settleBundles(ctx context.Context, productID int64, variantIDs []int64) error {
 	products, err := db.Select[int64](ctx, `
-		update variants v set track_inventory = c.tracked, requires_shipping = c.ships, weight_grams = c.weight, updated_at = now()
+		update variants v set track_inventory = c.tracked, made_to_order = c.made, requires_shipping = c.ships, weight_grams = c.weight, updated_at = now()
 		from (
 			select b.bundle_id, bool_or(p.track_inventory) as tracked, bool_or(p.requires_shipping) as ships,
+				bool_or(p.track_inventory) and bool_and(p.made_to_order or not p.track_inventory) as made,
 				least(sum(case when p.requires_shipping then p.weight_grams * b.quantity else 0 end), ?)::bigint as weight
 			from bundle_items b join variants p on p.id = b.variant_id
 			where b.bundle_id in (select bundle_id from bundle_items where bundle_id = any(?) or variant_id = any(?))
 			group by b.bundle_id
 		) c
-		where c.bundle_id = v.id and (v.track_inventory, v.requires_shipping, v.weight_grams) is distinct from (c.tracked, c.ships, c.weight)
+		where c.bundle_id = v.id and (v.track_inventory, v.made_to_order, v.requires_shipping, v.weight_grams) is distinct from (c.tracked, c.made, c.ships, c.weight)
 		returning v.product_id`, heaviest, variantIDs, variantIDs)
 	if err != nil {
 		return err

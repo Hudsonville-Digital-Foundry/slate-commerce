@@ -97,9 +97,11 @@ type Line struct {
 	// MinimumQuantity and CaseQuantity say how many this buyer can order.
 	MinimumQuantity int64 `json:"minimum_quantity"`
 	CaseQuantity    int64 `json:"case_quantity"`
-	Discount        int64 `json:"discount"`
-	Tax             int64 `json:"tax"`
-	Total           int64 `json:"total"`
+	// MadeQuantity is how many aren't in stock, and are made for this order.
+	MadeQuantity int64 `json:"made_quantity"`
+	Discount     int64 `json:"discount"`
+	Tax          int64 `json:"tax"`
+	Total        int64 `json:"total"`
 	// Plan is what the shopper subscribes with, or null.
 	Plan *models.OrderPlan `json:"plan"`
 	// Contents is what is in one of these when it is a bundle.
@@ -315,7 +317,7 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		remedy = ""
 	}
 
-	told := map[int64]bool{}
+	told, making := map[int64]bool{}, false
 	for i, item := range items {
 		variant, product := *item.Variant, *item.Variant.Product
 
@@ -372,6 +374,7 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 			line.ImageURL = images.AtLeast(ctx, *own, cartImageWidth)
 		}
 
+		making = making || shelves.MadeToOrder(line.parts())
 		left, tracked := shelves.Most(line.parts())
 		// Two lines can ask for the same variant, but one message is enough...
 		tracked = tracked && !told[variant.ID]
@@ -400,7 +403,7 @@ func (q *Quote) addLines(ctx context.Context, b basket) (err error) {
 		q.Lines = append(q.Lines, line)
 	}
 
-	if len(q.Problems) == 0 && len(contents) > 0 {
+	if len(q.Problems) == 0 && (len(contents) > 0 || making) {
 		q.share(b, shelves)
 	}
 
@@ -434,8 +437,8 @@ func (b basket) field(i int) string {
 }
 
 // share checks that there is enough for all lines together, because a bundle can
-// need the same things as another line. It takes them in the order that
-// inventory.Reserve does.
+// need the same things as another line, and works out what has to be made. It
+// takes them in the order that inventory.Reserve does.
 func (q *Quote) share(b basket, shelves *inventory.Shelves) {
 	order := make([]int, len(q.Lines))
 	for i := range order {
@@ -445,7 +448,9 @@ func (q *Quote) share(b basket, shelves *inventory.Shelves) {
 
 	for _, i := range order {
 		line := q.Lines[i]
-		if _, short := shelves.Take(line.parts(), line.Quantity); short > 0 {
+		_, made, short := shelves.Take(line.parts(), line.Quantity)
+		q.Lines[i].MadeQuantity = made
+		if short > 0 {
 			if b.renews {
 				q.problem("cart", "There isn't enough left of what's in "+line.Title+".")
 

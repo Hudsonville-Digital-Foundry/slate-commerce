@@ -122,17 +122,20 @@ func (p *Product) hasImage(url string) bool {
 }
 
 type Variant struct {
-	ID               int64    `json:"id"`
-	SKU              string   `json:"sku"`
-	Barcode          string   `json:"barcode"`
-	Price            int64    `json:"price"`
-	CompareAtPrice   *int64   `json:"compare_at_price"`
-	Cost             Cost     `json:"cost,omitzero"`
-	OptionValues     []string `json:"option_values"`
-	TrackInventory   bool     `json:"track_inventory"`
-	RequiresShipping bool     `json:"requires_shipping"`
-	Taxable          bool     `json:"taxable"`
-	WeightGrams      int64    `json:"weight_grams"`
+	ID             int64    `json:"id"`
+	SKU            string   `json:"sku"`
+	Barcode        string   `json:"barcode"`
+	Price          int64    `json:"price"`
+	CompareAtPrice *int64   `json:"compare_at_price"`
+	Cost           Cost     `json:"cost,omitzero"`
+	OptionValues   []string `json:"option_values"`
+	TrackInventory bool     `json:"track_inventory"`
+	// MadeToOrder is for a variant with a count that is made once the stock is
+	// gone. Nil leaves it the way it is.
+	MadeToOrder      *bool `json:"made_to_order"`
+	RequiresShipping bool  `json:"requires_shipping"`
+	Taxable          bool  `json:"taxable"`
+	WeightGrams      int64 `json:"weight_grams"`
 	// OneOfAKind leaves it the way it is when it is nil.
 	OneOfAKind *bool `json:"one_of_a_kind"`
 	// Photos show this very copy. Nil leaves them alone.
@@ -473,15 +476,20 @@ func saveVariants(ctx context.Context, productID int64, variants []Variant, imag
 		}
 		variant.OptionValues = db.NewJSON(input.OptionValues)
 		variant.Position = i
-		if variant.TrackInventory != input.TrackInventory {
-			recounted = append(recounted, variant.ID)
-		}
+		tracked, made := variant.TrackInventory, variant.MadeToOrder
 		variant.TrackInventory = input.TrackInventory
+		if input.MadeToOrder != nil {
+			variant.MadeToOrder = *input.MadeToOrder
+		}
 		variant.RequiresShipping = input.RequiresShipping
 		variant.Taxable = input.Taxable
 		variant.WeightGrams = input.WeightGrams
 		if input.OneOfAKind != nil {
 			variant.OneOfAKind = *input.OneOfAKind
+		}
+		variant.MadeToOrder = variant.MadeToOrder && variant.TrackInventory && !variant.OneOfAKind
+		if tracked != variant.TrackInventory || made != variant.MadeToOrder {
+			recounted = append(recounted, variant.ID)
 		}
 
 		variant.ImageID = nil
@@ -708,7 +716,7 @@ func Describe(p models.Product) Product {
 		described := Variant{
 			ID: v.ID, SKU: v.SKU, Barcode: v.Barcode, Price: v.Price, CompareAtPrice: v.CompareAtPrice, Cost: Cost{true, v.Cost},
 			OptionValues: v.OptionValues.V, TrackInventory: v.TrackInventory, RequiresShipping: v.RequiresShipping, Taxable: v.Taxable,
-			WeightGrams: v.WeightGrams, OneOfAKind: &v.OneOfAKind, Photos: describePhotos(v.Photos),
+			WeightGrams: v.WeightGrams, OneOfAKind: &v.OneOfAKind, MadeToOrder: &v.MadeToOrder, Photos: describePhotos(v.Photos),
 		}
 		if image := p.ImageOf(v); image != nil {
 			described.ImageURL = image.URL

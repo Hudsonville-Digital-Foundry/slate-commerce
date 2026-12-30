@@ -67,10 +67,10 @@ export default function Files({ files, filters, services }: Props) {
                 </EditDialog>
             </PageHeader>
             {problem && <Notice tone="danger">{problem}</Notice>}
-            {files.data.some(({ variant }) => variant.track_inventory) && (
+            {files.data.some(({ variant }) => onlyFromStock(variant)) && (
                 <Notice>
-                    Slate only prints to order what it doesn't keep a count of. When you count something's stock, an
-                    order takes one from your shelf. To print it for every order, switch off Count stock on the product.
+                    Some of these are only sold from stock, so an order never prints them. To print them once you run
+                    out, open the product and turn on Make more when it runs out.
                 </Notice>
             )}
             <Search path="/admin/print-files" placeholder="Product, SKU, or file" filters={filters} />
@@ -104,14 +104,14 @@ export default function Files({ files, filters, services }: Props) {
                                     <TableRow key={file.id}>
                                         <TableCell>
                                             <Link
-                                                href={`/admin/products/${file.variant.product?.id}/edit`}
+                                                href={`/admin/products/${file.variant.product?.id}`}
                                                 className="font-medium underline-offset-4 hover:underline"
                                             >
                                                 {nameOf(file.variant)}
                                             </Link>
                                             <p className="text-xs text-muted-foreground">{file.variant.sku}</p>
-                                            {file.variant.track_inventory && (
-                                                <p className="text-xs text-warning">Stock is counted, not printed</p>
+                                            {onlyFromStock(file.variant) && (
+                                                <p className="text-xs text-warning">Sold from stock, not printed</p>
                                             )}
                                         </TableCell>
                                         <TableCell className="break-all">
@@ -154,6 +154,8 @@ export default function Files({ files, filters, services }: Props) {
         </>
     );
 }
+
+const onlyFromStock = (variant: Variant) => variant.track_inventory && !variant.made_to_order;
 
 interface FileFormProps {
     services: PrintService[];

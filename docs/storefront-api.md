@@ -49,7 +49,9 @@ curl 'https://shop.example.com/api/storefront/products?collection=kitchen&sort=p
 
 A product has everything its page needs: images, videos, options, metafields, variants with their price, weight, and own image, `available`, which says whether it can be bought now, and `rating`, with the `average` and `count` of its published reviews.
 
-Each variant also has `units_left`. It's `null` until the store [chooses to show it](inventory.md#showing-shoppers-how-many-are-left), and also when there are more left than the store wants to mention, or when Slate doesn't count that variant. So show the number when there is one, and go by `available` for everything else.
+Each variant also has `availability`, for telling shoppers how soon they'll get it: `in_stock`, `made_to_order`, or `sold_out`. When `made_to_order` is `true`, the store [makes more once the stock is gone](inventory.md#selling-what-you-make-yourself), so shoppers can order more than there are. Lines in the cart have a `made_quantity`, which is how many of them still have to be made.
+
+Each variant has `units_left` too. It's `null` until the store [chooses to show it](inventory.md#showing-shoppers-how-many-are-left), and also when there are more left than the store wants to mention, when the next one is made to order, or when Slate doesn't count that variant. So show the number when there is one, and go by `available` for everything else.
 
 A variant's `bundle` lists what's in a [bundle](bundles.md): the `title`, `variant_title`, and `quantity` of each thing, and the `handle` of its page, which is `null` when your store doesn't sell it by itself. It's empty for everything else. Lines in the cart have a `bundle` too.
 

@@ -26,7 +26,7 @@ A product that still has stock can't become a bundle until you set that stock to
 
 You can sell as many bundles as you can pack with what's on the shelf. With 10 mugs and 4 bags of coffee, that's 4 gift boxes. Sell a bag of coffee by itself, and it's 3. Bundles aren't on the **Inventory** page, since there's nothing to count.
 
-- If you don't [count the stock](products.md#variants) of something in the bundle, it never holds the bundle back.
+- If you don't [count the stock](products.md#variants) of something in the bundle, it never holds the bundle back. The same goes for something that you [make when it runs out](inventory.md#selling-what-you-make-yourself).
 - With several locations, one location has to have everything for a bundle. A mug in the shop and coffee in the warehouse don't make a gift box, because nobody can pack it.
 
 Delivery and weight follow from what's inside too. If anything in the bundle needs delivery, the bundle does, and it weighs as much as those things together. Tax goes by the bundle's own **Charge tax** setting and tax code, for its whole price.
