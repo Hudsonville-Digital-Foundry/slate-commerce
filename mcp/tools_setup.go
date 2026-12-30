@@ -38,13 +38,13 @@ var reportTools = []Tool{
 	{Name: "reports_test_email", Title: "Try out a regular email", Route: "POST /report-emails/{email}/tests", Adds: true, Text: "Sends the email to the person who is connected, and to nobody else."},
 	{Name: "dashboards_get", Title: "Open a dashboard", Route: "GET /dashboards/{dashboard}", Fields: map[string]string{"period": periods}, Text: "Shows which reports are on a dashboard. reports_run has the figures of each."},
 	{Name: "dashboards_create", Title: "Make a dashboard", Route: "POST /dashboards", Adds: true, Fields: boardFields, Needs: []string{"time_zone"}, Text: "Makes a dashboard, empty or from a ready-made one."},
-	{Name: "dashboards_update", Title: "Change a dashboard", Route: "PUT /dashboards/{dashboard}", Fields: map[string]string{"shared": boardFields["shared"], "tiles": boardFields["tiles"]}, Hide: []string{"ready", "time_zone"}, Text: "Changes the name of a dashboard, who sees it, and its reports."},
+	{Name: "dashboards_update", Title: "Change a dashboard", Route: "PUT /dashboards/{dashboard}", From: "/dashboards/{dashboard} dashboard", Called: map[string]string{"tiles": "/.tiles"}, Fields: map[string]string{"shared": boardFields["shared"], "tiles": boardFields["tiles"]}, Hide: []string{"ready", "time_zone"}, Text: "Changes the name of a dashboard, who sees it, and its reports."},
 	{Name: "dashboards_delete", Title: "Delete a dashboard", Route: "DELETE /dashboards/{dashboard}", Text: "Deletes a dashboard. Its reports stay."},
 	{Name: "dashboards_email", Title: "Email a dashboard regularly", Route: "POST /dashboards/{dashboard}/emails", Reaches: true, Fields: mailingFields, Needs: []string{"every", "hour", "time_zone"}, Defaults: map[string]any{"day": 1}, Text: "Sends a dashboard by email every day, week, or month."},
 }
 
 var boardFields = map[string]string{
-	"ready": "The ID of a ready-made dashboard from reports_list, or empty.", "time_zone": zone, "shared": "True to let other staff see it.",
+	"ready": "The ID of a ready-made dashboard from reports_list, or empty. It brings its own name and reports, and only the person who is connected sees it until dashboards_update shares it.", "time_zone": zone, "shared": "True to let other staff see it.",
 	"tiles": "The reports in order. width is from 1 to 4, where 4 is the whole row.",
 }
 

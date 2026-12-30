@@ -68,7 +68,7 @@ Assistants work with the store through the MCP server in `mcp/`. Its tools call 
 
 - A new admin route needs a tool in `mcp/tools_*.go`, or a reason in `mcp/without.go` not to have one. A test fails otherwise. Leave out what hands out access, such as staff, keys, and passwords.
 - Run `go generate ./mcp` when a route or a form changed. It writes down what the forms take in `mcp/inputs.json`, with the comments of their fields, which assistants read.
-- A tool for a `PUT` names the page in `From` that shows the record, so that what an assistant leaves out stays. When that page shows a field under another name, say so in `Called`. Add the record to `TestAnUpdateKeepsWhatNobodyMentioned`.
+- A tool for a `PUT` names the page in `From` that shows the record, so that what an assistant leaves out stays. Without one the tool asks for every field, which is only right for a value or two, or when the ID in the route isn't enough to open that page. When that page shows a field under another name, say so in `Called`. Add the record to `TestAnUpdateKeepsWhatNobodyMentioned`.
 - Say in `Text` what comes of it, such as an email to the customer, and set `Reaches`.
 
 ## The tour

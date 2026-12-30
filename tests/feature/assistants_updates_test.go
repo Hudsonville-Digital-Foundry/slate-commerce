@@ -251,6 +251,24 @@ func TestAnUpdateOfARepairKeepsItsGuides(t *testing.T) {
 	client.AssertDatabaseCount("repair_guide_uses", 0)
 }
 
+func TestAnUpdateOfADashboardKeepsItsReports(t *testing.T) {
+	client := tests.New(t)
+	claude := connect(t, client, staff(client, models.RoleOwner), true)
+	ready := claude.do("reports_list", obj{})["ready"].([]any)[0].(obj)["id"]
+	claude.do("dashboards_create", obj{"ready": ready, "time_zone": "America/Detroit"})
+	id, err := db.SelectOne[int64](client.Context(), "select max(id) from dashboards")
+	must(t, err)
+
+	claude.do("dashboards_update", obj{"dashboard_id": id, "shared": true})
+	tables := []string{"dashboard_tiles"}
+	before := rowsOf(t, client, tables)
+	claude.do("dashboards_update", obj{"dashboard_id": id, "name": "Evenings"})
+	client.AssertDatabaseHas("dashboards", db.Values{"id": id, "name": "Evenings", "shared": true})
+	if after := rowsOf(t, client, tables); after != before || !strings.Contains(after, "report_id") {
+		t.Errorf("it was\n%s\nand now it's\n%s", before, after)
+	}
+}
+
 func TestAnUpdateOfAPrintFileKeepsWhatNobodyMentioned(t *testing.T) {
 	for service, file := range map[string]obj{
 		"bambuddy": {"file_id": 2, "plate": 2, "makes": 3, "needs": 2},
