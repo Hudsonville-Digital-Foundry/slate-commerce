@@ -22,7 +22,9 @@ For a storefront of your own, see [below](#a-storefront-of-your-own).
 
 ## Campaigns
 
-A campaign is an email that you write once and send to many subscribers. Choose **New campaign**, and build it from headings, texts, images, buttons, products, and lines. The preview next to it follows what you type.
+A campaign is an email that you write once and send to many subscribers. Choose **New campaign**, and pick a template to start from: new arrivals, a sale, a newsletter, an event, and a few more. They have your logo, colors, and products in them before you've done anything. You can also start empty, or copy a campaign you sent before.
+
+Templates leave some words to you, such as `[Your first story]`. Slate won't send the campaign while one of those is still in there, so nobody gets an email that says "[Your first story]".
 
 Telling people about a blog post, an event, or a guide? Open it and choose [**Draft an email**](website.md#tell-people-about-it), and Slate starts the campaign for you.
 
@@ -30,6 +32,33 @@ Telling people about a blog post, an event, or a guide? Open it and choose [**Dr
 - `{first_name|there}` becomes someone's first name, or the word after the line when Slate doesn't know it.
 - A product shows its image, name, and price as they are when the email is sent. Products that aren't for sale anymore are left out. If your storefront has its product pages elsewhere, change **Product page address** under **Website**, then **Settings**.
 - **Send me a test** sends it to you alone.
+
+### Design your email
+
+What you see on the page is the email itself. Select any part of it to change its words, size, or color.
+
+1. Drag a part from the list into your email. A line shows where it'll land. If you'd rather not drag, select the part, and it goes at the end.
+2. To move something, drag it to its new place, or use the arrows next to it. The buttons there also copy and remove it.
+3. Choose **See it on a phone**, because that's where a lot of people will read it.
+4. Changed your mind? **Undo** goes back one step at a time.
+
+It works on your phone too. The parts are under **Add** there, and you move things with the arrows or the handle with the dots.
+
+| Part | Good to know |
+| :-- | :-- |
+| Heading, Text | Text can have bold, links, and lists. |
+| Image | Give it a description for people who can't see it. It can lead somewhere when someone selects it. |
+| Button | Leads to any page you like, such as a collection on your site. |
+| Products | Pick them yourself, or let Slate take your newest or best sellers at the moment the email goes out. |
+| Discount code | Shows one of your [discounts](discounts.md). Slate checks that the code will work when the email goes out. |
+| Two columns | Holds other parts, side by side. Drag them in, or select the columns and add them from there. On a phone, they go below each other. |
+| Line, Space | For some room to breathe. |
+
+Most parts can have a background: a soft one, one of your store's colors, or a color of your own. Slate picks a text color that stays readable on it. The logo, colors, and fonts come from **Website**, then **Branding** and **Emails**, so change them there and every email follows.
+
+With the keyboard, Tab goes from part to part, Alt with the up or down arrow moves one, and Delete removes it.
+
+### Send it
 
 **Send or schedule** sends it now or at a time you choose. Until then, **Change it** makes it a draft again. While it is being sent, **Stop** keeps the rest from going out.
 

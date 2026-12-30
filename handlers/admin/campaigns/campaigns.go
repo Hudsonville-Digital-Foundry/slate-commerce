@@ -3,6 +3,8 @@ package campaigns
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"strconv"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
@@ -42,7 +45,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	_, campaign, err := find(r)
+	ctx, campaign, err := find(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -61,9 +64,51 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	codes, err := model.Query[models.DiscountCode]().WhereRelationEq("discount", "store_id", campaign.StoreID).OrderBy("code").Limit(200).Pluck[string](r, "code")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	look, err := branding.ForEmail(ctx)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Admin/Marketing/Campaign", inertia.Props{
-		"campaign": campaign, "segments": segments, "products": products, "only_logged": marketing.OnlyLogged(r),
+		"campaign": campaign, "segments": segments, "products": products, "codes": codes, "only_logged": marketing.OnlyLogged(r),
+		"site":   store.From(ctx).SiteURL,
+		"colors": map[string]string{"page": look.Page, "soft": look.Around, "button": look.Button, "header": look.Header},
 	})
+}
+
+// earlier is an email that staff can start another one from.
+type earlier struct {
+	ID        int64     `json:"id"`
+	Name      string    `json:"name"`
+	Subject   string    `json:"subject"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// Create offers templates and earlier emails to start from.
+func Create(r *web.Request) *web.Response {
+	ctx := store.Managing(r)
+
+	templates, err := marketing.Templates(ctx)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	found, err := model.Query[models.MarketingCampaign]().WhereEq("store_id", store.From(ctx).ID).OrderByDesc("updated_at").Limit(6).Get(ctx)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	campaigns := make([]earlier, len(found))
+	for i, campaign := range found {
+		campaigns[i] = earlier{ID: campaign.ID, Name: campaign.Name, Subject: campaign.Subject, UpdatedAt: campaign.UpdatedAt}
+	}
+
+	return inertia.Render("Admin/Marketing/NewCampaign", inertia.Props{"templates": templates, "campaigns": campaigns})
 }
 
 func showResults(r *web.Request, campaign models.MarketingCampaign) *web.Response {
@@ -219,7 +264,7 @@ func DestroySchedule(r *web.Request) *web.Response {
 	return respond.Saved(r, marketing.Cancel(ctx, campaign.ID), "Stopped.")
 }
 
-// StorePreview shows what a form would look like as an email.
+// StorePreview shows what a form would look like as an email, for the designer.
 func StorePreview(r *web.Request) *web.Response {
 	f, err := r.Bind[form]()
 	if err != nil {
@@ -227,12 +272,16 @@ func StorePreview(r *web.Request) *web.Response {
 	}
 
 	ctx := store.Managing(r)
-	draft, err := marketing.Draft(ctx, f.campaign(0), "Alex")
+
+	draft, err := marketing.Design(ctx, f.campaign(0), "Alex")
+	if problem, ok := errors.AsType[*marketing.Problem](err); ok {
+		return web.Invalid(problem.Field, problem.Message)
+	}
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return render(ctx, draft)
+	return Preview(ctx, draft)
 }
 
 // ShowPreview shows a saved campaign.
@@ -247,10 +296,11 @@ func ShowPreview(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return render(ctx, draft)
+	return Preview(ctx, draft)
 }
 
-func render(ctx context.Context, draft marketing.Newsletter) *web.Response {
+// Preview answers with the email as people get it.
+func Preview(ctx context.Context, draft marketing.Newsletter) *web.Response {
 	email, err := mail.To(mail.Addr("preview@example.com")).Render(ctx, draft)
 	if err != nil {
 		return web.Fail(err)
@@ -324,8 +374,9 @@ func describe(r *web.Request, products []models.Product) []choice {
 func namesOf(r *web.Request, blocks []models.Block) ([]choice, error) {
 	ids := []int64{}
 	for _, block := range blocks {
-		if block.ProductID != 0 {
-			ids = append(ids, block.ProductID)
+		ids = append(ids, block.Products()...)
+		for _, nested := range slices.Concat(block.Columns...) {
+			ids = append(ids, nested.Products()...)
 		}
 	}
 	if len(ids) == 0 {

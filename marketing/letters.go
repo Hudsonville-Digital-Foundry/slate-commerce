@@ -3,6 +3,7 @@ package marketing
 import (
 	"cmp"
 	"context"
+	"slices"
 	"strconv"
 
 	"go.laravel.com/date"
@@ -78,13 +79,18 @@ func Stop(ctx context.Context, message models.MarketingMessage) error {
 	})
 }
 
-func linkTo(ctx context.Context, message models.MarketingMessage, block int) string {
-	return link(ctx, message) + "/links/" + strconv.Itoa(block)
+// linksOf gives every address in a campaign one that counts who follows it.
+func linksOf(ctx context.Context, message models.MarketingMessage) func(address string) string {
+	addresses := addressesIn(message.MarketingCampaign.Blocks.V)
+
+	return func(address string) string {
+		return link(ctx, message) + "/links/" + strconv.Itoa(slices.Index(addresses, address))
+	}
 }
 
 // FollowLink records that someone followed a link in a campaign, and returns
 // where it leads. It only knows links that staff put there.
-func FollowLink(ctx context.Context, message models.MarketingMessage, block int) (string, error) {
+func FollowLink(ctx context.Context, message models.MarketingMessage, number int) (string, error) {
 	if err := clicked(ctx, &message); err != nil {
 		return "", err
 	}
@@ -99,15 +105,18 @@ func FollowLink(ctx context.Context, message models.MarketingMessage, block int)
 	}
 
 	blocks := message.MarketingCampaign.Blocks.V
-	if block < 0 || block >= len(blocks) {
+
+	addresses := addressesIn(blocks)
+	if number < 0 || number >= len(addresses) {
 		return home, nil
 	}
 
-	if blocks[block].Kind != models.BlockProduct {
-		return cmp.Or(blocks[block].URL, home), nil
+	// Emails from before the designer link to a product this way...
+	if number < len(blocks) && blocks[number].Kind == models.BlockProduct && blocks[number].ProductID != 0 {
+		return productAddress(ctx, blocks[number].ProductID)
 	}
 
-	return productAddress(ctx, blocks[block].ProductID)
+	return cmp.Or(addresses[number], home), nil
 }
 
 // productAddress is where the storefront shows a product, or the storefront

@@ -1,11 +1,38 @@
 import type { Results } from '@/lib/marketing';
 
+export type BlockKind =
+    | 'heading'
+    | 'text'
+    | 'image'
+    | 'button'
+    | 'product'
+    | 'discount'
+    | 'columns'
+    | 'divider'
+    | 'space';
+
+/** A part of an email. Which fields it uses depends on its kind; models/marketing.go says more. */
 export interface Block {
-    kind: 'heading' | 'text' | 'image' | 'button' | 'product' | 'divider';
+    kind: BlockKind;
     text: string;
     url: string;
     image_url: string;
     product_id: number;
+    id?: string;
+    html?: string;
+    align?: '' | 'center' | 'right';
+    size?: '' | 'small' | 'medium' | 'large' | 'bleed';
+    outline?: boolean;
+    tone?: '' | 'soft' | 'button' | 'header' | 'own';
+    color?: string;
+    product_ids?: number[];
+    source?: '' | 'newest' | 'popular';
+    count?: number;
+    per_row?: number;
+    button?: string;
+    code?: string;
+    columns?: Block[][];
+    wide?: '' | 'left' | 'right';
 }
 
 export interface Condition {
@@ -44,13 +71,16 @@ export interface ProductChoice {
     thumbnail_url: string;
 }
 
-export const blockNames: Record<Block['kind'], string> = {
+export const blockNames: Record<BlockKind, string> = {
     heading: 'Heading',
     text: 'Text',
     image: 'Image',
     button: 'Button',
-    product: 'Product',
+    product: 'Products',
+    discount: 'Discount code',
+    columns: 'Two columns',
     divider: 'Line',
+    space: 'Space',
 };
 
 const amount: [string, string][] = [
