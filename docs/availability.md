@@ -21,7 +21,7 @@ A new major version is the exception. It closes the store for a few minutes, and
 | :-- | :-- |
 | The admin, the checkout, and the APIs | Don't answer |
 | A shop that Slate hosts | Doesn't open |
-| A static shop hosted [somewhere else](hosting.md#hosting-it-somewhere-else) | Still shows its pages. Carts and the checkout don't work, and prices and stock that it reads in the browser are missing. |
+| A static shop hosted [somewhere else](hosting.md#hosting-it-somewhere-else) | Still shows its pages. Carts and the checkout don't work, and prices and stock that it reads in the browser are missing. The [Astro starter](../templates/astro) tells shoppers that they can look around but can't check out, and [other sites can too](storefronts.md#when-the-store-is-down). |
 | Square, Lightspeed, and the other systems you sync with | Keep selling, because they don't depend on Slate. Slate reads what it missed when it is back. |
 | Payments that were going on | Stripe and PayPal send their notifications again later, so a shopper who paid still gets an order |
 | Emails and webhooks that were waiting | Are sent when Slate is back |

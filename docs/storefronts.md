@@ -43,6 +43,12 @@ A static site has no page for a product it wasn't built with, so it needs one pa
 
 Slate finds the address with **Product page address** under **Website**, then **Settings**. Change it there if your products aren't at `/products/{handle}`.
 
+## When the store is down
+
+If your site is hosted [somewhere else](hosting.md#hosting-it-somewhere-else), it stays up when your Slate server is down, and shoppers can still look around. Tell them that they can't check out for the moment, so nobody fills a cart and gets stuck. The [Astro starter](../templates/astro) does this already. It shows a line under the menu, hides the button to the checkout, and puts everything back once the store answers. In a site of your own, `createStatus` in the [SDK](../packages/storefront#when-the-store-is-down) tells you when to do the same.
+
+A site without the SDK can ask for `/api/storefront/store` now and then. No answer, or one with a status of 500 or more, means that the store is down.
+
 ## Next
 
 - [The storefront API](storefront-api.md) walks through a cart with plain requests.

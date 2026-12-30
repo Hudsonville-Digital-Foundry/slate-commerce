@@ -57,3 +57,34 @@ test('staff preview a product that shoppers cannot see', async ({ admin, page, r
     await admin.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(admin).toHaveURL(/\/admin\/products$/);
 });
+
+test('shoppers hear that they cannot check out while the store is down', async ({ page, slate }) => {
+    const { data } = await slate.storefront<{ data: (Product & { available: boolean })[] }>('GET', '/products');
+    const product = data.find((each) => each.available)!;
+    const cart = await slate.storefront<{ token: string }>('POST', '/carts', {});
+    await slate.storefront('POST', `/carts/${cart.token}/items`, {
+        variant_id: product.variants.find((v) => (v as { available?: boolean }).available)!.id,
+        quantity: 1,
+    });
+
+    await page.addInitScript((token) => localStorage.setItem('slate-cart', token), cart.token);
+    await page.clock.install();
+    await page.goto(`${env.shopURL}/cart`);
+    const checkout = page.getByRole('link', { name: 'Check out' });
+    const notice = page.getByText("You can look around, but you can't check out right now.");
+    await expect(checkout).toBeVisible();
+    await expect(notice).toBeHidden();
+
+    await page.route('**/api/storefront/**', (route) => route.abort());
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
+    await page.clock.runFor(4000);
+    await expect(notice).toBeVisible();
+    await expect(page.getByText("We can't reach the store right now.")).toBeVisible();
+    await expect(page.getByText('Your cart is empty.')).toBeHidden();
+
+    await page.unroute('**/api/storefront/**');
+    await page.clock.runFor(31_000);
+    await expect(notice).toBeHidden();
+    await expect(checkout).toBeVisible();
+});

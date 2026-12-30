@@ -190,7 +190,7 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
 <script>
     import { copyName, type CopyWish, createGallery, findVariant, formatMoney, type OwnPrice, planPrice, type Product, SlateError, splitCopies, type Variant, withPrices } from '@slate-commerce/storefront';
 
-    import { cart, make, ownPrices, slate } from '../lib/browser';
+    import { cart, explain, make, ownPrices, slate, status as store } from '../lib/browser';
     import { fillIn, loadPreview } from '../lib/preview';
 
     const form = document.querySelector<HTMLFormElement>('#buy')!;
@@ -382,7 +382,7 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
                 message.classList.remove('wrong');
                 message.innerHTML = 'Added to your cart. <a href="/cart">Go to your cart</a>';
             } catch (error) {
-                say(error instanceof Error ? error.message : 'Something went wrong. Try again.', true);
+                say(explain(error), true);
             }
 
             show();
@@ -501,7 +501,7 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
                 } catch (error) {
                     add.disabled = false;
                     status.classList.add('wrong');
-                    status.textContent = error instanceof Error ? error.message : 'Something went wrong. Try again.';
+                    status.textContent = explain(error);
                 }
             });
 
@@ -563,5 +563,22 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
         });
     };
 
-    start().catch(() => say("We can't reach the store right now. Try again in a moment.", true));
+    const open = () =>
+        start().catch((error) => {
+            say("We can't reach the store right now. Try again in a moment.", true);
+
+            if (error instanceof SlateError && error.status < 500) {
+                return;
+            }
+
+            const stop = store.subscribe(() => {
+                if (store.getState().open) {
+                    stop();
+                    say('');
+                    void open();
+                }
+            });
+        });
+
+    void open();
 </script>

@@ -1,9 +1,25 @@
-import { createAccount, createCart, createClient, type OwnPrice } from '@slate-commerce/storefront';
+import {
+    createAccount,
+    createCart,
+    createClient,
+    createStatus,
+    type OwnPrice,
+    SlateError,
+} from '@slate-commerce/storefront';
 
 /** Talks to Slate from the shopper's browser. */
 export const slate = createClient({ url: import.meta.env.PUBLIC_SLATE_URL });
 
 export const cart = createCart(slate);
+
+/** Knows whether the store works, because this shop can stay up without it. */
+export const status = createStatus(slate);
+
+/** Says what went wrong. Browsers have words of their own for a store that can't be reached, which shoppers don't know. */
+export const explain = (error: unknown) =>
+    error instanceof SlateError && error.status < 500
+        ? error.message
+        : "We can't reach the store right now. Your cart is safe, so try again in a few minutes.";
 
 /** Tells the cart when someone signs in, so that the checkout knows them. */
 export const account = createAccount(slate, { cart });

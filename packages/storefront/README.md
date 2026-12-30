@@ -99,6 +99,23 @@ function CartLink() {
 
 `cart` works in the browser only. Create it in a module that your client components share.
 
+## When the store is down
+
+A site that you host somewhere else stays up when your Slate server doesn't. `createStatus` tells you about it, so that shoppers hear they can look around but can't check out right now:
+
+```ts
+import { createStatus } from '@slate-commerce/storefront';
+
+const status = createStatus(slate);
+
+status.subscribe(() => {
+    notice.hidden = status.getState().open;
+});
+status.watch();
+```
+
+It asks Slate at most once a minute for each visitor, and every 30 seconds while the store is down. One failed request doesn't count, and neither does a visitor who is offline. Hide your link to the checkout while `open` is false, and load the cart again once it's back. In React, use `useStatus(status)`.
+
 ## Accounts
 
 `createAccount` signs customers in with a code from their email, and remembers them between visits. Give it the cart, so that the checkout knows who is ordering.
