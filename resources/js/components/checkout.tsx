@@ -1,7 +1,7 @@
 import { Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { Contents, Properties } from '@/components/properties';
+import { Contents, Made, Properties } from '@/components/properties';
 import { StorePage } from '@/components/store-page';
 import { formatMoney } from '@/lib/money';
 import type { BundleContent, Property } from '@/types';
@@ -31,6 +31,7 @@ export interface QuoteLine {
     quantity: number;
     plan: OrderPlan | null;
     bundle?: BundleContent[];
+    made_quantity?: number;
 }
 
 export interface Quote {
@@ -84,7 +85,10 @@ function Secure() {
 
 interface LinesProps {
     currency: string;
-    lines: (Pick<QuoteLine, 'id' | 'properties' | 'title' | 'variant_title' | 'price' | 'quantity' | 'bundle'> & {
+    lines: (Pick<
+        QuoteLine,
+        'id' | 'properties' | 'title' | 'variant_title' | 'price' | 'quantity' | 'bundle' | 'made_quantity'
+    > & {
         image_url?: string;
         plan?: OrderPlan | null;
     })[];
@@ -108,6 +112,7 @@ export function Lines({ currency, lines }: LinesProps) {
                             {[line.variant_title, `Quantity ${line.quantity}`].filter(Boolean).join(', ')}
                         </p>
                         {line.plan && <p className="text-muted-foreground">Comes {line.plan.every}</p>}
+                        <Made of={line.made_quantity} quantity={line.quantity} />
                         <Contents of={line.bundle} quantity={line.quantity} />
                         <Properties of={line.properties} />
                     </div>

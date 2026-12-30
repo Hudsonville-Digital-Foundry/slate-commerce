@@ -8,6 +8,7 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // write it.
 var Releases = []Release{
 	{"v0.1.0-beta.13", []Note{
+		{Title: "Sell your leftovers before you make more", Text: "If you make something to order but have a few on the shelf, count them and turn on Make more when it runs out on the product. Orders use up your stock first, and only the rest goes to your printers.", Guide: "inventory", For: about(access.EditProducts, access.WorkOnPrints)},
 		{Title: "Give your checkout the look of your site", Text: "Add your logo, colors, and fonts under Website, then Branding. Your checkout, account page, order pages, tickets, and repair pages use them right away, and each of your stores can have its own look.", Guide: "website", For: about(access.ManageWebsite)},
 		{Title: "Your emails look like your shop", Text: "Order emails have pictures, tidy prices, and addresses now, and every email has your logo and colors. Under Website, then Emails, you can add your own words, see how it looks, and send yourself one.", Guide: "emails", For: about(access.ManageWebsite)},
 		{Title: "Design your marketing emails by dragging", Text: "Pick a template under Marketing, then New campaign, and it already has your logo, colors, and products. Drag in what you want to add, and select anything to change it.", Guide: "marketing", For: about(access.ManageMarketing)},

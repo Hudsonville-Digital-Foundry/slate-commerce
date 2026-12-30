@@ -106,6 +106,9 @@ func (m Order) Lines() []Line {
 		if item.Plan != nil {
 			lines[i].Details = append([]string{"Comes " + item.Plan.V.Every}, lines[i].Details...)
 		}
+		if note := item.MadeNote(); note != "" {
+			lines[i].Details = append([]string{note}, lines[i].Details...)
+		}
 	}
 
 	return lines

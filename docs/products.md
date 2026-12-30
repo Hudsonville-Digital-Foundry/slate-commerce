@@ -78,6 +78,7 @@ What you can set for each variant:
 - **Price before a sale** is shown as the old price. Set the price itself to what shoppers pay now.
 - **What it costs you** is for [reports about your profit](reports.md#profit-and-margin). See [below](#what-a-product-costs-you).
 - **Count stock** keeps a count and stops sales at zero. Turn it off for things that never run out.
+- **Make more when it runs out** is for things you make yourself. Orders use up your stock first, and the rest is made to order. See [Stock and locations](inventory.md#selling-what-you-make-yourself).
 - **Needs delivery** asks the shopper for a delivery option. Turn it off for a service or a download.
 - **Weight** is for [delivery rates](checkout.md#delivery) that depend on it. Enter it in grams, kilograms, ounces, or pounds. Slate rounds it to whole grams.
 - **Image** picks which of the product's images shows this variant. Your storefront switches to it when a shopper chooses the variant, and the cart and Google Shopping use it too.
@@ -141,7 +142,7 @@ A few things that are good to know:
 - One rule can take several tags or words. "Tag is toys, pins, or posters" finds products with any of the three. "Tag isn't used or damaged" leaves out products with either one.
 - When all rules have to fit, rules about price, stock, weight, and variant title look for one variant that fits them all. A shirt that is $15 in large and $30 in small isn't in "small and under $20".
 - Prices are the ones on the product's page. Price lists for business accounts or another store make no difference.
-- Stock is what you can sell online right now. Products whose stock you don't track never run out.
+- Stock is what you can sell online right now. Products whose stock you don't track never run out, and neither do the ones you make to order.
 
 Do you add products before you know what they'll cost? Add the rule "Price is more than 0", and nobody finds them for free in the meantime.
 

@@ -108,5 +108,6 @@ var All = []db.Migration{
 	{Name: "2026_12_29_000200_add_tour_to_users", Run: addTourToUsers},
 	{Name: "2026_12_29_000300_add_second_step_rule", Run: addSecondStepRule},
 	{Name: "2026_12_30_000000_create_branding_tables", Run: createBrandingTables},
-	{Name: "2026_12_30_000100_add_email_design", Run: addEmailDesign},
+	{Name: "2026_12_30_000100_add_made_to_order", Run: addMadeToOrder},
+	{Name: "2026_12_30_000200_add_email_design", Run: addEmailDesign},
 }
