@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"html/template"
+	"regexp"
 	"strings"
 
 	"go.laravel.com/date"
@@ -36,6 +37,25 @@ type Email struct {
 	FontFaces   template.CSS
 	BodyFont    template.CSS
 	HeadingFont template.CSS
+}
+
+// Color is how staff write a color of their own.
+var Color = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// Area has the colors for a part of an email.
+func (e Email) Area(tone, color string) Palette {
+	switch {
+	case tone == models.ToneSoft:
+		return e.On(e.Around)
+	case tone == models.ToneButton:
+		return e.On(e.Button)
+	case tone == models.ToneHeader:
+		return e.On(e.Header)
+	case tone == models.ToneOwn && Color.MatchString(color):
+		return e.On(color)
+	}
+
+	return e.Palette
 }
 
 // Heights are how tall a logo is, in pixels.

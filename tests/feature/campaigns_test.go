@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -88,7 +89,7 @@ func TestACampaignReachesSubscribersAndBringsOrders(t *testing.T) {
 	link := "/email/" + message.Token
 	sent.AssertSent(func(_ marketing.Newsletter, email *mail.Email) bool {
 		return email.HasTo("shopper@example.com") && strings.Contains(email.HTML, "Hi Robin") && strings.Contains(email.HTML, "Shirt") &&
-			strings.Contains(email.HTML, link+"/links/1") && strings.Contains(email.Text, link+"/unsubscribe") &&
+			strings.Contains(email.HTML, link+"/products/"+strconv.FormatInt(shirt.ProductID, 10)) && strings.Contains(email.Text, link+"/unsubscribe") &&
 			strings.Contains(email.HTML, "1 Main St") && email.Headers["List-Unsubscribe"] != ""
 	})
 	sent.AssertSent(func(_ marketing.Newsletter, email *mail.Email) bool {
@@ -96,6 +97,8 @@ func TestACampaignReachesSubscribersAndBringsOrders(t *testing.T) {
 	})
 
 	browser := client.WithoutRedirects()
+	browser.Get(link + "/products/" + strconv.FormatInt(shirt.ProductID, 10)).AssertRedirectContains("/products/shirt")
+	// Emails from before the designer have this one...
 	browser.Get(link + "/links/1").AssertRedirectContains("/products/shirt")
 	browser.Get(link + "/links/2").AssertRedirect("https://corner.shop/sale")
 	browser.Get(link + "/links/99").AssertRedirect("http://localhost:8000")
@@ -393,4 +396,123 @@ func TestTheMailProviderReportsBounces(t *testing.T) {
 	// Their owner can, in their account
 	must(t, marketing.Subscribe(ctx, "c@example.com", marketing.SourceAccount, ""))
 	client.AssertDatabaseEmpty("email_suppressions")
+}
+
+func TestDesigningACampaign(t *testing.T) {
+	client := tests.New(t).Freeze()
+	ctx := client.Context()
+	sent := mailtest.New(client)
+	mug, bowl := sell(t, ctx, "Mug", 900, 5), sell(t, ctx, "Bowl", 1200, 5)
+	subscribers(t, ctx, "shopper@example.com")
+	_, err := db.Exec(ctx, "update customers set first_name = 'R<b>' where email = 'shopper@example.com'")
+	must(t, err)
+
+	made := campaign(
+		t, ctx,
+		models.Block{ID: "a", Kind: models.BlockText, HTML: `<p onclick="x()">Hi <strong>{first_name|there}</strong><script>x()</script>, <a href="/sale">look</a> or <a href="mailto:us@example.com">write</a></p>`},
+		models.Block{ID: "b", Kind: models.BlockProduct, ProductIDs: []int64{bowl.ProductID, mug.ProductID}, PerRow: 3, Button: "Buy it"},
+		models.Block{ID: "c", Kind: models.BlockColumns, Tone: models.ToneButton, Columns: [][]models.Block{
+			{{ID: "d", Kind: models.BlockHeading, Text: "Left"}},
+			{{ID: "e", Kind: models.BlockButton, Text: "Right", URL: "https://corner.shop/right"}},
+		}},
+		models.Block{ID: "f", Kind: models.BlockProduct, Source: models.ProductsNewest, Count: 1},
+	)
+	must(t, marketing.Schedule(ctx, made.ID, nil))
+	must(t, client.Tick("marketing"))
+
+	message, err := model.Query[models.MarketingMessage]().WhereEq("email", "shopper@example.com").First(ctx)
+	must(t, err)
+	link := "/email/" + message.Token
+	sent.AssertSent(func(_ marketing.Newsletter, email *mail.Email) bool {
+		for _, wanted := range []string{
+			"R&lt;b&gt;</strong>", link + "/links/4", "mailto:us@example.com", "Buy it", "Left", link + "/links/5", link + "/products/" + strconv.FormatInt(mug.ProductID, 10),
+		} {
+			if !strings.Contains(email.HTML, wanted) {
+				t.Errorf("the email has no %q", wanted)
+			}
+		}
+		for _, unwanted := range []string{"onclick", "x()", "data-block", "data-column"} {
+			if strings.Contains(email.HTML, unwanted) {
+				t.Errorf("the email has %q", unwanted)
+			}
+		}
+
+		return strings.Index(email.HTML, "Bowl") < strings.Index(email.HTML, "Mug") && strings.Count(email.HTML, "Bowl") == 2
+	})
+
+	browser := client.WithoutRedirects()
+	browser.Get(link + "/links/4").AssertRedirect("http://localhost:8000/sale")
+	browser.Get(link + "/links/5").AssertRedirect("https://corner.shop/right")
+	browser.Get(link + "/links/6").AssertRedirect("http://localhost:8000")
+}
+
+func TestPartsThatEmailsCantHave(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	columns := func(blocks ...models.Block) models.Block {
+		return models.Block{Kind: models.BlockColumns, Columns: [][]models.Block{blocks, {}}}
+	}
+
+	for name, blocks := range map[string][]models.Block{
+		"unknown":           {{Kind: "video"}},
+		"columns inside":    {columns(columns())},
+		"one column":        {{Kind: models.BlockColumns, Columns: [][]models.Block{{}}}},
+		"script as a link":  {{Kind: models.BlockButton, URL: "javascript:alert(1)"}},
+		"link in a column":  {columns(models.Block{Kind: models.BlockButton, URL: "nope"})},
+		"color":             {{Kind: models.BlockText, Tone: models.ToneOwn, Color: "red;"}},
+		"too many products": {{Kind: models.BlockProduct, Source: models.ProductsNewest, Count: 13}},
+		"too many parts":    {columns(slices.Repeat([]models.Block{{Kind: models.BlockDivider}}, 50)...)},
+	} {
+		made := models.MarketingCampaign{Name: "Spring", Blocks: db.JSON[[]models.Block]{V: blocks}}
+		if marketing.SaveCampaign(ctx, &made) == nil {
+			t.Errorf("%s was saved", name)
+		}
+	}
+}
+
+func TestStartingFromATemplate(t *testing.T) {
+	client := tests.New(t).Freeze()
+	ctx := client.Context()
+	manager := signIn(client.NewBrowser(), models.RoleManager)
+	marketingSettings(t, ctx, db.Values{"postal_address": "1 Main St"})
+	subscribers(t, ctx, "shopper@example.com")
+
+	templates, err := marketing.Templates(ctx)
+	must(t, err)
+	manager.Get("/admin/marketing/campaigns/create").AssertOK().AssertInertia("Admin/Marketing/NewCampaign")
+	for _, template := range templates {
+		// Also in a store that sells nothing yet...
+		manager.Get("/admin/marketing/templates/" + template.ID).AssertOK().AssertSee("data-block")
+		manager.Post("/admin/marketing/templates/"+template.ID+"/campaigns", nil).AssertRedirectContains("/admin/marketing/campaigns/")
+	}
+	manager.Get("/admin/marketing/templates/nope").AssertNotFound()
+
+	sell(t, ctx, "Mug", 900, 5)
+	manager.Get("/admin/marketing/templates/new").AssertOK().AssertSee("Mug")
+
+	refused := func(name, problem string) models.MarketingCampaign {
+		t.Helper()
+		found, err := model.Query[models.MarketingCampaign]().WhereEq("name", name).First(ctx)
+		must(t, err)
+		if err := marketing.Schedule(ctx, found.ID, nil); err == nil || !strings.Contains(err.Error(), problem) {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		return found
+	}
+
+	refused("A letter", "[Write like you'd talk")
+	sale := refused("Sale", "Choose a discount code")
+	for i := range sale.Blocks.V {
+		sale.Blocks.V[i].Code = "NOPE"
+	}
+	must(t, marketing.SaveCampaign(ctx, &sale))
+	refused("Sale", "NOPE")
+
+	fresh, err := model.Query[models.MarketingCampaign]().WhereEq("name", "New in the shop").First(ctx)
+	must(t, err)
+	must(t, marketing.Schedule(ctx, fresh.ID, nil))
+
+	brackets := campaign(t, ctx, models.Block{Kind: models.BlockText, Text: "[Members only] is fine"})
+	must(t, marketing.Schedule(ctx, brackets.ID, nil))
 }

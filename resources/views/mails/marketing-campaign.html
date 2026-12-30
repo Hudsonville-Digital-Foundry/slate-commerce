@@ -1,21 +1,113 @@
 {{template "mail::layout" .}}
 
-{{define "head"}}<style>.content .picture { display: block; width: 100%; height: auto; }</style>{{end}}
+{{define "head"}}{{$look := look}}<style>
+.band a { color: inherit; }
+@media only screen and (max-width: 620px) {
+.large { font-size: 30px !important; }
+.column { display: block !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; }
+.next { padding-top: 20px !important; }
+.small-tile { font-size: 14px !important; }
+}
+{{with $look.Night}}@media (prefers-color-scheme: dark) {
+.outline, .code { border-color: {{.Link}} !important; }
+.content .plain, .content td.side { color: {{.Text}} !important; }
+}{{end}}
+</style>{{end}}
 
 {{define "preheader"}}{{.PreviewText}}{{end}}
 
-{{define "content"}}
+{{define "body"}}
 {{$look := look}}
-{{range .Blocks}}
-{{if eq .Kind "heading"}}<h1>{{.Text}}</h1>
-{{else if eq .Kind "text"}}<p style="white-space: pre-line;">{{.Text}}</p>
-{{else if eq .Kind "divider"}}<hr class="line" style="margin: 24px 0; border: 0; border-top: 1px solid {{$look.Border}};">
-{{else if eq .Kind "image"}}{{if not isText}}<p>{{if .URL}}<a href="{{.URL}}"><img class="picture" src="{{.ImageURL}}" width="520" alt="{{.Text}}" style="width: 100%; height: auto;"></a>{{else}}<img class="picture" src="{{.ImageURL}}" width="520" alt="{{.Text}}" style="width: 100%; height: auto;">{{end}}</p>{{end}}
-{{else if eq .Kind "button"}}{{template "mail::button" (dict "Label" .Text "URL" .URL)}}
-{{else if eq .Kind "product"}}
-{{if and .ImageURL (not isText)}}<p style="margin-bottom: 12px;"><a href="{{.URL}}"><img class="picture" src="{{.ImageURL}}" width="520" alt="" style="width: 100%; height: auto;"></a></p>{{end}}
-<p style="margin-bottom: 24px;"><a href="{{.URL}}" style="color: {{$look.Text}}; font-weight: 600;">{{.Text}}</a><br>{{.Price}}</p>
+{{range .Bands}}
+{{$first := index . 0}}{{$area := $look.Area $first.Tone $first.Color}}
+{{if and $first.Bleeds (not $first.Todo)}}<tr><td{{if $.Designs}} data-block="{{$first.ID}}"{{end}} style="padding: 0;">{{template "part" (dict "Part" $first "Area" $area "Designs" $.Designs)}}</td></tr>
+{{else}}<tr><td class="{{if eq $first.Tone ""}}content{{else if eq $first.Tone "soft"}}content soft{{else}}band{{end}}"{{if $first.Tone}} bgcolor="{{$area.Page}}"{{end}} style="padding: 0;{{if $first.Tone}} background-color: {{$area.Page}};{{end}} color: {{$area.Text}};">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+{{range .}}<tr><td{{if $.Designs}} data-block="{{.ID}}"{{end}} class="side" align="{{or .Align "left"}}" style="padding: {{.Top}}px 36px {{.Bottom}}px; color: {{$area.Text}}; font-size: 16px; line-height: 1.55; text-align: {{or .Align "left"}};">{{template "part" (dict "Part" . "Area" $area "Designs" $.Designs)}}</td></tr>
 {{end}}
+</table>
+</td></tr>
+{{end}}
+{{else}}
+<tr><td{{if .Designs}} data-empty{{end}} class="content side muted" align="center" style="padding: 72px 36px; color: {{$look.Muted}}; font-size: 16px; line-height: 1.55; text-align: center;">{{if .Designs}}Your email is empty. Drag something in here, and it takes shape.{{end}}</td></tr>
+{{end}}
+{{if .Blocks}}<tr><td style="height: 4px; font-size: 0; line-height: 4px;">&nbsp;</td></tr>{{end}}
+{{end}}
+
+{{define "part"}}
+{{$look := look}}{{$area := .Area}}{{$designs := .Designs}}
+{{with .Part}}
+{{if and .Todo (or (eq .Kind "heading") (eq .Kind "text"))}}<div class="muted" style="color: {{$area.Muted}}; font-size: {{if eq .Kind "heading"}}26px; font-weight: 700{{else}}16px{{end}};">{{.Todo}}</div>
+{{else if and .Todo (ne .Kind "button") (ne .Kind "columns")}}<div class="muted" style="padding: {{if eq .Kind "image"}}72px{{else}}32px{{end}} 16px; border: 2px dashed {{$area.Border}}; border-radius: 8px; color: {{$area.Muted}}; font-size: 15px; text-align: center;">{{.Todo}}</div>
+{{else if eq .Kind "heading"}}
+{{if eq .Size "small"}}<h2 class="plain" style="margin: 0; color: {{$area.Text}}; font-size: 19px; font-weight: 700; line-height: 1.35;">{{.Text}}</h2>
+{{else if eq .Size "large"}}<h1 class="plain large" style="margin: 0; color: {{$area.Text}}; font-size: 38px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px; text-wrap: balance;">{{.Text}}</h1>
+{{else}}<h1 class="plain" style="margin: 0; color: {{$area.Text}}; font-size: 26px; font-weight: 700; line-height: 1.25; text-wrap: balance;">{{.Text}}</h1>{{end}}
+{{else if eq .Kind "text"}}
+{{if .HTML}}{{.HTML}}{{else}}<p style="margin: 0; white-space: pre-line;">{{.Text}}</p>{{end}}
+{{else if eq .Kind "image"}}
+{{if not isText}}{{if .URL}}<a href="{{.URL}}" style="text-decoration: none;">{{template "picture" .}}</a>{{else}}{{template "picture" .}}{{end}}{{end}}
+{{else if eq .Kind "button"}}{{template "press" (dict "Label" .Text "URL" .URL "Outline" .Outline "Align" .Align "Area" $area "Small" false)}}
+{{else if eq .Kind "divider"}}{{if not isText}}<div class="line" style="height: 1px; border-top: 1px solid {{$area.Border}}; font-size: 0; line-height: 1px;">&nbsp;</div>{{end}}
+{{else if eq .Kind "space"}}{{if not isText}}{{if eq .Size "small"}}<div style="height: 12px; font-size: 0; line-height: 12px;">&nbsp;</div>{{else if eq .Size "large"}}<div style="height: 56px; font-size: 0; line-height: 56px;">&nbsp;</div>{{else}}<div style="height: 28px; font-size: 0; line-height: 28px;">&nbsp;</div>{{end}}{{end}}
+{{else if eq .Kind "discount"}}
+{{if isText}}<p>{{with .Text}}{{.}}: {{end}}{{.Code}}</p>{{else}}
+<table align="{{or .Align "left"}}" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse: separate;">
+<tr><td class="code" align="center" style="padding: 14px 32px 16px; border: 2px dashed {{$area.Link}}; border-radius: {{$look.ButtonRadius}}px; color: {{$area.Text}}; text-align: center;">
+{{with .Text}}<div style="padding-bottom: 2px; font-size: 14px; line-height: 1.5;">{{.}}</div>{{end}}
+<div style="font-size: 24px; font-weight: 700; line-height: 1.3; letter-spacing: 2px;">{{.Code}}</div>
+</td></tr>
+</table>{{end}}
+{{else if eq .Kind "product"}}{{template "products" (dict "Part" . "Area" $area)}}
+{{else if eq .Kind "columns"}}
+{{$id := .ID}}
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<tr>
+{{range $i, $column := .Columns}}<td class="column{{if $i}} next{{end}}"{{if $designs}} data-column="{{$id}}:{{$i}}"{{end}} width="{{$column.Percent}}%" valign="middle" style="width: {{$column.Percent}}%; vertical-align: middle; {{if $i}}padding-left: 12px;{{else}}padding-right: 12px;{{end}}">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+{{range $column.Blocks}}<tr><td{{if $designs}} data-block="{{.ID}}"{{end}} align="{{or .Align "left"}}" style="padding: {{.Top}}px 0 {{.Bottom}}px; font-size: 16px; line-height: 1.55; text-align: {{or .Align "left"}};">{{template "part" (dict "Part" . "Area" $area "Designs" $designs)}}</td></tr>
+{{else}}{{if $designs}}<tr><td align="center" class="muted" style="padding: 32px 12px; border: 2px dashed {{$area.Border}}; border-radius: 8px; color: {{$area.Muted}}; font-size: 15px; text-align: center;">Drop something in here</td></tr>{{end}}
+{{end}}
+</table>
+</td>
+{{end}}
+</tr>
+</table>
+{{end}}
+{{end}}
+{{end}}
+
+{{define "picture"}}{{$look := look}}<img src="{{.ImageURL}}" width="{{.ImageWidth}}" alt="{{.Text}}" style="display: {{if .Bleeds}}block{{else}}inline-block{{end}}; width: 100%; max-width: {{.ImageWidth}}px; height: auto; border: 0;{{if not .Bleeds}} border-radius: {{$look.Radius}}px;{{end}} vertical-align: top;">{{end}}
+
+{{define "press"}}
+{{if isText}}<p><a href="{{.URL}}">{{.Label}}</a></p>{{else}}
+{{$look := look}}{{$area := .Area}}
+<table align="{{or .Align "left"}}" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse: separate;">
+<tr>
+<td class="{{if .Outline}}outline{{else}}button-cell{{end}}" align="center"{{if not .Outline}} bgcolor="{{$area.Button}}"{{end}} style="border-radius: {{$look.ButtonRadius}}px; border: 2px solid {{if .Outline}}{{$area.Link}}{{else}}{{$area.Button}}{{end}};{{if not .Outline}} background-color: {{$area.Button}};{{end}}">
+<a href="{{.URL}}" class="{{if not .Outline}}button{{end}}" target="_blank" rel="noopener" style="display: inline-block; padding: {{if .Small}}7px 14px{{else}}12px 24px{{end}}; border-radius: {{$look.ButtonRadius}}px; color: {{if .Outline}}{{$area.Link}}{{else}}{{$area.ButtonText}}{{end}}; font-size: {{if .Small}}14px{{else}}16px{{end}}; font-weight: 600; line-height: 1.2; text-decoration: none;">{{.Label}}</a>
+</td>
+</tr>
+</table>
+{{end}}
+{{end}}
+
+{{define "products"}}
+{{$area := .Area}}{{$part := .Part}}{{$look := look}}
+{{range $r, $row := $part.Rows}}
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"{{if $r}} style="margin-top: 24px;"{{end}}>
+<tr>
+{{range $i, $tile := $row}}{{if $i}}{{if not isText}}<td width="3%" style="width: 3%; font-size: 0;">&nbsp;</td>{{end}}{{end}}
+<td{{if gt $part.PerRow 2}} class="small-tile"{{end}} width="{{$part.TileWidth}}" align="{{or $part.Align "left"}}" valign="top" style="width: {{$part.Share}}%; font-size: {{if gt $part.PerRow 1}}15px{{else}}17px{{end}}; line-height: 1.45; text-align: {{or $part.Align "left"}}; vertical-align: top;">
+{{if and .ImageURL (not isText)}}<a href="{{.URL}}" style="text-decoration: none;"><img src="{{.ImageURL}}" width="{{$part.TileWidth}}" alt="" style="display: block; width: 100%; height: auto;{{if gt $part.PerRow 1}} aspect-ratio: 1 / 1; object-fit: contain;{{end}} border: 0; border-radius: {{$look.Radius}}px;"></a>{{end}}
+<div style="padding-top: 10px;"><a class="plain" href="{{.URL}}" style="color: {{$area.Text}}; font-weight: 600; text-decoration: none;">{{.Title}}</a></div>
+<div class="muted" style="color: {{$area.Muted}};">{{.Price}}</div>
+{{with $part.Button}}<div style="padding-top: 10px;">{{template "press" (dict "Label" . "URL" $tile.URL "Outline" true "Align" $part.Align "Area" $area "Small" true)}}</div>{{end}}
+</td>
+{{end}}
+{{range $part.Blanks $row}}<td width="3%" style="width: 3%; font-size: 0;">&nbsp;</td><td width="{{$part.TileWidth}}" style="width: {{$part.Share}}%;">&nbsp;</td>{{end}}
+</tr>
+</table>
 {{end}}
 {{end}}
 

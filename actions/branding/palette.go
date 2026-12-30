@@ -60,6 +60,26 @@ func PaletteOf(b models.Branding) Palette {
 	}
 }
 
+// On is the palette for a part with a background of its own. Its button stands
+// out from that, also when the background is the color of the button.
+func (p Palette) On(area string) Palette {
+	if area == p.Page {
+		return p
+	}
+
+	text := textOn(area, p.Text, p.Page)
+	on := Palette{
+		Dark: opposite(area) == white, Page: area, Around: area, Header: area, HeaderText: text,
+		Text: text, Muted: readable(mix(text, area, 0.3), []string{area}), Border: mix(area, text, 0.18),
+		Button: p.Button, ButtonText: p.ButtonText, Link: readable(p.Button, []string{area}),
+	}
+	if contrast(p.Button, area) < 1.5 {
+		on.Button, on.ButtonText, on.Link = text, textOn(text, area), text
+	}
+
+	return on
+}
+
 func parse(color string) (parts [3]float64) {
 	for i := range parts {
 		n, _ := strconv.ParseUint(color[1+2*i:3+2*i], 16, 8)

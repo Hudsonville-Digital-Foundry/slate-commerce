@@ -1,55 +1,52 @@
 import { router, useForm, useHttp } from '@inertiajs/react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 
 import { Confirm, EditDialog, Notice, PageHeader, Status } from '@/components/admin';
-import { Blocks } from '@/components/campaign-blocks';
+import { EmailDesigner } from '@/components/email-designer';
+import type { Around } from '@/components/email-parts';
 import { SelectField, TextField } from '@/components/field';
 import { OnlyLogged } from '@/components/marketing';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Campaign as CampaignData, ProductChoice, Segment } from '@/lib/campaigns';
+import { named } from '@/lib/email-designer';
 
 interface Props {
     campaign: CampaignData;
     segments: Segment[];
     products: ProductChoice[];
+    codes: string[];
+    colors: Around['colors'];
+    /** The address of the storefront. */
+    site: string;
     only_logged: boolean;
 }
 
 /** Writes a campaign, until it is sent. */
-export default function Campaign({ campaign, segments, products, only_logged: onlyLogged }: Props) {
-    const draft = campaign.status === 'draft';
-    const path = `/admin/marketing/campaigns/${campaign.id}`;
+export default function Campaign(props: Props) {
+    return props.campaign.status === 'draft' ? <Draft key={props.campaign.id} {...props} /> : <Scheduled {...props} />;
+}
+
+const pathOf = (campaign: CampaignData) => `/admin/marketing/campaigns/${campaign.id}`;
+const back = { href: '/admin/marketing/campaigns', label: 'Campaigns' };
+
+function Scheduled({ campaign, only_logged: onlyLogged }: Props) {
+    const path = pathOf(campaign);
+    const [html, setHtml] = useState('');
     const [refused, setRefused] = useState('');
-    const [names, setNames] = useState<Record<number, string>>(
-        Object.fromEntries(products.map(({ id, title }) => [id, title])),
-    );
-    const form = useForm({
-        name: campaign.name,
-        subject: campaign.subject,
-        preview_text: campaign.preview_text,
-        blocks: campaign.blocks,
-        marketing_segment_id: campaign.marketing_segment_id,
-    });
-    const { data, errors } = form;
+    const http = useHttp<Record<string, never>, { html: string }>({});
 
-    const save = (event: FormEvent) => {
-        event.preventDefault();
-        form.put(path, { preserveScroll: true, onSuccess: () => form.setDefaults() });
-    };
-
-    const act = {
-        preserveScroll: true,
-        onSuccess: () => setRefused(''),
-        onError: (problems: Record<string, string>) => setRefused(Object.values(problems).join(' ')),
-    };
+    useEffect(() => {
+        void http.get(`${path}/preview`, { onSuccess: (answer) => setHtml(answer.html) });
+        // oxlint-disable-next-line react-hooks/exhaustive-deps
+    }, [path]);
 
     return (
         <>
             <PageHeader
                 ofStore={campaign.store_id}
                 title={campaign.name}
-                back={{ href: '/admin/marketing/campaigns', label: 'Campaigns' }}
+                back={back}
                 description={
                     campaign.scheduled_at
                         ? `Goes out on ${new Date(campaign.scheduled_at).toLocaleString()}`
@@ -57,136 +54,190 @@ export default function Campaign({ campaign, segments, products, only_logged: on
                 }
             >
                 <Status value={campaign.status} />
-                {draft ? (
-                    <>
-                        <Confirm label="Delete" question={`Delete "${campaign.name}"?`} href={path} />
-                        <Button
-                            variant="outline"
-                            disabled={form.isDirty}
-                            onClick={() => router.post(`${path}/tests`, {}, act)}
-                        >
-                            Send me a test
-                        </Button>
-                        <Schedule path={path} blocked={form.isDirty} />
-                    </>
-                ) : (
-                    <Button variant="outline" onClick={() => router.delete(`${path}/schedule`, act)}>
-                        Change it
-                    </Button>
-                )}
+                <Button
+                    variant="outline"
+                    onClick={() =>
+                        router.delete(`${path}/schedule`, {
+                            preserveScroll: true,
+                            onError: (problems) => setRefused(Object.values(problems).join(' ')),
+                        })
+                    }
+                >
+                    Change it
+                </Button>
+            </PageHeader>
+            {onlyLogged && <OnlyLogged />}
+            {refused && <Notice tone="danger">{refused}</Notice>}
+            <Card>
+                <CardHeader>
+                    <CardTitle>{campaign.subject}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <iframe
+                        title="Preview of the email"
+                        srcDoc={html}
+                        sandbox=""
+                        className="h-[70vh] w-full rounded-md border bg-white"
+                    />
+                </CardContent>
+            </Card>
+        </>
+    );
+}
+
+function Draft({ campaign, segments, products, codes, colors, site, only_logged: onlyLogged }: Props) {
+    const path = pathOf(campaign);
+    const [refused, setRefused] = useState('');
+    const [names, setNames] = useState<Record<number, string>>(
+        Object.fromEntries(products.map(({ id, title }) => [id, title])),
+    );
+    const [parts] = useState(() => named(campaign.blocks));
+    const form = useForm({
+        name: campaign.name,
+        subject: campaign.subject,
+        preview_text: campaign.preview_text,
+        blocks: parts,
+        marketing_segment_id: campaign.marketing_segment_id,
+    });
+    const { data, errors } = form;
+
+    useLeaving(form.isDirty);
+
+    const save = (then?: () => void) =>
+        form.put(path, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.setDefaults();
+                setRefused('');
+                then?.();
+            },
+            onError: (problems) => setRefused(Object.values(problems).join(' ')),
+        });
+
+    const test = () => {
+        const send = () =>
+            router.post(
+                `${path}/tests`,
+                {},
+                {
+                    preserveScroll: true,
+                    onSuccess: () => setRefused(''),
+                    onError: (problems) => setRefused(Object.values(problems).join(' ')),
+                },
+            );
+
+        if (form.isDirty) {
+            save(send);
+        } else {
+            send();
+        }
+    };
+
+    return (
+        <>
+            <PageHeader ofStore={campaign.store_id} saves title={data.name || campaign.name} back={back}>
+                <Schedule path={path} blocked={form.isDirty} />
+                <Button
+                    type="button"
+                    variant={form.isDirty ? 'default' : 'outline'}
+                    disabled={form.processing || !form.isDirty}
+                    onClick={() => save()}
+                >
+                    {form.isDirty ? 'Save' : 'Saved'}
+                </Button>
             </PageHeader>
             {onlyLogged && <OnlyLogged />}
             {campaign.problem && <Notice tone="danger">{campaign.problem}</Notice>}
             {refused && <Notice tone="danger">{refused}</Notice>}
-            <div className="grid items-start gap-6 xl:grid-cols-2">
-                {draft && (
-                    <form onSubmit={save} className="grid gap-6">
-                        <Card>
-                            <CardContent className="grid gap-4">
-                                <TextField
-                                    label="Name"
-                                    help="Only your staff sees it."
-                                    required
-                                    value={data.name}
-                                    error={errors.name}
-                                    onChange={(name) => form.setData('name', name)}
-                                />
-                                <SelectField
-                                    label="Who gets it"
-                                    value={String(data.marketing_segment_id ?? '')}
-                                    error={errors.marketing_segment_id}
-                                    help="Only people who agreed to marketing emails, at the time it goes out."
-                                    options={[
-                                        ['', 'All subscribers'],
-                                        ...segments.map(({ id, name }): [string, string] => [String(id), name]),
-                                    ]}
-                                    onChange={(id) =>
-                                        form.setData('marketing_segment_id', id === '' ? null : Number(id))
-                                    }
-                                />
-                                <TextField
-                                    label="Subject"
-                                    value={data.subject}
-                                    error={errors.subject}
-                                    onChange={(subject) => form.setData('subject', subject)}
-                                />
-                                <TextField
-                                    label="Preview text"
-                                    help="Mail apps show it after the subject."
-                                    value={data.preview_text}
-                                    error={errors.preview_text}
-                                    onChange={(text) => form.setData('preview_text', text)}
-                                />
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Email</CardTitle>
-                            </CardHeader>
-                            <CardContent className="grid gap-4">
-                                <p className="text-sm text-muted-foreground">
-                                    Write {'{first_name|there}'} where someone&apos;s first name should be. Those
-                                    without a name get the word after the line.
-                                </p>
-                                <Blocks
-                                    blocks={data.blocks}
-                                    names={names}
-                                    onName={({ id, title }) => setNames((now) => ({ ...now, [id]: title }))}
-                                    onChange={(change) =>
-                                        form.setData((now) => ({ ...now, blocks: change(now.blocks) }))
-                                    }
-                                />
-                                {errors.blocks && (
-                                    <p role="alert" className="text-sm text-destructive">
-                                        {errors.blocks}
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
-                        <Button className="w-fit" disabled={form.processing || !form.isDirty}>
+            <form
+                onSubmit={(event: FormEvent) => {
+                    event.preventDefault();
+                    save();
+                }}
+            >
+                <Card>
+                    <CardContent className="grid gap-4 sm:grid-cols-2">
+                        <TextField
+                            label="Subject"
+                            value={data.subject}
+                            error={errors.subject}
+                            onChange={(subject) => form.setData('subject', subject)}
+                        />
+                        <TextField
+                            label="Preview text"
+                            help="Mail apps show it after the subject."
+                            value={data.preview_text}
+                            error={errors.preview_text}
+                            onChange={(text) => form.setData('preview_text', text)}
+                        />
+                        <SelectField
+                            label="Who gets it"
+                            value={String(data.marketing_segment_id ?? '')}
+                            error={errors.marketing_segment_id}
+                            help="Only people who agreed to marketing emails, at the time it goes out."
+                            options={[
+                                ['', 'All subscribers'],
+                                ...segments.map(({ id, name }): [string, string] => [String(id), name]),
+                            ]}
+                            onChange={(id) => form.setData('marketing_segment_id', id === '' ? null : Number(id))}
+                        />
+                        <TextField
+                            label="Name"
+                            help="Only your staff sees it."
+                            required
+                            value={data.name}
+                            error={errors.name}
+                            onChange={(name) => form.setData('name', name)}
+                        />
+                        <button type="submit" hidden>
                             Save
-                        </Button>
-                    </form>
-                )}
-                <LivePreview email={data} />
+                        </button>
+                    </CardContent>
+                </Card>
+            </form>
+            <EmailDesigner
+                subject={data.subject}
+                previewText={data.preview_text}
+                parts={data.blocks}
+                onChange={(blocks) => form.setData('blocks', blocks)}
+                names={names}
+                onName={({ id, title }) => setNames((now) => ({ ...now, [id]: title }))}
+                codes={codes}
+                colors={colors}
+                site={site}
+                error={(errors as Record<string, string | undefined>).blocks}
+            >
+                <Button type="button" variant="outline" disabled={form.processing} onClick={test}>
+                    Send me a test
+                </Button>
+            </EmailDesigner>
+            <div className="flex justify-end">
+                <Confirm label="Delete this email" question={`Delete "${campaign.name}"?`} href={path} />
             </div>
         </>
     );
 }
 
-function LivePreview({ email }: { email: Pick<CampaignData, 'subject' | 'preview_text' | 'blocks'> }) {
-    const [html, setHtml] = useState('');
-    const http = useHttp<Pick<CampaignData, 'subject' | 'preview_text' | 'blocks'>, { html: string }>(email);
-    const send = useRef(() => {});
-    const body = JSON.stringify([email.subject, email.preview_text, email.blocks]);
-
-    send.current = () => {
-        const [subject, preview, blocks] = JSON.parse(body) as [string, string, CampaignData['blocks']];
-        http.transform(() => ({ subject, preview_text: preview, blocks }));
-        void http.post('/admin/marketing/previews', { onSuccess: (answer) => setHtml(answer.html) });
-    };
-
+/** Asks before someone leaves an email that isn't saved. */
+function useLeaving(unsaved: boolean) {
     useEffect(() => {
-        const timer = setTimeout(() => send.current(), 400);
+        if (!unsaved) {
+            return;
+        }
 
-        return () => clearTimeout(timer);
-    }, [body]);
+        const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+        const off = router.on('before', ({ detail: { visit } }) =>
+            visit.method === 'get' && visit.url.pathname !== window.location.pathname
+                ? window.confirm("You haven't saved this email. Leave it anyway?")
+                : undefined,
+        );
+        window.addEventListener('beforeunload', warn);
 
-    return (
-        <Card className="xl:sticky xl:top-6">
-            <CardHeader>
-                <CardTitle>{email.subject || 'Preview'}</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <iframe
-                    title="Preview of the email"
-                    srcDoc={html}
-                    sandbox=""
-                    className="h-[70vh] w-full rounded-md border bg-white"
-                />
-            </CardContent>
-        </Card>
-    );
+        return () => {
+            off();
+            window.removeEventListener('beforeunload', warn);
+        };
+    }, [unsaved]);
 }
 
 function Schedule({ path, blocked }: { path: string; blocked: boolean }) {
