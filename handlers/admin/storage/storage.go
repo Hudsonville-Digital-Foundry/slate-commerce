@@ -9,6 +9,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 )
 
@@ -59,6 +60,16 @@ func Update(r *web.Request) *web.Response {
 
 	bucket := f.Bucket
 	bucket.SecretKey = f.SecretKey
+
+	if f.UsesBucket {
+		taken, err := backups.Holds(r, bucket)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if taken {
+			return web.Invalid("name", "Your backups go to this bucket, and anyone can open what's in a bucket for images. Use another one.")
+		}
+	}
 
 	message := "Saved. New images and videos stay on your server."
 	if f.UsesBucket {

@@ -192,6 +192,10 @@ type fakeBucket struct {
 	files   map[string][]byte
 	kinds   map[string]string
 	private bool
+	// open lets anyone read the files without a key.
+	open bool
+	// refuse is a method that the key may not use.
+	refuse string
 	// arrived runs once, when the next file is there.
 	arrived func()
 }
@@ -213,7 +217,8 @@ func (b *fakeBucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		name = strings.TrimPrefix(r.URL.Path, "/shop/")
 	}
 
-	if public && b.private || !public && !strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256 Credential=key/") {
+	stranger := b.open && r.Method == http.MethodGet
+	if public && b.private || r.Method == b.refuse || !public && !stranger && !strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256 Credential=key/") {
 		w.WriteHeader(http.StatusForbidden)
 
 		return

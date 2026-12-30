@@ -10,6 +10,7 @@ work=
 partial=
 closed=
 updating=
+backing_up=
 reason=
 
 say() { printf '%s\n' "$*" >&2; }
@@ -21,6 +22,10 @@ finish() {
     if [ -n "$updating" ]; then
         tell MESSAGE "${reason:-The update stopped halfway. See updates.log, or run ./slate update on the server.}"
         tell STATE failed
+    fi
+    if [ -n "$backing_up" ]; then
+        tell BACKUP_MESSAGE "${reason:-The backup stopped halfway. See updates.log, or run ./slate backup on the server.}"
+        tell BACKUP_STATE failed
     fi
     [ -z "$partial" ] || rm -rf "$partial"
     # Nothing was changed yet, so the store can open again as it was...
@@ -266,9 +271,11 @@ Usage: ./slate <command>
   status                 What is running, and which version
   update [version]       Back up, then move to the latest or a given version
   updates on|off         Install new versions by itself every night, or don't
-  admin-updates on|off   Let owners install new versions in the admin, or don't
+  admin-updates on|off   Let owners install new versions and set up backups in the
+                         admin, or don't
   rollback               Go back to the version before the last update
-  backup [--keep N]      Save everything to backups/, and keep only the newest N
+  backup [--keep N]      Save everything to backups/, and keep only the newest N.
+                         Copies go where you chose in the admin, under Backups.
   restore <file>         Replace this store with a backup. It starts paused, so
                          that a copy leaves the real store's customers alone.
                          With --live it doesn't.
@@ -308,13 +315,42 @@ backup() {
         fail "Use ./slate backup or ./slate backup --keep 14."
     fi
 
-    save_to "backups/slate-$(date -u +%Y%m%d-%H%M%S).tar.gz"
+    tell BACKUP_MESSAGE ''
+    backing_up=yes
+    tell BACKUP_STATE saving
+    saved=backups/slate-$(date -u +%Y%m%d-%H%M%S).tar.gz
+    save_to "$saved"
 
     if [ -n "$keep" ]; then
         # The names sort by date...
         ls backups/slate-*.tar.gz | sort -r | tail -n "+$((keep + 1))" | while read -r old; do rm -f "$old"; done
     fi
+
+    copy_to_places "$saved"
+    backing_up=
+    tell BACKUP_STATE "done"
 }
+
+# copy_to_places FILE. Slate knows the places and has the keys to them, and gets
+# the file through its input, because it can't read what is in this folder.
+copy_to_places() {
+    # A version from before there were places doesn't know this command...
+    if ! places=$(docker compose run --rm -T --no-deps migrate backups:record "${1##*/}" "$(wc -c < "$1" | tr -d ' ')" \
+        "$(cd backups && ls slate-*.tar.gz | paste -sd , -)" < /dev/null); then
+        say "Slate couldn't take note of this backup, so it's only on this server."
+        return 0
+    fi
+
+    missed=
+    for place in $places; do
+        tell BACKUP_STATE copying
+        # The connection may just have dropped...
+        copy_to "$place" "$1" || { sleep 20; copy_to "$place" "$1"; } || missed=yes
+    done
+    [ -z "$missed" ] || fail "The backup is on this server, but it couldn't be copied everywhere. The admin says why, under Backups."
+}
+
+copy_to() { docker compose run --rm -T --no-deps migrate backups:copy "${2##*/}" "$1" < "$2" >&2; }
 
 latest() {
     address=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$releases/latest") || fail "Couldn't look up the latest version."
@@ -510,12 +546,12 @@ admin_updates() {
         on)
             plan "$asking" "* * * * * $asking PATH='$PATH' ./slate asked >> updates.log 2>&1"
             tell ADMIN on
-            say "Owners can install new versions in the admin, under Updates."
+            say "Owners can install new versions and set up backups in the admin, under System."
             ;;
         off)
             plan "$asking"
             tell ADMIN off
-            say "New versions can't be installed in the admin."
+            say "New versions can't be installed in the admin, and it can't make backups either."
             ;;
         '') say "Updates in the admin are $(planned "$asking")." ;;
         *) fail "Use ./slate admin-updates on or ./slate admin-updates off." ;;
@@ -535,6 +571,7 @@ asked() {
     case $request in
         'update v'*) update "${request#update }" ;;
         'updates on' | 'updates off') updates "${request#updates }" ;;
+        'backup '*) backup --keep "${request#backup }" ;;
         *) fail "This isn't something that the admin asks for." ;;
     esac
 }
@@ -633,7 +670,10 @@ case $command in
         # An update at night and one by hand would get in each other's way...
         if command -v flock > /dev/null; then
             exec 9> .lock
-            flock -n 9 || fail "An update or a restore is already going on."
+            # The update at night waits for a backup that takes long...
+            case "$command ${1:-}" in 'update --auto') patience='-w 7200' ;; *) patience=-n ;; esac
+            # shellcheck disable=SC2086
+            flock $patience 9 || fail "An update, a restore, or a backup is already going on."
         fi
         "$command" "$@"
         ;;

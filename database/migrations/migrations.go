@@ -111,4 +111,5 @@ var All = []db.Migration{
 	{Name: "2026_12_30_000100_add_made_to_order", Run: addMadeToOrder},
 	{Name: "2026_12_30_000200_add_email_design", Run: addEmailDesign},
 	{Name: "2026_12_30_001000_create_assistant_tables", Run: createAssistantTables},
+	{Name: "2026_12_30_002000_create_backup_tables", Run: createBackupTables},
 }

@@ -31,7 +31,7 @@ func TestStaffChooseTheirAlerts(t *testing.T) {
 	ctx := client.Context()
 	enable(t, ctx, "wholesale", nil)
 	owner := client.Create(factories.User)
-	client.ActingAs(&owner).Get("/admin/account").AssertInertia("Admin/Account").AssertProp("chosen", []any{"orders", "sync"}).AssertPropCount("offered", 4)
+	client.ActingAs(&owner).Get("/admin/account").AssertInertia("Admin/Account").AssertProp("chosen", []any{"orders", "sync", "backups"}).AssertPropCount("offered", 5)
 
 	robin := client.Create(factories.User, func(u *models.User) { u.Role = models.RoleFulfillment })
 	mine := client.ActingAs(&robin)

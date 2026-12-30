@@ -79,8 +79,8 @@ export const words: Record<StepID, Words> = {
     },
     backups: {
         title: 'Keep backups somewhere safe',
-        about: 'If the server breaks, a backup is your only way back. Slate can’t see yours, so tell it when they’re running.',
-        waive: 'Backups are running',
+        about: 'If the server breaks, a backup is your only way back. Pick when Slate makes one and where copies go, and this is done once the first copy arrives.',
+        waive: 'We back up another way',
     },
 };
 

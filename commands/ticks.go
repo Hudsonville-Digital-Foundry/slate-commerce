@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/staff"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/videos"
+	"github.com/hudsonville-digital-foundry/slate-commerce/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/monitor"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -44,6 +45,7 @@ var Ticks = []laravel.Tick{
 	{Name: "texts", Every: 15 * time.Second, Jitter: 5 * time.Second, When: server, Run: texts.Work},
 	{Name: "low-stock", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: alerts.Work},
 	{Name: "report-emails", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: reports.SendDue},
+	{Name: "backups", Every: time.Minute, Jitter: 10 * time.Second, When: server, Run: backups.Work},
 	{Name: "import", Every: 3 * time.Second, Jitter: time.Second, When: server, Run: importer.Work},
 	{Name: "convert", Every: 2 * time.Second, Jitter: time.Second, When: server, Run: videos.Work},
 	{Name: "move-files", Every: 5 * time.Second, Jitter: time.Second, When: server, Run: videos.WorkOnMove},

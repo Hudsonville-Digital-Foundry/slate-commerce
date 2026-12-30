@@ -93,7 +93,7 @@ export const areas: Record<string, string> = {
     Sync: 'keeping Slate in step with Shopify, Lightspeed, eBay, and others.',
     Import: 'bringing in products, customers, and orders.',
     Staff: 'who works here, and what they can do.',
-    System: 'updates, the system monitor, image storage, and API keys.',
+    System: 'updates, backups, the system monitor, image storage, and API keys.',
 };
 
 /** Goes over the parts of the menu that someone has, a few at a time. */

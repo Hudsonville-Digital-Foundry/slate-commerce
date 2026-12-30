@@ -7,6 +7,9 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // Releases has the newest first. AGENTS.md says what goes in here and how to
 // write it.
 var Releases = []Release{
+	{"v0.1.0-beta.14", []Note{
+		{Title: "Set up your backups here", Text: "Under System, then Backups, choose when Slate makes a backup and which storage buckets get a copy. Slate tells you on Home and by email when one doesn't arrive. If a cron line on your server makes them now, delete it once you've switched this on.", Guide: "backups", For: about(access.ManageSystem)},
+	}},
 	{"v0.1.0-beta.13", []Note{
 		{Title: "Ask an AI assistant about your store", Text: "Connect Claude or another assistant under System, then AI assistants. It can look things up and do chores for you, never gets further than you do, and you decide whether it may change anything.", Guide: "assistants", For: about(access.ConnectAssistants)},
 		{Title: "Sell your leftovers before you make more", Text: "If you make something to order but have a few on the shelf, count them and turn on Make more when it runs out on the product. Orders use up your stock first, and only the rest goes to your printers.", Guide: "inventory", For: about(access.EditProducts, access.WorkOnPrints)},

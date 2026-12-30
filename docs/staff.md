@@ -153,8 +153,9 @@ Slate can email you when something happens in the store. Select your name at the
 | Repairs | A colleague takes in a [repair](repairs.md), or a customer answers an estimate |
 | Wholesale applications | A business [applies for an account](wholesale.md#applications) |
 | Sync stopped | A system you [sync with](sync-monitoring.md#an-email-when-a-sync-stops) hasn't worked for 15 minutes, or needs you to sign in again. You'll hear when it's back, too. |
+| Backup problems | A [backup](backups.md) wasn't made, or a copy didn't reach the place you chose |
 
-Everyone chooses their own. Owners start with **New orders** and **Sync stopped**, and everyone else starts with nothing until they tick something.
+Everyone chooses their own. Owners start with **New orders**, **Sync stopped**, and **Backup problems**, and everyone else starts with nothing until they tick something.
 
 - You only see the alerts that go with your role. If your role changes, alerts about things you can't see anymore stop.
 - Slate doesn't email you about an order you entered or a repair you took in yourself. You were there.

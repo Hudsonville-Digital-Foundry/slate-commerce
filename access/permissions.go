@@ -182,6 +182,6 @@ var Groups = []Group{
 		{ID: ManageAPI, Name: "Manage API keys and webhooks", Help: "Only for people you trust with everything, because webhooks send your orders and customers to other software.", EveryStore: true, least: owners},
 		{ID: ConnectAssistants, Name: "Connect AI assistants", Help: "An assistant such as Claude can then see and do what they can. What it looks up goes to the company behind it.", least: owners},
 		{ID: ViewMonitor, Name: "See the system monitor", EveryStore: true, least: owners},
-		{ID: ManageSystem, Name: "Install updates", Help: "Also switch everything on again in a store you restored from a backup.", EveryStore: true, least: owners},
+		{ID: ManageSystem, Name: "Install updates and set up backups", Help: "Also switch everything on again in a store you restored from a backup.", EveryStore: true, least: owners},
 	}},
 }

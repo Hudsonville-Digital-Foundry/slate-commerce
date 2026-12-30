@@ -11,6 +11,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/checkout"
+	"github.com/hudsonville-digital-foundry/slate-commerce/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
 	"github.com/hudsonville-digital-foundry/slate-commerce/readiness"
@@ -132,6 +133,12 @@ func Show(r *web.Request) *web.Response {
 		if props["newer"], _, err = updates.From(r).Newer(r); err != nil {
 			return web.Fail(err)
 		}
+
+		state, err := backups.Look(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["backup_trouble"] = state.Trouble
 	}
 
 	return inertia.Render("Admin/Dashboard", props)

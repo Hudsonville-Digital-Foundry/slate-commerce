@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	adminbackups "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/email"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/modules"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/settings"
@@ -130,6 +131,8 @@ func propsOf(r *web.Request, step string) (inertia.Props, error) {
 		providers, err := modules.Rows(r, func(m module.Info) bool { return testTax != "" && m.Name == testTax })
 
 		return inertia.Props{"modules": rows, "test_payments": testing, "test_tax": providers}, err
+	case readiness.Backups:
+		return adminbackups.Props(r)
 	case readiness.TestOrder:
 		return orderProps(r)
 	}

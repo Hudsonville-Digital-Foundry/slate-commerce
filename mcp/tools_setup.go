@@ -123,6 +123,8 @@ var setupTools = []Tool{
 	{Name: "monitor_get", Title: "See how the server is doing", Route: "GET /monitor", Text: "Shows memory, disk, the database, and background work."},
 	{Name: "updates_get", Title: "See whether Slate is up to date", Route: "GET /updates", Text: "Shows which version of Slate runs, and whether there is a newer one. Updates are installed in the admin."},
 	{Name: "updates_check", Title: "Look for a new version", Route: "POST /updates/looks", Adds: true, Text: "Looks for a new version of Slate now. It installs nothing."},
+	{Name: "backups_get", Title: "See how backups are going", Route: "GET /backups", Pick: []string{"plan", "backups", "state"}, Text: "Shows when backups are made, the last ones, whether their copies arrived, and what is wrong, if anything. The schedule and the places are set up in the admin."},
+	{Name: "backups_make", Title: "Make a backup now", Route: "POST /backups", Adds: true, Text: "Asks the server for a backup, which it copies to its other places. The store stays open. backups_get follows it."},
 	{Name: "integrations_list", Title: "See API keys and webhooks", Route: "GET /integrations", Text: "Lists the names of API keys, the webhooks, and the events that didn't arrive."},
 	{Name: "integrations_retry_event", Title: "Send a webhook event again", Route: "POST /integrations/deliveries/{delivery}/retry", Text: "Sends an event again that a webhook didn't get."},
 	{Name: "site_get", Title: "See the site's releases", Route: "GET /site", Text: "Lists the versions of the website that were uploaded, and which one is live."},

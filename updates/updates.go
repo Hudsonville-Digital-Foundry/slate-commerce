@@ -1,6 +1,8 @@
 // Package updates knows which version of Slate runs, whether a newer one is
 // out, and how to ask the server to install it.
 //
+// It also asks for backups, which package backups decides about.
+//
 // Slate can't update itself, because it has no access to Docker. It leaves a
 // request in a folder that it shares with deploy/slate, which cron runs, and
 // reads there how the update is going.
@@ -13,6 +15,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -33,11 +36,12 @@ const (
 	// Cron looks for requests every minute, so after this long it doesn't.
 	pickedUpWithin = 3 * time.Minute
 	// A step can take long, such as the backup of a large store.
-	stepWithin = time.Hour
+	stepWithin   = time.Hour
+	backupWithin = 3 * time.Hour
 )
 
 var (
-	ErrNoUpdater = errors.New("This installation can't be updated from here.")
+	ErrNoUpdater = errors.New("The server doesn't take requests from the admin.")
 	ErrBusy      = errors.New("The server is still busy with what you asked before. Try again in a minute.")
 	ErrNothing   = errors.New("There is no newer version to install.")
 )
@@ -157,6 +161,26 @@ type Server struct {
 	// Previous is the version that ./slate rollback goes back to, or empty.
 	Previous string    `json:"previous"`
 	Update   *Progress `json:"update"`
+	// Backup is nil until someone asks for one.
+	Backup *Backup `json:"-"`
+}
+
+// Copying is a step of a backup, next to Waiting and Saving.
+const Copying = "copying"
+
+// Backup is how the last backup is going, or how it went.
+type Backup struct {
+	State   string `json:"state"`
+	Message string `json:"message"`
+	// Stuck is whether it takes longer than it can.
+	Stuck bool `json:"stuck"`
+	// SeenAt is when the server last said something.
+	SeenAt time.Time `json:"-"`
+}
+
+// Busy reports whether the server is working on a backup, or about to.
+func (b *Backup) Busy() bool {
+	return b != nil && b.State != Done && b.State != Failed && !b.Stuck
 }
 
 // Progress is how the last update is going, or how it went.
@@ -200,19 +224,29 @@ func (u *Updates) Server(ctx context.Context) (Server, error) {
 		return Server{}, err
 	}
 
-	switch what, value, _ := strings.Cut(strings.TrimSpace(string(asked)), " "); what {
-	case "update":
-		server.Update = &Progress{State: Waiting, From: u.Version, To: value, Stuck: older(ctx, u.request(), pickedUpWithin)}
-
-		return server, nil
-	case "updates":
-		server.Automatic = value == "on"
+	if state := status["STATE"]; state != "" {
+		server.Update = &Progress{State: state, From: status["FROM"], To: status["TO"], Message: status["MESSAGE"]}
+		server.Update.Stuck = server.Update.busy() && older(ctx, path, stepWithin)
+	}
+	if state := status["BACKUP_STATE"]; state != "" {
+		server.Backup = &Backup{State: state, Message: status["BACKUP_MESSAGE"]}
+		if info, err := os.Stat(path); err == nil {
+			server.Backup.SeenAt = info.ModTime()
+		}
+		// A copy can take all day, and package backups follows how far it is...
+		server.Backup.Stuck = state == Saving && older(ctx, path, backupWithin)
 	}
 
-	if state := status["STATE"]; state != "" {
-		progress := &Progress{State: state, From: status["FROM"], To: status["TO"], Message: status["MESSAGE"]}
-		progress.Stuck = progress.busy() && older(ctx, path, stepWithin)
-		server.Update = progress
+	// The server only does one thing at a time, so a request can have to wait...
+	ignored := older(ctx, u.request(), pickedUpWithin) && !server.Update.busy() && !server.Backup.Busy()
+
+	switch what, value, _ := strings.Cut(strings.TrimSpace(string(asked)), " "); what {
+	case "update":
+		server.Update = &Progress{State: Waiting, From: u.Version, To: value, Stuck: ignored}
+	case "backup":
+		server.Backup = &Backup{State: Waiting, Stuck: ignored}
+	case "updates":
+		server.Automatic = value == "on"
 	}
 
 	return server, nil
@@ -240,6 +274,11 @@ func (u *Updates) Automatic(ctx context.Context, on bool) error {
 	return u.ask(ctx, "updates off")
 }
 
+// BackUp asks the server for a backup, and to keep only the newest ones.
+func (u *Updates) BackUp(ctx context.Context, keep int) error {
+	return u.ask(ctx, "backup "+strconv.Itoa(keep))
+}
+
 func (u *Updates) ask(ctx context.Context, what string) error {
 	server, err := u.Server(ctx)
 	switch {
@@ -251,7 +290,7 @@ func (u *Updates) ask(ctx context.Context, what string) error {
 		return ErrBusy
 	}
 
-	if info, err := os.Stat(u.request()); err == nil && date.Now(ctx).Sub(info.ModTime()) < pickedUpWithin {
+	if info, err := os.Stat(u.request()); err == nil && (date.Now(ctx).Sub(info.ModTime()) < pickedUpWithin || server.Backup.Busy()) {
 		return ErrBusy
 	}
 

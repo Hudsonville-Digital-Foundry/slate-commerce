@@ -169,6 +169,7 @@ export const groups: { name: string; areas: Area[] }[] = [
                 icon: Server,
                 tabs: [
                     { to: '/admin/updates', label: 'Updates', needs: 'system.manage' },
+                    { to: '/admin/backups', label: 'Backups', needs: 'system.manage' },
                     { to: '/admin/monitor', label: 'System monitor', needs: 'monitor.view' },
                     { to: '/admin/storage', label: 'Image storage', needs: 'modules.manage' },
                     { to: '/admin/integrations', label: 'API and webhooks', needs: 'api.manage' },

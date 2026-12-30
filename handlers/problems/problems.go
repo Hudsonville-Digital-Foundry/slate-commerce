@@ -34,6 +34,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tcgplayer"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/tradeins"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
+	"github.com/hudsonville-digital-foundry/slate-commerce/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/marketing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -50,6 +51,10 @@ func Fail(err error) *web.Response {
 	}
 
 	if p, ok := errors.AsType[*images.Problem](err); ok {
+		return web.Invalid(p.Field, p.Message)
+	}
+
+	if p, ok := errors.AsType[*backups.Problem](err); ok {
 		return web.Invalid(p.Field, p.Message)
 	}
 

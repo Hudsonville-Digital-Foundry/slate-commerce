@@ -33,6 +33,7 @@ interface Props {
     test_tax?: string;
     /** A version of Slate that isn't installed yet. Only owners get to know. */
     newer?: { tag_name: string } | null;
+    backup_trouble?: string;
 }
 
 export default function Dashboard({
@@ -43,6 +44,7 @@ export default function Dashboard({
     test_payments: testPayments = [],
     test_tax: testTax,
     newer,
+    backup_trouble: backupTrouble,
 }: Props) {
     const { money } = useMoney();
     const { store, stores = [] } = usePage().props;
@@ -114,6 +116,13 @@ export default function Dashboard({
                 <Notice tone="info">
                     {summary.applications} {summary.applications === 1 ? 'business wants' : 'businesses want'} to buy
                     wholesale. <Link href="/admin/wholesale/applications?status=pending">Read and decide</Link>
+                </Notice>
+            )}
+            {backupTrouble && (
+                <Notice tone="danger">
+                    <span className="min-w-0 break-words">
+                        {backupTrouble} <Link href="/admin/backups">Open your backups</Link>
+                    </span>
                 </Notice>
             )}
             {newer && (

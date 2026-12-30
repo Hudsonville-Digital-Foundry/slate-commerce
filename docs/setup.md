@@ -55,7 +55,7 @@ Place an order the way a customer would:
 
 ## 8. Before you open
 
-- [Backups](backups.md) run every night, a copy goes to another place, and you have restored one.
+- [Backups](backups.md) run by themselves and a copy goes to another place. You choose both under **System**, then **Backups**. You have also restored one.
 - An outside service checks that the store answers. See [Staying available](availability.md#know-when-it-happens).
 - You have gone through [Keeping your store secure](security.md).
 - Stripe or PayPal is live. **Home** warns you while it isn't.

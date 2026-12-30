@@ -61,7 +61,7 @@ A site that Slate hosts is served from the same address as the admin. A script o
 
 ## Backups
 
-A backup holds every customer's details and every key, and it isn't encrypted. Encrypt it before it leaves the server and limit who can reach the copies. See [Protect them like the store](backups.md#protect-them-like-the-store).
+A backup holds every customer's details and every key, and it isn't encrypted. Send copies to a private bucket that's only for them, with a key that can't delete anything, and limit who can reach them. See [Protect them like the store](backups.md#protect-them-like-the-store).
 
 ## Payments and the law
 

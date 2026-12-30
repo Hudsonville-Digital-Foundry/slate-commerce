@@ -53,7 +53,7 @@ Write down the steps for your store, with where the backups are and who has the 
 You can keep a second server ready to shorten the worst day. Slate has no command for this, so it is work you do yourself:
 
 1. [Install Slate](install.md) on the spare, with the same domain in its settings, and stop it with `./slate stop`.
-2. Copy every backup to it as it is made.
+2. Copy every backup to it as it is made, or have it fetch them from the [bucket](backups.md#a-copy-somewhere-else) that Slate copies them to.
 3. When the first server is gone, restore the latest backup on the spare and point the domain at it.
 4. Run `./slate resume` on the spare. A restored store is [paused](updating.md#switching-a-restored-store-on) until you do.
 

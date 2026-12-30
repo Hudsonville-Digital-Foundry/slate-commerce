@@ -116,9 +116,9 @@ func bucketInEnv(ctx context.Context) Bucket {
 	}
 }
 
-// same tells whether files that are in one are also in the other. Keys and the
+// Same tells whether files that are in one are also in the other. Keys and the
 // public address can change without that.
-func (b Bucket) same(other Bucket) bool {
+func (b Bucket) Same(other Bucket) bool {
 	address := func(b Bucket) string {
 		return strings.TrimSuffix(strings.TrimRight(b.Endpoint, "/"), "/"+b.Name)
 	}
@@ -131,10 +131,11 @@ func (b Bucket) same(other Bucket) bool {
 func (s Settings) EnvHasAnother(ctx context.Context) bool {
 	env := bucketInEnv(ctx)
 
-	return env.Name != "" && s.Bucket.Name != "" && !s.Bucket.same(env)
+	return env.Name != "" && s.Bucket.Name != "" && !s.Bucket.Same(env)
 }
 
-func (b Bucket) open(ctx context.Context) (*storage.Disk, error) {
+// Open connects to the bucket.
+func (b Bucket) Open(ctx context.Context) (*storage.Disk, error) {
 	if b == bucketInEnv(ctx) {
 		return storage.Use(bucket), nil
 	}
@@ -166,7 +167,7 @@ func connect(ctx context.Context, b Bucket) (*storage.Disk, error) {
 	defer known.mu.Unlock()
 
 	if known.disk == nil || known.bucket != b {
-		disk, err := b.open(ctx)
+		disk, err := b.Open(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -194,11 +195,11 @@ func Save(ctx context.Context, usesBucket bool, b Bucket) error {
 		return err
 	}
 
-	if b, err = b.checked(now.Bucket); err != nil {
+	if b, err = b.Checked(now.Bucket); err != nil {
 		return err
 	}
 
-	disk, err := b.open(ctx)
+	disk, err := b.Open(ctx)
 	if err != nil {
 		return &Problem{"name", "Slate can't use these settings: " + strings.TrimPrefix(err.Error(), "storage: ") + "."}
 	}
@@ -230,7 +231,9 @@ func replace(ctx context.Context, choose func(ctx context.Context) (Settings, er
 	})
 }
 
-func (b Bucket) checked(now Bucket) (Bucket, error) {
+// Checked tidies up what someone filled in, and says what is wrong with it. An
+// empty secret key stands for the one in now, which is what is saved.
+func (b Bucket) Checked(now Bucket) (Bucket, error) {
 	for _, field := range []*string{&b.Name, &b.URL, &b.Endpoint, &b.Region, &b.AccessKey, &b.SecretKey} {
 		*field = strings.TrimSpace(*field)
 	}

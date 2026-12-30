@@ -12,9 +12,9 @@ Run these in the `slate` folder on your server. If you run Slate [from source](i
 | `./slate restart` | Take over [changed settings](configuration.md) without interrupting the store |
 | `./slate update` | Back up, then move to the [latest version](updating.md#updating) |
 | `./slate updates on`, `off` | Install new versions [by itself](updating.md#automatic-updates), or don't |
-| `./slate admin-updates on`, `off` | Let owners install new versions [in the admin](updating.md#updating-from-the-admin), or don't |
+| `./slate admin-updates on`, `off` | Let owners install new versions and set up [backups](backups.md) [in the admin](updating.md#updating-from-the-admin), or don't |
 | `./slate rollback` | [Undo](updating.md#going-back) the last update |
-| `./slate backup` | Save everything to a [file](updating.md#backups) |
+| `./slate backup` | Save everything to a [file](updating.md#backups), and copy it to the places you chose in the admin |
 | `./slate restore <file>` | Replace the store with a [backup](updating.md#restoring). It starts paused, unless you add `--live`. |
 | `./slate exec <command>` | Run any command inside Slate's container |
 
