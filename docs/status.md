@@ -5,7 +5,7 @@ Slate is an early beta, and it isn't ready for live stores yet. This page says w
 ## The short version
 
 - **You can try all of it today**, on [your own computer](trying-slate.md) or with [a beta on a server](install.md).
-- **Please don't take real orders with it yet.** Slate hasn't taken a real payment, and a beta's database can still change.
+- **Please don't take real orders with it yet.** Slate has taken and refunded a real card payment, but one order isn't much of a track record, and a beta's database can still change.
 - **Most of what it does on its own works.** The parts that talk to other companies are [new](#new-and-you-can-help-test-it), and they need people to try them.
 
 ## Works today
@@ -71,7 +71,7 @@ Slate is an early beta, and it isn't ready for live stores yet. This page says w
 
 These parts pass our own tests, but those tests talk to simulated versions of the services, not real accounts. So unless the list says otherwise, nobody has tried them for real yet, and you shouldn't trust them with real money or real customers until someone has. You don't need to write code to help: [Help test Slate](help-test.md) says how to try one with a test account and tell us what happened.
 
-- **Stripe.** Test payments, declined cards, 3D Secure, and refunds work with Stripe itself, in its test mode. Slate accepts live keys too, but it has never taken real money. [Try a test key first](stripe.md#trying-it).
+- **Stripe.** We paid for one order on a real store with a real credit card. The payment went through, the emails arrived, and the money went back when we canceled the order. Declined cards, 3D Secure, and refunding part of an order have only been tried in Stripe's test mode, and nobody has tried paying with Link. [Try a test key first](stripe.md#trying-it).
 - **Subscriptions.** Slate has never charged a saved card at Stripe itself. [Try them with test payments first](subscriptions.md#trying-it).
 - **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).

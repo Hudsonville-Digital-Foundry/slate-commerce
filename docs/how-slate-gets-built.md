@@ -4,7 +4,7 @@ Most of Slate's code and guides are written by Claude, Anthropic's AI. You'd fin
 
 ## Why it exists
 
-Slate comes from someone who needs it. The person behind it is a professional engineer and freelance IT consultant who also owns a small business, and is building Slate for real clients and for shops of their own. Betas are already set up for a client's store and for one of those side projects. Neither takes real orders on Slate yet, but that's where both are headed.
+Slate comes from someone who needs it. The person behind it is a professional engineer and freelance IT consultant who also owns a small business, and is building Slate for real clients and for shops of their own. Betas are already set up for a client's store and for one of those side projects. One of them has taken its first real card payment, as a test. Neither relies on Slate for its orders yet, but that's where both are headed.
 
 So this isn't a weekend experiment that gets dropped once it's online. When something in Slate is annoying or missing, we're the first ones who have to live with it.
 

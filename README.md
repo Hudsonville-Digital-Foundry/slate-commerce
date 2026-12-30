@@ -3,7 +3,7 @@
 Slate is open-source commerce for a business that sells online, at the counter, and everywhere in between. It runs your online store and keeps your products, stock, and orders in step with your counter and the other places you sell. If you've used Shopify, it should feel familiar. It runs on a server you choose, so your data stays yours.
 
 > [!WARNING]
-> Slate is an early beta, and it isn't ready for live stores. It has never taken a real payment, and it's built on Laravel Go, which is itself still in beta. [What's ready](docs/status.md) has the details, and you can [help test it](docs/help-test.md) without writing code.
+> Slate is an early beta, and it isn't ready for live stores. It has taken its first real card payment, but a lot of it still needs a try in the real world, and it's built on Laravel Go, which is itself still in beta. [What's ready](docs/status.md) has the details, and you can [help test it](docs/help-test.md) without writing code.
 
 ![The admin's home page, with sales, orders to send, low stock, and the latest orders](site/src/assets/shots/dashboard.webp)
 
