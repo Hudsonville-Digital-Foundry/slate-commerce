@@ -4,6 +4,7 @@ import { contrast, fontFaces, type Look, palette, styleOf } from './branding';
 
 const plain: Look = {
     logo: null,
+    logo_png: null,
     icon: null,
     heading_font: null,
     body_font: null,

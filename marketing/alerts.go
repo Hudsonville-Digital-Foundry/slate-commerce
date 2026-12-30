@@ -152,12 +152,12 @@ func productEmail(ctx context.Context, message models.MarketingMessage, variant 
 	shop := store.From(ctx)
 	picture := pictureOf(ctx, *variant.Product)
 	if own := images.Showing(*variant.Product, variant); own != nil {
-		picture = shop.Absolute(images.AtLeast(ctx, *own, pictureWidth))
+		picture = images.ForMail(ctx, *own, pictureWidth)
 	}
 
 	email.name(title)
 	email.URL = link(ctx, message) + "/go"
-	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Format(terms.Price(variant, 1), shop.Currency), URL: email.URL}}
+	email.Products = []Tile{{Title: title, ImageURL: picture, Price: money.Show(terms.Price(variant, 1), shop.Currency), URL: email.URL}}
 	email.Code, err = working(ctx, message.MarketingFlowStep.DiscountCode)
 
 	return email, "", err

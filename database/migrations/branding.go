@@ -37,3 +37,25 @@ func createBrandingTables(ctx context.Context) error {
 		table.TimestampsTZ()
 	})
 }
+
+// addEmailDesign keeps how a store's emails look, next to its branding.
+func addEmailDesign(ctx context.Context) error {
+	err := schema.Alter(ctx, "brandings", func(table *schema.Blueprint) {
+		table.ForeignID("logo_png_id").Nullable().Index().References("brand_files").NullOnDelete()
+	})
+	if err != nil {
+		return err
+	}
+
+	return schema.Create(ctx, "email_designs", func(table *schema.Blueprint) {
+		table.ID()
+		table.ForeignID("store_id").Unique().Constrained().CascadeOnDelete()
+		table.ForeignID("logo_id").Nullable().Index().References("brand_files").NullOnDelete()
+		table.String("logo_size").Default("medium")
+		table.Boolean("centered").Default(false)
+		table.Boolean("pictures").Default(true)
+		table.Text("footer").Default("")
+		table.JSONB("texts").Default("{}")
+		table.TimestampsTZ()
+	})
+}

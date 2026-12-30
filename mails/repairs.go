@@ -63,11 +63,11 @@ func sendRepair(ctx context.Context, event outbox.Event) error {
 		message.Title, message.Text = "We have your "+repair.Device, "We'll take a look and let you know what we find."
 	case outbox.RepairEstimated:
 		message.Title, message.Text = "What it costs to repair your "+repair.Device, "Check the estimate, and tell us whether we can start."
-		message.Action, message.Total = "See the estimate", money.Format(repair.Total(), repair.Currency)
+		message.Action, message.Total = "See the estimate", money.Show(repair.Total(), repair.Currency)
 	case outbox.RepairReady:
 		message.Title, message.Text = "Your "+repair.Device+" is ready", "You can come and pick it up."
 		if left := repair.Total() - repair.Paid(); left > 0 {
-			message.Total = money.Format(left, repair.Currency) + " left to pay"
+			message.Total = money.Show(left, repair.Currency) + " left to pay"
 		}
 	}
 

@@ -1,14 +1,18 @@
-<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
-    <h1 style="font-size: 20px;">{{.Title}}</h1>
-    {{if .Text}}<p style="white-space: pre-line;">{{.Text}}</p>{{end}}
-    {{if .Lines}}<table style="width: 100%; border-collapse: collapse;">
-        {{range .Lines}}<tr>
-            <td style="padding: 6px 12px 6px 0; border-top: 1px solid #e4e4e7;">{{.Name}}</td>
-            <td style="padding: 6px 0; border-top: 1px solid #e4e4e7; text-align: right; white-space: nowrap;">{{.Value}}</td>
-        </tr>
-        {{end}}
-    </table>{{end}}
-    {{if .More}}<p>And {{.More}} more.</p>{{end}}
-    <p><a href="{{.URL}}">{{.Action}}</a></p>
-    <p style="color: #71717a;">{{.Store}}<br>You get this because you work here. <a href="{{.SettingsURL}}" style="color: #71717a;">Choose what you hear about</a></p>
-</div>
+{{template "mail::layout" .}}
+
+{{define "content"}}
+{{$look := look}}
+<h1>{{.Title}}</h1>
+{{template "mails.parts.words" .Text}}
+{{if .Lines}}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 20px;">
+{{range .Lines}}<tr>
+<td class="line" style="padding: 8px 12px 8px 0; border-top: 1px solid {{$look.Border}};">{{.Name}}</td>
+<td class="line" align="right" style="padding: 8px 0; border-top: 1px solid {{$look.Border}}; text-align: right; white-space: nowrap;">{{.Value}}</td>
+</tr>
+{{end}}
+</table>{{end}}
+{{if .More}}<p>And {{.More}} more.</p>{{end}}
+{{template "mail::button" (dict "Label" .Action "URL" .URL)}}
+{{end}}
+
+{{define "signoff"}}{{.Store}}<br>You get this because you work here. <a href="{{.SettingsURL}}">Choose what you hear about</a>{{end}}

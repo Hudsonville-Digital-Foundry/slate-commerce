@@ -181,7 +181,7 @@ func TestShoppersHearThatAProductIsBack(t *testing.T) {
 	work(t, client, time.Minute)
 	sent.AssertSentTimes[marketing.Email](1)
 	sent.AssertSent(func(m marketing.Email, email *mail.Email) bool {
-		return email.HasTo("a@example.com") && m.Subject == "Shirt is back in stock" && strings.Contains(email.HTML, "25.00 USD")
+		return email.HasTo("a@example.com") && m.Subject == "Shirt is back in stock" && strings.Contains(email.HTML, "$25.00")
 	})
 
 	message, err := model.Query[models.MarketingMessage]().WhereEq("email", "a@example.com").First(client.Context())

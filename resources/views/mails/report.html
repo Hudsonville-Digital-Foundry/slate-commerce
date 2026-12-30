@@ -1,24 +1,28 @@
-<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 640px; margin: 0 auto; padding: 24px;">
-    <h1 style="font-size: 22px; margin: 0;">{{.Name}}</h1>
-    <p style="margin: 0 0 24px; color: #71717a;">{{.When}}</p>
+{{template "mail::layout" .}}
+
+{{define "content"}}
+{{$look := look}}
+    <h1 style="margin: 0;">{{.Name}}</h1>
+    <p class="muted" style="margin: 0 0 24px; color: {{$look.Muted}};">{{.When}}</p>
     {{if not .Reports}}<p>There's nothing on this dashboard yet.</p>{{end}}
     {{range .Reports}}<div style="margin: 0 0 28px;">
         {{if .Name}}<h2 style="font-size: 16px; margin: 0 0 4px;">{{.Name}}</h2>{{end}}
-        {{if .Period}}<p style="margin: 0 0 6px; color: #71717a; font-size: 14px;">{{.Period}}</p>{{end}}
-        {{if .Refused}}<p style="margin: 0; color: #71717a;">{{.Refused}}</p>{{end}}
+        {{if .Period}}<p class="muted" style="margin: 0 0 6px; color: {{$look.Muted}}; font-size: 14px;">{{.Period}}</p>{{end}}
+        {{if .Refused}}<p class="muted" style="margin: 0; color: {{$look.Muted}};">{{.Refused}}</p>{{end}}
         {{range .Numbers}}<p style="margin: 0 0 8px;">
             <strong style="font-size: 24px;">{{.Value}}</strong><br>
-            <span style="color: #71717a; font-size: 14px;">{{.Name}}{{if and .Name .Change}}. {{end}}{{.Change}}</span>
+            <span class="muted" style="color: {{$look.Muted}}; font-size: 14px;">{{.Name}}{{if and .Name .Change}}. {{end}}{{.Change}}</span>
         </p>
         {{end}}
         {{if .Rows}}<table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-            <tr>{{range .Columns}}<th style="padding: 6px 8px 6px 0; color: #71717a; font-weight: 500; text-align: {{if .Right}}right{{else}}left{{end}};">{{.Text}}</th>{{end}}</tr>
-            {{range .Rows}}<tr>{{range .}}<td style="padding: 6px 8px 6px 0; border-top: 1px solid #e4e4e7; text-align: {{if .Right}}right{{else}}left{{end}};">{{.Text}}</td>{{end}}</tr>
+            <tr>{{range .Columns}}<th class="muted" style="padding: 6px 8px 6px 0; color: {{$look.Muted}}; font-weight: 500; text-align: {{if .Right}}right{{else}}left{{end}};">{{.Text}}</th>{{end}}</tr>
+            {{range .Rows}}<tr>{{range .}}<td class="line" style="padding: 6px 8px 6px 0; border-top: 1px solid {{$look.Border}}; text-align: {{if .Right}}right{{else}}left{{end}};">{{.Text}}</td>{{end}}</tr>
             {{end}}
         </table>{{end}}
-        {{if .Note}}<p style="margin: 8px 0 0; color: #71717a; font-size: 14px;">{{.Note}}</p>{{end}}
+        {{if .Note}}<p class="muted" style="margin: 8px 0 0; color: {{$look.Muted}}; font-size: 14px;">{{.Note}}</p>{{end}}
     </div>
     {{end}}
-    {{if .Staff}}<p><a href="{{.URL}}">Open it in Slate</a></p>{{end}}
-    <p style="color: #71717a; font-size: 14px;">{{.Store}}<br>{{if .Sender}}{{.Sender}} set this up for you. If you don't want it anymore, ask them to take you off the list.{{else}}You set this up. You can change or stop it on the same page in Slate.{{end}}</p>
-</div>
+    {{if .Staff}}{{template "mail::button" (dict "Label" "Open it in Slate" "URL" .URL)}}{{end}}
+{{end}}
+
+{{define "signoff"}}{{.Store}}<br>{{if .Sender}}{{.Sender}} set this up for you. If you don't want it anymore, ask them to take you off the list.{{else}}You set this up. You can change or stop it on the same page in Slate.{{end}}{{end}}

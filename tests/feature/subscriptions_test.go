@@ -160,7 +160,7 @@ func TestAShopperSubscribesToAProduct(t *testing.T) {
 	sent.AssertSentTimes[mails.Subscription](1)
 	sent.AssertSent(func(m mails.Subscription, email *mail.Email) bool {
 		return email.HasTo("shopper@example.com") && strings.Contains(email.HTML, "every month") && strings.Contains(email.HTML, "Coffee") &&
-			m.Total == "23.00 USD" && strings.Contains(email.HTML, "cancel")
+			m.Total == "$23.00" && strings.Contains(email.HTML, "cancel")
 	})
 }
 

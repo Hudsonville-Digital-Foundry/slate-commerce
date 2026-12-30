@@ -5,12 +5,15 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/mail"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/inventory"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/prints"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -278,4 +281,20 @@ func TestTheEmailSaysWhatIsMadeToOrder(t *testing.T) {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	}
+}
+
+func TestTheConfirmationSaysWhatIsMadeToOrder(t *testing.T) {
+	client := tests.New(t)
+	sent := mailtest.New(client)
+	newBambuddy(t, client)
+	kit := makes(t, client, "Boxcar", 1)
+	buy(t, client, kit.ID, 3)
+	deliverEvents(t, client)
+
+	sent.AssertSent(func(_ mails.Order, e *mail.Email) bool {
+		has(t, e.HTML, "1 in stock, 2 made to order")
+		has(t, e.Text, "1 in stock, 2 made to order")
+
+		return true
+	})
 }

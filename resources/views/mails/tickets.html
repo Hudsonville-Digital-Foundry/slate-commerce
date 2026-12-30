@@ -1,12 +1,14 @@
-<div style="font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #18181b; max-width: 560px; margin: 0 auto; padding: 24px;">
-    <h1 style="font-size: 20px;">{{.Title}}</h1>
-    <p>{{.Text}}</p>
-    <p><strong>{{.When}}</strong>{{with .Event.Place}}<br>{{.}}{{end}}{{with .Event.Address}}<br><span style="white-space: pre-line;">{{.}}</span>{{end}}</p>
-    {{if not .Canceled}}
-    <p><a href="{{.URL}}">See your tickets</a></p>
-    {{range .Tickets}}
-    <p><img src="{{$.URL}}/codes/{{.ID}}" alt="Ticket {{.Code}}" width="180" height="180"><br><span style="color: #71717a; font-family: monospace;">{{.Code}}</span></p>
-    {{end}}
-    {{end}}
-    <p style="color: #71717a;">{{.Store}}</p>
-</div>
+{{template "mail::layout" .}}
+
+{{define "content"}}
+{{$look := look}}
+<h1>{{.Title}}</h1>
+<p>{{.Text}}</p>
+<p><strong>{{.When}}</strong>{{with .Event.Place}}<br>{{.}}{{end}}{{with .Event.Address}}<br><span style="white-space: pre-line;">{{.}}</span>{{end}}</p>
+{{if not .Canceled}}
+{{template "mail::button" (dict "Label" "See your tickets" "URL" .URL)}}
+{{range .Tickets}}
+<p><img src="{{$.URL}}/codes/{{.ID}}" alt="Ticket {{.Code}}" width="180" height="180" style="display: block; padding: 12px; background-color: #ffffff; border: 1px solid {{$look.Border}};"><span class="muted" style="color: {{$look.Muted}}; font-family: monospace;">{{.Code}}</span></p>
+{{end}}
+{{end}}
+{{end}}

@@ -29,6 +29,8 @@ type Subscription struct {
 	Lines []subscriptions.Line
 
 	from sender
+	// pictures has those of the lines, by their ID.
+	pictures map[int64]string
 }
 
 func (m Subscription) Build() mail.Message {
@@ -37,7 +39,34 @@ func (m Subscription) Build() mail.Message {
 
 // Money writes an amount in the subscription's currency.
 func (m Subscription) Money(amount int64) string {
-	return money.Format(amount, m.Subscription.Currency)
+	return money.Show(amount, m.Subscription.Currency)
+}
+
+// Items is what is in the next order.
+func (m Subscription) Items() []Line {
+	items := make([]Line, len(m.Lines))
+	for i, line := range m.Lines {
+		items[i] = Line{
+			Title: line.Title, Variant: line.VariantTitle, Quantity: line.Quantity, Details: asked(line.Properties),
+			Total: m.Money(line.Total()), ImageURL: m.pictures[line.ID],
+		}
+	}
+
+	return items
+}
+
+// Amounts is what the next order comes to, if that is known.
+func (m Subscription) Amounts() []Amount {
+	if m.Total == "" {
+		return nil
+	}
+
+	label := "Total with delivery and tax"
+	if m.Subscription.TaxesIncluded {
+		label = "Total with delivery"
+	}
+
+	return []Amount{{Label: label, Amount: m.Total, Strong: true}}
 }
 
 // Next is the day of the next order.
@@ -77,6 +106,19 @@ func sendSubscription(ctx context.Context, event outbox.Event) error {
 		}
 		if known {
 			message.Total = message.Money(total)
+		}
+
+		variants := make([]int64, len(s.Items))
+		for i, item := range s.Items {
+			variants[i] = item.VariantID
+		}
+		found, err := picturesOf(ctx, variants)
+		if err != nil {
+			return err
+		}
+		message.pictures = map[int64]string{}
+		for _, item := range s.Items {
+			message.pictures[item.ID] = found[item.VariantID]
 		}
 	}
 

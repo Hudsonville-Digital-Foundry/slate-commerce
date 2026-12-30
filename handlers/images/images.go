@@ -18,3 +18,17 @@ func Show(r *web.Request) *web.Response {
 	// The name of a file belongs to its contents, so it never changes...
 	return web.DiskFile(disk, file).WithHeader("Cache-Control", "public, max-age=31536000, immutable")
 }
+
+// ShowInMail serves the pictures in emails as a kind of file that every mail app
+// shows.
+func ShowInMail(r *web.Request) *web.Response {
+	contents, kind, err := images.MailFile(r, r.PathValue("file"))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Text(string(contents)).
+		WithHeader("Content-Type", kind).
+		WithHeader("X-Content-Type-Options", "nosniff").
+		WithHeader("Cache-Control", "public, max-age=31536000, immutable")
+}
