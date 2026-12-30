@@ -424,6 +424,8 @@ func Return(ctx context.Context, item models.OrderItem, quantity int64, key stri
 		return err
 	}
 
+	// What the order took nothing of from the shelf was made for it, if it is
+	// something that staff count...
 	made := map[int64]bool{}
 	if item.MadeQuantity > 0 {
 		ids := make([]int64, len(parts))
@@ -431,7 +433,7 @@ func Return(ctx context.Context, item models.OrderItem, quantity int64, key stri
 			ids[i] = p.VariantID
 		}
 
-		counted, err := models.Kept[models.Variant]().WhereIn("id", ids).WhereEq("made_to_order", true).Pluck[int64](ctx, "id")
+		counted, err := models.Kept[models.Variant]().WhereIn("id", ids).WhereEq("track_inventory", true).Pluck[int64](ctx, "id")
 		if err != nil {
 			return err
 		}

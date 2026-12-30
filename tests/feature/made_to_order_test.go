@@ -143,6 +143,9 @@ func TestWhatWasMadeToOrderComesBackAsStock(t *testing.T) {
 	_, err := orders.Fulfill(ctx, order.ID, orders.Shipment{}, nil)
 	must(t, err)
 
+	// The order knows that it was made, whatever staff choose for the next ones...
+	must(t, resave(t, ctx, kit, func(p *catalog.Product) { p.Variants[0].MadeToOrder = new(false) }))
+
 	signIn(client, models.RoleManager).WithoutRedirects().
 		PostJSON("/admin/orders/"+text(order.ID)+"/refunds", obj{"amount": 1000, "restock": obj{text(order.Items[0].ID): 1}}).AssertFound()
 	wantLevel(t, ctx, kit.ID, 1, 0)

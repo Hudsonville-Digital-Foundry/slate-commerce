@@ -321,7 +321,7 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
                 alert.querySelector('[role=status]')!.textContent = '';
             }
 
-            stock.hidden = !variant?.made_to_order;
+            stock.hidden = !variant?.available || !variant.made_to_order;
             stock.textContent =
                 variant?.availability === 'made_to_order'
                     ? 'Made to order. We make it after you buy it.'
