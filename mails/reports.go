@@ -141,7 +141,8 @@ func sendReport(ctx context.Context, event outbox.Event) error {
 		return err
 	}
 
-	return mail.To(mail.Addr(to)).Send(ctx, message)
+	// The email looks like the store that it is about...
+	return mail.To(mail.Addr(to)).Send(store.With(ctx, shop), message)
 }
 
 func signed(shop *store.Store) sender { return sender{shop} }

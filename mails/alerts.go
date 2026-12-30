@@ -99,7 +99,8 @@ func sendAlert(ctx context.Context, name string, event outbox.Event) error {
 	admin := store.First(ctx).URL + "/admin"
 	message.URL, message.SettingsURL = admin+message.URL, admin+"/account"
 
-	return mail.To(mail.Addr(user.Email)).Send(ctx, *message)
+	// The email looks like the store that it is about...
+	return mail.To(mail.Addr(user.Email)).Send(store.With(ctx, message.from.store), *message)
 }
 
 func newAlert(ctx context.Context, storeID int64) (*Alert, error) {

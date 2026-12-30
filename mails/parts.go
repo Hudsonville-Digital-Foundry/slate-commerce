@@ -13,7 +13,6 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
-	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 // Line is something that someone ordered, for mails.parts.lines.
@@ -74,7 +73,7 @@ func pictureOf(ctx context.Context, product models.Product, variant models.Varia
 		return ""
 	}
 
-	return store.From(ctx).Absolute(images.AtLeast(ctx, *shown, pictureWidth))
+	return images.ForMail(ctx, *shown, pictureWidth)
 }
 
 // named puts what a variant is called after its product.

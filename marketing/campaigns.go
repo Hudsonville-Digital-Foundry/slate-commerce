@@ -415,7 +415,7 @@ func layOut(ctx context.Context, campaign models.MarketingCampaign, firstName st
 
 			shown.Text, shown.Price = product.Title, priceOf(product, terms, shop.Currency)
 			if pictures := images.Of(product); len(pictures) > 0 {
-				shown.ImageURL = shop.Absolute(images.AtLeast(ctx, pictures[0], blockWidth))
+				shown.ImageURL = images.ForMail(ctx, pictures[0], blockWidth)
 			}
 
 			address = productURL(ctx, settings, product)

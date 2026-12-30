@@ -7,13 +7,18 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
 	"go.laravel.com/mailtest"
+	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/alerts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/branding"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
 
@@ -144,4 +149,37 @@ func TestEmailDesignsAreChecked(t *testing.T) {
 	theirs, err := branding.Keep(there, models.BrandImage, []byte(pngLogo(t, 30)))
 	must(t, err)
 	manager.PutJSON(path, design(obj{"logo_id": theirs.ID})).AssertInvalid("logo_id")
+}
+
+func TestPicturesInEmailsAreNotWebP(t *testing.T) {
+	client := tests.New(t)
+	sellWithImage(t, client, photo(t, 900, 600, 0))
+	variant, err := model.Query[models.Variant]().With("product.media.stored_image").First(client.Context())
+	must(t, err)
+
+	address := images.ForMail(client.Context(), variant.Product.Media[0], 200)
+	small := client.Get(strings.TrimPrefix(address, store.From(client.Context()).URL)).AssertOK().AssertHeader("Content-Type", "image/jpeg")
+	size, kind, err := image.DecodeConfig(strings.NewReader(small.Body))
+	must(t, err)
+	if kind != "jpeg" || size.Width != 200 {
+		t.Errorf("got a %s of %d wide", kind, size.Width)
+	}
+
+	client.Get("/email-pictures/unknown-200").AssertNotFound()
+	client.Get("/email-pictures/unknown").AssertNotFound()
+}
+
+func TestAlertsLookLikeTheStoreTheyAreAbout(t *testing.T) {
+	client := tests.New(t)
+	sent := mailtest.New(client)
+	colleague(client, models.RoleOwner, alerts.Orders)
+	second, there := secondStore(t, client)
+	order, _ := paidOrder(t, client, 5, 1)
+	_, err := model.Query[models.Order]().WhereEq("id", order.ID).Update(there, db.Values{"store_id": second.ID})
+	must(t, err)
+	deliverEvents(t, client)
+
+	sent.AssertSent(func(_ mails.Alert, e *mail.Email) bool {
+		return strings.Contains(e.HTML, second.Name) && !strings.Contains(e.HTML, store.First(client.Context()).Name)
+	})
 }

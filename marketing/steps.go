@@ -261,7 +261,7 @@ func pictureOf(ctx context.Context, product models.Product) string {
 		return ""
 	}
 
-	return store.From(ctx).Absolute(images.AtLeast(ctx, pictures[0], pictureWidth))
+	return images.ForMail(ctx, pictures[0], pictureWidth)
 }
 
 // working returns a discount code if it works now.
