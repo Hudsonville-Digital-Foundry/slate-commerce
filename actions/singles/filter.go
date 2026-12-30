@@ -14,6 +14,8 @@ type Filter struct {
 	// Show is empty for what is in stock, or all, or waiting for the prices that
 	// staff have to look at.
 	Show string `json:"show"`
+	// ID finds one of them, or everything when it is 0.
+	ID int64 `json:"id,omitzero"`
 }
 
 const (
@@ -38,6 +40,10 @@ func (f Filter) Query() *model.Builder[models.CardVariant] {
 		q = q.WhereNe("grader", "")
 	} else if f.Condition != "" {
 		q = q.WhereEq("condition", f.Condition)
+	}
+
+	if f.ID != 0 {
+		q = q.WhereEq("id", f.ID)
 	}
 
 	switch f.Show {

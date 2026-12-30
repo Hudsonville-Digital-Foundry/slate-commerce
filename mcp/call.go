@@ -404,10 +404,16 @@ func (a Admin) current(ctx context.Context, who caller, t *Tool, v visit, parts 
 	for name, value := range parts {
 		path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(value))
 	}
+	path, narrowed, _ := strings.Cut(path, "?")
+	query, err := url.ParseQuery(narrowed)
+	if err != nil {
+		return nil, err
+	}
 
 	for page := 1; page <= mostPages; page++ {
 		at := at
-		found, err := a.open(ctx, who, visit{method: http.MethodGet, path: "/admin" + path, store: v.store, query: url.Values{"page": {strconv.Itoa(page)}}})
+		query.Set("page", strconv.Itoa(page))
+		found, err := a.open(ctx, who, visit{method: http.MethodGet, path: "/admin" + path, store: v.store, query: query})
 		if err != nil {
 			return nil, err
 		}

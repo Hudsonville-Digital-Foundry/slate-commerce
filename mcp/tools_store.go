@@ -279,7 +279,7 @@ var productTools = []Tool{
 		Text: "Lists what customers wrote about products. " + page, Fields: map[string]string{"status": "pending, published, or rejected."},
 	},
 	{
-		Name: "reviews_update", Title: "Publish or answer a review", Route: "PUT /reviews/{review}", From: "/reviews reviews", Reaches: true,
+		Name: "reviews_update", Title: "Publish or answer a review", Route: "PUT /reviews/{review}", From: "/reviews?id={review} reviews", Reaches: true,
 		Text: "Publishes or rejects a review, and sets the store's reply below it. Anyone can read a published review.",
 	},
 	{Name: "reviews_delete", Title: "Delete a review", Route: "DELETE /reviews/{review}", Text: "Deletes a review for good."},

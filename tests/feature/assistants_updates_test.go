@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/branding"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -181,5 +183,61 @@ func TestAnUpdateOfSettingsKeepsWhatNobodyMentioned(t *testing.T) {
 	must(t, err)
 	if len(kept) != 1 || *kept[0].SocialAccountID != bluesky.ID || kept[0].Text != "Mugs, new" {
 		t.Fatalf("the post goes to %+v", kept)
+	}
+}
+
+// A list doesn't show everything at first, such as cards that are sold out.
+func TestAnUpdateFindsWhatAListLeavesOut(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	newScanner(t, client)
+	location := mainLocation(t, ctx)
+	owner := staff(client, models.RoleOwner)
+	claude := connect(t, client, owner, true)
+	claude.try("modules_update", obj{"module": "singles", "enabled": true})
+
+	card := obj{"game": "Magic", "name": "Forest", "set_name": "Alpha", "number": "1"}
+	claude.do("singles_create", obj{"location_id": location, "language": "en", "card": card, "copies": []obj{{"condition": "nm", "quantity": 1, "price": 450}}})
+	_, err := db.Exec(ctx, "update inventory_levels set on_hand = 0")
+	must(t, err)
+	single, err := model.Query[models.CardVariant]().First(ctx)
+	must(t, err)
+	claude.do("singles_update", obj{"single_id": single.ID, "price": 500})
+	client.AssertDatabaseHas("variants", db.Values{"id": single.VariantID, "price": 500})
+
+	lot := models.Lot{StoreID: 1, Name: "Binder", Status: models.LotOpen, Percent: 100}
+	must(t, lots.Save(ctx, &lot))
+	scan(client.NewBrowser().ActingAs(&owner), "one", url.Values{"lot": {text(lot.ID)}}).AssertOK()
+	scanned, err := model.Query[models.CardScan]().First(ctx)
+	must(t, err)
+	claude.do("singles_update_scan", obj{"scan_id": scanned.ID, "quantity": 3})
+	client.AssertDatabaseHas("card_scans", db.Values{"id": scanned.ID, "quantity": 3, "condition": "nm", "lot_id": lot.ID})
+}
+
+func TestAnUpdateOfAPrintFileKeepsWhatNobodyMentioned(t *testing.T) {
+	for service, file := range map[string]obj{
+		"bambuddy": {"file_id": 2, "plate": 2, "makes": 3, "needs": 2},
+		"printago": {"service": "printago", "sku": "STAND"},
+	} {
+		t.Run(service, func(t *testing.T) {
+			client := tests.New(t)
+			if service == "printago" {
+				newPrintago(t, client, "false")
+			} else {
+				newBambuddy(t, client)
+			}
+			claude := connect(t, client, staff(client, models.RoleOwner), true)
+
+			file["variant_id"] = sell(t, client.Context(), "Chess set", 1000, 0).ID
+			claude.do("print_files_create", file)
+			id, err := db.SelectOne[int64](client.Context(), "select max(id) from print_files")
+			must(t, err)
+
+			before := rowsOf(t, client, []string{"print_files"})
+			claude.do("print_files_update", obj{"print_file_id": id})
+			if after := rowsOf(t, client, []string{"print_files"}); after != before {
+				t.Errorf("it was\n%s\nand now it's\n%s", before, after)
+			}
+		})
 	}
 }

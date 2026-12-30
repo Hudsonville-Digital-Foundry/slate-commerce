@@ -41,8 +41,9 @@ type Tool struct {
 	Reaches bool
 
 	// From is the page that has a record the way it is, and where on it, such as
-	// "/discounts discounts". A list is searched for the ID in the route. What a call
-	// leaves out then stays the way it is.
+	// "/discounts discounts". A list is searched for the ID in the route, so when it
+	// leaves some out or can get long, ask for the one: "/parts?id={part} parts". What
+	// a call leaves out then stays the way it is.
 	From string
 	// Called says where that page has a field under another name, by path, such as
 	// "codes[].code" for codes. The word day after it takes the day of a moment, and

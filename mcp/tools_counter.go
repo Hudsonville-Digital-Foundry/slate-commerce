@@ -23,13 +23,13 @@ var singleTools = []Tool{
 	{Name: "singles_find_cards", Title: "Find a card in a catalog", Route: "GET /singles/create", Pick: []string{"games", "results", "problem", "locations", "conditions", "languages", "graders"}, Text: "Finds trading cards in the catalog of a game, to add one to the stock.", Fields: map[string]string{"set": "The code of a set.", "number": "The number on the card."}},
 	{Name: "singles_get_card", Title: "See a card's prices", Route: "GET /singles/card", Text: "Shows a card's finishes, what it sells for on the market, and the copies that the store has."},
 	{Name: "singles_create", Title: "Add cards to the stock", Route: "POST /singles", Adds: true, Fields: copyFields, Needs: []string{"copies", "copies[].quantity", "location_id"}, Text: "Adds copies of a card to the stock, which puts them on sale."},
-	{Name: "singles_update", Title: "Change a card's price", Route: "PUT /singles/{single}", From: "/singles singles", Called: map[string]string{"price": "variant.price"}, Text: "Changes the price of a card in one condition, or lets it follow the market."},
+	{Name: "singles_update", Title: "Change a card's price", Route: "PUT /singles/{single}", From: "/singles?show=all&id={single} singles", Called: map[string]string{"price": "variant.price"}, Text: "Changes the price of a card in one condition, or lets it follow the market."},
 	{Name: "singles_follow_market", Title: "Let many prices follow the market", Route: "PUT /singles/following", Optional: []string{"condition", "game", "search", "show"}, Fields: map[string]string{"show": lotShow, "condition": cardCondition, "follow": "True to follow the market, and false to keep the prices as they are."}, Text: "Switches following the market on or off for every card that the filters find. Without filters, that is all of them."},
 	{Name: "singles_get_pricing", Title: "See the price rules for cards", Route: "GET /singles/pricing", Text: "Shows how the store works out what it asks and pays for cards."},
 	{Name: "singles_update_pricing", Title: "Change the price rules for cards", Route: "PUT /singles/pricing", Fields: map[string]string{"offer_rules[].from": "The lowest market price that this is for.", "offer_rules[].below": "The market price where it stops, or null.", "offer_rules[].cash_percent": "What the store pays in cash, or 0 for cards that it doesn't buy."}, From: "/singles/pricing rules", Text: "Changes how the store works out what it asks and pays for cards. Prices that follow the market change within minutes."},
 	{Name: "singles_list_scans", Title: "See the pile of scanned cards", Route: "GET /singles/scans", Pick: []string{"scans", "lot", "locations"}, Text: "Lists the cards that this person scanned and hasn't added to the stock yet."},
 	{Name: "singles_find_scan_card", Title: "Look up a card for the pile", Route: "GET /singles/scans/cards", Text: "Finds a card that the scanner got wrong."},
-	{Name: "singles_update_scan", Title: "Correct a scanned card's details", Route: "PUT /singles/scans/{scan}", From: "/singles/scans scans", Fields: map[string]string{"condition": cardCondition}, Text: "Changes the condition, price, or quantity of a card in the pile."},
+	{Name: "singles_update_scan", Title: "Correct a scanned card's details", Route: "PUT /singles/scans/{scan}", From: "/singles/scans?id={scan} scans", Fields: map[string]string{"condition": cardCondition}, Text: "Changes the condition, price, or quantity of a card in the pile."},
 	{Name: "singles_set_scan_card", Title: "Correct which card was scanned", Route: "PUT /singles/scans/{scan}/card", Text: "Says which card a scan in the pile really is."},
 	{Name: "singles_delete_scan", Title: "Take a card off the pile", Route: "DELETE /singles/scans/{scan}", Text: "Takes one scan off the pile."},
 	{Name: "singles_clear_scans", Title: "Throw the pile away", Route: "DELETE /singles/scans", Text: "Throws away every scan in this person's pile. This can't be undone."},
@@ -123,7 +123,7 @@ var repairTools = []Tool{
 
 	{Name: "parts_list", Title: "List repair parts", Route: "GET /parts", Text: "Lists parts with their stock, suppliers, and how many repairs wait for. " + page},
 	{Name: "parts_create", Title: "Add a part", Route: "POST /parts", Adds: true, Fields: partFields, Needs: []string{"cost"}, Text: "Adds a part, from a product or as a new one."},
-	{Name: "parts_update", Title: "Change a part", Route: "PUT /parts/{part}", From: "/parts parts", Optional: []string{"title", "sku", "price", "variant_id"}, Hide: []string{"title", "sku", "price", "variant_id"}, Fields: map[string]string{"reorder_level": partFields["reorder_level"], "cost": partFields["cost"]}, Text: "Changes a part's supplier, cost, and when to order more."},
+	{Name: "parts_update", Title: "Change a part", Route: "PUT /parts/{part}", From: "/parts?id={part} parts", Optional: []string{"title", "sku", "price", "variant_id"}, Hide: []string{"title", "sku", "price", "variant_id"}, Fields: map[string]string{"reorder_level": partFields["reorder_level"], "cost": partFields["cost"]}, Text: "Changes a part's supplier, cost, and when to order more."},
 	{Name: "parts_delete", Title: "Take a part off the list", Route: "DELETE /parts/{part}", Text: "Takes a product off the list of parts. The product stays."},
 	{Name: "parts_list_orders", Title: "List orders for parts", Route: "GET /parts/orders", Text: "Lists what was ordered from suppliers. " + page},
 	{Name: "parts_suggest_order", Title: "See which parts to order", Route: "GET /parts/orders/create", Text: "Suggests what to order, from what runs out and what repairs wait for."},
@@ -143,7 +143,7 @@ var repairTools = []Tool{
 	{Name: "print_files_match", Title: "Match SKUs with Printago", Route: "POST /print-files/matches", Text: "Matches every variant whose SKU is the same in Printago."},
 	{Name: "print_files_find", Title: "Find a file in Bambuddy", Route: "GET /print-files/library", Text: "Finds sliced files in Bambuddy."},
 	{Name: "print_files_get_plates", Title: "See the plates of a file", Route: "GET /print-files/library/{file}", Text: "Lists the plates of a file in Bambuddy."},
-	{Name: "print_files_update", Title: "Change a print file", Route: "PUT /print-files/{print_file}", From: "/print-files files", Fields: printFields, Text: "Changes what is printed for a variant."},
+	{Name: "print_files_update", Title: "Change a print file", Route: "PUT /print-files/{print_file}", From: "/print-files?id={print_file} files", Called: map[string]string{"sku": "file_name"}, Fields: printFields, Text: "Changes what is printed for a variant."},
 	{Name: "print_files_delete", Title: "Stop printing from a file", Route: "DELETE /print-files/{print_file}", Text: "Stops printing a variant from a file. What is in the queue stays."},
 }
 

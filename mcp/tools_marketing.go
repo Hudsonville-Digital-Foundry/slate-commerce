@@ -89,6 +89,6 @@ var websiteTools = []Tool{
 	{Name: "redirects_list", Title: "List redirects", Route: "GET /redirects", Text: "Lists old addresses and where they lead now. " + page},
 	{Name: "redirects_create", Title: "Add a redirect", Route: "POST /redirects", Adds: true, Needs: []string{"from", "to"}, Text: "Sends visitors of an old address to a new one."},
 	{Name: "redirects_add_usual", Title: "Add the usual redirects", Route: "POST /redirects/usual", Adds: true, Text: "Adds the redirects that fit most stores that come from another platform."},
-	{Name: "redirects_update", Title: "Change a redirect", Route: "PUT /redirects/{redirect}", From: "/redirects redirects", Called: map[string]string{"from": "path", "to": "target"}, Text: "Changes a redirect."},
+	{Name: "redirects_update", Title: "Change a redirect", Route: "PUT /redirects/{redirect}", From: "/redirects?id={redirect} redirects", Called: map[string]string{"from": "path", "to": "target"}, Text: "Changes a redirect."},
 	{Name: "redirects_delete", Title: "Delete a redirect", Route: "DELETE /redirects/{redirect}", Text: "Deletes a redirect. Its old address stops working."},
 }
