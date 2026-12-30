@@ -2,6 +2,7 @@ package backups
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -294,7 +295,8 @@ func (m *meter) Read(p []byte) (int, error) {
 // makeRoom deletes the oldest copies in the place that just got one. It only
 // knows the ones that Slate put there, because someone else may use the same folder.
 func makeRoom(ctx context.Context, copied models.BackupCopy) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
+	var refused error
+	err := db.Transaction(ctx, func(ctx context.Context) error {
 		// Nobody can move the place to another bucket until this is done...
 		row, err := model.Query[models.BackupPlace]().WhereEq("id", copied.BackupPlaceID).LockForUpdate().First(ctx)
 		if db.IsNotFound(err) {
@@ -310,13 +312,19 @@ func makeRoom(ctx context.Context, copied models.BackupCopy) error {
 			return err
 		}
 
-		return deleteOld(ctx, placeOf(row))
+		refused, err = deleteOld(ctx, placeOf(row))
+
+		return err
 	})
+
+	return cmp.Or(err, refused)
 }
 
-func deleteOld(ctx context.Context, place Place) error {
+// deleteOld returns apart what the bucket refused, because what it did delete
+// before that is gone, and has to be noted all the same.
+func deleteOld(ctx context.Context, place Place) (refused, err error) {
 	if place.Keep == nil {
-		return nil
+		return nil, nil
 	}
 
 	type old struct {
@@ -327,22 +335,22 @@ func deleteOld(ctx context.Context, place Place) error {
 		select c.id, b.name from backup_copies c join backups b on b.id = c.backup_id
 		where c.backup_place_id = ? and c.status = ? order by b.made_at desc, b.id desc offset ?`, place.ID, models.CopyDone, *place.Keep)
 	if err != nil || len(copies) == 0 {
-		return err
+		return nil, err
 	}
 
 	disk, err := place.Bucket.Open(ctx)
 	if err != nil {
-		return err
+		return err, nil
 	}
 
 	for _, copied := range copies {
 		if err := disk.Delete(ctx, place.path(copied.Name)); err != nil {
-			return err
+			return err, nil
 		}
 		if _, err := model.Query[models.BackupCopy]().WhereEq("id", copied.ID).Update(ctx, db.Values{"status": models.CopyDeleted}); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
-	return nil
+	return nil, nil
 }

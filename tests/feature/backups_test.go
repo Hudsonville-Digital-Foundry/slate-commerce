@@ -472,3 +472,24 @@ func TestStaffHearAboutMissingBackupsOnAFrequentSchedule(t *testing.T) {
 	must(t, s.Tick("backups"))
 	s.owner.Get("/admin").AssertProp("backup_trouble", "")
 }
+
+func TestWhatWasDeletedStaysNotedWhenABucketRefusesTheRest(t *testing.T) {
+	bucket := newBucket(t)
+	s := newServer(t, "v0.2.0")
+	s.owner.PostJSON(backupsPath+"/places", bucket.place(nil)).AssertOK()
+	for _, name := range []string{"slate-1.tar.gz", "slate-2.tar.gz"} {
+		s.backsUp(t, name)
+		s.Travel(time.Minute)
+	}
+
+	id := text(int64(s.owner.Get(backupsPath).Prop[float64]("places.0.id")))
+	s.owner.PutJSON(backupsPath+"/places/"+id, bucket.place(obj{"keep": 1})).AssertOK()
+	bucket.locked = "slate-1.tar.gz"
+	s.backsUp(t, "slate-3.tar.gz")
+
+	page := s.owner.Get(backupsPath).AssertProp("backups.0.copies.0.status", models.CopyDone).
+		AssertProp("backups.1.copies.0.status", models.CopyDeleted).AssertProp("backups.2.copies.0.status", models.CopyDone)
+	if problem := page.Prop[string]("backups.0.copies.0.problem"); !strings.Contains(problem, "couldn't delete older ones") {
+		t.Fatalf("got %q", problem)
+	}
+}

@@ -196,6 +196,8 @@ type fakeBucket struct {
 	open bool
 	// refuse is a method that the key may not use.
 	refuse string
+	// locked is a file that nobody can delete.
+	locked string
 	// arrived runs once, when the next file is there.
 	arrived func()
 }
@@ -233,6 +235,11 @@ func (b *fakeBucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			arrived()
 		}
 	case http.MethodDelete:
+		if name == b.locked {
+			w.WriteHeader(http.StatusForbidden)
+
+			return
+		}
 		delete(b.files, name)
 		w.WriteHeader(http.StatusNoContent)
 	default:
