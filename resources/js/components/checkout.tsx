@@ -1,8 +1,8 @@
 import { Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { PoweredBy } from '@/components/mark';
 import { Contents, Properties } from '@/components/properties';
+import { StorePage } from '@/components/store-page';
 import { formatMoney } from '@/lib/money';
 import type { BundleContent, Property } from '@/types';
 
@@ -58,28 +58,27 @@ export interface Quote {
     problems: { field: string; message: string }[];
 }
 
-export function CheckoutPage({ store, children }: { store: { name: string; url: string }; children: ReactNode }) {
+interface CheckoutPageProps {
+    store: { name: string; url: string };
+    /** What is on the other side of the header, or null for nothing. */
+    note?: ReactNode;
+    children: ReactNode;
+}
+
+export function CheckoutPage({ store, note = <Secure />, children }: CheckoutPageProps) {
     return (
-        <div className="flex min-h-screen flex-col bg-background">
-            <header className="border-b">
-                <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
-                    <a
-                        href={store.url}
-                        className="rounded text-lg font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        {store.name}
-                    </a>
-                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <Lock className="size-3.5" aria-hidden />
-                        Secure checkout
-                    </p>
-                </div>
-            </header>
-            <div className="flex-1">{children}</div>
-            <footer className="border-t py-5">
-                <PoweredBy />
-            </footer>
-        </div>
+        <StorePage store={store} note={note}>
+            {children}
+        </StorePage>
+    );
+}
+
+function Secure() {
+    return (
+        <p className="flex items-center gap-1.5">
+            <Lock className="size-3.5" aria-hidden />
+            Secure checkout
+        </p>
     );
 }
 

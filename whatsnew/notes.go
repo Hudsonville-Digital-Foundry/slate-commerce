@@ -8,6 +8,7 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // write it.
 var Releases = []Release{
 	{"v0.1.0-beta.13", []Note{
+		{Title: "Give your checkout the look of your site", Text: "Add your logo, colors, and fonts under Website, then Branding. Your checkout, order pages, tickets, and repair pages use them right away, and each of your stores can have its own look.", Guide: "website", For: about(access.ManageWebsite)},
 		{Title: "Install Slate as an app behind another sign-in", Text: "If your admin sits behind a sign-in such as Cloudflare's, Install as an app works there too now. Open the menu on your phone and tap it.", Guide: "phones"},
 	}},
 	{"v0.1.0-beta.12", []Note{

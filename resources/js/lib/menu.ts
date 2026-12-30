@@ -120,6 +120,7 @@ export const groups: { name: string; areas: Area[] }[] = [
                     { to: '/admin/website?kind=guide', label: 'Guides', needs: 'website.manage', desk: 'repairs' },
                     { to: '/admin/redirects', label: 'Redirects', needs: 'website.manage' },
                     { to: '/admin/site', label: 'Site files', needs: 'site.publish' },
+                    { to: '/admin/website/branding', label: 'Branding', needs: 'website.manage' },
                     { to: '/admin/website/settings', label: 'Settings', needs: 'website.manage' },
                 ],
             },

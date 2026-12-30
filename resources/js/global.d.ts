@@ -1,4 +1,5 @@
 import type { Permission } from '@/lib/access';
+import type { Look } from '@/lib/branding';
 import type { Tour } from '@/lib/practice/guide';
 import type { Release } from '@/lib/whats-new';
 
@@ -7,6 +8,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             /** The store that staff are working on in the admin, and the shopper's own elsewhere. */
             store: { id: number; name: string; currency: string; url: string };
+            /** How the store wants its pages to look. Pages of the staff don't have it. */
+            branding?: Look;
             /** Every store of the installation. Only the admin has them. */
             stores?: { id: number; name: string }[];
             /** Whether nothing leaves this copy of the store. Only staff get to know. */

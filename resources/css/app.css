@@ -3,6 +3,19 @@
 @source '../js';
 @source not '../../storage';
 
+/* A store with colors of its own is light or dark for everyone. */
+@custom-variant dark {
+    @media (prefers-color-scheme: dark) {
+        &:not(:where([data-scheme], [data-scheme] *)) {
+            @slot;
+        }
+    }
+
+    &:where([data-scheme='dark'], [data-scheme='dark'] *) {
+        @slot;
+    }
+}
+
 @theme inline {
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
@@ -165,9 +178,13 @@
         text-wrap: balance;
     }
 
+    [data-store-page] :is(h1, h2, h3, [data-store-name]) {
+        font-family: var(--heading-font, inherit);
+    }
+
     ::selection {
         background: var(--brand);
-        color: #1f292e;
+        color: var(--brand-foreground, #1f292e);
     }
 }
 
