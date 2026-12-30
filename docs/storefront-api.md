@@ -4,7 +4,7 @@ Everything a shop needs to show products and fill a cart. It needs no key, and b
 
 | Request | |
 | :-- | :-- |
-| `GET /store` | The store's name and currency, what a signup form should say, and whether to offer stock alerts |
+| `GET /store` | The store's name and currency, what a signup form should say, whether to offer stock alerts, and `account_url`, the address of [Slate's own account page](customers.md#where-customers-find-their-account) |
 | `POST /signups` | Sign someone up for [marketing emails](marketing.md#a-storefront-of-your-own) |
 | `POST /stock-alerts` | Email someone once when a variant is [back in stock](marketing.md#back-in-stock) |
 | `POST /copy-alerts` | Email someone once when you get [a copy they'd like](marketing.md#new-copies) |
@@ -222,7 +222,12 @@ Customers sign in with a code from their email. A new email address makes a new 
 | `POST /account/addresses` | Add an address |
 | `PUT`, `DELETE /account/addresses/{id}` | Change or delete one |
 | `GET /account/prices?products=12,15` | [What they pay](#prices-of-a-business-account) for up to 100 products |
-| `GET /account/orders` | Their orders, newest first. `url` is the page of an order. `due_at` is set while a business still has to pay for one. |
+| `GET /account/orders` | Their orders, newest first. `url` is the page of an order. `due_at` is set while a business still has to pay for one. `parcels` has what was sent, each with its `company`, tracking `number`, and a `url` to follow it. |
+| `GET /account/repairs` | Their [repairs](repairs.md). `url` is the page where they answer an estimate and pay. |
+| `GET /account/tickets` | Their [tickets](events.md), the latest event first |
+| `GET /account/trade-ins` | Their [trade-ins](trade-ins.md), with what you offered and what they chose |
+| `GET /account/consignments` | What you [sell for them](consignment.md). `owed` is what you owe them, and `payable` is what they can have now. |
+| `GET /account/store-credit` | What was added to their [store credit](store-credit.md), and what they used |
 | `GET /account/reviews` | Their reviews, also those that aren't published |
 | `DELETE /account/reviews/{id}` | Delete one |
 | `DELETE /account/sessions` | Sign out |

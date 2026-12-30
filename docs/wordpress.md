@@ -19,7 +19,7 @@ The plugin adds six pages:
 | :-- | :-- |
 | Shop | Lists your products, with search and sorting |
 | Cart | Shows the cart and leads to the checkout |
-| Your account | Lets customers [sign in](customers.md#accounts), and shows their orders, addresses, and reviews |
+| Your account | Lets customers [sign in](customers.md#accounts), and shows their orders, repairs, rewards, store credit, addresses, and reviews |
 | Product | Shows every product with its [reviews](reviews.md), at addresses such as `/product/stoneware-mug/` |
 | Collection | Shows every collection, at addresses such as `/product-category/kitchen/` |
 | Post, event, or guide | Shows each [post, event, and guide](#posts-events-and-guides) from Slate, at addresses such as `/events/game-night/` |

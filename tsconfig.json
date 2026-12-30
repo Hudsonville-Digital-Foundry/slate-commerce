@@ -12,7 +12,8 @@
         "forceConsistentCasingInFileNames": true,
         "types": ["vite/client", "node"],
         "paths": {
-            "@/*": ["./resources/js/*"]
+            "@/*": ["./resources/js/*"],
+            "@slate-commerce/storefront": ["./packages/storefront/src/index.ts"]
         }
     },
     "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "tests/e2e/**/*.ts", "vite.config.ts"]

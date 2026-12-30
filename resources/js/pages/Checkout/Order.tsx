@@ -223,11 +223,16 @@ export default function Order({
                         </ul>
                     </section>
                 )}
-                {collected && (
-                    <Button asChild variant="outline" className="w-fit">
-                        <a href={store.url}>Continue shopping</a>
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-4">
+                    {collected && (
+                        <Button asChild variant="outline">
+                            <a href={store.url}>Continue shopping</a>
+                        </Button>
+                    )}
+                    <a href="/my-account" className="underline underline-offset-4">
+                        See all your orders
+                    </a>
+                </div>
             </main>
         </CheckoutPage>
     );

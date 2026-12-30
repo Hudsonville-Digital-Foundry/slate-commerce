@@ -302,8 +302,18 @@ type orderSummary struct {
 	// DueAt is nil when there is nothing left to pay.
 	DueAt *time.Time      `json:"due_at"`
 	Items []itemOfAnOrder `json:"items"`
+	// Parcels are on their way, or there already.
+	Parcels []parcel `json:"parcels"`
 	// URL is the page with everything about the order.
 	URL string `json:"url"`
+}
+
+type parcel struct {
+	Company string `json:"company"`
+	Number  string `json:"number"`
+	// URL is where the carrier says how far it is, or empty.
+	URL    string    `json:"url"`
+	SentAt time.Time `json:"sent_at"`
 }
 
 type itemOfAnOrder struct {
@@ -318,7 +328,7 @@ type itemOfAnOrder struct {
 // orders that nobody paid for in Slate's own checkout.
 func IndexOrders(r *web.Request) *web.Response {
 	return signedIn(r, func(customer models.Customer) *web.Response {
-		found, err := model.Query[models.Order]().With("items").WhereEq("customer_id", customer.ID).WhereEq("store_id", store.From(r).ID).
+		found, err := model.Query[models.Order]().With("items", "fulfillments").WhereEq("customer_id", customer.ID).WhereEq("store_id", store.From(r).ID).
 			WhereRaw("(source <> ? or paid_at is not null or due_at is not null)", models.SourceOnline).
 			OrderByDesc("placed_at").OrderByDesc("id").Paginate(r, r.Page(20))
 		if err != nil {
@@ -329,13 +339,18 @@ func IndexOrders(r *web.Request) *web.Response {
 		for _, o := range found.Items() {
 			summary := orderSummary{
 				Number: o.Number, PlacedAt: o.PlacedAt, Status: o.Status, PaymentStatus: o.PaymentStatus, FulfillmentStatus: o.FulfillmentStatus,
-				Currency: o.Currency, Total: o.Total, RefundedTotal: o.RefundedTotal, PONumber: o.PONumber, Items: []itemOfAnOrder{}, URL: checkout.OrderURL(r, o),
+				Currency: o.Currency, Total: o.Total, RefundedTotal: o.RefundedTotal, PONumber: o.PONumber, Items: []itemOfAnOrder{}, Parcels: []parcel{}, URL: checkout.OrderURL(r, o),
 			}
 			if o.Owed() {
 				summary.DueAt = o.DueAt
 			}
 			for _, i := range o.Items {
 				summary.Items = append(summary.Items, itemOfAnOrder{i.ProductID, i.Title, i.VariantTitle, i.Quantity, i.Total})
+			}
+			for _, f := range o.Fulfillments {
+				if f.Status != models.FulfillmentCanceled {
+					summary.Parcels = append(summary.Parcels, parcel{f.TrackingCompany, f.TrackingNumber, f.TrackingURL, f.CreatedAt})
+				}
 			}
 
 			orders = append(orders, summary)

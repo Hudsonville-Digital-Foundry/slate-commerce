@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import inertia from '@inertiajs/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -31,6 +33,12 @@ export default defineConfig(({ isSsrBuild }) => ({
         react(),
         tailwindcss(),
     ]),
+    // Slate's own account page uses the SDK as it is here, without a release of it.
+    resolve: {
+        alias: {
+            '@slate-commerce/storefront': fileURLToPath(new URL('packages/storefront/src/index.ts', import.meta.url)),
+        },
+    },
     ssr: isSsrBuild ? { noExternal: true } : undefined,
     server: {
         host: 'localhost',

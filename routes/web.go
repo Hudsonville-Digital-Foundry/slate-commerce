@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/account"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/checkout"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/emails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/events"
@@ -25,6 +26,8 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
+	route.Get(store.AccountPath, account.Show)
+
 	route.Get("/checkout/orders/{order}", checkout.ShowOrder)
 	route.Get("/checkout/orders/{order}/downloads/{download}", checkout.ShowDownload)
 	route.Post("/checkout/orders/{order}/payments", checkout.StorePayment).Middleware(middleware.ThrottlePerMinute(20).WithBucket("checkout"))

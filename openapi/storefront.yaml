@@ -386,6 +386,97 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
                   meta: { $ref: '#/components/schemas/PageMeta' }
         '401': { $ref: '#/components/responses/SignedOut' }
+  /account/repairs:
+    get:
+      operationId: listRepairs
+      summary: The customer's repairs, newest first, 20 at a time
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of repairs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Repair' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+  /account/trade-ins:
+    get:
+      operationId: listTradeIns
+      summary: What the customer brought in to sell to the store, newest first, 20 at a time
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of trade-ins
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TradeIn' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+  /account/consignments:
+    get:
+      operationId: listConsignments
+      summary: What the store sells for the customer, newest first, 20 at a time
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of consignments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsignmentPage'
+        '401': { $ref: '#/components/responses/SignedOut' }
+  /account/tickets:
+    get:
+      operationId: listBookings
+      summary: The customer's tickets for events, the latest event first, 20 at a time
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+  /account/store-credit:
+    get:
+      operationId: listCreditChanges
+      summary: What changed the customer's store credit, newest first, 20 at a time
+      security: [{ session: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: One page of changes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/CreditChange' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignedOut' }
   /account/rewards:
     get:
       operationId: getRewards
@@ -994,7 +1085,7 @@ components:
         total: { type: integer }
     Store:
       type: object
-      required: [name, currency, prices_include_tax, signup_text, stock_alerts, copy_alerts, wholesale_text]
+      required: [name, currency, prices_include_tax, signup_text, stock_alerts, copy_alerts, wholesale_text, account_url]
       properties:
         name: { type: string }
         currency: { type: string, examples: [USD] }
@@ -1007,6 +1098,7 @@ components:
         wholesale_text:
           type: [string, 'null']
           description: What to show above the form where a business applies for an account. Null when the store takes no applications.
+        account_url: { type: string, description: 'The page where customers sign in and see their account, for a site that has none of its own' }
     Image:
       type: object
       required: [url, alt, width, height, sources]
@@ -1305,7 +1397,7 @@ components:
         phone: { type: string }
     Order:
       type: object
-      required: [number, placed_at, status, payment_status, fulfillment_status, currency, total, refunded_total, po_number, due_at, items, url]
+      required: [number, placed_at, status, payment_status, fulfillment_status, currency, total, refunded_total, po_number, due_at, items, parcels, url]
       properties:
         number: { type: string }
         placed_at: { type: string, format: date-time }
@@ -1330,7 +1422,124 @@ components:
               variant_title: { type: string }
               quantity: { type: integer }
               total: { type: integer }
+        parcels:
+          type: array
+          description: What the store sent
+          items:
+            type: object
+            required: [company, number, url, sent_at]
+            properties:
+              company: { type: string, description: 'The carrier, or empty' }
+              number: { type: string, description: 'The tracking number, or empty' }
+              url: { type: string, description: 'Where the carrier says how far it is, or empty' }
+              sent_at: { type: string, format: date-time }
         url: { type: string, description: 'The page with everything about the order, such as its delivery and files' }
+    Repair:
+      type: object
+      required: [number, status, device, problem, created_at, due_at, currency, total, paid, amount_due, url]
+      properties:
+        number: { type: string }
+        status:
+          type: string
+          enum: [received, estimated, working, waiting_for_parts, ready, picked_up, canceled]
+          description: The customer has to approve the price of one that is estimated, on its page
+        device: { type: string }
+        problem: { type: string, description: What the customer said is wrong }
+        created_at: { type: string, format: date-time }
+        due_at: { type: [string, 'null'], format: date-time, description: 'When the store promised to have it ready, if it did' }
+        currency: { type: string }
+        total: { type: [integer, 'null'], description: 'What it costs, or null while the store has not said yet' }
+        paid: { type: integer }
+        amount_due: { type: integer, description: 'What the customer can pay now, such as a deposit' }
+        url: { type: string, description: 'The page where the customer follows it, approves the price, and pays' }
+    TradeIn:
+      type: object
+      required: [number, status, created_at, decided_at, currency, cash, credit, payout, total, items]
+      properties:
+        number: { type: string }
+        status: { type: string, enum: [offered, accepted, declined] }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: [string, 'null'], format: date-time, description: 'When the customer accepted or declined' }
+        currency: { type: string }
+        cash: { type: integer, description: What the store offers for everything in cash }
+        credit: { type: integer, description: What it offers in store credit instead }
+        payout: { type: string, enum: ['', cash, credit, check], description: 'How the customer was paid, or empty until they accept' }
+        total: { type: integer, description: What they got }
+        items:
+          type: array
+          items:
+            type: object
+            required: [title, condition, quantity, cash, credit]
+            properties:
+              title: { type: string }
+              condition: { type: string }
+              quantity: { type: integer }
+              cash: { type: integer, description: For one }
+              credit: { type: integer, description: For one }
+    ConsignmentPage:
+      type: object
+      required: [data, meta, currency, owed, payable, payouts]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Consignment' } }
+        meta: { $ref: '#/components/schemas/PageMeta' }
+        currency: { type: string }
+        owed: { type: integer, description: 'What the customer still gets for what was sold, in all stores of the installation' }
+        payable: { type: integer, description: 'The part of it that they can have now. The rest waits in case a buyer returns something.' }
+        payouts:
+          type: array
+          description: The latest 50 payouts, newest first
+          items:
+            type: object
+            required: [number, method, amount, paid_at]
+            properties:
+              number: { type: string }
+              method: { type: string, enum: [cash, credit, check] }
+              amount: { type: integer }
+              paid_at: { type: string, format: date-time }
+    Consignment:
+      type: object
+      required: [number, created_at, ends_at, items]
+      properties:
+        number: { type: string }
+        created_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time, description: When the customer takes back what was not sold. It is the end of a day in UTC. }
+        items:
+          type: array
+          items:
+            type: object
+            required: [title, condition, quantity, sold, returned, price, share_percent]
+            properties:
+              title: { type: string }
+              condition: { type: string }
+              quantity: { type: integer, description: How many the customer brought }
+              sold: { type: integer }
+              returned: { type: integer, description: How many the customer got back }
+              price: { type: integer, description: What the store asks for one }
+              share_percent: { type: number, description: "The customer's part of a sale before tax" }
+    Booking:
+      type: object
+      required: [title, place, address, time_zone, starts_at, ends_at, tickets, canceled, over, url]
+      properties:
+        title: { type: string }
+        place: { type: string }
+        address: { type: string }
+        time_zone: { type: string, description: 'Where the event is, such as America/Detroit. Show its times in this one.' }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: [string, 'null'], format: date-time }
+        tickets: { type: integer, description: How many tickets there are that were not canceled }
+        canceled: { type: boolean, description: Whether the tickets or the event were canceled }
+        over: { type: boolean }
+        url: { type: string, description: The page with the tickets }
+    CreditChange:
+      type: object
+      required: [amount, kind, happened_at]
+      properties:
+        amount: { type: integer, description: Below zero for credit that was used or taken back }
+        kind:
+          type: string
+          enum: [trade_in, consignment, order, released, refund, used, adjusted, reward]
+          description: "What it was for. An order uses credit, and one that nobody finished paying for gives it back as released. Used is for credit spent in person."
+        happened_at: { type: string, format: date-time }
     Product:
       type: object
       required:

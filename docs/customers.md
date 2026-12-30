@@ -16,11 +16,16 @@ Customers sign in with a code that Slate emails them, so there are no passwords 
 
 In their account they can:
 
-- See their [store credit](store-credit.md)
-- See their orders and follow them
+- See their orders, and track each parcel
+- See how their [repairs](repairs.md) are going, answer an estimate, and pay
+- See their [store credit](store-credit.md), and where it came from or went
+- See their points and level, use their points, and enter their birthday or the code of a friend, if you give [rewards](rewards.md)
+- Skip, pause, or cancel their [subscriptions](subscriptions.md)
+- Find their tickets for your [events](events.md)
+- Look back at their [trade-ins](trade-ins.md)
+- See what you're selling for them on [consignment](consignment.md), and what you owe them
 - Save addresses, which the checkout then fills in
 - Change their name and phone number, and choose whether they want marketing emails
-- See their points and level, use their points, and enter their birthday or the code of a friend, if you give [rewards](rewards.md)
 - Ask for marketing [text messages](texts.md), or stop them, if you send any
 - Add their mobile number, to get the codes they sign in with by text
 - Read and delete their [reviews](reviews.md)
@@ -34,7 +39,18 @@ If you've connected a [text service](texts.md), customers can choose to get thei
 
 A code works for 15 minutes and can be tried five times. Someone stays signed in on their device until they sign out, or for 90 days after their last visit.
 
-The [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md) have an account page.
+A list only shows up for customers who have something in it, so someone who's never brought in a repair won't see an empty heading about repairs. Notes that you write for staff never show there.
+
+Slate goes by the email address. A repair or trade-in that you wrote down under another address, or with only a phone number, won't be in their account. So ask for their email at the counter, and check that it's the one they order with.
+
+### Where customers find their account
+
+Slate has an account page of its own at `/my-account`, such as `https://shop.example.com/my-account`. It works for every store, whatever your site is made with. Put a link to it in your site's header, and in the emails you write yourself. Each order's page links to it too.
+
+The [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md) also have an account page that's part of your site. Link to that one if you use either.
+
+> [!NOTE]
+> If your site has its own address, separate from Slate's, signing in at `/my-account` doesn't sign someone in to your site's cart. They can see everything, but to use their store credit or saved addresses at checkout, they have to sign in on your site. The starter and the plugin can do that. For a site you built yourself, see [Accounts](storefront-api.md#accounts).
 
 ## Marketing emails
 
