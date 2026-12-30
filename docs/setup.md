@@ -60,7 +60,7 @@ Place an order the way a customer would:
 - You have gone through [Keeping your store secure](security.md).
 - Stripe or PayPal is live. **Home** warns you while it isn't.
 - [Redirects](redirects.md) are in place if you had a store before.
-- You have read [what's ready](status.md). Slate isn't ready for live stores yet.
+- You have read [what's ready](status.md), and tried the parts you need that are still new.
 
 ## Finding your way in the admin
 

@@ -2,8 +2,8 @@
 
 You can set up Slate next to the store you have now, fill it, and only switch when you are happy with it. Nothing on these pages changes your old store unless you ask for that.
 
-> [!WARNING]
-> Slate isn't ready for live stores yet, and imports and sync have only been tested against simulated stores. Use these guides for a trial move, and read [what's ready](status.md) before you plan a date.
+> [!NOTE]
+> Most of the importing and syncing has only been tested against simulated stores. Do a trial move first, and read [what's ready](status.md) before you plan a date.
 
 ## Choose your guide
 

@@ -37,7 +37,7 @@ export default function Show({ countries, regions, store }: Props) {
     }, []);
 
     return (
-        <CheckoutPage store={store}>
+        <CheckoutPage store={store} note={null}>
             <Head title="Your account" />
             {found ? (
                 <Overview key={found.email} found={found} {...{ countries, regions }} />
