@@ -132,8 +132,8 @@ function EmailsForm({ design, usual_logo: usual, logo_missing: missing }: Props)
                                 onChange={(pictures) => form.setData('pictures', pictures)}
                             />
                             <TextAreaField
-                                label="At the bottom of every email"
-                                help="A good place for your address, your hours, or how to reach you."
+                                label="At the bottom of your emails"
+                                help="A good place for your address, your hours, or how to reach you. Marketing emails leave it out, because they have your postal address there already."
                                 rows={3}
                                 value={data.footer}
                                 error={errors.footer}

@@ -165,6 +165,16 @@ func TestPicturesInEmailsAreNotWebP(t *testing.T) {
 		t.Errorf("got a %s of %d wide", kind, size.Width)
 	}
 
+	// Someone cut out the background of this one...
+	var cutout bytes.Buffer
+	must(t, png.Encode(&cutout, image.NewNRGBA(image.Rect(0, 0, 300, 300))))
+	stored, err := images.Keep(client.Context(), cutout.Bytes(), "png")
+	must(t, err)
+	address = images.ForMail(client.Context(), models.ProductMedium{StoredImage: &stored}, 200)
+	small = client.Get(strings.TrimPrefix(address, store.From(client.Context()).URL)).AssertOK().AssertHeader("Content-Type", "image/png")
+	_, err = png.Decode(strings.NewReader(small.Body))
+	must(t, err)
+
 	client.Get("/email-pictures/unknown-200").AssertNotFound()
 	client.Get("/email-pictures/unknown").AssertNotFound()
 }

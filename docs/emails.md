@@ -31,7 +31,7 @@ Your emails have the logo, colors, fonts, and corners of your [branding](website
 
 1. Upload a **Logo for emails** if you'd like another one than your checkout has. It has to be a PNG or JPG, because Gmail and Outlook don't show SVG files. If your usual logo is an SVG, Slate makes a PNG of it when you upload it, so you don't have to.
 2. Choose how big the logo is and where it goes, and whether products have pictures.
-3. Fill in what goes **At the bottom of every email**, such as your address or your hours. Marketing emails leave it out, because they already have your postal address there, and so do emails to your staff.
+3. Fill in what goes **At the bottom of your emails**, such as your address or your hours. Marketing emails leave it out, because they already have your postal address there, and so do emails to your staff.
 4. Under **Your own words**, pick an email about an order. You can give it another heading, and add a message, such as how long you need to make things.
 
 The preview changes along while you type. When it looks right, choose **Send it to** yourself, and open it on your phone and your computer. Then choose **Save**.

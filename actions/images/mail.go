@@ -85,7 +85,9 @@ func MailFile(ctx context.Context, name string) (contents []byte, kind string, e
 
 	var made bytes.Buffer
 	if p, ok := picture.(interface{ Opaque() bool }); ok && !p.Opaque() {
-		return made.Bytes(), "image/png", png.Encode(&made, picture)
+		err = png.Encode(&made, picture)
+
+		return made.Bytes(), "image/png", err
 	}
 	err = jpeg.Encode(&made, picture, &jpeg.Options{Quality: photoQuality})
 
