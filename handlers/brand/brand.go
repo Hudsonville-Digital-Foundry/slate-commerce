@@ -18,6 +18,8 @@ func Show(r *web.Request) *web.Response {
 	return web.Text(string(file.Contents)).
 		WithHeader("Content-Type", kind).
 		WithHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox").
+		// Mail apps ask for a font from an address of their own...
+		WithHeader("Access-Control-Allow-Origin", "*").
 		WithHeader("X-Content-Type-Options", "nosniff").
 		WithHeader("Cache-Control", "public, max-age=31536000, immutable")
 }

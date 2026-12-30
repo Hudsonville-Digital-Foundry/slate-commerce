@@ -59,3 +59,17 @@ func TestShareAddsUpExactly(t *testing.T) {
 		}
 	}
 }
+
+func TestShowWritesAPriceTag(t *testing.T) {
+	for want, amount := range map[string]struct {
+		amount   int64
+		currency string
+	}{
+		"$9.00": {900, "USD"}, "$1,234,567.89": {123456789, "USD"}, "-$5.00": {-500, "USD"}, "€0.05": {5, "EUR"},
+		"¥1,200": {1200, "JPY"}, "CA$100.00": {10000, "CAD"}, "SEK\u00a012.50": {1250, "SEK"},
+	} {
+		if got := Show(amount.amount, amount.currency); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

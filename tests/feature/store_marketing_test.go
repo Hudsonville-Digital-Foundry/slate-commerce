@@ -136,12 +136,15 @@ func TestACampaignOnlyReachesItsStore(t *testing.T) {
 	manager.Get("/admin/marketing?store="+text(second.ID)).AssertProp("segments", 1)
 	manager.Get("/admin/marketing/settings").AssertProp("settings.postal_address", "2 Soda St")
 
+	// The preview looks like the store that sends it...
+	manager.GetJSON(at + "/preview").AssertOK().AssertSee(second.Name).AssertDontSee(store.First(client.Context()).Name)
+
 	work(t, client, 0)
 	sent.AssertSentTimes[marketing.Newsletter](1)
 	message := lastMessage(t, client.Context())
 	sent.AssertSent(func(n marketing.Newsletter, email *mail.Email) bool {
 		return email.HasTo("drinker@example.com") && email.From.Email == "hello@sodas.example.com" && n.Store == "Craft Sodas" &&
-			strings.Contains(email.HTML, "2 Soda St") && strings.Contains(email.HTML, "1.50 USD") && !strings.Contains(email.HTML, "Puzzle") &&
+			strings.Contains(email.HTML, "2 Soda St") && strings.Contains(email.HTML, "$1.50") && !strings.Contains(email.HTML, "Puzzle") &&
 			email.Headers["List-Unsubscribe"] == "<"+sodas+"/api/email/"+message.Token+"/unsubscribe>"
 	})
 	client.WithoutRedirects().Get(sodas + "/email/" + message.Token + "/links/0").AssertRedirect(sodas + "/drinks/cola")

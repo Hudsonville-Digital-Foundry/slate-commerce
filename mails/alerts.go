@@ -99,7 +99,8 @@ func sendAlert(ctx context.Context, name string, event outbox.Event) error {
 	admin := store.First(ctx).URL + "/admin"
 	message.URL, message.SettingsURL = admin+message.URL, admin+"/account"
 
-	return mail.To(mail.Addr(user.Email)).Send(ctx, *message)
+	// The email looks like the store that it is about...
+	return mail.To(mail.Addr(user.Email)).Send(store.With(ctx, message.from.store), *message)
 }
 
 func newAlert(ctx context.Context, storeID int64) (*Alert, error) {
@@ -142,7 +143,7 @@ func aboutOrder(ctx context.Context, user models.User, event outbox.Event) (*Ale
 		return nil, err
 	}
 
-	total := money.Format(order.Total, order.Currency)
+	total := money.Show(order.Total, order.Currency)
 	message.Title = fmt.Sprintf("New order %s for %s", order.Number, total)
 	message.Text = order.Email + " ordered this."
 	if order.ShippingAddress != nil {
@@ -237,7 +238,7 @@ func aboutAnswer(ctx context.Context, _ models.User, event outbox.Event) (*Alert
 		return nil, err
 	}
 
-	total := money.Format(about.Total, repair.Currency)
+	total := money.Show(about.Total, repair.Currency)
 	message.Title, message.Text = "Repair "+repair.Number+" was approved", "The customer agreed to "+total+" for their "+repair.Device+", so you can start."
 	if !about.Approved {
 		message.Title, message.Text = "Repair "+repair.Number+" was declined", "The customer said no to "+total+" for their "+repair.Device+"."

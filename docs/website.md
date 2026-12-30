@@ -11,6 +11,7 @@ The other tabs under **Website** are about the site itself:
 
 - **Redirects** [keep old links working](redirects.md).
 - **Branding** is [the look of your checkout](#branding-your-checkout) and the other pages Slate hosts.
+- **Emails** is [how your emails look](emails.md#how-they-look), and what they say.
 - **Settings** has the address of your product pages, and whether shoppers see [how many are left](inventory.md#showing-shoppers-how-many-are-left).
 - **Site files** is where owners [put a new version of the site online](hosting.md).
 
@@ -64,10 +65,9 @@ Without colors or a logo of your own, these pages are light or dark depending on
 
 You don't have to keep "Runs on Slate" at the bottom. It helps other shops find us, but it's your checkout.
 
-Two things keep their own look:
+Your [emails](emails.md#how-they-look) have the same logo, colors, and fonts.
 
-- **The page where people pay** belongs to Stripe, PayPal, or Square. What you can change there is up to them. In Stripe, look for **Branding** in the settings, where you can add your logo and colors.
-- **Emails about orders** show your store's name, but they don't use your logo, colors, or fonts yet.
+**The page where people pay** keeps its own look. It belongs to Stripe, PayPal, or Square. What you can change there is up to them. In Stripe, look for **Branding** in the settings, where you can add your logo and colors.
 
 ## On your site
 

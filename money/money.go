@@ -45,6 +45,37 @@ func Format(amount int64, currency string) string {
 	return Decimal(amount, currency) + " " + currency
 }
 
+// The currencies that people know by a sign. The dollars of other countries have
+// a letter in front, because they aren't worth the same.
+var signs = map[string]string{
+	"USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥", "CAD": "CA$", "AUD": "A$", "NZD": "NZ$", "MXN": "MX$", "BRL": "R$", "HKD": "HK$",
+	"TWD": "NT$", "INR": "₹", "KRW": "₩", "CNY": "CN¥", "ILS": "₪", "VND": "₫", "PHP": "₱",
+}
+
+// Show writes an amount the way it is on a price tag, such as "$1,250.00". The
+// checkout does the same in the browser.
+func Show(amount int64, currency string) string {
+	sign := ""
+	if amount < 0 {
+		sign, amount = "-", -amount
+	}
+
+	whole, fraction, _ := strings.Cut(Decimal(amount, currency), ".")
+	for at := len(whole) - 3; at > 0; at -= 3 {
+		whole = whole[:at] + "," + whole[at:]
+	}
+	if fraction != "" {
+		whole += "." + fraction
+	}
+
+	if symbol, ok := signs[currency]; ok {
+		return sign + symbol + whole
+	}
+
+	// A space that doesn't break keeps the two on one line...
+	return sign + currency + "\u00a0" + whole
+}
+
 // Parse reads a decimal amount such as "1,250.5". It refuses more decimal
 // places than the currency has, rather than rounding someone's price.
 func Parse(text, currency string) (int64, error) {

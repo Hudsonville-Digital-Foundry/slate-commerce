@@ -121,6 +121,7 @@ export const groups: { name: string; areas: Area[] }[] = [
                     { to: '/admin/redirects', label: 'Redirects', needs: 'website.manage' },
                     { to: '/admin/site', label: 'Site files', needs: 'site.publish' },
                     { to: '/admin/website/branding', label: 'Branding', needs: 'website.manage' },
+                    { to: '/admin/website/emails', label: 'Emails', needs: 'website.manage' },
                     { to: '/admin/website/settings', label: 'Settings', needs: 'website.manage' },
                 ],
             },

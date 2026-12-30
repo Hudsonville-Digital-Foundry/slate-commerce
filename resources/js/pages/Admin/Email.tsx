@@ -7,6 +7,7 @@ import { type Account, AccountForm, savedSecret, TestEmail } from '@/components/
 import { SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCan } from '@/lib/access';
 
 interface Webhook {
     service: 'resend' | 'sendgrid';
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export default function Email({ account, marketing, server, webhooks, own_account: ownAccount }: Props) {
+    const can = useCan();
     const sends = account.service !== 'log';
 
     return (
@@ -39,6 +41,15 @@ export default function Email({ account, marketing, server, webhooks, own_accoun
                     Slate can&apos;t send emails yet. Customers get no receipts and can&apos;t sign in until you set
                     this up.
                 </Notice>
+            )}
+            {can('website.manage') && (
+                <p className="text-sm text-muted-foreground">
+                    To change how your emails look and what they say, go to{' '}
+                    <Link href="/admin/website/emails" className="underline underline-offset-4">
+                        Website, then Emails
+                    </Link>
+                    .
+                </p>
             )}
             {sends && !account.saved && (
                 <Notice tone="info">

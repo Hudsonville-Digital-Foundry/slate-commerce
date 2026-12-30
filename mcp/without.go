@@ -52,6 +52,7 @@ var WithoutTool = map[string]string{
 	"GET /staff/roles/{role}":                          aForm,
 	"GET /marketing/products":                          "products_list finds products too.",
 	"GET /marketing/campaigns/{campaign}/preview":      "It's the email as a web page, and campaigns_get has its words.",
+	"POST /website/emails/previews":                    "It's the email as a web page, and website_test_email sends the same one.",
 	"POST /marketing/previews":                         "It's the email as a web page, and campaigns_get has its words.",
 	"GET /marketing/steps/{step}/preview":              "It's the email as a web page, and marketing_get_flow has its words.",
 	"POST /setup/kinds":                                "modules_switch_on_industry does the same.",

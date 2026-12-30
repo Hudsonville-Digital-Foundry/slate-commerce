@@ -55,7 +55,7 @@ func TestABusinessPaysAfterItsOrderIsSent(t *testing.T) {
 
 	must(t, client.Tick("deliver-events"))
 	sent.AssertSent(func(m mails.Order, e *mail.Email) bool {
-		return e.HasTo("shop@example.com") && m.Build().View == "mails.order-owed" && strings.Contains(e.HTML, "Please pay 20.00 USD by "+order.DueAt.Format("January 2, 2006")) &&
+		return e.HasTo("shop@example.com") && m.Build().View == "mails.order-owed" && strings.Contains(e.HTML, "Please pay $20.00 by "+order.DueAt.Format("January 2, 2006")) &&
 			strings.Contains(e.HTML, "PO-7")
 	})
 
@@ -80,7 +80,7 @@ func TestABusinessPaysAfterItsOrderIsSent(t *testing.T) {
 	manager.PostJSON(orderPath(order)+"/reminders", obj{}).AssertFound()
 	must(t, client.Tick("deliver-events"))
 	sent.AssertSent(func(m mails.Order, e *mail.Email) bool {
-		return m.Reminder && strings.Contains(e.HTML, "hasn't been paid yet")
+		return m.Reminder && strings.Contains(e.Text, "hasn't been paid yet")
 	})
 
 	manager.PostJSON(orderPath(order)+"/payments", obj{"method": "stripe"}).AssertInvalid("method")

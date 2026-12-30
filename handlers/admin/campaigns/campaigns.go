@@ -226,12 +226,13 @@ func StorePreview(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	draft, err := marketing.Draft(store.Managing(r), f.campaign(0), "Alex")
+	ctx := store.Managing(r)
+	draft, err := marketing.Draft(ctx, f.campaign(0), "Alex")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return render(r, draft)
+	return render(ctx, draft)
 }
 
 // ShowPreview shows a saved campaign.
@@ -246,11 +247,11 @@ func ShowPreview(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return render(r, draft)
+	return render(ctx, draft)
 }
 
-func render(r *web.Request, draft marketing.Newsletter) *web.Response {
-	email, err := mail.To(mail.Addr("preview@example.com")).Render(r, draft)
+func render(ctx context.Context, draft marketing.Newsletter) *web.Response {
+	email, err := mail.To(mail.Addr("preview@example.com")).Render(ctx, draft)
 	if err != nil {
 		return web.Fail(err)
 	}

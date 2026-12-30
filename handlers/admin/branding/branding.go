@@ -30,6 +30,7 @@ var color = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 type form struct {
 	LogoID        *int64 `json:"logo_id"`
+	LogoPNGID     *int64 `json:"logo_png_id"`
 	IconID        *int64 `json:"icon_id"`
 	HeadingFontID *int64 `json:"heading_font_id"`
 	BodyFontID    *int64 `json:"body_font_id"`
@@ -63,7 +64,7 @@ func Update(r *web.Request) *web.Response {
 		field, kind string
 		id          *int64
 	}{
-		{"logo_id", models.BrandImage, f.LogoID}, {"icon_id", models.BrandImage, f.IconID},
+		{"logo_id", models.BrandImage, f.LogoID}, {"logo_id", models.BrandImage, f.LogoPNGID}, {"icon_id", models.BrandImage, f.IconID},
 		{"heading_font_id", models.BrandFont, f.HeadingFontID}, {"body_font_id", models.BrandFont, f.BodyFontID},
 	} {
 		if chosen.id == nil {
@@ -80,7 +81,7 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	err = branding.Save(ctx, models.Branding{
-		LogoID: f.LogoID, IconID: f.IconID, HeadingFontID: f.HeadingFontID, BodyFontID: f.BodyFontID,
+		LogoID: f.LogoID, LogoPNGID: f.LogoPNGID, IconID: f.IconID, HeadingFontID: f.HeadingFontID, BodyFontID: f.BodyFontID,
 		PageColor: f.PageColor, TextColor: f.TextColor, ButtonColor: f.ButtonColor, HeaderColor: f.HeaderColor,
 		Corners: f.Corners, CreditsSlate: f.CreditsSlate,
 	})

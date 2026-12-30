@@ -1,0 +1,3 @@
+{{$look := look}}
+{{with $look.Footer}}<p style="margin: 0 0 8px;">{{range $i, $line := lines .}}{{if $i}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
+<p style="margin: 0;"><a href="{{$look.Home}}">{{$look.Store}}</a></p>

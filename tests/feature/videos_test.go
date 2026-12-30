@@ -313,6 +313,10 @@ func TestAnimationsGetSmallerSizes(t *testing.T) {
 	if frames := strings.Count(small.Body, "ANMF"); frames != 10 {
 		t.Fatalf("the smaller version has %d frames", frames)
 	}
+
+	// Emails show it too, standing still...
+	name := strings.TrimSuffix(strings.TrimPrefix(got.Sources[0].URL, "http://localhost:8000/storage/products/"), ".webp")
+	client.Get("/email-pictures/"+name).AssertOK().AssertHeader("Content-Type", "image/jpeg")
 }
 
 func TestUnusedVideosAreDeleted(t *testing.T) {

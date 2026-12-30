@@ -1,0 +1,112 @@
+[
+    {
+        "look": {
+            "button_color": "",
+            "header_color": "",
+            "page_color": "",
+            "text_color": ""
+        },
+        "name": "nothing chosen",
+        "palette": {
+            "dark": false,
+            "page": "#ffffff",
+            "around": "#f2f2f2",
+            "text": "#1f292e",
+            "muted": "#62696d",
+            "border": "#d7d8d9",
+            "button": "#34474f",
+            "button_text": "#ffffff",
+            "link": "#34474f",
+            "header": "#ffffff",
+            "header_text": "#1f292e"
+        }
+    },
+    {
+        "look": {
+            "button_color": "#f25a1c",
+            "header_color": "#0d2535",
+            "page_color": "#ffefce",
+            "text_color": "#0d2535"
+        },
+        "name": "paper and ink",
+        "palette": {
+            "dark": false,
+            "page": "#ffefce",
+            "around": "#f0e3c5",
+            "text": "#0d2535",
+            "muted": "#566263",
+            "border": "#d3cbb2",
+            "button": "#f25a1c",
+            "button_text": "#0d2535",
+            "link": "#a93f14",
+            "header": "#0d2535",
+            "header_text": "#ffefce"
+        }
+    },
+    {
+        "look": {
+            "button_color": "#c8d96f",
+            "header_color": "#000000",
+            "page_color": "#14191c",
+            "text_color": ""
+        },
+        "name": "a dark shop",
+        "palette": {
+            "dark": true,
+            "page": "#14191c",
+            "around": "#212629",
+            "text": "#f0f3f1",
+            "muted": "#aeb2b1",
+            "border": "#3c4042",
+            "button": "#c8d96f",
+            "button_text": "#14191c",
+            "link": "#c8d96f",
+            "header": "#000000",
+            "header_text": "#f0f3f1"
+        }
+    },
+    {
+        "look": {
+            "button_color": "#7f7f7f",
+            "header_color": "#818181",
+            "page_color": "#808080",
+            "text_color": "#777777"
+        },
+        "name": "a middle gray",
+        "palette": {
+            "dark": false,
+            "page": "#808080",
+            "around": "#7f7f7f",
+            "text": "#121212",
+            "muted": "#141414",
+            "border": "#6c6c6c",
+            "button": "#7f7f7f",
+            "button_text": "#121212",
+            "link": "#131313",
+            "header": "#818181",
+            "header_text": "#121212"
+        }
+    },
+    {
+        "look": {
+            "button_color": "#1010f0",
+            "header_color": "",
+            "page_color": "#d01010",
+            "text_color": "#e0c020"
+        },
+        "name": "yellow on red",
+        "palette": {
+            "dark": true,
+            "page": "#d01010",
+            "around": "#d11b11",
+            "text": "#f6ecbc",
+            "muted": "#faeae1",
+            "border": "#d7382f",
+            "button": "#1010f0",
+            "button_text": "#f6ecbc",
+            "link": "#f3f3fe",
+            "header": "#d01010",
+            "header_text": "#f6ecbc"
+        }
+    }
+]

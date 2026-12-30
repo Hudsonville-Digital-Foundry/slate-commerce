@@ -23,6 +23,13 @@ var socialFields = map[string]string{
 	"images":   "Addresses on the web that anyone can open, or ones that Slate has already.",
 }
 
+var emailLook = map[string]string{
+	"footer":    "What is at the bottom of every email.",
+	"logo_id":   "The ID of a PNG or JPG for emails only, or null to use the store's own logo.",
+	"logo_size": "small, medium, or large.",
+	"texts":     "The store's own heading and message by email: order_confirmed, order_sent, and order_refunded. Empty ones keep the usual words.",
+}
+
 var marketingTools = []Tool{
 	{Name: "marketing_get", Title: "See how marketing is going", Route: "GET /marketing", Text: "Shows the automatic emails, the latest campaigns, and what they brought in."},
 	{Name: "marketing_get_settings", Title: "See the marketing settings", Route: "GET /marketing/settings", Text: "Shows who marketing emails come from, and how people sign up for them."},
@@ -83,7 +90,10 @@ var websiteTools = []Tool{
 	{Name: "website_draft_campaign", Title: "Draft an email about an article", Route: "POST /website/articles/{article}/campaigns", Adds: true, Text: "Makes a draft of an email campaign about an article."},
 	{Name: "website_draft_social_post", Title: "Draft a social media post about an article", Route: "POST /website/articles/{article}/social-posts", Adds: true, Text: "Makes a draft of a social media post about an article."},
 	{Name: "website_get_branding", Title: "See the store's look", Route: "GET /website/branding", Text: "Shows the logo, colors, and fonts of the checkout, emails, and other pages for customers."},
-	{Name: "website_update_branding", Title: "Change the store's look", Route: "PUT /website/branding", From: "/website/branding look", Called: map[string]string{"logo_id": "logo.id", "icon_id": "icon.id", "heading_font_id": "heading_font.id", "body_font_id": "body_font.id"}, Reaches: true, Fields: map[string]string{"logo_id": "The ID of the logo, or null for none.", "icon_id": "The ID of the icon, or null for none.", "heading_font_id": "The ID of the font, or null for the usual one.", "body_font_id": "The ID of the font, or null for the usual one.", "page_color": "Such as #ffffff."}, Text: "Changes the look of the checkout, emails, and other pages for customers, right away. New files are uploaded in the admin."},
+	{Name: "website_update_branding", Title: "Change the store's look", Route: "PUT /website/branding", From: "/website/branding look", Called: map[string]string{"logo_id": "logo.id", "logo_png_id": "logo_png.id", "icon_id": "icon.id", "heading_font_id": "heading_font.id", "body_font_id": "body_font.id"}, Reaches: true, Fields: map[string]string{"logo_id": "The ID of the logo, or null for none.", "logo_png_id": "The ID of the logo as a PNG or JPG, for mail apps that don't show an SVG, or null.", "icon_id": "The ID of the icon, or null for none.", "heading_font_id": "The ID of the font, or null for the usual one.", "body_font_id": "The ID of the font, or null for the usual one.", "page_color": "Such as #ffffff."}, Text: "Changes the look of the checkout, emails, and other pages for customers, right away. New files are uploaded in the admin."},
+	{Name: "website_get_emails", Title: "See how emails look", Route: "GET /website/emails", Text: "Shows the logo and footer of the emails to customers, and the store's own words in the ones about orders."},
+	{Name: "website_update_emails", Title: "Change how emails look", Route: "PUT /website/emails", From: "/website/emails design", Called: map[string]string{"logo_id": "logo.id"}, Hide: []string{"email"}, Optional: []string{"email"}, Reaches: true, Fields: emailLook, Text: "Changes the logo, the footer, and the store's own words in emails to customers, from the next email on. website_test_email shows it first."},
+	{Name: "website_test_email", Title: "Try out how emails look", Route: "POST /website/emails/tests", Adds: true, From: "/website/emails design", Called: map[string]string{"logo_id": "logo.id"}, Needs: []string{"email"}, Fields: emailLook, Text: "Sends an example of order_confirmed, order_sent, or order_refunded to the person who is connected, and to nobody else. Changes in the call show in that one, and aren't saved."},
 	{Name: "website_get_settings", Title: "See the website settings", Route: "GET /website/settings", Text: "Shows where product pages are, and whether shoppers see how many are left."},
 	{Name: "website_update_settings", Title: "Change the website settings", Route: "PUT /website/settings", From: "/website/settings settings", Fields: map[string]string{"product_path": "Where the site has its product pages, with {handle} in it.", "low_stock": "From how many left stock counts as low."}, Text: "Changes where product pages are, and whether shoppers see how many are left."},
 	{Name: "redirects_list", Title: "List redirects", Route: "GET /redirects", Text: "Lists old addresses and where they lead now. " + page},

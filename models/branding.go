@@ -3,6 +3,7 @@ package models
 import (
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
 
@@ -18,9 +19,12 @@ const (
 type Branding struct {
 	model.Model
 
-	ID            int64
-	StoreID       int64
-	LogoID        *int64
+	ID      int64
+	StoreID int64
+	LogoID  *int64
+	// LogoPNGID is the logo as a PNG, because many mail apps show no other kind.
+	// It is nil when the logo is one already.
+	LogoPNGID     *int64 `db:"logo_png_id"`
 	IconID        *int64
 	HeadingFontID *int64
 	BodyFontID    *int64
@@ -33,6 +37,48 @@ type Branding struct {
 	CreditsSlate bool
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+// How tall the logo in an email is.
+const (
+	LogoSmall  = "small"
+	LogoMedium = "medium"
+	LogoLarge  = "large"
+)
+
+// The emails that staff can put words of their own in.
+const (
+	EmailOrderConfirmed = "order_confirmed"
+	EmailOrderSent      = "order_sent"
+	EmailOrderRefunded  = "order_refunded"
+)
+
+// EmailText is what a store says in one of its emails, on top of what Slate does.
+type EmailText struct {
+	// Heading takes the place of Slate's own, unless it is empty.
+	Heading string `json:"heading"`
+	Message string `json:"message"`
+}
+
+// EmailDesign is how a store's emails look, apart from its Branding. It has a row
+// for each store that changed that.
+type EmailDesign struct {
+	model.Model
+
+	ID      int64
+	StoreID int64
+	// LogoID is a logo for emails only, or nil for the one of the Branding.
+	LogoID   *int64
+	LogoSize string
+	// Centered puts the logo in the middle.
+	Centered bool
+	// Pictures shows products with a picture.
+	Pictures bool
+	// Footer is at the bottom of every email.
+	Footer    string
+	Texts     db.JSON[map[string]EmailText]
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // The kinds of a BrandFile.

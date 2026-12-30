@@ -1,0 +1,8 @@
+{{$look := look}}
+<tr>
+<td class="{{if $look.Night}}header {{end}}side line" align="{{if $look.Centered}}center{{else}}left{{end}}" bgcolor="{{$look.Header}}" style="padding: 20px 36px; background-color: {{$look.Header}}; border-bottom: 1px solid {{$look.Border}};">
+<a class="name" href="{{$look.Home}}" style="color: {{$look.HeaderText}}; font-size: 20px; font-weight: 700; line-height: 1.3; text-decoration: none;">
+{{- if and $look.LogoURL (not isText)}}<img src="{{$look.LogoURL}}" alt="{{$look.Store}}" height="{{$look.LogoHeight}}" style="display: inline-block; height: {{$look.LogoHeight}}px; width: auto; max-width: 100%; object-fit: contain; border: 0; vertical-align: middle;">{{else}}{{$look.Store}}{{end -}}
+</a>
+</td>
+</tr>

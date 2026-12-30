@@ -415,7 +415,7 @@ func layOut(ctx context.Context, campaign models.MarketingCampaign, firstName st
 
 			shown.Text, shown.Price = product.Title, priceOf(product, terms, shop.Currency)
 			if pictures := images.Of(product); len(pictures) > 0 {
-				shown.ImageURL = shop.Absolute(images.AtLeast(ctx, pictures[0], blockWidth))
+				shown.ImageURL = images.ForMail(ctx, pictures[0], blockWidth)
 			}
 
 			address = productURL(ctx, settings, product)
@@ -480,10 +480,10 @@ func priceOf(product models.Product, terms pricing.Terms, currency string) strin
 
 	lowest := slices.Min(prices)
 	if lowest != slices.Max(prices) {
-		return "From " + money.Format(lowest, currency)
+		return "From " + money.Show(lowest, currency)
 	}
 
-	return money.Format(lowest, currency)
+	return money.Show(lowest, currency)
 }
 
 // ProductURL is where the storefront shows a product.

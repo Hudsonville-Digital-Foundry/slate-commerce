@@ -1,0 +1,20 @@
+{{$look := look}}
+{{$pictures := false}}
+{{if and $look.Pictures (not isText)}}{{range .}}{{if .ImageURL}}{{$pictures = true}}{{end}}{{end}}{{end}}
+{{if isText}}<ul>{{range .}}<li>{{.Quantity}} × {{.Title}}{{with .Variant}} ({{.}}){{end}}{{range .Details}}, {{.}}{{end}}{{with .Total}}: {{.}}{{end}}</li>{{end}}</ul>
+{{else}}
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 8px;">
+{{range .}}
+<tr>
+{{if $pictures}}<td width="80" valign="top" style="width: 80px; padding: 12px 0;">{{if .ImageURL}}<img src="{{.ImageURL}}" width="64" alt="" style="display: block; width: 64px; height: auto; border: 0; border-radius: {{if $look.Radius}}6{{else}}0{{end}}px;">{{end}}</td>{{end}}
+<td valign="top" style="padding: 12px 16px 12px 0;">
+<strong style="font-weight: 600;">{{.Title}}</strong>
+{{with .Variant}}<br><span class="muted" style="color: {{$look.Muted}}; font-size: 14px;">{{.}}</span>{{end}}
+{{range .Details}}<br><span class="muted" style="color: {{$look.Muted}}; font-size: 14px;">{{.}}</span>{{end}}
+<br><span class="muted" style="color: {{$look.Muted}}; font-size: 14px;">Quantity: {{.Quantity}}</span>
+</td>
+{{if .Total}}<td valign="top" align="right" style="padding: 12px 0; text-align: right; white-space: nowrap;">{{.Total}}</td>{{end}}
+</tr>
+{{end}}
+</table>
+{{end}}

@@ -1,0 +1,13 @@
+{{$look := look}}
+{{if isText}}{{range .}}<p>{{.Label}}{{with .Note}} ({{.}}){{end}}: {{.Amount}}</p>{{end}}
+{{else}}
+<table class="line" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 28px; border-top: 1px solid {{$look.Border}};">
+<tr><td colspan="2" height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr>
+{{range .}}
+<tr>
+<td valign="top" style="padding: 4px 16px 4px 0;{{if .Strong}} font-size: 18px; font-weight: 700;{{end}}">{{.Label}}{{with .Note}}<br><span class="muted" style="color: {{$look.Muted}}; font-size: 14px;">{{.}}</span>{{end}}</td>
+<td valign="top" align="right" style="padding: 4px 0; text-align: right; white-space: nowrap;{{if .Strong}} font-size: 18px; font-weight: 700;{{end}}">{{.Amount}}</td>
+</tr>
+{{end}}
+</table>
+{{end}}

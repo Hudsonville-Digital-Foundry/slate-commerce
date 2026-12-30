@@ -23,6 +23,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/dashboards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/discounts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/email"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emaildesigns"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailtests"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/emailwebhooks"
 	adminevents "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/events"
@@ -618,6 +619,10 @@ func websiteRoutes(route *routing.Router) {
 	write.Get("/website/branding", branding.Edit)
 	write.Put("/website/branding", branding.Update)
 	write.Post("/website/branding/files", brandfiles.Store)
+	write.Get("/website/emails", emaildesigns.Edit)
+	write.Put("/website/emails", emaildesigns.Update)
+	write.Post("/website/emails/previews", emaildesigns.StorePreview)
+	write.Post("/website/emails/tests", emaildesigns.StoreTest).Middleware(middleware.ThrottlePerMinute(10).WithBucket("email-test"))
 	write.Get("/website/settings", websitesettings.Edit)
 	write.Put("/website/settings", websitesettings.Update)
 

@@ -8,10 +8,13 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/mail"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/lots"
+	"github.com/hudsonville-digital-foundry/slate-commerce/mails"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
 )
@@ -129,6 +132,7 @@ func TestAnUpdateOfSettingsKeepsWhatNobodyMentioned(t *testing.T) {
 
 	owner := client.NewBrowser().ActingAs(new(staff(client, models.RoleOwner))).WithoutRedirects()
 	logo := sendBrandFile(owner, "image", "logo.svg", drawing).AssertCreated().JSON[branding.File]()
+	photo := sendBrandFile(owner, "image", "photo.png", pngLogo(t, 20)).AssertCreated().JSON[branding.File]()
 	font := sendBrandFile(owner, "font", "font.ttf", fontWith("cmap", "fvar")).AssertCreated().JSON[branding.File]()
 
 	claude := connect(t, client, staff(client, models.RoleOwner), true)
@@ -156,7 +160,8 @@ func TestAnUpdateOfSettingsKeepsWhatNobodyMentioned(t *testing.T) {
 	}{
 		{"singles_update", obj{"single_id": last("card_variants"), "price": 500}, obj{"single_id": last("card_variants")}, []string{"card_variants", "variants"}},
 		{"events_update_date", obj{"date_id": last("event_dates"), "seats": 12, "ends_at": "2027-02-01T21:00:00-05:00"}, obj{"date_id": last("event_dates")}, []string{"event_dates"}},
-		{"website_update_branding", obj{"logo_id": logo.ID, "body_font_id": font.ID, "page_color": "#ffefce", "corners": "square"}, obj{}, []string{"brandings"}},
+		{"website_update_branding", obj{"logo_id": logo.ID, "logo_png_id": photo.ID, "body_font_id": font.ID, "page_color": "#ffefce", "corners": "square"}, obj{}, []string{"brandings"}},
+		{"website_update_emails", obj{"logo_id": photo.ID, "logo_size": "large", "centered": true, "pictures": false, "footer": "See you", "texts": obj{"order_sent": obj{"heading": "On its way", "message": "Thanks!"}}}, obj{}, []string{"email_designs"}},
 		{"website_update_settings", obj{"product_path": "/p/{handle}", "stock_counts": "low", "low_stock": 4}, obj{}, []string{"storefront_settings"}},
 		{"marketing_update_settings", obj{"sender": "ada@example.com", "reply_to": "ada@example.com", "postal_address": "1 Main", "signup_form": true}, obj{}, []string{"marketing_settings"}},
 		{"texts_update_settings", obj{"birthdays": true, "birthday_text": "Happy birthday!", "rewards": false, "time_zone": "America/Detroit", "from_hour": 10}, obj{}, []string{"text_settings"}},
@@ -267,6 +272,18 @@ func TestAnUpdateOfADashboardKeepsItsReports(t *testing.T) {
 	if after := rowsOf(t, client, tables); after != before || !strings.Contains(after, "report_id") {
 		t.Errorf("it was\n%s\nand now it's\n%s", before, after)
 	}
+}
+
+func TestAssistantsTryOutHowEmailsLook(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"MAIL_MAILER": "resend", "RESEND_API_KEY": "re_1"}))
+	sent := mailtest.New(client)
+	claude := connect(t, client, staff(client, models.RoleOwner), true)
+
+	claude.do("website_test_email", obj{"email": "order_sent", "footer": "Open on Saturdays"})
+	sent.AssertSent(func(_ mails.Order, e *mail.Email) bool {
+		return strings.HasPrefix(e.Subject, "Test: ") && strings.Contains(e.HTML, "Open on Saturdays")
+	})
+	client.AssertDatabaseCount("email_designs", 0)
 }
 
 func TestAnUpdateOfAPrintFileKeepsWhatNobodyMentioned(t *testing.T) {
