@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm, useHttp, usePage } from '@inertiajs/react';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
 import { Confirm, EditDialog, Notice, ToneBadge } from '@/components/admin';
@@ -10,6 +10,7 @@ import {
     services,
     settingsFor,
 } from '@/components/bucket-fields';
+import { CopyAddress } from '@/components/copy-address';
 import { CheckField, SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,6 +35,8 @@ interface Place extends BucketData {
     folder: string;
     /** How many copies stay there, or null when Slate deletes none. */
     keep: number | null;
+    /** Whether copies there only open with the recovery key. */
+    encrypted: boolean;
 }
 
 interface Copy {
@@ -68,6 +71,8 @@ export interface BackupProps {
         } | null;
         trouble: string;
         safe: boolean;
+        /** Whether copies are encrypted, and nobody has said yet that they keep the key. */
+        unsaved: boolean;
     };
 }
 
@@ -116,6 +121,7 @@ export function BackupSettings(props: BackupProps) {
             <Latest {...props} />
             <PlanForm key={props.plan.next_at} plan={props.plan} />
             <Places places={props.places} />
+            {props.places.some(({ encrypted }) => encrypted) && <RecoveryKey unsaved={state.unsaved} />}
         </>
     );
 }
@@ -327,6 +333,7 @@ function Places({ places }: { places: Place[] }) {
                                     <p className="break-words font-medium">{labelOf(place)}</p>
                                     <p className="text-muted-foreground">
                                         {sentence(serviceName(place))}.{' '}
+                                        {place.encrypted ? 'Encrypted.' : 'Not encrypted.'}{' '}
                                         {place.keep === null
                                             ? 'Slate never deletes copies there.'
                                             : place.keep === 1
@@ -386,6 +393,7 @@ function PlaceForm({ place, close }: { place?: Place; close: () => void }) {
         access_key: place?.access_key ?? '',
         secret_key: '',
         folder: place?.folder ?? '',
+        encrypted: place?.encrypted ?? true,
         makes_room: place ? place.keep !== null : false,
         keep: String(place?.keep ?? 30),
     });
@@ -409,8 +417,8 @@ function PlaceForm({ place, close }: { place?: Place; close: () => void }) {
     return (
         <form onSubmit={submit} className="grid gap-4">
             <p className="text-sm text-muted-foreground">
-                A backup has your customers&rsquo; details and your keys in it, and it isn&rsquo;t encrypted. Use a
-                private bucket that nobody else can open.
+                A backup has your customers&rsquo; details and your keys in it, so use a private bucket that nobody else
+                can open.
             </p>
             {pageErrors.place && <Notice tone="danger">{pageErrors.place}</Notice>}
             <SelectField
@@ -441,6 +449,16 @@ function PlaceForm({ place, close }: { place?: Place; close: () => void }) {
                 />
             </BucketFields>
             <CheckField
+                label="Encrypt the copies"
+                help={
+                    data.encrypted
+                        ? 'Slate makes a recovery key for you, and nobody can read a copy without it. Keep that key safe, because you need it too.'
+                        : 'Whoever gets hold of a copy can read all of it, including your customers’ details.'
+                }
+                checked={data.encrypted}
+                onChange={(encrypted) => form.setData('encrypted', encrypted)}
+            />
+            <CheckField
                 label="Delete old copies there"
                 help="Without this, a key that can only add files will do. Someone who breaks into your server can't delete your backups then."
                 checked={data.makes_room}
@@ -463,6 +481,72 @@ function PlaceForm({ place, close }: { place?: Place; close: () => void }) {
                 {form.processing ? 'Trying it…' : 'Try it and save'}
             </Button>
         </form>
+    );
+}
+
+function RecoveryKey({ unsaved }: { unsaved: boolean }) {
+    const [key, setKey] = useState('');
+    const [saving, setSaving] = useState(false);
+    const asked = useHttp<Record<string, never>, { key: string }>({});
+
+    const save = () =>
+        router.put(
+            '/admin/backups/key',
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setSaving(true),
+                onSuccess: () => setKey(''),
+                onFinish: () => setSaving(false),
+            },
+        );
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2>Your recovery key</h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">
+                    It opens your encrypted copies. Keep it in your password manager, or print it and put it somewhere
+                    safe, but not on this server.
+                </p>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                {unsaved && (
+                    <Notice>
+                        You haven&rsquo;t saved it yet. If this server breaks and you don&rsquo;t have the key, nobody
+                        can open your copies, and that includes us.
+                    </Notice>
+                )}
+                {key ? (
+                    <>
+                        <CopyAddress label="Recovery key" address={key} />
+                        <div className="flex flex-wrap gap-2">
+                            {unsaved && (
+                                <Button disabled={saving} onClick={save}>
+                                    I&rsquo;ve saved it
+                                </Button>
+                            )}
+                            <Button variant="outline" onClick={() => setKey('')}>
+                                Hide it
+                            </Button>
+                        </div>
+                    </>
+                ) : (
+                    <Button
+                        variant={unsaved ? 'default' : 'outline'}
+                        className="w-fit"
+                        disabled={asked.processing}
+                        onClick={() =>
+                            void asked.get('/admin/backups/key', { onSuccess: (answer) => setKey(answer.key) })
+                        }
+                    >
+                        Show the key
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
     );
 }
 

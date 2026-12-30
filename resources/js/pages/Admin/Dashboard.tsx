@@ -34,6 +34,7 @@ interface Props {
     /** A version of Slate that isn't installed yet. Only owners get to know. */
     newer?: { tag_name: string } | null;
     backup_trouble?: string;
+    unsaved_backup_key?: boolean;
 }
 
 export default function Dashboard({
@@ -45,6 +46,7 @@ export default function Dashboard({
     test_tax: testTax,
     newer,
     backup_trouble: backupTrouble,
+    unsaved_backup_key: unsavedBackupKey,
 }: Props) {
     const { money } = useMoney();
     const { store, stores = [] } = usePage().props;
@@ -123,6 +125,12 @@ export default function Dashboard({
                     <span className="min-w-0 break-words">
                         {backupTrouble} <Link href="/admin/backups">Open your backups</Link>
                     </span>
+                </Notice>
+            )}
+            {unsavedBackupKey && (
+                <Notice>
+                    Your backups are encrypted, and you haven&rsquo;t saved the key yet. Without it, nobody can open
+                    them if this server breaks. <Link href="/admin/backups">Save your recovery key</Link>
                 </Notice>
             )}
             {newer && (

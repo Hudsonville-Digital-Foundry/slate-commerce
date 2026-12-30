@@ -217,8 +217,12 @@ type State struct {
 	Backup *updates.Backup `json:"backup"`
 	// Trouble says what is wrong, or is empty.
 	Trouble string `json:"trouble"`
-	// Safe is whether the last backup is in every place, and there is one.
+	// Safe is whether the last backup is in every place, and there is one that
+	// someone can still open without this server.
 	Safe bool `json:"safe"`
+	// Unsaved is whether copies are encrypted, and no owner has said yet that
+	// they keep the recovery key somewhere else.
+	Unsaved bool `json:"unsaved"`
 }
 
 // Look finds out whether backups work.
@@ -247,12 +251,19 @@ func look(ctx context.Context, settings models.BackupSettings) (State, error) {
 		return state, err
 	}
 
+	if slices.ContainsFunc(places, func(p Place) bool { return p.Encrypted }) {
+		state.Unsaved, err = model.Query[models.BackupKey]().WhereNull("saved_at").Exists(ctx)
+		if err != nil {
+			return state, err
+		}
+	}
+
 	now := date.Now(ctx)
 	moving := false
 
 	if len(recent) > 0 {
 		last := recent[0]
-		state.Safe = len(places) > 0
+		state.Safe = len(places) > 0 && !state.Unsaved
 
 		for _, place := range places {
 			at := slices.IndexFunc(last.Copies, func(c models.BackupCopy) bool { return c.BackupPlaceID == place.ID })

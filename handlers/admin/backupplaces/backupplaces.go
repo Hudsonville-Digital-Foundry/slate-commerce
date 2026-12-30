@@ -18,6 +18,8 @@ type form struct {
 	SecretKey string `json:"secret_key"`
 	Folder    string `json:"folder"`
 	Keep      *int   `json:"keep"`
+	// Whether copies are encrypted with the recovery key.
+	Encrypted bool `json:"encrypted"`
 }
 
 func (f *form) Rules() validation.Rules {
@@ -52,7 +54,7 @@ func save(r *web.Request, place models.BackupPlace) *web.Response {
 
 	bucket := f.Bucket
 	bucket.SecretKey = f.SecretKey
-	err = backups.SavePlace(r, &place, backups.Place{Bucket: bucket, Folder: f.Folder, Keep: f.Keep})
+	err = backups.SavePlace(r, &place, backups.Place{Bucket: bucket, Folder: f.Folder, Keep: f.Keep, Encrypted: f.Encrypted})
 
 	return respond.Saved(r, err, "Slate tried the bucket and it works. Your next backup goes there too.")
 }

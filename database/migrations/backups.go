@@ -59,3 +59,26 @@ func createBackupTables(ctx context.Context) error {
 		table.Unique("backup_id", "backup_place_id")
 	})
 }
+
+func addBackupEncryption(ctx context.Context) error {
+	err := schema.Create(ctx, "backup_keys", func(table *schema.Blueprint) {
+		table.ID()
+		table.Text("key")
+		table.TimestampTZ("saved_at").Nullable()
+		table.TimestampsTZ()
+	})
+	if err != nil {
+		return err
+	}
+
+	for _, name := range []string{"backup_places", "backup_copies"} {
+		err := schema.Alter(ctx, name, func(table *schema.Blueprint) {
+			table.Boolean("encrypted").Default(false)
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

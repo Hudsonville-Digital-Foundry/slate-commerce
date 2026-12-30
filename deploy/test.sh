@@ -232,18 +232,21 @@ def ask(method, page, data=None):
     for cookie in answer.headers.get_all("Set-Cookie") or []:
         name, _, value = cookie.split(";")[0].partition("=")
         cookies[name] = value
+    body = answer.read().decode()
     if answer.status >= 400:
-        sys.exit(f"{method} {page}: {answer.status} {answer.read().decode()[:500]}")
+        sys.exit(f"{method} {page}: {answer.status} {body[:500]}")
+    return body
 
 link = sys.argv[1]
 ask("GET", link)
 ask("POST", link, {"name": "Robin", "email": "robin@example.com", "password": "correct horse battery staple 42"})
 for folder in "one", "two":
     ask("POST", "/admin/backups/places", {"name": "backups", "endpoint": "http://slate-test-bucket:9000", "region": "auto", "path_style": True,
-        "access_key": "key", "secret_key": "secret", "folder": folder, "keep": 1 if folder == "one" else None})
+        "access_key": "key", "secret_key": "secret", "folder": folder, "keep": 1 if folder == "one" else None, "encrypted": folder == "one"})
 ask("PUT", "/admin/backups/plan", {"enabled": True, "every_hours": 24, "hour": 2, "time_zone": "America/Detroit", "keep": 2})
+print(json.loads(ask("GET", "/admin/backups/key"))["key"])
 END
-python3 "$work/owner.py" "$(./slate setup:link | sed 's#^https://shop.example.com##')"
+recovery=$(python3 "$work/owner.py" "$(./slate setup:link | sed 's#^https://shop.example.com##')")
 copies() { sql "select string_agg(status, ' ' order by b.id, c.backup_place_id) from backup_copies c join backups b on b.id = c.backup_id"; }
 sleep 1
 asks backup 2
@@ -251,7 +254,10 @@ cron
 expect "State" "$(says BACKUP_STATE)" "done"
 expect "Copies" "$(copies)" "done done"
 newest=$(ls backups/slate-*.tar.gz | tail -n 1)
-cmp "$newest" "$work/bucket/one/${newest##*/}"
+cp "$work/bucket/one/${newest##*/}.age" "$work/kept.tar.gz.age"
+{ echo "$recovery"; cat "$work/kept.tar.gz.age"; } | docker compose run --rm -T --no-deps migrate backups:open | cmp - "$newest"
+SLATE_RECOVERY_KEY=ABCDE-ABCDE-ABCDE-ABCDE-ABCDE ./slate restore "$work/kept.tar.gz.age" --yes && { echo "It opened a copy with the wrong key."; exit 1; }
+expect "What is left of it" "$(ls -d .restore.* 2> /dev/null)" ""
 cmp "$newest" "$work/bucket/two/${newest##*/}"
 sleep 1
 ./slate backup --keep 2
@@ -450,9 +456,11 @@ expect "Collection" "$(sql 'select title from collections')" Kept
 expect "File" "$(files 'cat storage/app/public/kept.txt')" kept
 ./slate update --auto
 running v0.0.1
-./slate restore --live "$backup" --yes
+SLATE_RECOVERY_KEY=$recovery ./slate restore --live "$work/kept.tar.gz.age" --yes
 running v0.0.1
 expect "Paused" "$(paused)" no
+# This backup came with its places, and the bucket is gone...
+sql "delete from backup_places"
 
 step Tell visitors apart behind another web server
 # left ADDRESSES prints how many requests a visitor has left this minute.
