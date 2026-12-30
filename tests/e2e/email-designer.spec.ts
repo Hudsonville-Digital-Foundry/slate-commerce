@@ -45,3 +45,23 @@ test('staff start an email from a template, and drag a part into it', async ({ a
     await admin.reload();
     await expect.poll(moved).toBe(1);
 });
+
+test('staff fill two columns with the keyboard alone', async ({ admin }) => {
+    await admin.goto('/admin/marketing/campaigns/create');
+    await admin.getByRole('button', { name: /^Start empty/ }).press('Enter');
+    await admin.getByRole('button', { name: 'Two columns' }).press('Enter');
+    await admin
+        .getByRole('group', { name: 'Add to the right side' })
+        .getByRole('button', { name: 'Heading' })
+        .press('Enter');
+    await expect(admin.getByRole('complementary', { name: 'Parts' })).toBeFocused();
+    await admin.keyboard.press('Tab');
+    await admin.keyboard.press('Tab');
+    await admin.keyboard.type('On the right');
+
+    const email = admin.getByRole('region', { name: 'Email' });
+    const heading = email.getByRole('button', { name: 'Heading: On the right' });
+    await expect(heading).toBeVisible();
+    const columns = (await email.getByRole('button', { name: 'Two columns' }).boundingBox())!;
+    expect((await heading.boundingBox())!.x).toBeGreaterThan(columns.x + columns.width / 2 - 20);
+});

@@ -152,7 +152,8 @@ function OwnFields({ part, nested, round, names, onName, codes, onChange }: Fiel
             return (
                 <>
                     <p className="text-sm text-muted-foreground">
-                        Drag other parts into either side. On a phone, the right side goes below the left one.
+                        Drag other parts into either side, or add them below. On a phone, the right side goes below the
+                        left one.
                     </p>
                     <Options
                         label="Which side is wider"

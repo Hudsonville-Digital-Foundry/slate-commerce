@@ -51,7 +51,7 @@ It works on your phone too. The parts are under **Add** there, and you move thin
 | Button | Leads to any page you like, such as a collection on your site. |
 | Products | Pick them yourself, or let Slate take your newest or best sellers at the moment the email goes out. |
 | Discount code | Shows one of your [discounts](discounts.md). Slate checks that the code will work when the email goes out. |
-| Two columns | Holds other parts, side by side. On a phone, they go below each other. |
+| Two columns | Holds other parts, side by side. Drag them in, or select the columns and add them from there. On a phone, they go below each other. |
 | Line, Space | For some room to breathe. |
 
 Most parts can have a background: a soft one, one of your store's colors, or a color of your own. Slate picks a text color that stays readable on it. The logo, colors, and fonts come from **Website**, then **Branding** and **Emails**, so change them there and every email follows.

@@ -87,6 +87,7 @@ export function EmailDesigner({
     const [phone, setPhone] = useState(false);
     const [said, setSaid] = useState('');
     const canvas = useRef<HTMLDivElement>(null);
+    const panel = useRef<HTMLElement>(null);
     const { frame, layout, problem } = useEmail({ subject, previewText, parts });
     const part = find(parts, selected);
     const place = part && placeOf(parts, part.id);
@@ -95,6 +96,8 @@ export function EmailDesigner({
         setSelected(id);
         setAdding(false);
     };
+
+    const shown = !!selected && !!layout.boxes[selected];
 
     // The settings cover the bottom of a small screen, so the part has to be above them...
     useEffect(() => {
@@ -107,9 +110,9 @@ export function EmailDesigner({
                 window.scrollBy({ top: top - 120, behavior: 'smooth' });
             }
         }
-        // Only when another part is selected, and not while someone types in it.
+        // Only when another part is selected, or a new one shows up, and not while someone types in it.
         // oxlint-disable-next-line react-hooks/exhaustive-deps
-    }, [selected]);
+    }, [selected, shown]);
 
     const add = (kind: BlockKind, to?: Place) => {
         const now = history.latest();
@@ -127,6 +130,8 @@ export function EmailDesigner({
         history.apply((all) => insert(all, added, next));
         select(added.id);
         setSaid(`${blockNames[kind]} added.`);
+        // The button that was pressed makes way for the settings of the new part.
+        requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
     };
 
     const shift = (id: string, by: -1 | 1) => {
@@ -288,9 +293,11 @@ export function EmailDesigner({
                 </div>
             </div>
             <aside
+                ref={panel}
+                tabIndex={-1}
                 aria-label="Parts"
                 className={cn(
-                    'rounded-xl border bg-card p-5 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto',
+                    'outline-none rounded-xl border bg-card p-5 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto',
                     'max-xl:fixed max-xl:inset-x-0 max-xl:bottom-(--bars) max-xl:z-20 max-xl:max-h-[50dvh] max-xl:overflow-y-auto max-xl:overscroll-contain max-xl:rounded-b-none max-xl:border-x-0 max-xl:shadow-2xl md:max-xl:left-60',
                     !open && 'max-xl:hidden',
                 )}
@@ -311,6 +318,15 @@ export function EmailDesigner({
                                 )
                             }
                         />
+                        {part.columns?.map((column, i) => (
+                            <SideParts
+                                // The sides have no names, and stay in their places.
+                                // oxlint-disable-next-line react/no-array-index-key
+                                key={i}
+                                side={i === 0 ? 'left' : 'right'}
+                                onAdd={(kind) => add(kind, { parent: part.id, column: i, index: column.length })}
+                            />
+                        ))}
                     </>
                 ) : (
                     <>
@@ -356,6 +372,35 @@ export function EmailDesigner({
 }
 
 const inOrder = (parts: Part[]) => parts.flatMap((part) => [part, ...(part.columns ?? []).flat()]);
+
+/** Puts a part in a column without dragging. */
+function SideParts({ side, onAdd }: { side: 'left' | 'right'; onAdd: (kind: BlockKind) => void }) {
+    return (
+        <fieldset className="mt-5">
+            <legend className="mb-2 text-sm font-medium">Add to the {side} side</legend>
+            <div className="grid grid-cols-4 gap-2">
+                {kinds
+                    .filter((kind) => kind !== 'columns')
+                    .map((kind) => {
+                        const Icon = partIcons[kind];
+
+                        return (
+                            <button
+                                key={kind}
+                                type="button"
+                                aria-label={blockNames[kind]}
+                                title={blockNames[kind]}
+                                className="grid h-(--control) place-items-center rounded-lg border bg-background outline-none hover:border-ring hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                                onClick={() => onAdd(kind)}
+                            >
+                                <Icon className="size-4 text-brand-strong" aria-hidden />
+                            </button>
+                        );
+                    })}
+            </div>
+        </fieldset>
+    );
+}
 
 function PanelTitle({ title, close, onClose }: { title: string; close: string; onClose: () => void }) {
     return (
