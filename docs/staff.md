@@ -15,7 +15,7 @@ Give everyone their own account under **Staff**. Each account has a role, which 
 | Imports and redirects | Yes | Yes | |
 | Follow sync, retry, match products, and choose where they're sold | Yes | Yes | |
 | Set up sync | Yes | | |
-| Staff, [stores](stores.md), modules, API keys, webhooks, the site, the [system monitor](monitor.md), and [updates](updating.md#updating-from-the-admin) | Yes | | |
+| Staff, [stores](stores.md), modules, API keys, webhooks, [AI assistants](assistants.md), the site, the [system monitor](monitor.md), and [updates](updating.md#updating-from-the-admin) | Yes | | |
 
 For the full list, open **Roles** under **Staff** and choose **What they can do** on a role. These three always stay as they are. Our other guides say things like "owners and managers can do this". That's about these three, and a role of your own can do it too if you tick it.
 

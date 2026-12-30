@@ -17,6 +17,8 @@ import (
 type filters struct {
 	Search string `json:"search"`
 	Status string `json:"status"`
+	// ID finds one of them, or everything when it is 0.
+	ID int64 `json:"id,omitzero"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -28,6 +30,7 @@ func Index(r *web.Request) *web.Response {
 	type query = *model.Builder[models.Review]
 
 	found, err := model.Query[models.Review]().With("product", "customer").
+		When(f.ID != 0, func(q query) query { return q.WhereEq("id", f.ID) }).
 		When(f.Status != "", func(q query) query { return q.WhereEq("status", f.Status) }).
 		When(f.Search != "", func(q query) query {
 			return q.WhereGroup(func(q query) query {

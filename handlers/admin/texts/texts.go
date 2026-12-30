@@ -25,8 +25,18 @@ type service struct {
 	WebhookURL string `json:"webhook_url"`
 }
 
+type listed struct {
+	// Campaign finds one text campaign, or the latest ones when it is 0.
+	Campaign int64 `json:"campaign"`
+}
+
 func Index(r *web.Request) *web.Response {
 	ctx := store.Managing(r)
+
+	f, err := r.Query[listed]()
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	info, provider, err := module.From(r).Texts(ctx)
 	if err != nil {
@@ -53,7 +63,11 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	campaigns, err := texts.Campaigns(ctx).OrderByDesc("id").Limit(50).Get(ctx)
+	type query = *model.Builder[models.TextCampaign]
+
+	campaigns, err := texts.Campaigns(ctx).
+		When(f.Campaign != 0, func(q query) query { return q.WhereEq("id", f.Campaign) }).
+		OrderByDesc("id").Limit(50).Get(ctx)
 	if err != nil {
 		return web.Fail(err)
 	}

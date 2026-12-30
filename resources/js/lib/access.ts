@@ -58,6 +58,7 @@ export type Permission =
     | 'email.manage'
     | 'site.publish'
     | 'api.manage'
+    | 'assistants.connect'
     | 'stores.manage'
     | 'staff.manage'
     | 'monitor.view'

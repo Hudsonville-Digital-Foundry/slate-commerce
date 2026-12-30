@@ -26,13 +26,23 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
+type listed struct {
+	singles.Filter
+
+	// ID finds one of them, or everything when it is 0.
+	ID int64 `json:"id"`
+}
+
 func Index(r *web.Request) *web.Response {
-	f, err := r.Query[singles.Filter]()
+	f, err := r.Query[listed]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	found, err := f.Query().With("card.product.media.stored_image", "card.product.media.video.poster", "variant.levels").
+	type query = *model.Builder[models.CardVariant]
+
+	found, err := f.Query().When(f.ID != 0, func(q query) query { return q.WhereEq("id", f.ID) }).
+		With("card.product.media.stored_image", "card.product.media.video.poster", "variant.levels").
 		OrderByRaw("(select concat(c.name, c.set_name, c.number) from cards c where c.id = card_variants.card_id)").
 		OrderBy("card_id").OrderBy("id").Paginate(r, r.Page(50))
 	if err != nil {
@@ -70,7 +80,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Admin/Singles/Index", inertia.Props{
-		"singles": found, "filters": f, "waiting": waiting, "games": owned, "locations": locations, "conditions": card.Conditions,
+		"singles": found, "filters": f.Filter, "waiting": waiting, "games": owned, "locations": locations, "conditions": card.Conditions,
 		"problem": rules.Problem, "has_prices": pricer != nil, "offers": offers, "pictures": pictures(r, found.Items()),
 	})
 }

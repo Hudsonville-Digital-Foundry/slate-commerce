@@ -18,6 +18,8 @@ import (
 
 type filters struct {
 	Search string `json:"search"`
+	// ID finds one of them, or everything when it is 0.
+	ID int64 `json:"id,omitzero"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -31,6 +33,7 @@ func Index(r *web.Request) *web.Response {
 			select v.id from variants v join products p on p.id = v.product_id
 			where v.deleted_at is null and p.deleted_at is null
 				and strpos(lower(p.title || ' ' || v.title || ' ' || v.sku || ' ' || parts.supplier_sku), lower(?)) > 0)`, strings.TrimSpace(f.Search)).
+		When(f.ID != 0, func(q *model.Builder[models.Part]) *model.Builder[models.Part] { return q.WhereEq("id", f.ID) }).
 		OrderByDesc("id").Paginate(r, r.Page(50))
 	if err != nil {
 		return web.Fail(err)

@@ -57,10 +57,27 @@ type which struct {
 	Lot int64 `json:"lot"`
 }
 
+type shown struct {
+	which
+
+	// ID opens the pile that has this scan, whichever lot it is for.
+	ID int64 `json:"id"`
+}
+
 func Index(r *web.Request) *web.Response {
-	w, err := r.Query[which]()
+	w, err := r.Query[shown]()
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if w.ID != 0 {
+		scan, err := scans.Pile{UserID: models.CurrentUser(r).ID}.Own().WhereEq("id", w.ID).First(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if scan.LotID != nil {
+			w.Lot = *scan.LotID
+		}
 	}
 
 	pile, lot, err := pileOf(r, w.Lot)

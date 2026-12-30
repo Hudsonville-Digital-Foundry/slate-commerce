@@ -172,6 +172,7 @@ export const groups: { name: string; areas: Area[] }[] = [
                     { to: '/admin/monitor', label: 'System monitor', needs: 'monitor.view' },
                     { to: '/admin/storage', label: 'Image storage', needs: 'modules.manage' },
                     { to: '/admin/integrations', label: 'API and webhooks', needs: 'api.manage' },
+                    { to: '/admin/assistants', label: 'AI assistants', needs: 'assistants.connect' },
                 ],
             },
         ],

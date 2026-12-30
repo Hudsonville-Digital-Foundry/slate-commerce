@@ -48,6 +48,7 @@ Slate hasn't had a security review by an outside party.
 - Use a password manager, and a password that isn't used anywhere else.
 - Remove the account on the day someone leaves.
 - Delete API keys that nothing uses anymore, and make a new key for each piece of software, so that you can take one away without breaking the others.
+- Disconnect [AI assistants](assistants.md) that nobody uses anymore, and let one make changes only if you need it to.
 
 ## Your storefront
 
@@ -72,7 +73,7 @@ You are also the one responsible for your customers' personal data under the pri
 
 1. Take a backup as it is, for later study, then close what was used to get in.
 2. Make new keys everywhere: at Stripe, PayPal, your email service, your storage service, and every system you sync with. Enter them in Slate.
-3. Set new passwords for all staff, have them set up their second step again, and delete all API keys.
+3. Set new passwords for all staff, have them set up their second step again, delete all API keys, and disconnect all [AI assistants](assistants.md).
 4. If the server itself was reached, don't clean it. Install a new one and [move the store](updating.md#moving-to-another-server) with a backup from before it happened, if you can tell when that was.
 5. Find out what you have to report, and to whom.
 
