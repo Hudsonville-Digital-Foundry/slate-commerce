@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { expect, test } from './support/fixtures';
 
 test('staff start an email from a template, and drag a part into it', async ({ admin, run }) => {
@@ -17,13 +19,16 @@ test('staff start an email from a template, and drag a part into it', async ({ a
     await admin.mouse.up();
     await admin.getByLabel('What it says').fill(`${run.id} story`);
 
+    // A click right after a drop counts as part of it, and the tests are fast enough to notice...
+    const select = (part: Locator, position?: { x: number; y: number }) =>
+        expect(async () => {
+            await part.click({ position });
+            await expect(part).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+        }).toPass();
+
     // What is inside columns stays in reach while the columns are selected...
-    await email
-        .getByRole('button', { name: 'Two columns' })
-        .first()
-        .click({ position: { x: 5, y: 2 } });
-    await story.click();
-    await expect(story).toHaveAttribute('aria-pressed', 'true');
+    await select(email.getByRole('button', { name: 'Two columns' }).first(), { x: 5, y: 2 });
+    await select(story);
     await email.getByRole('button', { name: `Button: ${run.id} story` }).click();
 
     const parts = email.locator('button[aria-keyshortcuts]');
