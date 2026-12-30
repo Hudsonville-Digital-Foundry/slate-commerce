@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { PoweredBy } from '@/components/mark';
+import { StorePage } from '@/components/store-page';
 import { type PublicDate, span } from '@/lib/events';
 
 interface TicketsPageProps {
@@ -10,24 +10,11 @@ interface TicketsPageProps {
 
 export function TicketsPage({ store, children }: TicketsPageProps) {
     return (
-        <div className="flex min-h-screen flex-col bg-background">
-            <header className="border-b">
-                <div className="mx-auto max-w-xl px-4 py-4">
-                    <a
-                        href={store.url}
-                        className="rounded text-lg font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        {store.name}
-                    </a>
-                </div>
-            </header>
+        <StorePage store={store} width="max-w-xl">
             <main className="mx-auto grid w-full max-w-xl flex-1 content-start gap-6 px-4 py-10 text-sm">
                 {children}
             </main>
-            <footer className="border-t py-5">
-                <PoweredBy />
-            </footer>
-        </div>
+        </StorePage>
     );
 }
 

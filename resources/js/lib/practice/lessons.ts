@@ -85,7 +85,7 @@ export const areas: Record<string, string> = {
     Wholesale: 'businesses that buy from you at their own prices.',
     Discounts: 'codes and sales.',
     Marketing: 'emails, texts, and social posts.',
-    Website: 'your pages, blog posts, and redirects.',
+    Website: 'your pages, blog posts, redirects, and the look of your checkout.',
     'Site files': 'the files of your website.',
     Settings: 'delivery, tax, locations, email, and stores.',
     Delivery: 'what shipping costs, and where you ship to.',

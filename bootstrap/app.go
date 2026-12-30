@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
 	"github.com/hudsonville-digital-foundry/slate-commerce/commands"
@@ -177,6 +178,10 @@ func configure(cfg *config.Config, _ *config.Env) {
 func share(r *web.Request) (inertia.Props, error) {
 	s := store.Managed(r)
 	props := inertia.Props{"store": map[string]any{"id": s.ID, "name": s.Name, "currency": s.Currency, "url": s.SiteURL}}
+
+	if !r.Is("admin", "admin/*", "login", "login/*") {
+		props["branding"] = inertia.Lazy(branding.Load)
+	}
 
 	if user := models.CurrentUser(r); user != nil {
 		props["paused"] = pause.On(r)

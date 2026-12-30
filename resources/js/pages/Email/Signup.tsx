@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { PoweredBy } from '@/components/mark';
+import { StorePage } from '@/components/store-page';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -28,10 +28,9 @@ export default function Signup({ email, wording, done, expired, store }: Props) 
     );
 
     return (
-        <div className="flex min-h-screen flex-col bg-background">
+        <StorePage store={store} width="max-w-md">
             <Head title="Confirm your email address" />
             <main className="mx-auto grid w-full max-w-md flex-1 content-center gap-4 px-4 py-16">
-                <p className="font-semibold">{store.name}</p>
                 <h1 className="text-2xl font-semibold tracking-tight">
                     {done ? 'You are on the list' : expired ? 'This link is too old' : 'Get emails from us?'}
                 </h1>
@@ -49,9 +48,6 @@ export default function Signup({ email, wording, done, expired, store }: Props) 
                     </form>
                 )}
             </main>
-            <footer className="border-t py-5">
-                <PoweredBy />
-            </footer>
-        </div>
+        </StorePage>
     );
 }

@@ -1,7 +1,9 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 
 import { Mark } from '@/components/mark';
+import { StorePage } from '@/components/store-page';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface Props {
     error: { status: number; message: string };
@@ -15,14 +17,16 @@ const friendly: Record<number, string> = {
 };
 
 export default function Error({ error }: Props) {
+    // Only the pages that shoppers see have the store's look...
+    const { branding, store } = usePage().props;
     const message =
         friendly[error.status] ?? (error.message === 'Service Unavailable' ? 'Back in a moment' : error.message);
 
-    return (
-        <main className="grid min-h-screen place-items-center p-6">
+    const page = (
+        <main className={cn('grid flex-1 place-items-center p-6', !branding && 'min-h-screen')}>
             <Head title={message} />
             <div className="grid max-w-sm justify-items-center gap-4 text-center">
-                <Mark className="size-10" />
+                {!branding && <Mark className="size-10" />}
                 <div>
                     <p className="text-sm font-medium text-muted-foreground tabular-nums">Error {error.status}</p>
                     <h1 className="mt-1 text-xl font-semibold tracking-tight">{message}</h1>
@@ -38,4 +42,6 @@ export default function Error({ error }: Props) {
             </div>
         </main>
     );
+
+    return branding ? <StorePage store={store}>{page}</StorePage> : page;
 }

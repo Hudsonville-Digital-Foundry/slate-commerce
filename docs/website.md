@@ -10,10 +10,11 @@ Write the pages and blog posts of your site in the admin under **Website**. Your
 The other tabs under **Website** are about the site itself:
 
 - **Redirects** [keep old links working](redirects.md).
+- **Branding** is [the look of your checkout](#branding-your-checkout) and the other pages Slate hosts.
 - **Settings** has the address of your product pages, and whether shoppers see [how many are left](inventory.md#showing-shoppers-how-many-are-left).
 - **Site files** is where owners [put a new version of the site online](hosting.md).
 
-With [several stores](stores.md), each one has its own pages, posts, and settings.
+With [several stores](stores.md), each one has its own pages, posts, branding, and settings.
 
 ## Write one
 
@@ -44,6 +45,29 @@ You wrote it, so now somebody should read it. Once a post, an event, or a guide 
 For an event, both also say when and where it is, and what a ticket costs. For one that repeats, that's the next date.
 
 They're only drafts. Nothing goes out until you send it, so read it over and make it sound like you. The draft uses what you published, and it doesn't change along if you edit the page afterward. Have a look at the link too: it points to `/blog`, `/events`, or `/guides` on your site, and if yours uses other addresses, you'll have to change it.
+
+## Branding your checkout
+
+Your site looks the way you built it. The checkout doesn't live there, though. Slate hosts it, along with the pages for orders, repairs, tickets, and subscriptions, and the ones where people confirm or stop your emails. Under **Website**, then **Branding**, you can make all of those look like the shop your customer just came from.
+
+1. Upload your **Logo**. An SVG stays sharp on every screen, but PNG, JPG, and WebP work too. Without a logo, customers see your store's name.
+2. Upload a **Tab icon**, which is the small picture in the browser's tab.
+3. Pick your **Colors**, or paste the codes from your site, such as `#ffefce`.
+4. Upload the **Fonts** your site uses. If they come from [Google Fonts](https://fonts.google.com), download the family there and choose the TTF file from it. When there's one with "VariableFont" in its name, take that one, because it has every weight. Files can be up to 2 MB, and a WOFF2 file loads the fastest. Make sure your license lets you use the font on a website.
+5. Choose the **Corners** of buttons, fields, and boxes.
+
+The preview changes along while you try things. Nobody else sees it until you choose **Save**.
+
+You only pick four colors, and Slate works out the rest, such as borders and the words on your buttons. It also makes sure people can read everything. If your text is too light for your page, Slate makes it a bit darker, and tells you which color it used instead.
+
+Without colors or a logo of your own, these pages are light or dark depending on how your customer's phone or computer is set. Once you have either one, everybody sees the colors you picked.
+
+You don't have to keep "Runs on Slate" at the bottom. It helps other shops find us, but it's your checkout.
+
+Two things keep their own look:
+
+- **The page where people pay** belongs to Stripe, PayPal, or Square. What you can change there is up to them. In Stripe, look for **Branding** in the settings, where you can add your logo and colors.
+- **Emails about orders** show your store's name, but they don't use your logo, colors, or fonts yet.
 
 ## On your site
 
