@@ -67,6 +67,16 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	ready, err := inventory.Ready(r, ids)
+	if err != nil {
+		return web.Fail(err)
+	}
+	for id, units := range ready {
+		if _, limited := available[id]; !limited {
+			available[id] = units
+		}
+	}
+
 	return inertia.Render("Admin/Products/Index", inertia.Props{"products": found, "available": available, "filters": f})
 }
 
@@ -74,7 +84,7 @@ func Create(r *web.Request) *web.Response {
 	return edit(r, catalog.Product{
 		Status: models.ProductDraft, Tags: []string{}, Options: []string{}, Media: []catalog.Medium{}, CollectionIDs: []int64{}, PlanIDs: []int64{},
 		StoreIDs: []int64{store.Managed(r).ID},
-		Variants: []catalog.Variant{{OptionValues: []string{}, OneOfAKind: new(false), TrackInventory: true, RequiresShipping: true, Taxable: true}},
+		Variants: []catalog.Variant{{OptionValues: []string{}, OneOfAKind: new(false), MadeToOrder: new(false), TrackInventory: true, RequiresShipping: true, Taxable: true}},
 	})
 }
 

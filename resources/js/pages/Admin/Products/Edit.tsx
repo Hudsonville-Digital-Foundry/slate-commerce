@@ -718,6 +718,16 @@ function VariantFields({
                     onChange={(taxable) => onChange({ taxable })}
                 />
             </div>
+            {!isBundle && variant.track_inventory && !variant.one_of_a_kind && (
+                <div className="sm:col-span-2">
+                    <CheckField
+                        label="Make more when it runs out"
+                        help="Orders use up your stock first. After that, shoppers can still buy it, and they see that it's made to order."
+                        checked={variant.made_to_order}
+                        onChange={(checked) => onChange({ made_to_order: checked })}
+                    />
+                </div>
+            )}
             {!isBundle && (variant.track_inventory || variant.one_of_a_kind) && (
                 <div className="sm:col-span-2">
                     <CheckField

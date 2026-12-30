@@ -3,6 +3,7 @@
 package prints
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -131,14 +132,63 @@ func Explain(err error) string {
 	return "Slate couldn't reach Bambuddy. Check that it's running."
 }
 
-// madeToOrder finds the lines of an order that are printed for it by some
-// services. What the
-// store counts was printed before, so an order takes it from the shelf.
-const madeToOrder = `
-	order_id = ? and quantity > fulfilled_quantity + removed_quantity
-	and exists (select 1 from variants v join print_files f on f.variant_id = v.id and f.service in (?) where not v.track_inventory and (
-		v.id = order_items.variant_id or v.id in (select c.variant_id from order_item_components c where c.order_item_id = order_items.id)))
-	and not exists (select 1 from print_jobs j where j.order_item_id = order_items.id)`
+// need is a print file that an order wants something from. Units is how many
+// of its variant aren't on the shelf for the order.
+type need struct {
+	item  models.OrderItem
+	file  models.PrintFile
+	units int64
+}
+
+// needsOf finds what an order has that is printed for it by some services, and
+// that nothing was planned for. What an order took from the shelf was printed
+// before.
+func needsOf(ctx context.Context, orderID int64, services []string) ([]need, error) {
+	items, err := model.Query[models.OrderItem]().WhereEq("order_id", orderID).WhereRaw(`quantity > fulfilled_quantity + removed_quantity
+		and not exists (select 1 from print_jobs j where j.order_item_id = order_items.id)`).With("components").OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var needs []need
+	for _, item := range items {
+		missing, err := missingOf(ctx, item)
+		if err != nil {
+			return nil, err
+		}
+
+		// Staff may have started to count it since the order...
+		files, err := model.Query[models.PrintFile]().WhereIn("variant_id", slices.Collect(maps.Keys(missing))).WhereIn("service", services).
+			WhereRaw("(? or variant_id in (select id from variants where not track_inventory or made_to_order))", item.MadeQuantity > 0).OrderBy("id").Get(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, file := range files {
+			if units := missing[file.VariantID]; units > 0 {
+				needs = append(needs, need{item, file, units})
+			}
+		}
+	}
+
+	return needs, nil
+}
+
+// missingOf is how many of each variant an order item still needs that the
+// order has nothing on the shelf for.
+func missingOf(ctx context.Context, item models.OrderItem) (map[int64]int64, error) {
+	held, err := model.Query[models.Allocation]().WhereEq("order_item_id", item.ID).Get(ctx)
+
+	missing := map[int64]int64{}
+	for variantID, each := range unitsOf(item) {
+		missing[variantID] = item.Unfulfilled() * each
+	}
+	for _, a := range held {
+		missing[a.VariantID] -= a.Quantity
+	}
+
+	return missing, err
+}
 
 // Plan decides what to print for an order that may be sent. What was planned
 // before stays as it is.
@@ -157,30 +207,20 @@ func Plan(ctx context.Context, orderID int64) error {
 			return nil
 		}
 
-		items, err := model.Query[models.OrderItem]().WhereRaw(madeToOrder, orderID, db.In(services)).With("components").OrderBy("id").Get(ctx)
+		needs, err := needsOf(ctx, orderID, services)
 		if err != nil {
 			return err
 		}
 
-		for _, item := range items {
-			each := unitsOf(item)
-
-			files, err := model.Query[models.PrintFile]().WhereIn("variant_id", slices.Collect(maps.Keys(each))).WhereIn("service", services).
-				WhereRaw("variant_id in (select id from variants where not track_inventory)").OrderBy("id").Get(ctx)
-			if err != nil {
-				return err
+		for _, n := range needs {
+			job := models.PrintJob{OrderID: order.ID, OrderItemID: n.item.ID, Status: models.PrintWaiting}
+			if len(n.item.Properties.V) > 0 {
+				job.Status = models.PrintHeld
 			}
+			use(&job, n.file, n.units)
 
-			for _, file := range files {
-				job := models.PrintJob{OrderID: order.ID, OrderItemID: item.ID, Status: models.PrintWaiting}
-				if len(item.Properties.V) > 0 {
-					job.Status = models.PrintHeld
-				}
-				use(&job, file, item)
-
-				if err := model.Create(ctx, &job); err != nil {
-					return err
-				}
+			if err := model.Create(ctx, &job); err != nil {
+				return err
 			}
 		}
 
@@ -203,12 +243,12 @@ func unitsOf(item models.OrderItem) map[int64]int64 {
 	return units
 }
 
-// use starts a job over with a print file as it is now.
-func use(job *models.PrintJob, file models.PrintFile, item models.OrderItem) {
+// use starts a job over with a print file as it is now, for some units.
+func use(job *models.PrintJob, file models.PrintFile, units int64) {
 	job.PrintFileID, job.Service, job.Ref, job.BatchID = &file.ID, file.Service, rand.Text(), nil
 	job.RemoteOrder, job.RemoteItem = "", ""
 	job.FileID, job.FileName, job.Plate, job.PlateName, job.Printer = file.FileID, file.FileName, file.Plate, file.PlateName, file.Printer
-	job.Prints, job.Earlier, job.Printing, job.Printed = file.Prints(max(item.Unfulfilled(), 1)*max(unitsOf(item)[file.VariantID], 1)), 0, 0, 0
+	job.Prints, job.Earlier, job.Printing, job.Printed = file.Prints(units), 0, 0, 0
 }
 
 // CanPlan reports whether an order has lines that could be printed but aren't,
@@ -223,7 +263,9 @@ func CanPlan(ctx context.Context, order models.Order) (bool, error) {
 		return false, err
 	}
 
-	return model.Query[models.OrderItem]().WhereRaw(madeToOrder, order.ID, db.In(services)).Exists(ctx)
+	needs, err := needsOf(ctx, order.ID, services)
+
+	return len(needs) > 0, err
 }
 
 // Retry prints a job after all, or again. Prints that came out well count.
@@ -260,7 +302,13 @@ func Retry(ctx context.Context, jobID int64) error {
 				return err
 			}
 
-			use(&job, file, *job.OrderItem)
+			missing, err := missingOf(ctx, *job.OrderItem)
+			if err != nil {
+				return err
+			}
+
+			// Whoever asks for a print gets at least one product...
+			use(&job, file, cmp.Or(max(missing[file.VariantID], 0), max(unitsOf(*job.OrderItem)[file.VariantID], 1)))
 			values["file_id"], values["file_name"], values["plate"], values["plate_name"] = job.FileID, job.FileName, job.Plate, job.PlateName
 			values["printer"], values["prints"], values["ref"] = job.Printer, job.Prints, job.Ref
 			values["earlier"], values["printed"] = 0, 0

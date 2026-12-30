@@ -105,6 +105,17 @@ import Page from '../layouts/Page.astro';
                 .filter((part) => part && part !== 'Default')
                 .join(', ');
             row.querySelector('.variant')!.append(
+                ...(line.made_quantity > 0
+                    ? [
+                          make(
+                              'div',
+                              '',
+                              line.made_quantity < line.quantity
+                                  ? `${line.quantity - line.made_quantity} in stock, ${line.made_quantity} made to order`
+                                  : 'Made to order',
+                          ),
+                      ]
+                    : []),
                 ...(line.plan ? [make('div', '', `Comes ${line.plan.every}`)] : []),
                 ...(line.bundle.length > 0 && line.quantity > 1 ? [make('div', '', 'In each one:')] : []),
                 ...line.bundle.map((item) =>

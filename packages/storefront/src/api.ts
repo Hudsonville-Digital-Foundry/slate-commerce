@@ -1529,8 +1529,16 @@ export interface components {
             compare_at_price: number | null;
             /** @description One value for each of the product's options */
             option_values: string[];
+            /** @description Whether it can be bought now */
             available: boolean;
-            /** @description How many can be bought now. Null when the store doesn't show it, when there are too many to mention, or when Slate doesn't count this variant. */
+            /**
+             * @description Whether it can be sent right away, or is made after someone orders it
+             * @enum {string}
+             */
+            availability: "in_stock" | "made_to_order" | "sold_out";
+            /** @description Whether the store makes more once the stock is gone. Shoppers can then order more than units_left. */
+            made_to_order: boolean;
+            /** @description How many are in stock for shoppers. Null when the store doesn't show it, when there are too many to mention, when the next one is made to order, or when Slate doesn't count this variant. */
             units_left: number | null;
             /** @description Zero when nobody entered it */
             weight_grams: number;
@@ -1627,6 +1635,8 @@ export interface components {
             minimum_quantity: number;
             /** @description The quantity has to be a multiple of this */
             case_quantity: number;
+            /** @description How many of them aren't in stock, and are made for this order */
+            made_quantity: number;
             discount: number;
             tax: number;
             total: number;

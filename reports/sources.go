@@ -198,7 +198,7 @@ var shopSources = []Source{
 			{ID: "value", Name: "Stock at its selling price", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.own, 0) * v.price), 0)", join: "stock", needs: access.ViewInventory},
 			{ID: "cost", Name: "Stock at what it cost you", Kind: Money, Adds: true, sql: "coalesce(sum(greatest(l.own, 0) * v.cost), 0)", join: "stock", needs: access.ViewInventory, also: access.ViewCosts},
 			{ID: "uncosted", Name: "Variants without a cost", Kind: Number, Adds: true, sql: "count(*) filter (where v.cost is null)", needs: access.ViewCosts},
-			{ID: "sold_out", Name: "Variants sold out", Kind: Number, Adds: true, sql: "count(*) filter (where v.track_inventory and coalesce(l.on_hand - l.committed, 0) <= 0)", join: "stock", needs: access.ViewInventory},
+			{ID: "sold_out", Name: "Variants sold out", Kind: Number, Adds: true, sql: "count(*) filter (where v.track_inventory and not v.made_to_order and coalesce(l.on_hand - l.committed, 0) <= 0)", join: "stock", needs: access.ViewInventory},
 		},
 		Fields: productFields(
 			Field{ID: "product", Name: "Product", Kind: Text, sql: "p.title"},
@@ -212,6 +212,7 @@ var shopSources = []Source{
 			Field{ID: "available", Name: "Available", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand - l.committed, 0) end", join: "stock", needs: access.ViewInventory},
 			Field{ID: "on_hand", Name: "On hand", Kind: Number, sql: "case when v.track_inventory then coalesce(l.on_hand, 0) end", join: "stock", needs: access.ViewInventory},
 			Field{ID: "tracked", Name: "Stock is counted", Kind: YesNo, sql: "v.track_inventory"},
+			Field{ID: "made_to_order", Name: "Made to order once it runs out", Kind: YesNo, sql: "v.made_to_order"},
 			Field{ID: "last_sold", Name: "Last sold", Kind: Time, sql: "z.at", join: "last"},
 			Field{ID: "created_at", Name: "Added", Kind: Time, sql: "p.created_at"},
 			Field{ID: "updated_at", Name: "Changed", Kind: Time, sql: "greatest(p.updated_at, v.updated_at)"},

@@ -73,6 +73,8 @@ export interface VariantInput {
     cost?: number | null;
     option_values: string[];
     track_inventory: boolean;
+    /** Whether more are made once the stock is gone, so that it never sells out. */
+    made_to_order: boolean;
     requires_shipping: boolean;
     taxable: boolean;
     weight_grams: number;
@@ -213,6 +215,8 @@ export interface OrderItem {
     fulfilled_quantity: number;
     removed_quantity: number;
     returned_quantity: number;
+    /** How many weren't in stock, so they are made for this order. */
+    made_quantity: number;
     /** Left out for anything that isn't a bundle. */
     bundle?: BundleContent[];
 }

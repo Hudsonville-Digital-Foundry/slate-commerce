@@ -47,9 +47,9 @@ var ours = subject{
 	variant: map[string]string{
 		models.RuleVariantTitle: "v.title", models.RulePrice: "v.price", models.RuleCompareAtPrice: "v.compare_at_price",
 		models.RuleWeight: "v.weight_grams",
-		// What isn't counted never runs out...
-		models.RuleStock: `(case when v.track_inventory then coalesce((
-			select sum(l.on_hand - l.committed) from stock_levels l join locations o on o.id = l.location_id
+		// What isn't counted or is made to order never runs out...
+		models.RuleStock: `(case when v.track_inventory and not v.made_to_order then coalesce((
+			select sum(l.available) from sellable_levels l join locations o on o.id = l.location_id
 			where l.variant_id = v.id and o.sells_online and o.deleted_at is null), 0) else 1000000000 end)`,
 	},
 	tags:     "p.tags",

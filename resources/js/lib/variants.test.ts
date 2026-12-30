@@ -26,6 +26,7 @@ const variant = (id: number, values: string[], other: Partial<VariantInput> = {}
     compare_at_price: null,
     option_values: values,
     track_inventory: true,
+    made_to_order: false,
     requires_shipping: true,
     taxable: true,
     weight_grams: 0,

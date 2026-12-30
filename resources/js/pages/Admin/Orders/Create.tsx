@@ -38,6 +38,7 @@ interface Choice {
     sku: string;
     /** Null when the stock isn't counted. */
     available: number | null;
+    made_to_order: boolean;
 }
 
 interface EntryLine {
@@ -425,9 +426,15 @@ function detailsOf(choice?: Choice) {
         return '';
     }
 
-    return [choice.variant, choice.sku, choice.available !== null && `${choice.available} left`]
-        .filter(Boolean)
-        .join(', ');
+    return [choice.variant, choice.sku, stockOf(choice)].filter(Boolean).join(', ');
+}
+
+function stockOf({ available, made_to_order }: Choice) {
+    if (made_to_order) {
+        return available ? `${available} in stock, then made to order` : 'made to order';
+    }
+
+    return available !== null && `${available} left`;
 }
 
 function VariantPicker({ onChoose }: { onChoose: (choice: Choice) => void }) {
