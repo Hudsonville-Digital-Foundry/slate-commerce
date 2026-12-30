@@ -204,6 +204,8 @@ func TestAnUpdateFindsWhatAListLeavesOut(t *testing.T) {
 	must(t, err)
 	claude.do("singles_update", obj{"single_id": single.ID, "price": 500})
 	client.AssertDatabaseHas("variants", db.Values{"id": single.VariantID, "price": 500})
+	claude.do("singles_follow_market", obj{"follow": true, "show": "all"})
+	client.AssertDatabaseHas("card_variants", db.Values{"id": single.ID, "follows_market": true})
 
 	lot := models.Lot{StoreID: 1, Name: "Binder", Status: models.LotOpen, Percent: 100}
 	must(t, lots.Save(ctx, &lot))
