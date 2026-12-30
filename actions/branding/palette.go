@@ -22,6 +22,18 @@ type Palette struct {
 	Link       string `json:"link"`
 	Header     string `json:"header"`
 	HeaderText string `json:"header_text"`
+
+	fixed bool
+}
+
+// Class is for what gets other colors in a mail app that is set to dark. A
+// part that keeps its own background keeps the colors on it too.
+func (p Palette) Class(name string) string {
+	if p.fixed {
+		return ""
+	}
+
+	return name
 }
 
 const (

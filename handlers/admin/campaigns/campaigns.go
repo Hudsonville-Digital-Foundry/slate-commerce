@@ -111,38 +111,6 @@ func Create(r *web.Request) *web.Response {
 	return inertia.Render("Admin/Marketing/NewCampaign", inertia.Props{"templates": templates, "campaigns": campaigns})
 }
 
-// ShowTemplate shows a template with the store's look and products.
-func ShowTemplate(r *web.Request) *web.Response {
-	ctx := store.Managing(r)
-
-	template, err := templateOf(ctx, r.PathValue("template"))
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	draft, err := marketing.Design(ctx, template.Campaign(), "Alex")
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return render(ctx, draft)
-}
-
-func templateOf(ctx context.Context, id string) (marketing.Template, error) {
-	templates, err := marketing.Templates(ctx)
-	if err != nil {
-		return marketing.Template{}, err
-	}
-
-	for _, template := range templates {
-		if template.ID == id {
-			return template, nil
-		}
-	}
-
-	return marketing.Template{}, &db.NotFoundError{}
-}
-
 func showResults(r *web.Request, campaign models.MarketingCampaign) *web.Response {
 	if err := model.Load(r, &campaign, "marketing_segment"); err != nil {
 		return web.Fail(err)
@@ -202,21 +170,6 @@ func Store(r *web.Request) *web.Response {
 
 	campaign := f.campaign(0)
 	err = marketing.SaveCampaign(store.Managing(r), &campaign)
-
-	return respond.Moved(r, err, page(campaign), "Draft made.")
-}
-
-// StoreFromTemplate starts a new draft from a template.
-func StoreFromTemplate(r *web.Request) *web.Response {
-	ctx := store.Managing(r)
-
-	template, err := templateOf(ctx, r.PathValue("template"))
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	campaign := template.Campaign()
-	err = marketing.SaveCampaign(ctx, &campaign)
 
 	return respond.Moved(r, err, page(campaign), "Draft made.")
 }
@@ -328,7 +281,7 @@ func StorePreview(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return render(ctx, draft)
+	return Preview(ctx, draft)
 }
 
 // ShowPreview shows a saved campaign.
@@ -343,10 +296,11 @@ func ShowPreview(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return render(ctx, draft)
+	return Preview(ctx, draft)
 }
 
-func render(ctx context.Context, draft marketing.Newsletter) *web.Response {
+// Preview answers with the email as people get it.
+func Preview(ctx context.Context, draft marketing.Newsletter) *web.Response {
 	email, err := mail.To(mail.Addr("preview@example.com")).Render(ctx, draft)
 	if err != nil {
 		return web.Fail(err)

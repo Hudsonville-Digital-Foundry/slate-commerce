@@ -431,6 +431,10 @@ func TestDesigningACampaign(t *testing.T) {
 				t.Errorf("the email has no %q", wanted)
 			}
 		}
+		// Dark mode must not change a button on a background that stays...
+		if strings.Contains(email.HTML, `class="button-cell"`) {
+			t.Error("the button in the columns changes its color without its background")
+		}
 		for _, unwanted := range []string{"onclick", "x()", "data-block", "data-column"} {
 			if strings.Contains(email.HTML, unwanted) {
 				t.Errorf("the email has %q", unwanted)

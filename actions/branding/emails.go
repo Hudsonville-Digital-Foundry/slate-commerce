@@ -44,18 +44,20 @@ var Color = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // Area has the colors for a part of an email.
 func (e Email) Area(tone, color string) Palette {
+	area := e.Palette
 	switch {
 	case tone == models.ToneSoft:
-		return e.On(e.Around)
+		area = e.On(e.Around)
 	case tone == models.ToneButton:
-		return e.On(e.Button)
+		area = e.On(e.Button)
 	case tone == models.ToneHeader:
-		return e.On(e.Header)
+		area = e.On(e.Header)
 	case tone == models.ToneOwn && Color.MatchString(color):
-		return e.On(color)
+		area = e.On(color)
 	}
+	area.fixed = tone != "" && tone != models.ToneSoft
 
-	return e.Palette
+	return area
 }
 
 // Heights are how tall a logo is, in pixels.

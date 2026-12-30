@@ -17,6 +17,15 @@ test('staff start an email from a template, and drag a part into it', async ({ a
     await admin.mouse.up();
     await admin.getByLabel('What it says').fill(`${run.id} story`);
 
+    // What is inside columns stays in reach while the columns are selected...
+    await email
+        .getByRole('button', { name: 'Two columns' })
+        .first()
+        .click({ position: { x: 5, y: 2 } });
+    await story.click();
+    await expect(story).toHaveAttribute('aria-pressed', 'true');
+    await email.getByRole('button', { name: `Button: ${run.id} story` }).click();
+
     const parts = email.locator('button[aria-keyshortcuts]');
     const names = () => parts.evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')));
     const moved = async () => {

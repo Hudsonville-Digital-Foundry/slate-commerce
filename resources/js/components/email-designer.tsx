@@ -392,7 +392,7 @@ function PartBox({ part, box, selected, faded, onSelect, onGrab, onKey }: PartBo
             aria-keyshortcuts="Delete Alt+ArrowUp Alt+ArrowDown"
             className={cn(
                 'absolute cursor-grab rounded-xs outline-2 -outline-offset-2 outline-transparent hover:outline-ring/50 focus-visible:outline-ring',
-                selected && 'z-10 outline-ring hover:outline-ring',
+                selected && 'outline-ring hover:outline-ring',
                 faded && 'bg-background/60',
             )}
             style={box}
