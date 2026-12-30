@@ -51,6 +51,11 @@ export default function Index({ variants, locations, filters }: Props) {
                                                 {variant.product?.title}
                                                 {variant.title !== 'Default' && `, ${variant.title}`}
                                             </Link>
+                                            {variant.made_to_order && (
+                                                <p className="text-xs font-normal text-muted-foreground">
+                                                    Made to order at zero
+                                                </p>
+                                            )}
                                         </TableCell>
                                         <TableCell>{variant.sku}</TableCell>
                                         {locations.map((location) => (

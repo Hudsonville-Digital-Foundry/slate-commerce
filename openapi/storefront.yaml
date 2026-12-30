@@ -1669,7 +1669,7 @@ components:
               count: { type: integer, description: How many different cards of the set can be bought now }
     Variant:
       type: object
-      required: [id, title, sku, price, compare_at_price, option_values, available, units_left, weight_grams, one_of_a_kind, photos, image, card, bundle]
+      required: [id, title, sku, price, compare_at_price, option_values, available, availability, made_to_order, units_left, weight_grams, one_of_a_kind, photos, image, card, bundle]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -1677,10 +1677,17 @@ components:
         price: { type: integer }
         compare_at_price: { type: [integer, 'null'], description: The price before a sale }
         option_values: { type: array, description: One value for each of the product's options, items: { type: string } }
-        available: { type: boolean }
+        available: { type: boolean, description: Whether it can be bought now }
+        availability:
+          type: string
+          enum: [in_stock, made_to_order, sold_out]
+          description: Whether it can be sent right away, or is made after someone orders it
+        made_to_order:
+          type: boolean
+          description: Whether the store makes more once the stock is gone. Shoppers can then order more than units_left.
         units_left:
           type: [integer, 'null']
-          description: How many can be bought now. Null when the store doesn't show it, when there are too many to mention, or when Slate doesn't count this variant.
+          description: How many are in stock for shoppers. Null when the store doesn't show it, when there are too many to mention, when the next one is made to order, or when Slate doesn't count this variant.
         weight_grams: { type: integer, description: Zero when nobody entered it }
         one_of_a_kind:
           type: boolean
@@ -1755,7 +1762,7 @@ components:
         value: { type: string, maxLength: 1000 }
     Line:
       type: object
-      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, discount, tax, total, plan, bundle]
+      required: [id, properties, variant_id, product_id, handle, title, variant_title, sku, image_url, price, quantity, minimum_quantity, case_quantity, made_quantity, discount, tax, total, plan, bundle]
       properties:
         id: { type: integer }
         properties: { type: array, description: What the shopper asked for on this line, items: { $ref: '#/components/schemas/Property' } }
@@ -1770,6 +1777,7 @@ components:
         quantity: { type: integer }
         minimum_quantity: { type: integer, description: The least that this customer can order }
         case_quantity: { type: integer, description: The quantity has to be a multiple of this }
+        made_quantity: { type: integer, description: 'How many of them aren''t in stock, and are made for this order' }
         discount: { type: integer }
         tax: { type: integer }
         total: { type: integer }

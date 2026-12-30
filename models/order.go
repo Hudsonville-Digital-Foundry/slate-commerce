@@ -2,6 +2,7 @@ package models
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"time"
 
@@ -347,6 +348,9 @@ type OrderItem struct {
 	FulfilledQuantity int64               `json:"fulfilled_quantity"`
 	RemovedQuantity   int64               `json:"removed_quantity"`
 	ReturnedQuantity  int64               `json:"returned_quantity"`
+	// MadeQuantity is how many weren't in stock when it was ordered, so that they
+	// are made for this order.
+	MadeQuantity int64 `json:"made_quantity"`
 	// Cost is what one of these cost the store when it was sold, or nil when
 	// that isn't known.
 	Cost *int64 `json:"-"`
@@ -359,6 +363,18 @@ type OrderItem struct {
 
 	// Components is what was in a bundle when it was ordered.
 	Components []OrderItemComponent `json:"bundle,omitzero" model:"has_many"`
+}
+
+// MadeNote tells the customer which units take longer, or is empty.
+func (i OrderItem) MadeNote() string {
+	switch {
+	case i.MadeQuantity <= 0:
+		return ""
+	case i.MadeQuantity >= i.Quantity:
+		return "Made to order"
+	}
+
+	return fmt.Sprintf("%d in stock, %d made to order", i.Quantity-i.MadeQuantity, i.MadeQuantity)
 }
 
 // OrderItemComponent is something in a bundle that was ordered. Quantity is how

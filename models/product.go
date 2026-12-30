@@ -151,14 +151,17 @@ type Variant struct {
 	CompareAtPrice *int64 `json:"compare_at_price"`
 	// Cost is what the store pays for one, or nil while nobody has said. It is
 	// for staff who may see costs, so it is never part of an answer by itself.
-	Cost             *int64            `json:"-"`
-	OptionValues     db.JSON[[]string] `json:"option_values"`
-	Position         int               `json:"position"`
-	ImageID          *int64            `json:"image_id"`
-	TrackInventory   bool              `json:"track_inventory"`
-	RequiresShipping bool              `json:"requires_shipping"`
-	Taxable          bool              `json:"taxable"`
-	WeightGrams      int64             `json:"weight_grams"`
+	Cost           *int64            `json:"-"`
+	OptionValues   db.JSON[[]string] `json:"option_values"`
+	Position       int               `json:"position"`
+	ImageID        *int64            `json:"image_id"`
+	TrackInventory bool              `json:"track_inventory"`
+	// MadeToOrder says that a variant with a count is made for the order once the
+	// stock is gone, so it never sells out.
+	MadeToOrder      bool  `json:"made_to_order"`
+	RequiresShipping bool  `json:"requires_shipping"`
+	Taxable          bool  `json:"taxable"`
+	WeightGrams      int64 `json:"weight_grams"`
 	// OneOfAKind says that there is no other like it, such as a graded card. It
 	// leaves the shop when it sells, and comes back when it is returned.
 	OneOfAKind bool       `json:"one_of_a_kind"`

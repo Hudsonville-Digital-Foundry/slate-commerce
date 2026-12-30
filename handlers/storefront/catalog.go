@@ -187,6 +187,11 @@ type variant struct {
 	CompareAtPrice *int64   `json:"compare_at_price"`
 	OptionValues   []string `json:"option_values"`
 	Available      bool     `json:"available"`
+	// Availability says whether it can be sent right away: in_stock, made_to_order
+	// or sold_out.
+	Availability string `json:"availability"`
+	// MadeToOrder says that the store makes more once the stock is gone.
+	MadeToOrder bool `json:"made_to_order"`
 	// UnitsLeft is null unless the store shows it.
 	UnitsLeft   *int64 `json:"units_left"`
 	WeightGrams int64  `json:"weight_grams"`
@@ -384,6 +389,11 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 		return nil, err
 	}
 
+	ready, err := inventory.Ready(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
 	terms, err := pricing.For(ctx, nil, ids)
 	if err != nil {
 		return nil, err
@@ -425,7 +435,7 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 
 	described := make([]product, len(products))
 	for i, p := range products {
-		described[i] = describeProduct(ctx, p, stock, terms, settings)
+		described[i] = describeProduct(ctx, p, stock, ready, terms, settings)
 		described[i].Description = catalog.WithoutScripts(images.ShowIn(ctx, p.Description, pictures))
 		described[i].Rating = ratings[p.ID]
 		described[i].Card = cards[p.ID]
@@ -442,7 +452,7 @@ func describeProducts(ctx context.Context, products []models.Product) ([]product
 	return described, nil
 }
 
-func describeProduct(ctx context.Context, p models.Product, stock map[int64]int64, terms pricing.Terms, settings models.StorefrontSettings) product {
+func describeProduct(ctx context.Context, p models.Product, stock, ready map[int64]int64, terms pricing.Terms, settings models.StorefrontSettings) product {
 	d := product{
 		ID: p.ID, Handle: p.Handle, Title: p.Title, Vendor: p.Vendor, ProductType: p.ProductType,
 		Tags: p.Tags.V, Options: p.Options.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription,
@@ -478,12 +488,25 @@ func describeProduct(ctx context.Context, p models.Product, stock map[int64]int6
 		described := variant{
 			ID: v.ID, Title: v.Title, SKU: v.SKU, Price: price, CompareAtPrice: v.CompareAtPrice,
 			OptionValues: v.OptionValues.V, Available: available, WeightGrams: v.WeightGrams,
-			OneOfAKind: v.OneOfAKind, Photos: []image{},
+			OneOfAKind: v.OneOfAKind, Photos: []image{}, Availability: "in_stock",
 		}
 		for _, photo := range images.PhotosOf(v) {
 			described.Photos = append(described.Photos, describeImage(ctx, photo))
 		}
-		if tracked {
+
+		units, made := ready[v.ID]
+		described.MadeToOrder = made
+
+		switch {
+		case !available:
+			described.Availability = "sold_out"
+		case made && units == 0:
+			described.Availability = "made_to_order"
+		}
+
+		if made && units > 0 {
+			described.UnitsLeft = settings.UnitsLeft(units)
+		} else if tracked && !(made && available) {
 			described.UnitsLeft = settings.UnitsLeft(left)
 		}
 		if own := images.Showing(p, v); own != nil {

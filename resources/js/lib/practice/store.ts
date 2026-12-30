@@ -158,6 +158,7 @@ function orderItem(
         fulfilled_quantity: 0,
         removed_quantity: 0,
         returned_quantity: 0,
+        made_quantity: 0,
     };
 }
 
@@ -265,6 +266,7 @@ function blankVariant(values: Partial<ProductInput['variants'][number]> = {}): P
         compare_at_price: null,
         option_values: [],
         track_inventory: true,
+        made_to_order: false,
         requires_shipping: true,
         taxable: true,
         weight_grams: 0,
