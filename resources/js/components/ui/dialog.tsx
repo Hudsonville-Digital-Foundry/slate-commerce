@@ -19,8 +19,13 @@ function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive
     return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
+/** Where dialogs open. A page with its own look gives an element that has it, because the body doesn't. */
+const DialogContainer = React.createContext<HTMLElement | null>(null);
+
 function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-    return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
+    const container = React.useContext(DialogContainer);
+
+    return <DialogPrimitive.Portal data-slot="dialog-portal" container={container} {...props} />;
 }
 
 function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
@@ -149,6 +154,7 @@ function DialogDescription({ className, ...props }: React.ComponentProps<typeof 
 export {
     Dialog,
     DialogClose,
+    DialogContainer,
     DialogContent,
     DialogDescription,
     DialogFooter,

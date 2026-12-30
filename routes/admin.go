@@ -11,6 +11,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/account"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/applications"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/articles"
+	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/brandfiles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/collections"
@@ -615,7 +616,7 @@ func websiteRoutes(route *routing.Router) {
 
 	write.Get("/website/branding", branding.Edit)
 	write.Put("/website/branding", branding.Update)
-	write.Post("/website/branding/files", branding.StoreFile)
+	write.Post("/website/branding/files", brandfiles.Store)
 	write.Get("/website/settings", websitesettings.Edit)
 	write.Put("/website/settings", websitesettings.Update)
 

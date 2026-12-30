@@ -1,7 +1,8 @@
 import { usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { PoweredBy } from '@/components/mark';
+import { DialogContainer } from '@/components/ui/dialog';
 import { fontFaces, type Look, styleOf } from '@/lib/branding';
 import { cn } from '@/lib/utils';
 
@@ -19,11 +20,13 @@ interface StorePageProps {
 /** The frame around every page that Slate hosts for a store's customers, in the store's own look. */
 export function StorePage({ store, note, width = 'max-w-5xl', preview, children }: StorePageProps) {
     const { branding } = usePage().props;
+    const [page, setPage] = useState<HTMLElement | null>(null);
     const look = preview ?? branding;
     const { scheme, style, header } = look ? styleOf(look) : {};
 
     return (
         <div
+            ref={setPage}
             data-store-page
             data-scheme={scheme}
             style={style}
@@ -42,7 +45,9 @@ export function StorePage({ store, note, width = 'max-w-5xl', preview, children 
                     {note && <div className="shrink-0 text-sm">{note}</div>}
                 </div>
             </header>
-            <div className="flex flex-1 flex-col *:w-full">{children}</div>
+            <div className="flex flex-1 flex-col *:w-full">
+                <DialogContainer value={page}>{children}</DialogContainer>
+            </div>
             {look?.credits_slate !== false && (
                 <footer className="border-t py-5">
                     <PoweredBy />
