@@ -114,7 +114,7 @@ status.subscribe(() => {
 status.watch();
 ```
 
-It asks Slate at most once a minute for each visitor, and every 30 seconds while the store is down. One failed request doesn't count, and neither does a visitor who is offline. Hide your link to the checkout while `open` is false, and load the cart again once it's back. In React, use `useStatus(status)`.
+It asks Slate at most once a minute for each visitor, and every 30 seconds while the store is down. One failed request doesn't count, and neither does a visitor who is offline. Hide your link to the checkout while `open` is false, and load the cart again once it's back. When a request of your own fails, `await status.back()` tells you when to try it again. In React, use `useStatus(status)`.
 
 ## Accounts
 

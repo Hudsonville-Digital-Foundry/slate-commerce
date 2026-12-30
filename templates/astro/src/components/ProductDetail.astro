@@ -571,12 +571,10 @@ const grades = [10, 9.5, 9, 8.5, 8, 7, 6, 5];
                 return;
             }
 
-            const stop = store.subscribe(() => {
-                if (store.getState().open) {
-                    stop();
-                    say('');
-                    void open();
-                }
+            void store.back().then(() => {
+                say('');
+
+                return open();
             });
         });
 

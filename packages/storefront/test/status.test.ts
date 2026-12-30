@@ -83,6 +83,32 @@ it('says when the store is down, and when it is back', async () => {
     expect(heard).toEqual([false, true]);
 });
 
+it('notices a store that goes down while someone stays on a page', async () => {
+    const status = open();
+    await vi.advanceTimersByTimeAsync(10_000);
+    answer = down;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(status.getState().open).toBe(false);
+});
+
+it('says when to repeat a request after a hiccup, but not over and over', async () => {
+    const status = open();
+    let repeated = 0;
+    const repeat = async (): Promise<void> => {
+        await status.back();
+        repeated++;
+
+        return repeat();
+    };
+    void repeat();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(status.getState().open).toBe(true);
+    expect(repeated).toBe(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(repeated).toBe(3);
+});
+
 it('takes a closed store for down, but not one that is only busy', async () => {
     answer = () => new Response('{"message":"The store is closed for a moment."}', { status: 503 });
     const closed = open();

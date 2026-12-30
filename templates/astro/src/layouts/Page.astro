@@ -177,14 +177,20 @@ const here = Astro.url.pathname.replace(/\/$/, '');
                 count.setAttribute('aria-label', units === 1 ? '1 item' : `${units} items`);
             });
             // The state holds the error, and the cart page shows it...
-            cart.load().catch(() => undefined);
+            const load = (): Promise<void> =>
+                cart.load().catch((error) => {
+                    if (!(error instanceof SlateError) || error.status >= 500) {
+                        void store.back().then(load);
+                    }
+                });
+            void load();
 
             store.subscribe(() => {
                 const { open } = store.getState();
                 document.querySelector<HTMLElement>('#store-notice')!.hidden = open;
 
                 if (open) {
-                    cart.load().catch(() => undefined);
+                    void load();
                 }
             });
             store.watch();

@@ -9,6 +9,11 @@ export interface StatusStore {
     getState: () => StoreStatus;
     /** Calls back when the store goes down and when it's back, and returns a function that stops it. */
     subscribe: (listener: () => void) => () => void;
+    /**
+     * Waits until Slate answers again, so that you can repeat a request that failed. It also
+     * helps after a hiccup that was too short to count as down.
+     */
+    back: () => Promise<void>;
     /** Starts asking, and returns a function that stops it. Call it once in the browser. */
     watch: () => () => void;
 }
@@ -32,6 +37,8 @@ export function createStatus(client: Client, { fresh = 60_000, again = 30_000 }:
     let timer: ReturnType<typeof setTimeout> | undefined;
     let checking = false;
     let watching = false;
+    let asked = 0;
+    let waiting: (() => void)[] = [];
 
     /** Null when it's the visitor who is offline. */
     const reach = async (): Promise<boolean | null> => {
@@ -73,6 +80,7 @@ export function createStatus(client: Client, { fresh = 60_000, again = 30_000 }:
         }
 
         checking = false;
+        asked = Date.now();
 
         if (!watching) {
             return;
@@ -85,13 +93,28 @@ export function createStatus(client: Client, { fresh = 60_000, again = 30_000 }:
             listeners.forEach((listener) => listener());
         }
 
-        if (!state.open && document.visibilityState === 'visible') {
-            timer = setTimeout(check, again);
+        if (open) {
+            const ready = waiting;
+            waiting = [];
+            ready.forEach((resolve) => resolve());
         }
+
+        look();
     };
 
     const look = () => {
-        if (document.visibilityState === 'visible' && (!state.open || Date.now() - seen() > fresh)) {
+        clearTimeout(timer);
+
+        if (document.visibilityState !== 'visible') {
+            return;
+        }
+
+        const pause = state.open && waiting.length === 0 ? fresh : again;
+        const left = Math.max(asked, seen()) + pause - Date.now();
+
+        if (left > 0) {
+            timer = setTimeout(look, left);
+        } else {
             void check();
         }
     };
@@ -103,6 +126,14 @@ export function createStatus(client: Client, { fresh = 60_000, again = 30_000 }:
 
             return () => listeners.delete(listener);
         },
+        back: () =>
+            new Promise((resolve) => {
+                waiting.push(resolve);
+
+                if (watching) {
+                    look();
+                }
+            }),
         watch() {
             watching = true;
             look();
