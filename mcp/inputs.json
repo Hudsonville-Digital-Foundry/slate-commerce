@@ -114,7 +114,7 @@
 	"GET /marketing/social/posts/{post}": {"all":["marketing.view"]},
 	"GET /marketing/social/products/{product}": {"all":["marketing.manage"]},
 	"GET /marketing/steps/{step}/preview": {"all":["marketing.view"]},
-	"GET /marketing/texts": {"all":["marketing.view"]},
+	"GET /marketing/texts": {"query":{"properties":{"campaign":{"description":"campaign finds one text campaign, or the latest ones when it is 0.","type":"integer"}},"type":"object"},"all":["marketing.view"]},
 	"GET /modules": {"query":{"properties":{"industry":{"type":"string"}},"type":"object"},"all":["modules.manage"]},
 	"GET /monitor": {"query":{"properties":{"range":{"type":"string"}},"type":"object"},"all":["monitor.view"]},
 	"GET /orders": {"query":{"properties":{"fulfillment":{"type":"string"},"page":{"minimum":1,"type":"integer"},"payment":{"type":"string"},"search":{"type":"string"},"source":{"type":"string"},"status":{"type":"string"},"store_id":{"type":"integer"}},"type":"object"},"all":["orders.view"]},

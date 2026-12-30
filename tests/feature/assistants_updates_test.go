@@ -216,6 +216,20 @@ func TestAnUpdateFindsWhatAListLeavesOut(t *testing.T) {
 	client.AssertDatabaseHas("card_scans", db.Values{"id": scanned.ID, "quantity": 3, "condition": "nm", "lot_id": lot.ID})
 }
 
+func TestAnUpdateFindsAnOldTextCampaign(t *testing.T) {
+	client := tests.New(t)
+	claude := connect(t, client, staff(client, models.RoleOwner), true)
+	claude.do("texts_create_campaign", obj{"name": "Sale", "body": "It's on"})
+	old, err := model.Query[models.TextCampaign]().First(client.Context())
+	must(t, err)
+	for range 50 {
+		must(t, model.Create(client.Context(), &models.TextCampaign{StoreID: old.StoreID, Name: "Later", Body: "Hi", Status: old.Status}))
+	}
+
+	claude.do("texts_update_campaign", obj{"campaign_id": old.ID, "name": "Big sale"})
+	client.AssertDatabaseHas("text_campaigns", db.Values{"id": old.ID, "name": "Big sale", "body": "It's on"})
+}
+
 func TestAnUpdateOfAPrintFileKeepsWhatNobodyMentioned(t *testing.T) {
 	for service, file := range map[string]obj{
 		"bambuddy": {"file_id": 2, "plate": 2, "makes": 3, "needs": 2},
