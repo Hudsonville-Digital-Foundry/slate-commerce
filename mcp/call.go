@@ -448,6 +448,9 @@ func (a Admin) current(ctx context.Context, who caller, t *Tool, v visit, parts 
 				return nil, fmt.Errorf("mcp: %s finds no record at %s", t.Name, t.From)
 			}
 
+			record = maps.Clone(record)
+			record["/"] = props
+
 			return record, nil
 		}
 

@@ -230,6 +230,27 @@ func TestAnUpdateFindsAnOldTextCampaign(t *testing.T) {
 	client.AssertDatabaseHas("text_campaigns", db.Values{"id": old.ID, "name": "Big sale", "body": "It's on"})
 }
 
+func TestAnUpdateOfARepairKeepsItsGuides(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	claude := connect(t, client, staff(client, models.RoleOwner), true)
+	claude.try("modules_update", obj{"module": "repairs", "enabled": true})
+	customer := claude.do("customers_create", obj{"first_name": "Ada", "email": "ada@example.com"})["id"]
+	claude.do("guides_create", obj{"title": "HDMI", "body": "Solder it.", "device": "Console", "fault": "No picture"})
+	guide, err := db.SelectOne[int64](ctx, "select max(id) from repair_guides")
+	must(t, err)
+	claude.do("repairs_create", obj{"customer_id": customer, "location_id": mainLocation(t, ctx), "device": "Console", "problem": "No picture", "guides": []int64{guide}})
+	repair, err := db.SelectOne[int64](ctx, "select max(id) from repairs")
+	must(t, err)
+
+	claude.do("repairs_update", obj{"repair_id": repair, "note": "Call first"})
+	client.AssertDatabaseHas("repairs", db.Values{"id": repair, "note": "Call first"})
+	client.AssertDatabaseHas("repair_guide_uses", db.Values{"repair_id": repair, "repair_guide_id": guide})
+
+	claude.do("repairs_update", obj{"repair_id": repair, "guides": []int64{}})
+	client.AssertDatabaseCount("repair_guide_uses", 0)
+}
+
 func TestAnUpdateOfAPrintFileKeepsWhatNobodyMentioned(t *testing.T) {
 	for service, file := range map[string]obj{
 		"bambuddy": {"file_id": 2, "plate": 2, "makes": 3, "needs": 2},
