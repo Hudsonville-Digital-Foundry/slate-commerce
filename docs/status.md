@@ -71,7 +71,7 @@ Slate is an early beta, and it isn't ready for live stores yet. This page says w
 
 These parts pass our own tests, but those tests talk to simulated versions of the services, not real accounts. So unless the list says otherwise, nobody has tried them for real yet, and you shouldn't trust them with real money or real customers until someone has. You don't need to write code to help: [Help test Slate](help-test.md) says how to try one with a test account and tell us what happened.
 
-- **Stripe.** We paid for one order on a real store with a real credit card. The payment went through, the emails arrived, and the money went back when we canceled the order. Declined cards, 3D Secure, and refunding part of an order have only been tried in Stripe's test mode, and nobody has tried paying with Link. [Try a test key first](stripe.md#trying-it).
+- **Stripe.** We paid for one order on a real store with a real credit card, through Link, Stripe's one-click checkout. The payment went through, the emails arrived, and the money went back when we canceled the order. Declined cards, 3D Secure, and refunding part of an order have only been tried in Stripe's test mode, and so has typing in a card by hand. Nobody has tried paying by bank or Klarna yet. [Try a test key first](stripe.md#trying-it).
 - **Subscriptions.** Slate has never charged a saved card at Stripe itself. [Try them with test payments first](subscriptions.md#trying-it).
 - **Stripe Tax.** It has never worked out the tax on a real order. [Try a sandbox first](stripe-tax.md#trying-it).
 - **PayPal.** It has never run against PayPal itself. [Try the sandbox first](paypal.md#trying-it).
