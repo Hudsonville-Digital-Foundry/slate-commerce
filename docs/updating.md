@@ -77,7 +77,7 @@ Before some releases there's a test version to try, such as v0.1.0-beta.1. Until
 curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/download/v0.1.0-beta.12/install.sh | sh
 ```
 
-Its database can still change before the release, so please don't run your real store on one. That's also why every update *from* a test version works like a [new major version](#new-major-versions): it closes the store for a few minutes, waits until you start it yourself, and can't be undone with `./slate rollback`. Your products and orders come along. While you have a test version, **Updates** in the admin also tells you about newer ones. To go from one to the next on the server, name it:
+Its database can still change before the release. That's why every update *from* a test version works like a [new major version](#new-major-versions): it closes the store for a few minutes, waits until you start it yourself, and can't be undone with `./slate rollback`. Your products and orders come along. While you have a test version, **Updates** in the admin also tells you about newer ones. To go from one to the next on the server, name it:
 
 ```shell
 ./slate update v0.1.0-beta.12
