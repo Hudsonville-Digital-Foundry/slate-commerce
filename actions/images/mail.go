@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/jpeg"
 	"image/png"
+	"path"
 	"slices"
 	"strings"
 
@@ -30,7 +31,8 @@ func ForMail(ctx context.Context, image models.ProductMedium, width int) string 
 	stored := image.StoredImage
 	if stored == nil || len(stored.Widths.V) == 0 {
 		address := Address(ctx, image)
-		if strings.HasSuffix(address, ".svg") {
+		file, _, _ := strings.Cut(address, "?")
+		if slices.Contains([]string{".svg", ".avif", ".webp"}, strings.ToLower(path.Ext(file))) {
 			return ""
 		}
 
@@ -49,14 +51,15 @@ func ForMail(ctx context.Context, image models.ProductMedium, width int) string 
 }
 
 // MailFile makes the file at an address of ForMail: a JPEG, or a PNG for an
-// image that you can partly see through.
+// image that you can partly see through. An animation stands still in it.
 func MailFile(ctx context.Context, name string) (contents []byte, kind string, err error) {
 	at := strings.LastIndex(name, "-")
 	if at < 0 {
 		return nil, "", &db.NotFoundError{}
 	}
 
-	stored, err := model.Query[models.StoredImage]().WhereIn("path", []string{folder + name[:at] + ".jpg", folder + name[:at] + ".png", folder + name[:at] + ".webp"}).First(ctx)
+	original := folder + name[:at]
+	stored, err := model.Query[models.StoredImage]().WhereIn("path", []string{original + ".jpg", original + ".png", original + ".webp", original + ".gif"}).First(ctx)
 	if err != nil {
 		return nil, "", err
 	}
