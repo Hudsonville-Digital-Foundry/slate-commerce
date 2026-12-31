@@ -257,6 +257,8 @@ func TestAFileThatWasCutOffIsNoBackup(t *testing.T) {
 func TestStaffHearOnceWhenBackupsGoWrong(t *testing.T) {
 	bucket := newBucket(t)
 	s := newServer(t, "v0.2.0")
+	// Late in the evening, the next backup would come due halfway...
+	s.TravelTo(time.Date(2027, 3, 1, 12, 0, 0, 0, time.UTC))
 	s.says(t, "ADMIN=on")
 	sent := mailtest.New(s.Client)
 	robin := colleague(s.Client, models.RoleOwner, alerts.Backups)
