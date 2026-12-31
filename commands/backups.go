@@ -73,3 +73,15 @@ func (*CopyBackup) Run(ctx context.Context, c *console.Console) error {
 
 	return backups.Copy(ctx, c.Args[0], place, os.Stdin)
 }
+
+// OpenBackup is how deploy/slate restores an encrypted copy.
+type OpenBackup struct{}
+
+func (*OpenBackup) Name() string { return "backups:open" }
+func (*OpenBackup) Description() string {
+	return "Decrypt a copy of a backup, from the input to the output. ./slate restore does this"
+}
+
+func (*OpenBackup) Run(ctx context.Context, c *console.Console) error {
+	return backups.Open(os.Stdout, os.Stdin)
+}

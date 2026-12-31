@@ -2,6 +2,8 @@ package feature_test
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"maps"
 	"net/http"
 	"os"
@@ -492,4 +494,61 @@ func TestWhatWasDeletedStaysNotedWhenABucketRefusesTheRest(t *testing.T) {
 	if problem := page.Prop[string]("backups.0.copies.0.problem"); !strings.Contains(problem, "couldn't delete older ones") {
 		t.Fatalf("got %q", problem)
 	}
+}
+
+func TestACopyOnlyOpensWithTheRecoveryKey(t *testing.T) {
+	bucket := newBucket(t)
+	s := newServer(t, "v0.2.0")
+	s.says(t, "ADMIN=on")
+
+	s.owner.Get(backupsPath).AssertProp("state.has_key", false)
+	s.owner.PostJSON(backupsPath+"/places", bucket.place(obj{"encrypted": true, "keep": 1})).AssertOK()
+	s.backsUp(t, "slate-1.tar.gz")
+	s.backsUp(t, "slate-2.tar.gz")
+	if got := bucket.names(); !slices.Equal(got, []string{"slate-2.tar.gz.age"}) {
+		t.Fatalf("got %v", got)
+	}
+	secret := bucket.files["slate-2.tar.gz.age"]
+	if bytes.Contains(secret, []byte("the backup")) {
+		t.Fatal("the copy isn't encrypted")
+	}
+
+	s.owner.Get(backupsPath).AssertProp("state.unsaved", true).AssertProp("state.safe", false)
+	s.owner.Get("/admin").AssertProp("unsaved_backup_key", true)
+	key := s.owner.GetJSON(backupsPath+"/key").AssertOK().AssertHeader("Cache-Control", "no-store").JSON[map[string]string]()["key"]
+	s.owner.Get(backupsPath).AssertDontSee(key)
+	s.owner.Put(backupsPath+"/key", nil)
+	s.owner.Get(backupsPath).AssertProp("state.unsaved", false).AssertProp("state.safe", true)
+
+	open := func(key string, copied []byte) (string, error) {
+		opened := bytes.Buffer{}
+		err := backups.Open(&opened, io.MultiReader(strings.NewReader(key+"\n"), bytes.NewReader(copied)))
+
+		return opened.String(), err
+	}
+	for _, typed := range []string{key, strings.ToLower(strings.ReplaceAll(key, "-", " ")) + "\r"} {
+		if got, err := open(typed, secret); err != nil || got != "the backup slate-2.tar.gz" {
+			t.Fatalf("%q opened %q: %v", typed, got, err)
+		}
+	}
+	for _, typed := range []string{"", "ABCDE-ABCDE-ABCDE-ABCDE-ABCDE"} {
+		if _, err := open(typed, secret); !errors.Is(err, backups.ErrWrongKey) {
+			t.Fatalf("%q: %v", typed, err)
+		}
+	}
+	if _, err := open(key, secret[:len(secret)-1]); err == nil {
+		t.Fatal("a copy that was cut off opened")
+	}
+
+	// Copies from before the change keep their names, so Slate still finds them...
+	id := text(int64(s.owner.Get(backupsPath).Prop[float64]("places.0.id")))
+	s.owner.PutJSON(backupsPath+"/places/"+id, bucket.place(obj{"encrypted": false, "keep": 1})).AssertOK()
+	s.backsUp(t, "slate-3.tar.gz")
+	if got := bucket.names(); !slices.Equal(got, []string{"slate-3.tar.gz"}) {
+		t.Fatalf("got %v", got)
+	}
+
+	// Files that Slate left in a bucket still need the key...
+	s.owner.DeleteJSON(backupsPath + "/places/" + id)
+	s.owner.Get(backupsPath).AssertPropCount("places", 0).AssertProp("state.has_key", true)
 }
