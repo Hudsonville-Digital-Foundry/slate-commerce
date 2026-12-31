@@ -51,6 +51,7 @@ func (Module) Info() module.Info {
 }
 
 func (Module) Register(app *module.Registrar) error {
+	app.OrderSource()
 	app.Subscribe(handle, outbox.ProductCreated, outbox.ProductUpdated, outbox.ProductDeleted, outbox.InventoryChanged)
 	app.Every(2*time.Minute, "sync", Sync)
 	app.Every(time.Hour, "reconcile", Reconcile)

@@ -7,11 +7,13 @@ import { buyerOf } from '@/lib/customers';
 import { formatDate, useMoney } from '@/lib/money';
 import type { Order } from '@/types';
 
-export const sources: Record<string, string> = {
+const sources: Record<string, string> = {
     online: 'Online store',
     shopify: 'Shopify',
     lightspeed: 'Lightspeed R-Series',
     woocommerce: 'WooCommerce',
+    ebay: 'eBay',
+    etsy: 'Etsy',
     square: 'Square',
     import: 'Imported',
 };

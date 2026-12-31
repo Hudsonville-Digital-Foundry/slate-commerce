@@ -56,7 +56,12 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Admin/Orders/Index", inertia.Props{"orders": found, "filters": f})
+	sources, err := sourcesFor(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/Orders/Index", inertia.Props{"orders": found, "filters": f, "sources": sources})
 }
 
 func Show(r *web.Request) *web.Response {

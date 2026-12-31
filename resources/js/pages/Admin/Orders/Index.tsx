@@ -3,7 +3,7 @@ import { SearchX, ShoppingBag } from 'lucide-react';
 
 import { Empty, PageHeader, Pager, Search } from '@/components/admin';
 import { Select } from '@/components/field';
-import { OrdersTable, sources } from '@/components/orders-table';
+import { OrdersTable } from '@/components/orders-table';
 import { Button } from '@/components/ui/button';
 import { StoreFilter } from '@/components/stores';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,9 +13,10 @@ import type { Order, Paginated } from '@/types';
 interface Props {
     orders: Paginated<Order>;
     filters: { search: string; payment: string; status: string; fulfillment: string; source: string; store_id: number };
+    sources: { id: string; name: string }[];
 }
 
-export default function Index({ orders, filters }: Props) {
+export default function Index({ orders, filters, sources }: Props) {
     const manages = useCan()('orders.create');
     const filtered = Object.values(filters).some(Boolean);
 
@@ -66,12 +67,17 @@ export default function Index({ orders, filters }: Props) {
                         ['fulfilled', 'Sent'],
                     ]}
                 />
-                <Select
-                    name="source"
-                    aria-label="From"
-                    defaultValue={filters.source}
-                    options={[['', 'From anywhere'], ...Object.entries(sources)]}
-                />
+                {(sources.length > 1 || filters.source) && (
+                    <Select
+                        name="source"
+                        aria-label="From"
+                        defaultValue={filters.source}
+                        options={[
+                            ['', 'From anywhere'],
+                            ...sources.map(({ id, name }): [string, string] => [id, name]),
+                        ]}
+                    />
+                )}
             </Search>
             {orders.data.length > 0 ? (
                 <Card>

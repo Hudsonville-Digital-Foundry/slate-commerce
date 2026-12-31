@@ -141,6 +141,12 @@ func (r *Registrar) Connector(c connector.Connector) {
 	r.registry.connectors = append(r.registry.connectors, offered[connector.Connector]{r.info, c})
 }
 
+// OrderSource says that the module lists orders from another system, with its
+// ID as their source, so that staff can filter by it. Connectors don't need it.
+func (r *Registrar) OrderSource() {
+	r.registry.sources = append(r.registry.sources, r.info.ID)
+}
+
 // Network adds a social network to post on. The module's settings are asked for
 // each account, so one module can connect several accounts, and the module has
 // no switch of its own.
@@ -229,6 +235,7 @@ type Registry struct {
 
 	connectors []offered[connector.Connector]
 	desks      []offered[string]
+	sources    []string
 	networks   []offered[network.Network]
 	texts      []offered[texting.Provider]
 }
@@ -267,6 +274,13 @@ func (r *Registry) Desks(ctx context.Context) ([]string, error) {
 	}
 
 	return desks, err
+}
+
+// OrderSources lists the modules that are switched on and bring in orders.
+func (r *Registry) OrderSources(ctx context.Context) ([]string, error) {
+	on, err := enabledModules(ctx)
+
+	return slices.DeleteFunc(slices.Clone(r.sources), func(id string) bool { return !on[id] }), err
 }
 
 // TakesPayments reports whether a module offers a way to pay, also while it's off.

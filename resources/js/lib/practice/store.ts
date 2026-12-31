@@ -770,7 +770,13 @@ function ordersPage({ orders }: World, query: URLSearchParams): View {
             (!filters.source || each.source === filters.source),
     );
 
-    return { path: '/admin/orders', component: 'Admin/Orders/Index', props: { orders: pageOf(found), filters } };
+    const sources = [{ id: 'online', name: 'Online store' }];
+
+    return {
+        path: '/admin/orders',
+        component: 'Admin/Orders/Index',
+        props: { orders: pageOf(found), filters, sources },
+    };
 }
 
 function orderReply(world: World, of: number, flash?: string): Reply | null {
