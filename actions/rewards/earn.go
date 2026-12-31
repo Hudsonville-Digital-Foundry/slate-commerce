@@ -145,7 +145,7 @@ func record(ctx context.Context, order models.Order, points int64) error {
 		}
 
 		entries++
-		_, err := add(ctx, models.PointsEntry{
+		_, err := add(ctx, &models.PointsEntry{
 			CustomerID: customerID, Points: points, Kind: models.PointsOrder, Note: "Order " + order.Number,
 			Key: fmt.Sprintf("order:%d:%d", order.ID, entries), OrderID: &order.ID, HappenedAt: happened,
 		})

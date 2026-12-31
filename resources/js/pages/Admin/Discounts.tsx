@@ -4,13 +4,15 @@ import { TicketPercent } from 'lucide-react';
 
 import { Confirm, EditDialog, Empty, PageHeader, Pager } from '@/components/admin';
 import { CheckField, MoneyField, SelectField, TextField } from '@/components/field';
+import { LimitFields } from '@/components/goods';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { describeLimits, type Limits } from '@/lib/goods';
 import { useMoney } from '@/lib/money';
 import type { Paginated } from '@/types';
 
-interface Discount {
+interface Discount extends Limits {
     id: number;
     title: string;
     codes: { id: number; code: string; used_count: number }[];
@@ -73,6 +75,7 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
                                             {worth(discount)}
                                             {discount.minimum_subtotal > 0 &&
                                                 ` over ${money(discount.minimum_subtotal)}`}
+                                            <Terms limits={discount} />
                                         </TableCell>
                                         <TableCell>
                                             {discount.used_count}
@@ -108,6 +111,13 @@ export default function Discounts({ discounts }: { discounts: Paginated<Discount
     );
 }
 
+function Terms({ limits }: { limits: Limits }) {
+    const { money } = useMoney();
+    const terms = describeLimits(limits, money);
+
+    return terms && <p className="text-xs whitespace-normal text-muted-foreground">{terms}</p>;
+}
+
 /** Lists a discount's codes, unless its name says enough. */
 function codesOf({ title, codes }: Discount) {
     if (codes.length === 1) {
@@ -140,12 +150,19 @@ function DiscountForm({ discount, close }: { discount?: Discount; close: () => v
         active: discount?.active ?? true,
         starts_at: discount?.starts_at ?? null,
         ends_at: discount?.ends_at ?? null,
+        applies_to: discount?.applies_to ?? [],
+        highest_price: discount?.highest_price ?? 0,
+        most_off: discount?.most_off ?? 0,
     });
     const { data } = form;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform((now) => ({ ...now, codes: now.codes.split(/[\s,]+/) }));
+        form.transform((now) => ({
+            ...now,
+            codes: now.codes.split(/[\s,]+/),
+            most_off: now.kind === 'percentage' ? now.most_off : 0,
+        }));
         form.submit(discount ? 'put' : 'post', `/admin/discounts${discount ? `/${discount.id}` : ''}`, {
             onSuccess: close,
         });
@@ -208,6 +225,14 @@ function DiscountForm({ discount, close }: { discount?: Discount; close: () => v
                     value={data.value}
                     error={form.errors.value}
                     onChange={(value) => form.setData('value', value)}
+                />
+            )}
+            {data.kind !== 'free_shipping' && (
+                <LimitFields
+                    limits={data}
+                    errors={form.errors}
+                    capped={data.kind === 'percentage'}
+                    onChange={(changed) => form.setData((now) => ({ ...now, ...changed }))}
                 />
             )}
             <MoneyField

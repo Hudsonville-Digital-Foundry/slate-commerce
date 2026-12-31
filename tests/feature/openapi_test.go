@@ -16,6 +16,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/images"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/apikeys"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/tests"
@@ -97,6 +98,9 @@ func TestAPIAnswersMatchTheirDescriptions(t *testing.T) {
 	startRewards(t, client.Context(), 1)
 	offer(t, client.Context(), "5 dollars off", 100, 500)
 	points(t, client, *order.CustomerID)
+	must(t, rewards.Adjust(client.Context(), *order.CustomerID, 100, "Hello", "openapi", nil))
+	free := gives(t, client, obj{"name": "Free shirt", "points": 1, "kind": "free_item", "applies_to": []obj{{"kind": "product", "id": shirt.ProductID}}})
+	robin.PostJSON("/api/storefront/account/redemptions", obj{"reward_id": free.ID, "key": "free"}).AssertJSONCount("coupons", 1)
 	storefront.check(t, "Rewards", robin.GetJSON("/api/storefront/account/rewards").JSON[any]())
 	changeProgram(t, client.Context(), db.Values{"birthday_points": 5, "referrer_points": 5})
 	must(t, model.Create(client.Context(), &models.RewardLevel{Name: "Silver", Spend: 1, MultiplierMilli: 1500}))

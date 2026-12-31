@@ -268,6 +268,17 @@ add_action(
 				'inStore'           => __( 'Ask for it at the counter', 'slate-commerce' ),
 				/* translators: %s: an amount of money */
 				'redeem'            => __( 'Get %s of store credit', 'slate-commerce' ),
+				'getCoupon'         => __( 'Get this', 'slate-commerce' ),
+				'gotCoupon'         => __( 'It’s yours. Add what you want to your cart, and use it at checkout.', 'slate-commerce' ),
+				'giveBack'          => __( 'Give it back for the points', 'slate-commerce' ),
+				/* translators: %s: a discount code */
+				'couponCode'        => __( 'Code %s', 'slate-commerce' ),
+				/* translators: %s: names of products, tags, and collections */
+				'goodFor'           => __( 'For %s', 'slate-commerce' ),
+				/* translators: %s: an amount of money */
+				'highestPrice'      => __( 'Up to %s each', 'slate-commerce' ),
+				/* translators: %s: an amount of money */
+				'mostOff'           => __( '%s off at most', 'slate-commerce' ),
 				/* translators: 1: the name of a level, 2: a number such as 1.5 */
 				'level'             => __( 'You\'re on the %1$s level. Your orders earn %2$s times the points.', 'slate-commerce' ),
 				/* translators: 1: an amount of money, 2: the name of a level */

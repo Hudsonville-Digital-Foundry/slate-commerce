@@ -42,6 +42,11 @@ import Page from '../layouts/Page.astro';
                 <p id="points"></p>
                 <p id="standing" class="quiet" hidden></p>
                 <ul id="offers" class="rows"></ul>
+                <div id="coupons" hidden>
+                    <h3>Ready to use</h3>
+                    <p>You’ll find these at checkout. Each one works once.</p>
+                    <ul id="coupon-list" class="rows"></ul>
+                </div>
                 <div id="referral" hidden>
                     <h3>Bring a friend</h3>
                     <p id="friends"></p>
@@ -525,6 +530,19 @@ import Page from '../layouts/Page.astro';
 
     // Rewards
 
+    /** Says what a reward is good for, such as "For Boosters or Sleeves, up to $5.00 each". */
+    const limitsOf = (limits: Rewards['coupons'][number] | Rewards['rewards'][number], currency: string) => {
+        const names = limits.applies_to.map(({ name }) => name);
+
+        return [
+            names.length > 0 && `For ${new Intl.ListFormat('en', { type: 'disjunction' }).format(names)}`,
+            limits.highest_price > 0 && `Up to ${formatMoney(limits.highest_price, currency)} each`,
+            limits.most_off > 0 && `${formatMoney(limits.most_off, currency)} off at most`,
+        ]
+            .filter(Boolean)
+            .join('. ');
+    };
+
     const showRewards = (found: Rewards | null) => {
         find('#rewards').hidden = found === null;
 
@@ -573,15 +591,19 @@ import Page from '../layouts/Page.astro';
                     make('div', 'title', reward.name),
                     make('div', 'quiet', `${reward.points.toLocaleString('en')} points`),
                 );
+                const limits = limitsOf(reward, found.currency);
+                if (limits) {
+                    about.append(make('div', 'quiet', limits));
+                }
                 row.append(about);
 
                 if (missing > 0) {
                     row.append(make('div', 'quiet', `${missing.toLocaleString('en')} to go`));
-                } else if (reward.amount === 0) {
+                } else if (reward.gives === '') {
                     row.append(make('div', 'quiet', 'Ask for it at the counter'));
                 } else {
                     const amount = formatMoney(reward.amount, found.currency);
-                    const redeem = make('button', 'light', `Get ${amount} of store credit`);
+                    const redeem = make('button', 'light', reward.gives === 'credit' ? `Get ${amount} of store credit` : 'Get this');
                     const key = crypto.getRandomValues(new Uint32Array(4)).join('-');
                     redeem.type = 'button';
                     redeem.addEventListener('click', () =>
@@ -592,11 +614,37 @@ import Page from '../layouts/Page.astro';
                                 await account.load();
                                 await showStoreCredit();
                             },
-                            `You have ${amount} more store credit. You can use it at checkout.`,
+                            reward.gives === 'credit'
+                                ? `You have ${amount} more store credit. You can use it at checkout.`
+                                : 'It’s yours. Add what you want to your cart, and use it at checkout.',
                         ),
                     );
                     row.append(redeem);
                 }
+
+                return row;
+            }),
+        );
+
+        find('#coupons').hidden = found.coupons.length === 0;
+        find('#coupon-list').replaceChildren(
+            ...found.coupons.map((coupon) => {
+                const row = make('li');
+                const about = make('div');
+                about.append(
+                    make('div', 'title', coupon.name),
+                    make('div', 'quiet', [`Code ${coupon.code}`, limitsOf(coupon, found.currency)].filter(Boolean).join('. ')),
+                );
+                const giveBack = make('button', 'light', 'Give it back for the points');
+                giveBack.type = 'button';
+                giveBack.addEventListener('click', () =>
+                    attempt(
+                        giveBack,
+                        async () => showRewards(await slate.account.returnCoupon(coupon.id)),
+                        'You have your points back.',
+                    ),
+                );
+                row.append(about, giveBack);
 
                 return row;
             }),

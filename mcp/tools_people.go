@@ -1,11 +1,15 @@
 package mcp
 
 var discountFields = map[string]string{
-	"value":            "For percentage, hundredths of a percent, so 1000 is 10%. For fixed_amount, an amount of money. For free_shipping, 0.",
-	"codes":            "What shoppers type at checkout. It needs at least one.",
-	"minimum_subtotal": "What a cart has to be worth, or 0.",
-	"usage_limit":      "How often it can be used in all, or null for no limit.",
-	"title":            "What staff call it.",
+	"value":             "For percentage, hundredths of a percent, so 1000 is 10%. For fixed_amount, an amount of money. For free_shipping, 0.",
+	"codes":             "What shoppers type at checkout. It needs at least one.",
+	"minimum_subtotal":  "What a cart has to be worth, or 0.",
+	"usage_limit":       "How often it can be used in all, or null for no limit.",
+	"title":             "What staff call it.",
+	"applies_to":        "What it's good for, or an empty list for everything. Each one has a kind, which is product, tag, or collection, and an id, or a tag for a tag. goods_find looks them up.",
+	"applies_to[].kind": "product, tag, or collection.", "applies_to[].id": "The ID of the product or the collection.", "applies_to[].tag": "The tag, when kind is tag.",
+	"applies_to[].name": "Left out. Slate fills it in.", "highest_price": "The most that an item can cost to count, or 0 for no limit.",
+	"most_off": "The most that comes off an order, or 0 for no limit.",
 }
 
 var customerTools = []Tool{
@@ -124,7 +128,8 @@ var customerTools = []Tool{
 
 	{Name: "rewards_get", Title: "See the points program", Route: "GET /rewards", Text: "Shows how customers earn points, the rewards, and the levels."},
 	{Name: "rewards_get_customer", Title: "See a customer's points", Route: "GET /rewards/customers/{customer}", Text: "Shows a customer's points, level, and which rewards they can get."},
-	{Name: "rewards_redeem", Title: "Give a reward", Route: "POST /rewards/customers/{customer}/redemptions", Needs: []string{"reward_id"}, Text: "Trades a customer's points for a reward.", Fields: map[string]string{"as_credit": "True to put its value in their store credit instead of a discount code."}},
+	{Name: "rewards_redeem", Title: "Give a reward", Route: "POST /rewards/customers/{customer}/redemptions", Needs: []string{"reward_id"}, Text: "Trades a customer's points for a reward.", Fields: map[string]string{"as_credit": "True to put it in their account for later: money becomes store credit, and anything else a coupon code for the website. False when staff give it in person now."}},
+	{Name: "rewards_return_coupon", Title: "Take back a coupon", Route: "DELETE /rewards/customers/{customer}/coupons/{coupon}", Text: "Gives a customer their points back for a coupon that they haven't used. rewards_get_customer lists them. The code stops working."},
 	{Name: "rewards_adjust_points", Title: "Correct a customer's points", Route: "POST /rewards/customers/{customer}/adjustments", Needs: []string{"points"}, Text: "Adds points to a customer, or takes them off with a negative number."},
 	{
 		Name: "rewards_update_program", Title: "Change the points program", Route: "PUT /rewards/program", From: "/rewards program", Text: "Changes how customers earn points.",
@@ -145,5 +150,12 @@ var (
 	companyFields   = map[string]string{"payment_days": "How many days they have to pay, or 0 to pay at checkout.", "price_list_id": "What they pay, or null for the usual prices.", "tax_exempt": "True when they don't pay sales tax.", "tax_certificate": "The number on their tax certificate."}
 	priceListFields = map[string]string{"percent_off": "Hundredths of a percent, so 1000 is 10%.", "minimum_order": "What an order has to be worth, or 0.", "allows_discounts": "True when discount codes work on top."}
 	levelFields     = map[string]string{"spend": "What a customer has to spend to reach it.", "multiplier_milli": "Thousandths, so 1500 is one and a half times the points."}
-	rewardFields    = map[string]string{"points": "What it costs.", "amount": "What it's worth in money, or 0 for something that staff hand over."}
+	rewardFields    = map[string]string{
+		"points": "What it costs.", "kind": "amount for money off or something that staff hand over, percentage, or free_item.",
+		"amount": "For amount, what it's worth in money, or 0 for something that staff hand over.", "percent_off": "For percentage, hundredths of a percent, so 1000 is 10%.",
+		"applies_to":        "What it's good for, or an empty list for everything. Each one has a kind, which is product, tag, or collection, and an id, or a tag for a tag. goods_find looks them up.",
+		"applies_to[].kind": "product, tag, or collection.", "applies_to[].id": "The ID of the product or the collection.", "applies_to[].tag": "The tag, when kind is tag.",
+		"applies_to[].name": "Left out. Slate fills it in.", "highest_price": "The most that an item can cost to count, or 0 for no limit.",
+		"most_off": "For percentage, the most that comes off, or 0 for no limit.",
+	}
 )

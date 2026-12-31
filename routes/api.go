@@ -90,6 +90,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	shop.Get("/account/store-credit", storefront.IndexStoreCredit)
 	shop.Get("/account/rewards", storefront.ShowRewards)
 	shop.Post("/account/redemptions", storefront.StoreRedemption)
+	shop.Delete("/account/coupons/{coupon}", storefront.DestroyCoupon)
 	shop.Get("/account/prices", storefront.IndexPrices)
 	shop.Put("/account/birthday", storefront.UpdateBirthday)
 	signIns.Post("/account/referral", storefront.StoreReferral)

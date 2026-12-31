@@ -219,7 +219,7 @@ func planRewards(ctx context.Context, settings models.TextSettings) error {
 				select coalesce(max(id), 0) as last from points_entries where store_id = s.store_id and customer_id = c.id and kind = 'redeemed'
 			) spent
 			where s.store_id = ? and s.granted and exists (
-				select 1 from points_entries p where p.store_id = s.store_id and p.customer_id = c.id and p.points > 0 and p.kind <> 'imported'
+				select 1 from points_entries p where p.store_id = s.store_id and p.customer_id = c.id and p.points > 0 and p.kind not in ('imported', 'returned')
 					and p.id > spent.last and p.created_at > greatest(s.joined_at, ?)
 			)
 		) f

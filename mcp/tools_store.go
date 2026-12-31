@@ -32,6 +32,10 @@ var homeTools = []Tool{
 		Name: "variants_find", Title: "Find a variant quickly", Route: "GET /lookups/variants",
 		Text: "Finds a few variants that can be on a shelf, by title, SKU, or barcode, and returns their IDs. It leaves out bundles.",
 	},
+	{
+		Name: "goods_find", Title: "Find what a discount or a reward can be for", Route: "GET /lookups/goods",
+		Text: "Finds a few products, tags, and collections by name. goods_id is the id that applies_to takes for a product or a collection.",
+	},
 }
 
 const (

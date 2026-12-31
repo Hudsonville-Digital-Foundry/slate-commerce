@@ -57,7 +57,7 @@ func welcome(ctx context.Context, program *models.RewardProgram) error {
 	}
 
 	for _, id := range joined {
-		_, err := add(ctx, models.PointsEntry{
+		_, err := add(ctx, &models.PointsEntry{
 			CustomerID: id, Points: program.JoinPoints, Kind: models.PointsJoined, Note: "Welcome", Key: fmt.Sprintf("joined:%d", id),
 		})
 		if err != nil {
@@ -89,7 +89,7 @@ func celebrate(ctx context.Context, program *models.RewardProgram) error {
 	}
 
 	for _, b := range birthdays {
-		_, err := add(ctx, models.PointsEntry{
+		_, err := add(ctx, &models.PointsEntry{
 			CustomerID: b.ID, Points: program.BirthdayPoints, Kind: models.PointsBirthday, Note: "Happy birthday",
 			Key: fmt.Sprintf("birthday:%d:%d", b.ID, b.Year),
 		})
@@ -127,7 +127,7 @@ func rewardReferrals(ctx context.Context, storeID int64) error {
 				}
 
 				e.Kind = models.PointsReferral
-				if _, err := add(ctx, e); err != nil {
+				if _, err := add(ctx, &e); err != nil {
 					return err
 				}
 			}

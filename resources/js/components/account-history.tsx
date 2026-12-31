@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { account, type History, repairStates, slate, stateOfOrder, stateOfSubscription } from '@/lib/account';
 import { endDay } from '@/lib/consignment';
 import { span } from '@/lib/events';
+import { describeLimits } from '@/lib/goods';
 import { formatDay, formatMoney } from '@/lib/money';
 import { newKey } from '@/lib/utils';
 
@@ -352,7 +353,7 @@ export function RewardsPanel({ rewards, onChange }: { rewards: Rewards; onChange
     const { standing, birthday, referral } = rewards;
     const money = (amount: number) => formatMoney(amount, rewards.currency);
 
-    const redeem = (id: number, amount: number, key: string, onRedeemed: () => void) =>
+    const redeem = ({ id, amount, gives }: Offered, key: string, onRedeemed: () => void) =>
         attempt(
             async () => {
                 const changed = await slate.account.redeem(id, key);
@@ -360,7 +361,9 @@ export function RewardsPanel({ rewards, onChange }: { rewards: Rewards; onChange
                 onChange(changed);
                 await account.load();
             },
-            `You have ${money(amount)} more store credit.`,
+            gives === 'coupon'
+                ? 'It’s yours. Add what you want to your cart, and use it at checkout.'
+                : `You have ${money(amount)} more store credit.`,
         );
 
     return (
@@ -387,12 +390,42 @@ export function RewardsPanel({ rewards, onChange }: { rewards: Rewards; onChange
                             key={reward.id}
                             reward={reward}
                             missing={reward.points - rewards.points}
-                            amount={money(reward.amount)}
+                            money={money}
                             busy={busy}
-                            onRedeem={(key, onRedeemed) => redeem(reward.id, reward.amount, key, onRedeemed)}
+                            onRedeem={(key, onRedeemed) => redeem(reward, key, onRedeemed)}
                         />
                     ))}
                 </ul>
+            )}
+            {rewards.coupons.length > 0 && (
+                <section className="grid gap-3 border-t pt-5" aria-labelledby="coupons">
+                    <h3 id="coupons" className="font-semibold">
+                        Ready to use
+                    </h3>
+                    <p>You’ll find these at checkout. Each one works once.</p>
+                    <ul className="divide-y">
+                        {rewards.coupons.map((coupon) => (
+                            <Row
+                                key={coupon.id}
+                                title={coupon.name}
+                                about={describeLimits(coupon, money)}
+                                state={coupon.code}
+                            >
+                                <LinkButton
+                                    disabled={busy}
+                                    onClick={() =>
+                                        void attempt(
+                                            async () => onChange(await slate.account.returnCoupon(coupon.id)),
+                                            'You have your points back.',
+                                        )
+                                    }
+                                >
+                                    Give it back for the points
+                                </LinkButton>
+                            </Row>
+                        ))}
+                    </ul>
+                </section>
             )}
             {referral && (
                 <section className="grid gap-3 border-t pt-5" aria-labelledby="friends">
@@ -433,35 +466,37 @@ export function RewardsPanel({ rewards, onChange }: { rewards: Rewards; onChange
     );
 }
 
+type Offered = Rewards['rewards'][number];
+
 interface OfferProps {
-    reward: Rewards['rewards'][number];
+    reward: Offered;
     /** How many points the customer still needs. */
     missing: number;
-    amount: string;
+    money: (amount: number) => string;
     busy: boolean;
     onRedeem: (key: string, onRedeemed: () => void) => Promise<void>;
 }
 
-function Offer({ reward, missing, amount, busy, onRedeem }: OfferProps) {
+function Offer({ reward, missing, money, busy, onRedeem }: OfferProps) {
     // Pressing twice, or again after the connection dropped, uses the points once...
     const [key, setKey] = useState(newKey);
 
     return (
         <Row
             title={reward.name}
-            about={points(reward.points)}
+            about={[points(reward.points), describeLimits(reward, money)].filter(Boolean).join('. ')}
             state={
-                missing > 0 ? `${missing.toLocaleString()} to go` : reward.amount === 0 && 'Ask for it at the counter'
+                missing > 0 ? `${missing.toLocaleString()} to go` : reward.gives === '' && 'Ask for it at the counter'
             }
         >
-            {missing <= 0 && reward.amount > 0 && (
+            {missing <= 0 && reward.gives !== '' && (
                 <Button
                     size="sm"
                     className="w-fit"
                     disabled={busy}
                     onClick={() => onRedeem(key, () => setKey(newKey()))}
                 >
-                    Get {amount} of store credit
+                    {reward.gives === 'credit' ? `Get ${money(reward.amount)} of store credit` : 'Get this'}
                 </Button>
             )}
         </Row>

@@ -14,6 +14,8 @@ interface Props {
     quote: Quote;
     /** Whoever is signed in, with the addresses that the store delivers to. */
     customer: { email: string; addresses: Address[] } | null;
+    /** What they got for their points and can use now. */
+    coupons: { code: string; name: string }[];
     payments: { id: string; label: string }[];
     countries: string[];
     regions: Regions;
@@ -36,6 +38,7 @@ export default function Show({
     cart,
     quote: initial,
     customer,
+    coupons,
     payments,
     countries,
     regions,
@@ -111,7 +114,8 @@ export default function Show({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [api, country, region, postalCode, city, address1, data.shipping_rate_id, data.use_store_credit, attempt]);
 
-    const applyCode = async () => {
+    const applyCode = async (code: string) => {
+        setCode(code);
         try {
             setQuote(await send<Quote>('PUT', `${api}/discount`, { code }));
             setAttempt((n) => n + 1);
@@ -366,11 +370,11 @@ export default function Show({
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter') {
                                         event.preventDefault();
-                                        void applyCode();
+                                        void applyCode(code);
                                     }
                                 }}
                             />
-                            <Button type="button" variant="outline" onClick={() => void applyCode()}>
+                            <Button type="button" variant="outline" onClick={() => void applyCode(code)}>
                                 Apply
                             </Button>
                         </div>
@@ -378,6 +382,33 @@ export default function Show({
                             <p role="alert" className="text-xs text-destructive">
                                 {codeProblem.message}
                             </p>
+                        )}
+                        {coupons.length > 0 && (
+                            <section className="mt-2 grid gap-2 text-sm" aria-labelledby="coupons">
+                                <h2 id="coupons" className="font-medium">
+                                    Your rewards
+                                </h2>
+                                <ul className="grid gap-2">
+                                    {coupons.map((coupon) => {
+                                        const used = quote.discount_code === coupon.code;
+
+                                        return (
+                                            <li key={coupon.code} className="flex items-center justify-between gap-3">
+                                                <span className="min-w-0 break-words">{coupon.name}</span>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    aria-label={`${used ? 'Take off' : 'Use'} ${coupon.name}`}
+                                                    onClick={() => void applyCode(used ? '' : coupon.code)}
+                                                >
+                                                    {used ? 'Take off' : 'Use'}
+                                                </Button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </section>
                         )}
                     </div>
                     <Totals

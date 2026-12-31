@@ -19,6 +19,8 @@ const (
 	PointsReferral = "referral"
 	// PointsImported is what a customer had in another system.
 	PointsImported = "imported"
+	// PointsReturned is for a coupon that a customer didn't use after all.
+	PointsReturned = "returned"
 )
 
 // OnBirthday matches the customers c whose birthday is on the date b.day. Who
@@ -61,6 +63,15 @@ type RewardProgram struct {
 	UpdatedAt time.Time `json:"-"`
 }
 
+// The kinds of rewards.
+const (
+	// RewardAmount is money off, or something that staff hand over when its
+	// amount is 0.
+	RewardAmount     = "amount"
+	RewardPercentage = "percentage"
+	RewardFreeItem   = "free_item"
+)
+
 // Reward is something that customers get for their points.
 type Reward struct {
 	model.Model
@@ -71,11 +82,29 @@ type Reward struct {
 	Points  int64  `json:"points"`
 	// Amount is what the reward is worth in money, or 0 for something that
 	// staff hand over.
-	Amount    int64     `json:"amount"`
+	Amount int64 `json:"amount"`
+	// Kind is amount, percentage, or free_item.
+	Kind string `json:"kind" db:",default"`
+	// PercentOff is in hundredths of a percent.
+	PercentOff int64 `json:"percent_off"`
+	// The limits work like those of a Discount.
+	AppliesTo    db.JSON[[]Goods] `json:"applies_to" db:",default"`
+	HighestPrice int64            `json:"highest_price"`
+	MostOff      int64            `json:"most_off"`
+
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"-"`
 	UpdatedAt time.Time `json:"-"`
 }
+
+// Coupon reports whether customers get a code for this reward online. Money
+// that is good for everything becomes store credit instead.
+func (r Reward) Coupon() bool {
+	return r.Kind == RewardPercentage || r.Kind == RewardFreeItem || r.Amount > 0 && (len(r.AppliesTo.V) > 0 || r.HighestPrice > 0)
+}
+
+// Online reports whether customers can get this reward without staff.
+func (r Reward) Online() bool { return r.Amount > 0 || r.Coupon() }
 
 // RewardAccount is a customer's part in the rewards of one store.
 type RewardAccount struct {

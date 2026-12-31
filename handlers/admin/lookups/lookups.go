@@ -12,6 +12,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/singles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
+	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
 
 type search struct {
@@ -146,4 +147,42 @@ func IndexVariants(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(map[string]any{"data": data})
+}
+
+// goods is something that a discount or a reward can be for.
+type goods struct {
+	// ID only tells the results apart.
+	ID   int64  `json:"id"`
+	Kind string `json:"kind"`
+	// GoodsID is empty for a tag.
+	GoodsID int64  `json:"goods_id"`
+	Name    string `json:"name"`
+}
+
+// IndexGoods finds products, and the tags and collections that stand for many.
+func IndexGoods(r *web.Request) *web.Response {
+	q, err := r.Query[search]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	text := strings.TrimSpace(q.Search)
+	found, err := db.Select[goods](r, `
+		select row_number() over (order by place, name, goods_id) as id, kind, goods_id, name from (
+			(select 1 as place, 'collection' as kind, id as goods_id, title as name from collections
+				where store_id = ? and strpos(lower(title), lower(?)) > 0 order by title, id limit 10)
+			union all
+			(select 2, 'tag', 0, min(tag) from products p cross join jsonb_array_elements_text(p.tags) as tag
+				where p.deleted_at is null and strpos(lower(tag), lower(?)) > 0 group by slate_tag_key(tag) order by min(tag) limit 10)
+			union all
+			(select 3, 'product', p.id, p.title from products p
+				where p.deleted_at is null and p.status <> 'archived' and (strpos(lower(p.title), lower(?)) > 0
+					or exists (select 1 from variants v where v.product_id = p.id and v.deleted_at is null and (lower(v.sku) = lower(?) or v.barcode = ? and v.barcode <> '')))
+				order by p.title, p.id limit 20)
+		) f order by id`, store.Managed(r).ID, text, text, text, text, text)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{"data": append([]goods{}, found...)})
 }

@@ -11,7 +11,26 @@ const (
 	DiscountPercentage   = "percentage"
 	DiscountFixedAmount  = "fixed_amount"
 	DiscountFreeShipping = "free_shipping"
+	// DiscountFreeItem gives one item. Customers only get it for their points.
+	DiscountFreeItem = "free_item"
 )
+
+const (
+	GoodsProduct    = "product"
+	GoodsTag        = "tag"
+	GoodsCollection = "collection"
+)
+
+// Goods is a product, everything with a tag, or everything in a collection.
+type Goods struct {
+	// Kind is product, tag, or collection.
+	Kind string `json:"kind"`
+	// ID is that of the product or the collection.
+	ID  int64  `json:"id,omitzero"`
+	Tag string `json:"tag,omitzero"`
+	// Name is only filled in to show it.
+	Name string `json:"name,omitzero"`
+}
 
 // Discount applies to a cart when a shopper enters one of its codes. Value is in hundredths of a percent for
 // a percentage, and in the currency's smallest unit for a fixed amount.
@@ -31,6 +50,15 @@ type Discount struct {
 	EndsAt          *time.Time `json:"ends_at"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+	// AppliesTo is empty for everything. HighestPrice is the most that an item
+	// can cost, and MostOff the most that comes off in all, or 0 for no limit.
+	AppliesTo    db.JSON[[]Goods] `json:"applies_to" db:",default"`
+	HighestPrice int64            `json:"highest_price"`
+	MostOff      int64            `json:"most_off"`
+	// CustomerID is set for a coupon that only this customer can use, and
+	// PointsEntryID is where they paid for it.
+	CustomerID    *int64 `json:"-"`
+	PointsEntryID *int64 `json:"-"`
 
 	Codes []DiscountCode `json:"codes,omitzero" model:"has_many"`
 }
@@ -43,6 +71,15 @@ func (d Discount) Runs(at time.Time) bool {
 // UsedUp reports whether a discount reached its limit.
 func (d Discount) UsedUp() bool {
 	return d.UsageLimit != nil && d.UsedCount >= *d.UsageLimit
+}
+
+// Fits reports whether the price of an item is within the discount's limit.
+func (d Discount) Fits(price int64) bool { return d.HighestPrice == 0 || price <= d.HighestPrice }
+
+// OfStaff narrows discounts to those that staff made, without the coupons that
+// customers got for their points.
+func OfStaff(query *model.Builder[Discount]) *model.Builder[Discount] {
+	return query.WhereNull("customer_id")
 }
 
 type DiscountCode struct {
@@ -97,4 +134,9 @@ type TaxRate struct {
 	AppliesToShipping bool      `json:"applies_to_shipping"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
+}
+
+// CodesOfStaff are the codes that staff made for a store.
+func CodesOfStaff(storeID int64) *model.Builder[DiscountCode] {
+	return model.Query[DiscountCode]().WhereRaw("discount_id in (select id from discounts where store_id = ? and customer_id is null)", storeID)
 }
