@@ -17,7 +17,7 @@ finish() {
     rm -f "$work/visiting"
     [ "$code" = 0 ] || (cd "$work/store" 2>/dev/null && docker compose --profile '*' logs --tail 40) || true
     (cd "$work/store" 2>/dev/null && docker compose --profile '*' down --volumes > /dev/null 2>&1) || true
-    docker rm -f slate-test-registry slate-test-releases > /dev/null 2>&1 || true
+    docker rm -f slate-test-registry slate-test-releases slate-test-bucket > /dev/null 2>&1 || true
     rm -rf "$work"
     [ "$code" = 0 ] && echo "The installer works." || echo "Failed."
     exit "$code"
@@ -156,6 +156,124 @@ key=$(grep ^APP_KEY= .env)
 ./slate backup
 backup=$(ls backups/slate-*.tar.gz)
 expect "Permissions of the backup" "$(stat -c %a "$backup")" 600
+cp "$backup" "$work/kept.tar.gz"
+backup=$work/kept.tar.gz
+
+step Copy backups to another place
+# Takes whatever is put in it, a part at a time, like a storage service does.
+cat > "$work/bucket.py" <<'END'
+import http.server, os, urllib.parse
+
+class Bucket(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def answer(self, status, body=b"", **headers):
+        self.send_response(status)
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def handle_one(self):
+        address = urllib.parse.urlsplit(self.path)
+        file, query = "/files/" + "/".join(address.path.split("/")[2:]), urllib.parse.parse_qs(address.query, keep_blank_values=True)
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if "Authorization" not in self.headers or os.path.exists("/files/closed"):
+            return self.answer(403)
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        if self.command == "POST" and "uploads" in query:
+            open(file + ".parts", "wb").close()
+            return self.answer(200, b"<InitiateMultipartUploadResult><UploadId>1</UploadId></InitiateMultipartUploadResult>")
+        if self.command == "POST":
+            os.rename(file + ".parts", file)
+            return self.answer(200, b"<CompleteMultipartUploadResult><ETag>1</ETag></CompleteMultipartUploadResult>")
+        if self.command == "PUT":
+            with open(file + ".parts" if "partNumber" in query else file, "ab" if "partNumber" in query else "wb") as f:
+                f.write(body)
+            return self.answer(200, ETag='"1"')
+        if self.command == "DELETE":
+            if os.path.exists(file):
+                os.remove(file)
+            return self.answer(204)
+        self.answer(404)
+
+    do_GET = do_HEAD = do_PUT = do_POST = do_DELETE = handle_one
+
+http.server.ThreadingHTTPServer(("", 9000), Bucket).serve_forever()
+END
+mkdir "$work/bucket"
+chmod 777 "$work/bucket"
+chmod a+r "$work/bucket.py"
+docker run -d --name slate-test-bucket --user "$(id -u)" --network "$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$(docker compose ps -q db)")" \
+    -v "$work/bucket.py:/bucket.py:ro" -v "$work/bucket:/files" python:3.13-alpine python /bucket.py > /dev/null
+files 'head -c 20000000 /dev/urandom > storage/app/public/large'
+# An owner saves the bucket in the admin, which encrypts its keys.
+cat > "$work/owner.py" <<'END'
+import json, sys, urllib.error, urllib.parse, urllib.request
+
+class Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None
+
+browser, cookies = urllib.request.build_opener(Stay), {}
+
+def ask(method, page, data=None):
+    request = urllib.request.Request("http://127.0.0.1:8123" + page, method=method, data=data and json.dumps(data).encode(), headers={
+        "Host": "shop.example.com", "X-Forwarded-Proto": "https", "Accept": "application/json", "Content-Type": "application/json",
+        "Origin": "https://shop.example.com", "Cookie": "; ".join(f"{name}={value}" for name, value in cookies.items()),
+        "X-XSRF-TOKEN": urllib.parse.unquote(cookies.get("XSRF-TOKEN", "")),
+    })
+    try:
+        answer = browser.open(request)
+    except urllib.error.HTTPError as error:
+        answer = error
+    for cookie in answer.headers.get_all("Set-Cookie") or []:
+        name, _, value = cookie.split(";")[0].partition("=")
+        cookies[name] = value
+    if answer.status >= 400:
+        sys.exit(f"{method} {page}: {answer.status} {answer.read().decode()[:500]}")
+
+link = sys.argv[1]
+ask("GET", link)
+ask("POST", link, {"name": "Robin", "email": "robin@example.com", "password": "correct horse battery staple 42"})
+for folder in "one", "two":
+    ask("POST", "/admin/backups/places", {"name": "backups", "endpoint": "http://slate-test-bucket:9000", "region": "auto", "path_style": True,
+        "access_key": "key", "secret_key": "secret", "folder": folder, "keep": 1 if folder == "one" else None})
+ask("PUT", "/admin/backups/plan", {"enabled": True, "every_hours": 24, "hour": 2, "time_zone": "America/Detroit", "keep": 2})
+END
+python3 "$work/owner.py" "$(./slate setup:link | sed 's#^https://shop.example.com##')"
+copies() { sql "select string_agg(status, ' ' order by b.id, c.backup_place_id) from backup_copies c join backups b on b.id = c.backup_id"; }
+sleep 1
+asks backup 2
+cron
+expect "State" "$(says BACKUP_STATE)" "done"
+expect "Copies" "$(copies)" "done done"
+newest=$(ls backups/slate-*.tar.gz | tail -n 1)
+cmp "$newest" "$work/bucket/one/${newest##*/}"
+cmp "$newest" "$work/bucket/two/${newest##*/}"
+sleep 1
+./slate backup --keep 2
+expect "Copies" "$(copies)" "deleted done done done"
+expect "Backups in the place that keeps one" "$(ls "$work/bucket/one" | wc -l | tr -d ' ')" 1
+expect "Backups that are still here" "$(sql 'select count(*) from backups where on_server')" "$(ls backups/slate-*.tar.gz | wc -l | tr -d ' ')"
+touch "$work/bucket/closed"
+sleep 1
+asks backup 3
+cron && { echo "A backup that wasn't copied counts as done."; exit 1; }
+expect "State" "$(says BACKUP_STATE)" failed
+expect "Copies" "$(copies)" "deleted done done done failed failed"
+rm "$work/bucket/closed"
+sql "alter table backups rename to hidden"
+sleep 1
+asks backup 3
+cron && { echo "A backup that Slate couldn't take note of counts as done."; exit 1; }
+expect "State" "$(says BACKUP_STATE)" failed
+sql "alter table hidden rename to backups"
+sql "delete from backup_places"
+docker rm -f slate-test-bucket > /dev/null
+files 'rm storage/app/public/large'
 
 step Update at night while visitors keep coming
 before=$(configurations)
@@ -249,7 +367,7 @@ cron
 expect "Automatic updates" "$(grep -c 'update --auto' "$work/crontab") $(says AUTOMATIC)" "1 on"
 
 step Refuse what the admin never asks for
-for what in 'update v0.0.1' 'update ../v0.0.2' 'update v0.0.9/../v0.0.4' 'update v0.0.9;touch broken' 'restore backups' 'rollback'; do
+for what in 'update v0.0.1' 'update ../v0.0.2' 'update v0.0.9/../v0.0.4' 'update v0.0.9;touch broken' 'restore backups' 'rollback' 'backup' 'backup 0' 'backup 5 6' 'backup ../5'; do
     asks "$what"
     cron && { echo "It did: $what"; exit 1; }
     expect "Requests that are left" "$(ls updater/requests)" ""

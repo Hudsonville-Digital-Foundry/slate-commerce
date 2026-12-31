@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/react'
 import { type FormEvent, type ReactNode, useEffect } from 'react';
 
 import { Notice } from '@/components/admin';
+import { type BackupProps, BackupSettings } from '@/components/backups';
 import { DeliveryRates, type ShippingRate } from '@/components/delivery-rates';
 import { type Account, AccountForm, TestEmail } from '@/components/email-account';
 import { CheckField } from '@/components/field';
@@ -22,7 +23,7 @@ interface Kind {
     on: boolean;
 }
 
-interface Props extends Partial<TaxProps> {
+interface Props extends Partial<TaxProps>, Partial<BackupProps> {
     step: StepID | 'kinds' | 'finish';
     /** The ones that whoever is signed in may do. */
     steps: SetupStep[];
@@ -251,7 +252,7 @@ function Step({ done, ...props }: Props & { done: boolean }) {
         case 'order':
             return <OrderStep order={props.order} />;
         case 'backups':
-            return <BackupsStep />;
+            return <BackupsStep {...props} />;
         default:
             return null;
     }
@@ -409,24 +410,32 @@ function LiveStep({ modules = [], test_payments: testing = [], test_tax: testTax
     );
 }
 
-function BackupsStep() {
+function BackupsStep({ installed, listens, plan, places, backups, state }: Props) {
     return (
-        <Card>
-            <CardContent className="grid gap-4 text-sm">
-                <ol className="grid list-decimal gap-2 pl-5">
-                    <li>
-                        Have your server run <code>./slate backup --keep 14</code> every night.
-                    </li>
-                    <li>Copy each backup to another place, so you still have it if you lose the server.</li>
-                    <li>Restore one on a spare machine. You don&rsquo;t know that a backup works until you have.</li>
-                </ol>
-                <Button asChild variant="outline" className="w-fit">
-                    <a href={guide('backups')} target="_blank" rel="noreferrer">
-                        Read the guide
-                    </a>
-                </Button>
-            </CardContent>
-        </Card>
+        <>
+            {plan && state && (
+                <BackupSettings
+                    installed={installed ?? false}
+                    listens={listens ?? false}
+                    plan={plan}
+                    places={places ?? []}
+                    backups={backups ?? []}
+                    state={state}
+                />
+            )}
+            <p className="text-sm text-muted-foreground">
+                Before you open, restore one on a spare machine. You don&rsquo;t know that a backup works until you
+                have.{' '}
+                <a
+                    href={`${guide('backups')}#rehearsing-a-restore`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-foreground underline underline-offset-4"
+                >
+                    How to rehearse it
+                </a>
+            </p>
+        </>
     );
 }
 

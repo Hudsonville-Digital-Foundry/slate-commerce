@@ -31,7 +31,7 @@ We haven't measured Slate under the load of a busy store yet, so treat these num
 
 - An [update](updating.md#updating) runs the old and the new version next to each other for a moment, so Slate needs its memory twice.
 - [Converting a video](images.md#videos-and-animations) keeps half of the processor busy until it is done.
-- Backups are kept on the same disk until you delete them. Fourteen of them take fourteen times the size of your store.
+- Backups are kept on the same disk, and you choose how many. Fourteen of them take fourteen times the size of your store.
 
 The [system monitor](monitor.md) shows what your store really uses, and warns you in the admin from 90% on.
 
@@ -62,7 +62,7 @@ A server in the building does one thing a data center can't: the people at your 
 | :-- | :-- |
 | Every day | Nothing, if backups and the uptime check run by themselves |
 | Every week | Look at **System monitor** and at `updates.log`, or update by hand |
-| Every month | Install your server's own updates and restart it at a quiet hour. Check that last night's backup reached the other place. |
+| Every month | Install your server's own updates and restart it at a quiet hour. Check under **System**, then **Backups**, that last night's backup reached the other place. |
 | Twice a year | [Rehearse a restore](backups.md#rehearsing-a-restore) from start to finish |
 
 Restarting the server closes the store for as long as it takes to start. Slate, the proxy, and the database come back by themselves, as long as Docker starts with the server. It does after a standard install of Docker.

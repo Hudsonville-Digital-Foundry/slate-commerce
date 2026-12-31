@@ -16,6 +16,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/alerts"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/repairs"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/wholesale"
+	"github.com/hudsonville-digital-foundry/slate-commerce/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/money"
 	"github.com/hudsonville-digital-foundry/slate-commerce/outbox"
@@ -83,6 +84,7 @@ func sendAlert(ctx context.Context, name string, event outbox.Event) error {
 		outbox.OrderPaid: aboutOrder, outbox.OrderOwed: aboutOrder, outbox.StockLow: aboutStock,
 		outbox.RepairReceived: aboutRepair, outbox.RepairAnswered: aboutAnswer, outbox.ApplicationReceived: aboutApplication,
 		outbox.SyncStopped: aboutSync, outbox.SyncResumed: aboutSync,
+		outbox.BackupFailed: aboutBackup,
 	}[event.Topic]
 
 	message, err := describe(ctx, user, event)
@@ -337,6 +339,25 @@ func aboutSync(ctx context.Context, user models.User, event outbox.Event) (*Aler
 		message.Title = connection.Name + " stopped syncing"
 		message.Text = "It hasn't worked for " + roughly(about.Lasted()) + ". Slate keeps trying by itself. Until it's back, stock and prices may be out of date, and you could sell something online that's already gone.\n\nThis is what went wrong: " + about.Reason
 	}
+
+	return message, nil
+}
+
+func aboutBackup(ctx context.Context, _ models.User, event outbox.Event) (*Alert, error) {
+	var about backups.Failure
+	if err := json.Unmarshal(event.Data, &about); err != nil {
+		return nil, err
+	}
+
+	message, err := newAlert(ctx, models.FirstStore)
+	if err != nil {
+		return nil, err
+	}
+
+	message.storeID = 0
+	message.Title = "Your backups need a look"
+	message.Text = about.Reason + "\n\nYour store works as usual, but if the server broke now, you could lose what happened since your last good backup."
+	message.Action, message.URL = "Open your backups", "/backups"
 
 	return message, nil
 }

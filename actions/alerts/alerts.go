@@ -21,6 +21,7 @@ const (
 	Repairs      = "repairs"
 	Applications = "applications"
 	Sync         = "sync"
+	Backups      = "backups"
 )
 
 // Kind is something that staff can get an email about.
@@ -46,6 +47,7 @@ var Kinds = []Kind{
 	{ID: Repairs, Name: "Repairs", Help: "When a colleague takes one in, and when a customer answers an estimate.", topics: []string{outbox.RepairReceived, outbox.RepairAnswered}, desk: "repairs", needs: access.ViewRepairs},
 	{ID: Applications, Name: "Wholesale applications", Help: "When a business asks for an account.", topics: []string{outbox.ApplicationReceived}, desk: "wholesale", needs: access.ViewWholesale},
 	{ID: Sync, Name: "Sync stopped", Help: "When a system you sync with hasn't worked for 15 minutes, or needs you to sign in again. You'll hear when it's back, too.", topics: []string{outbox.SyncStopped, outbox.SyncResumed}, needs: access.ViewSync},
+	{ID: Backups, Name: "Backup problems", Help: "When a backup that was due isn't there, or couldn't be copied to its other places. You get one email, not one every night.", topics: []string{outbox.BackupFailed}, needs: access.ManageSystem},
 }
 
 // Topics are the events that alerts are about.
@@ -95,13 +97,13 @@ func Offered(ctx context.Context, user models.User) ([]Kind, error) {
 }
 
 // Chosen lists the kinds that someone wants. Until they choose, owners hear
-// about new orders and stopped syncs, and nobody else gets anything.
+// about new orders, stopped syncs, and backup problems, and nobody else gets anything.
 func Chosen(user models.User) []string {
 	switch {
 	case user.Alerts != nil:
 		return user.Alerts.V
 	case user.Role == models.RoleOwner:
-		return []string{Orders, Sync}
+		return []string{Orders, Sync, Backups}
 	}
 
 	return []string{}

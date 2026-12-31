@@ -10,6 +10,7 @@ import (
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/access"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/sites"
+	"github.com/hudsonville-digital-foundry/slate-commerce/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/mailers"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/module"
@@ -46,8 +47,7 @@ type check struct {
 	needs access.Permission
 	// applies is nil for what every store needs.
 	applies func(*store.Store) bool
-	// done is nil for what Slate can't see for itself.
-	done func(context.Context) (bool, error)
+	done    func(context.Context) (bool, error)
 }
 
 var checks = []check{
@@ -60,7 +60,7 @@ var checks = []check{
 	{Site, access.PublishSite, nil, hasSite},
 	{TestOrder, access.ViewOrders, nil, wasPaid},
 	{Live, access.ManageModules, inProduction, takesMoney},
-	{Backups, access.ManageSystem, nil, nil},
+	{Backups, access.ManageSystem, nil, backedUp},
 }
 
 // Permissions are those that let someone do a part of the setup. Seeing orders
@@ -93,10 +93,8 @@ func Steps(ctx context.Context) ([]Step, error) {
 		}
 
 		step := Step{ID: c.id, Waived: waived[c.id], Mine: may.Can(c.needs)}
-		if c.done != nil {
-			if step.Done, err = c.done(ctx); err != nil {
-				return nil, err
-			}
+		if step.Done, err = c.done(ctx); err != nil {
+			return nil, err
 		}
 		steps = append(steps, step)
 	}
@@ -200,4 +198,17 @@ func takesMoney(ctx context.Context) (bool, error) {
 	testTax, err := module.From(ctx).TestTax(ctx)
 
 	return testTax == "", err
+}
+
+// backedUp waits for a backup that arrived somewhere else, because settings
+// alone don't bring a store back.
+func backedUp(ctx context.Context) (bool, error) {
+	settings, err := backups.Load(ctx)
+	if err != nil || !settings.Enabled {
+		return false, err
+	}
+
+	state, err := backups.Look(ctx)
+
+	return state.Safe, err
 }

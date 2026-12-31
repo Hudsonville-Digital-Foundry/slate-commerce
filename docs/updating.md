@@ -36,9 +36,9 @@ The installer sets this up. If you installed Slate before this page existed, upd
 ./slate admin-updates on
 ```
 
-To keep updates out of the admin, run `./slate admin-updates off`.
+To keep updates out of the admin, run `./slate admin-updates off`. The admin can't make [backups](backups.md) then either.
 
-Slate itself can't touch your server. It leaves a note in the folder `updater/requests`, and the server's cron looks there every minute. All it accepts is a newer published version of Slate, or automatic updates on or off. So someone who gets into your admin can't install anything else.
+Slate itself can't touch your server. It leaves a note in the folder `updater/requests`, and the server's cron looks there every minute. All it accepts is a newer published version of Slate, automatic updates on or off, or a new backup. So someone who gets into your admin can't install anything else.
 
 Once a day, Slate asks GitHub which versions are out. GitHub sees your server's address, and nothing about your store. To stop that, set `UPDATE_CHECK=false` in [`.env`](configuration.md). A [paused](#switching-a-restored-store-on) store doesn't ask either.
 
@@ -100,11 +100,9 @@ This undoes the last update, also without interrupting the store. Orders and cha
 
 A backup is one file with the database, product images, the files you sell, your site, the settings, and `APP_KEY`. Anyone who has it can read your customers' details and your keys. Copy it to another place, because a backup on the same server is lost with the server. Images in a [bucket](images.md#backups) aren't part of it.
 
-[Planning your backups](backups.md) helps you decide how often, where to keep copies and how to protect them. To make one every night at 2, add this line with `crontab -e`:
+[Planning your backups](backups.md) helps you decide how often, where to keep copies, and how to protect them.
 
-```
-0 2 * * * /path/to/slate/slate backup --keep 14
-```
+You don't have to run this yourself. In the admin, under **System**, then **Backups**, you choose when Slate makes one and which storage buckets get a copy. A backup that you start on the server with `./slate backup` goes to those places too. The ones that an update makes first stay on the server.
 
 ## Restoring
 

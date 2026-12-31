@@ -64,6 +64,9 @@ const (
 	SyncStopped = "sync.stopped"
 	SyncResumed = "sync.resumed"
 
+	// BackupFailed tells staff that a backup wasn't made or copied.
+	BackupFailed = "backup.failed"
+
 	// ReportDue emails a report to one person.
 	ReportDue = "report.due"
 

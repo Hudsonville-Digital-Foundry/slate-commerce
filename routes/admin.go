@@ -12,6 +12,9 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/applications"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/assistants"
+	adminbackupplaces "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backupplaces"
+	adminbackupplans "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backupplans"
+	adminbackups "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backups"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/brandfiles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/branding"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/campaigns"
@@ -736,6 +739,13 @@ func setupRoutes(route *routing.Router) {
 	updating.Put("/updates", updates.Update)
 	updating.Get("/updates/progress", updates.ShowProgress)
 	updating.Post("/updates/looks", updates.StoreLook)
+
+	updating.Get("/backups", adminbackups.Index)
+	updating.Post("/backups", adminbackups.Store)
+	updating.Put("/backups/plan", adminbackupplans.Update)
+	updating.Post("/backups/places", adminbackupplaces.Store).Timeout(3 * time.Minute)
+	updating.Put("/backups/places/{place}", adminbackupplaces.Update).Timeout(3 * time.Minute)
+	updating.Delete("/backups/places/{place}", adminbackupplaces.Destroy)
 
 	switching.Get("/storage", storage.Show)
 	switching.Put("/storage", storage.Update).Timeout(3 * time.Minute)

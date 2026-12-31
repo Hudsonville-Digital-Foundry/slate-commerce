@@ -157,7 +157,7 @@ var shared = []string{
 	"/settings/locations/{location}", "/settings/boxes/{box}", "/settings/tax-rates/{tax_rate}", "/reports/{report}", "/dashboards/{dashboard}", "/report-emails/{email}",
 	"/choose-password/{token}", "/first-account/{token}", "/setup/{step}", "/assistants/{connection}",
 	// Only for people who work on every store...
-	"/sync/", "/modules/", "/stores/", "/staff/", "/integrations/",
+	"/sync/", "/modules/", "/stores/", "/staff/", "/integrations/", "/backups/",
 }
 
 func TestEveryRecordOfAStoreIsKeptToIt(t *testing.T) {

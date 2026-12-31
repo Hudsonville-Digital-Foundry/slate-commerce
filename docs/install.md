@@ -31,7 +31,7 @@ After that, you sign in at `/admin`.
 Settings are in `.env`. They are explained in [Settings on the server](configuration.md), and every command in [Commands](commands.md). Next:
 
 - [Set up your store](setup.md)
-- [Make backups](backups.md) every night, from the first day, and keep a copy somewhere else
+- [Make backups](backups.md#setting-it-up) every night, from the first day, and keep a copy somewhere else
 - Read [Hosting Slate on your own server](self-hosting.md) for the setup we recommend, and [Keeping your store secure](security.md)
 - [Update](updating.md) with one command when there is a new version, or let Slate do it
 

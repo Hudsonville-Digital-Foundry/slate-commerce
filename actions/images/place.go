@@ -54,7 +54,7 @@ func (p Place) Record(ctx context.Context, save func(ctx context.Context) error)
 		if err != nil {
 			return err
 		}
-		if !now.Bucket.same(p.bucket) {
+		if !now.Bucket.Same(p.bucket) {
 			laravel.ServicesOf[*connection](ctx).settings.Forget()
 
 			return ErrSwitched

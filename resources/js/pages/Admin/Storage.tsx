@@ -2,19 +2,22 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useEffect, useState } from 'react';
 
 import { Notice, PageHeader } from '@/components/admin';
-import { CheckField, SelectField, TextField } from '@/components/field';
+import {
+    type BucketData,
+    BucketFields,
+    type Service,
+    serviceOf,
+    services,
+    settingsFor,
+} from '@/components/bucket-fields';
+import { SelectField, TextField } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const guide = 'https://slate.hudsonvilledigital.com/docs/images/#using-a-bucket-and-a-cdn';
 
-interface Bucket {
-    name: string;
+interface Bucket extends BucketData {
     url: string;
-    endpoint: string;
-    region: string;
-    path_style: boolean;
-    access_key: string;
 }
 
 interface Files {
@@ -38,11 +41,6 @@ interface Props {
     files: Files;
     move: Move;
 }
-
-type Service = 'server' | 's3' | 'r2' | 'other';
-
-const isR2 = (endpoint: string) =>
-    URL.canParse(endpoint) && new URL(endpoint).hostname.endsWith('.r2.cloudflarestorage.com');
 
 export default function Storage({
     uses_bucket: usesBucket,
@@ -82,27 +80,15 @@ function StorageForm({
     hasSecretKey: boolean;
 }) {
     const { errors: pageErrors } = usePage().props;
-    const [service, setService] = useState<Service>(() => {
-        if (!usesBucket) {
-            return 'server';
-        }
-        if (isR2(bucket.endpoint)) {
-            return 'r2';
-        }
-
-        return bucket.endpoint ? 'other' : 's3';
-    });
+    const [service, setService] = useState<Service | 'server'>(() => (usesBucket ? serviceOf(bucket) : 'server'));
     const form = useForm({ ...bucket, secret_key: '' });
     const { data, errors } = form;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.transform((values) => ({
-            ...values,
+            ...(service === 'server' ? values : settingsFor(service, values)),
             uses_bucket: service !== 'server',
-            endpoint: service === 's3' ? '' : values.endpoint,
-            region: service === 'r2' ? 'auto' : values.region === 'auto' ? '' : values.region,
-            path_style: service === 'other' && values.path_style,
         }));
         form.put('/admin/storage', { preserveScroll: true, onSuccess: () => form.setData('secret_key', '') });
     };
@@ -134,51 +120,19 @@ function StorageForm({
                         value={service}
                         options={[
                             ['server', 'On this server'],
-                            ['r2', 'In Cloudflare R2'],
-                            ['s3', 'In Amazon S3'],
-                            ['other', 'In another S3-compatible service'],
+                            ...services.map(([id, name]): [string, string] => [id, `In ${name}`]),
                         ]}
-                        onChange={(value) => setService(value as Service)}
+                        onChange={(value) => setService(value as Service | 'server')}
                     />
                     {service !== 'server' && (
-                        <>
-                            <TextField
-                                label="Bucket"
-                                help="The name of a bucket that's only for this installation."
-                                required
-                                value={data.name}
-                                error={errors.name}
-                                onChange={(name) => form.setData('name', name)}
-                            />
-                            {service !== 's3' && (
-                                <TextField
-                                    label="Address of the service"
-                                    help={
-                                        service === 'r2'
-                                            ? "Cloudflare calls it the S3 API. You'll find it in the bucket's settings."
-                                            : 'Your storage service calls it the endpoint.'
-                                    }
-                                    type="url"
-                                    placeholder={
-                                        service === 'r2'
-                                            ? 'https://<account>.r2.cloudflarestorage.com'
-                                            : 'https://nyc3.digitaloceanspaces.com'
-                                    }
-                                    required
-                                    value={data.endpoint}
-                                    error={errors.endpoint}
-                                    onChange={(endpoint) => form.setData('endpoint', endpoint)}
-                                />
-                            )}
-                            {service !== 'r2' && (
-                                <TextField
-                                    label="Region"
-                                    help="Where the bucket is, such as us-east-1. That's also what Slate uses if you leave it empty."
-                                    value={data.region === 'auto' ? '' : data.region}
-                                    error={errors.region}
-                                    onChange={(region) => form.setData('region', region)}
-                                />
-                            )}
+                        <BucketFields
+                            service={service}
+                            data={data}
+                            errors={errors}
+                            hasSecretKey={hasSecretKey}
+                            keyHelp="It needs to read, write, and delete files in this bucket."
+                            onChange={(change) => form.setData({ ...data, ...change })}
+                        >
                             <TextField
                                 label="Public address"
                                 help={
@@ -193,40 +147,7 @@ function StorageForm({
                                 error={errors.url}
                                 onChange={(url) => form.setData('url', url)}
                             />
-                            <TextField
-                                label="Access key ID"
-                                help={
-                                    service === 's3'
-                                        ? 'It needs to read, write, and delete files in this bucket. Leave both keys empty if your server has an IAM role for that.'
-                                        : 'It needs to read, write, and delete files in this bucket.'
-                                }
-                                autoComplete="off"
-                                required={service !== 's3'}
-                                value={data.access_key}
-                                error={errors.access_key}
-                                onChange={(key) => form.setData('access_key', key)}
-                            />
-                            <TextField
-                                label="Secret access key"
-                                help={
-                                    hasSecretKey
-                                        ? "Slate has one already, and doesn't show it. Leave this empty to keep it."
-                                        : undefined
-                                }
-                                type="password"
-                                autoComplete="new-password"
-                                value={data.secret_key}
-                                error={errors.secret_key}
-                                onChange={(key) => form.setData('secret_key', key)}
-                            />
-                            {service === 'other' && (
-                                <CheckField
-                                    label="The bucket's name goes behind the address, as with MinIO"
-                                    checked={data.path_style}
-                                    onChange={(value) => form.setData('path_style', value)}
-                                />
-                            )}
-                        </>
+                        </BucketFields>
                     )}
                     <Button disabled={form.processing} className="w-fit">
                         {service === 'server' ? 'Save' : form.processing ? 'Trying it…' : 'Try it and save'}
