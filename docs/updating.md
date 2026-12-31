@@ -74,13 +74,13 @@ Major versions wait until you install them yourself. So does a version that didn
 Before some releases there's a test version to try, such as v0.1.0-beta.1. Until v0.1.0 is out, every version is one. You only get one if you ask for it by name, so automatic updates never install one. This installs one on an empty server. [The releases page](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases) has the newest at the top:
 
 ```shell
-curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/download/v0.1.0-beta.13/install.sh | sh
+curl -fsSL https://github.com/Hudsonville-Digital-Foundry/slate-commerce/releases/download/v0.1.0-beta.14/install.sh | sh
 ```
 
 Its database can still change before the release. That's why every update *from* a test version works like a [new major version](#new-major-versions): it closes the store for a few minutes, waits until you start it yourself, and can't be undone with `./slate rollback`. Your products and orders come along. While you have a test version, **Updates** in the admin also tells you about newer ones. To go from one to the next on the server, name it:
 
 ```shell
-./slate update v0.1.0-beta.13
+./slate update v0.1.0-beta.14
 ```
 
 ### Going back
