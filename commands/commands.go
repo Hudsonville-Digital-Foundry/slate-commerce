@@ -14,7 +14,7 @@ var All = []laravel.Command{
 	&ListStores{},
 	&ShowStorage{},
 	&RecordBackup{},
-	&CopyBackup{},
+	&CopyBackup{}, &OpenBackup{},
 	&Pause{},
 	&Resume{},
 }

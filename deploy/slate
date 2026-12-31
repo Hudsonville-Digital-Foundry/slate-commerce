@@ -276,7 +276,8 @@ Usage: ./slate <command>
   rollback               Go back to the version before the last update
   backup [--keep N]      Save everything to backups/, and keep only the newest N.
                          Copies go where you chose in the admin, under Backups.
-  restore <file>         Replace this store with a backup. It starts paused, so
+  restore <file>         Replace this store with a backup. For an encrypted
+                         copy, it asks for your recovery key. It starts paused, so
                          that a copy leaves the real store's customers alone.
                          With --live it doesn't.
   resume                 Switch everything on in a restored store
@@ -594,7 +595,19 @@ restore() {
     [ -f "$file" ] || fail "Name a backup, such as ./slate restore backups/slate-20270101-020000.tar.gz."
 
     work=$(mktemp -d ./.restore.XXXXXX)
-    tar -C "$work" -xzf "$file" database.dump files.tar env compose.yaml slate || fail "$file isn't a complete backup."
+    opened=$file
+    # A copy from another place may be encrypted, which Slate itself can undo...
+    if [ "$(head -c 21 "$file" | tr -d '\0')" = age-encryption.org/v1 ]; then
+        key=${SLATE_RECOVERY_KEY:-}
+        if [ -z "$key" ]; then
+            printf 'This copy is encrypted. Type or paste its recovery key: ' >&2
+            read -r key
+        fi
+        opened=$work/opened.tar.gz
+        { printf '%s\n' "$key"; cat "$file"; } | docker compose run --rm -T --no-deps migrate backups:open > "$opened" ||
+            fail "$file can't be opened with that recovery key. Nothing was changed."
+    fi
+    tar -C "$work" -xzf "$opened" database.dump files.tar env compose.yaml slate || fail "$file isn't a complete backup."
 
     replaced=$(setting SLATE_VERSION)
     restored=$(setting SLATE_VERSION "$work/env")

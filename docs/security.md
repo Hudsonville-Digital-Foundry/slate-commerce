@@ -21,7 +21,6 @@ When you host your own store, you're the one holding your customers' details. No
 What Slate doesn't have yet:
 
 - A record of what each member of staff changed
-- Backups that are encrypted by themselves
 
 Slate hasn't had a security review by an outside party.
 
@@ -61,7 +60,7 @@ A site that Slate hosts is served from the same address as the admin. A script o
 
 ## Backups
 
-A backup holds every customer's details and every key, and it isn't encrypted. Send copies to a private bucket that's only for them, with a key that can't delete anything, and limit who can reach them. See [Protect them like the store](backups.md#protect-them-like-the-store).
+A backup holds every customer's details and every key. Slate encrypts the copies it sends to other places, and the ones on the server are as open as the server is. Send copies to a private bucket that's only for them, with a key that can't delete anything, and limit who can reach them. See [Protect them like the store](backups.md#protect-them-like-the-store).
 
 ## Payments and the law
 

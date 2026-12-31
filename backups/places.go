@@ -29,6 +29,8 @@ type Place struct {
 	images.Bucket
 	Folder string `json:"folder"`
 	Keep   *int   `json:"keep"`
+	// Encrypted is whether a copy there can only be opened with the recovery key.
+	Encrypted bool `json:"encrypted"`
 }
 
 // Label tells staff which one it is.
@@ -38,6 +40,15 @@ func (p Place) Label() string {
 	}
 
 	return p.Name + "/" + p.Folder
+}
+
+// file is what a copy is called there.
+func (p Place) file(name string, encrypted bool) string {
+	if encrypted {
+		name += encryptedEnding
+	}
+
+	return p.path(name)
 }
 
 func (p Place) path(name string) string {
@@ -51,7 +62,7 @@ func (p Place) path(name string) string {
 func placeOf(row models.BackupPlace) Place {
 	values := row.Settings.Value
 
-	return Place{ID: row.ID, Folder: row.Folder, Keep: row.Keep, Bucket: images.Bucket{
+	return Place{ID: row.ID, Folder: row.Folder, Keep: row.Keep, Encrypted: row.Encrypted, Bucket: images.Bucket{
 		Name: values["name"], Endpoint: values["endpoint"], Region: values["region"], PathStyle: values["path_style"] == "true",
 		AccessKey: values["access_key"], SecretKey: values["secret_key"],
 	}}
@@ -121,7 +132,12 @@ func SavePlace(ctx context.Context, row *models.BackupPlace, p Place) error {
 	if p.PathStyle {
 		pathStyle = "true"
 	}
-	row.Folder, row.Keep = p.Folder, p.Keep
+	if p.Encrypted {
+		if _, err := Key(ctx); err != nil {
+			return err
+		}
+	}
+	row.Folder, row.Keep, row.Encrypted = p.Folder, p.Keep, p.Encrypted
 	row.Settings = crypt.NewEncrypted(map[string]string{
 		"name": p.Name, "endpoint": p.Endpoint, "region": p.Region, "path_style": pathStyle,
 		"access_key": p.AccessKey, "secret_key": p.SecretKey,
@@ -217,7 +233,7 @@ func Copy(ctx context.Context, name string, placeID int64, file io.Reader) error
 		}
 		place = placeOf(row)
 		copied, _, err = model.UpdateOrCreate[models.BackupCopy](ctx, db.Values{"backup_id": backup.ID, "backup_place_id": placeID},
-			db.Values{"status": models.CopyRunning, "sent": 0, "problem": "", "updated_at": date.Now(ctx)})
+			db.Values{"status": models.CopyRunning, "sent": 0, "problem": "", "encrypted": place.Encrypted, "updated_at": date.Now(ctx)})
 
 		return err
 	})
@@ -259,12 +275,27 @@ func send(ctx context.Context, place Place, backup models.Backup, file io.Reader
 		return err
 	}
 
-	return disk.WriteStream(ctx, place.path(backup.Name), &meter{file: file, size: backup.Size, noted: time.Now(), note: func(sent int64) {
+	var contents io.Reader = &meter{file: file, size: backup.Size, noted: time.Now(), note: func(sent int64) {
 		// The copy itself matters more...
 		if err := note(db.Values{"sent": sent}); err != nil {
 			slog.WarnContext(ctx, "Slate couldn't note how far a backup is", "error", err)
 		}
-	}})
+	}}
+
+	if place.Encrypted {
+		key, err := Key(ctx)
+		if err != nil {
+			return err
+		}
+		secret, err := encrypted(contents, key)
+		if err != nil {
+			return err
+		}
+		defer secret.Close()
+		contents = secret
+	}
+
+	return disk.WriteStream(ctx, place.file(backup.Name, place.Encrypted), contents)
 }
 
 // meter notes now and then how much of a file has been read, and doesn't let a
@@ -328,11 +359,12 @@ func deleteOld(ctx context.Context, place Place) (refused, err error) {
 	}
 
 	type old struct {
-		ID   int64
-		Name string
+		ID        int64
+		Name      string
+		Encrypted bool
 	}
 	copies, err := db.Select[old](ctx, `
-		select c.id, b.name from backup_copies c join backups b on b.id = c.backup_id
+		select c.id, b.name, c.encrypted from backup_copies c join backups b on b.id = c.backup_id
 		where c.backup_place_id = ? and c.status = ? order by b.made_at desc, b.id desc offset ?`, place.ID, models.CopyDone, *place.Keep)
 	if err != nil || len(copies) == 0 {
 		return nil, err
@@ -344,7 +376,7 @@ func deleteOld(ctx context.Context, place Place) (refused, err error) {
 	}
 
 	for _, copied := range copies {
-		if err := disk.Delete(ctx, place.path(copied.Name)); err != nil {
+		if err := disk.Delete(ctx, place.file(copied.Name, copied.Encrypted)); err != nil {
 			return err, nil
 		}
 		if _, err := model.Query[models.BackupCopy]().WhereEq("id", copied.ID).Update(ctx, db.Values{"status": models.CopyDeleted}); err != nil {

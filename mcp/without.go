@@ -87,6 +87,8 @@ var WithoutTool = map[string]string{
 	"POST /updates":                                    theServer,
 	"PUT /updates":                                     theServer,
 	"PUT /backups/plan":                                theServer,
+	"GET /backups/key":                                 aSecret,
+	"PUT /backups/key":                                 aSecret,
 	"POST /backups/places":                             aSecret,
 	"PUT /backups/places/{place}":                      aSecret,
 	"DELETE /backups/places/{place}":                   "Connecting the bucket again takes a key, so someone does this in the admin.",

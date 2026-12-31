@@ -12,6 +12,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/applications"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/articles"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/assistants"
+	adminbackupkeys "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backupkeys"
 	adminbackupplaces "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backupplaces"
 	adminbackupplans "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backupplans"
 	adminbackups "github.com/hudsonville-digital-foundry/slate-commerce/handlers/admin/backups"
@@ -745,6 +746,8 @@ func setupRoutes(route *routing.Router) {
 	updating.Get("/backups", adminbackups.Index)
 	updating.Post("/backups", adminbackups.Store)
 	updating.Put("/backups/plan", adminbackupplans.Update)
+	updating.Get("/backups/key", adminbackupkeys.Show)
+	updating.Put("/backups/key", adminbackupkeys.Update)
 	updating.Post("/backups/places", adminbackupplaces.Store).Timeout(3 * time.Minute)
 	updating.Put("/backups/places/{place}", adminbackupplaces.Update).Timeout(3 * time.Minute)
 	updating.Delete("/backups/places/{place}", adminbackupplaces.Destroy)
