@@ -73,6 +73,7 @@ export interface BackupProps {
         safe: boolean;
         /** Whether copies are encrypted, and nobody has said yet that they keep the key. */
         unsaved: boolean;
+        has_key: boolean;
     };
 }
 
@@ -121,7 +122,7 @@ export function BackupSettings(props: BackupProps) {
             <Latest {...props} />
             <PlanForm key={props.plan.next_at} plan={props.plan} />
             <Places places={props.places} />
-            {props.places.some(({ encrypted }) => encrypted) && <RecoveryKey unsaved={state.unsaved} />}
+            {state.has_key && <RecoveryKey unsaved={state.unsaved} />}
         </>
     );
 }

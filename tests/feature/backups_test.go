@@ -501,6 +501,7 @@ func TestACopyOnlyOpensWithTheRecoveryKey(t *testing.T) {
 	s := newServer(t, "v0.2.0")
 	s.says(t, "ADMIN=on")
 
+	s.owner.Get(backupsPath).AssertProp("state.has_key", false)
 	s.owner.PostJSON(backupsPath+"/places", bucket.place(obj{"encrypted": true, "keep": 1})).AssertOK()
 	s.backsUp(t, "slate-1.tar.gz")
 	s.backsUp(t, "slate-2.tar.gz")
@@ -546,4 +547,8 @@ func TestACopyOnlyOpensWithTheRecoveryKey(t *testing.T) {
 	if got := bucket.names(); !slices.Equal(got, []string{"slate-3.tar.gz"}) {
 		t.Fatalf("got %v", got)
 	}
+
+	// Files that Slate left in a bucket still need the key...
+	s.owner.DeleteJSON(backupsPath + "/places/" + id)
+	s.owner.Get(backupsPath).AssertPropCount("places", 0).AssertProp("state.has_key", true)
 }

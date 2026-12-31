@@ -223,6 +223,9 @@ type State struct {
 	// Unsaved is whether copies are encrypted, and no owner has said yet that
 	// they keep the recovery key somewhere else.
 	Unsaved bool `json:"unsaved"`
+	// HasKey is whether there is a recovery key. Copies may still need it when
+	// their place is gone, or doesn't encrypt new ones anymore.
+	HasKey bool `json:"has_key"`
 }
 
 // Look finds out whether backups work.
@@ -251,12 +254,13 @@ func look(ctx context.Context, settings models.BackupSettings) (State, error) {
 		return state, err
 	}
 
-	if slices.ContainsFunc(places, func(p Place) bool { return p.Encrypted }) {
-		state.Unsaved, err = model.Query[models.BackupKey]().WhereNull("saved_at").Exists(ctx)
-		if err != nil {
-			return state, err
-		}
+	keys, err := model.Query[models.BackupKey]().Get(ctx)
+	if err != nil {
+		return state, err
 	}
+	state.HasKey = len(keys) > 0
+	state.Unsaved = slices.ContainsFunc(places, func(p Place) bool { return p.Encrypted }) &&
+		slices.ContainsFunc(keys, func(k models.BackupKey) bool { return k.SavedAt == nil })
 
 	now := date.Now(ctx)
 	moving := false
