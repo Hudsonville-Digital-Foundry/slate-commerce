@@ -63,7 +63,7 @@ In WooCommerce, variations can share one count that is kept on their product. Th
 
 ## Orders
 
-Orders from Shopify, WooCommerce, eBay, and Etsy and sales from Lightspeed are copied into Slate, old ones included. A long history arrives in parts. Every order says which system it came from, its number there and, where the system tells, the shop or app that took it. In **Orders** you can filter by system, search by either number, and open an order in the system it came from.
+Orders from Shopify, WooCommerce, eBay, and Etsy and sales from Lightspeed are copied into Slate, old ones included. A long history arrives in parts. Every order says which system it came from, its number there and, where the system tells, the shop or app that took it. In **Orders** you can filter by any system you've set up or already have orders from, search by either number, and open an order in the system it came from.
 
 - **Stock isn't changed by a copied order.** The system that sold the item already counted it, and that count is what syncs.
 - **Nobody is told.** Slate sends no emails or webhooks about copied orders.
