@@ -160,6 +160,17 @@ func (t Terms) SQL() string {
 	return price
 }
 
+// Within is a condition for a variant v that the buyer can get for at most a
+// price each, also when that takes buying more of them.
+func (t Terms) Within(highest int64) string {
+	fits := fmt.Sprintf("%s <= %d", t.SQL(), highest)
+	if t.Own() {
+		fits += fmt.Sprintf(" or exists (select 1 from price_list_prices p where p.price_list_id = %d and p.variant_id = v.id and p.price <= %d)", t.own().ID, highest)
+	}
+
+	return "(" + fits + ")"
+}
+
 // Otherwise is what one unit would cost if the buyer's list didn't set a price
 // for the variant.
 func (t Terms) Otherwise(variant models.Variant, quantity int64) int64 {

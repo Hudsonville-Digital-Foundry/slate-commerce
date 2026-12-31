@@ -194,3 +194,28 @@ func TestMoneyOffSomeProductsIsACoupon(t *testing.T) {
 	must(t, err)
 	customer(t, client, *sam.Email).PostJSON(api+"/account/redemptions", obj{"reward_id": some.ID, "key": "c"}).AssertInvalid("reward_id")
 }
+
+func TestAHighestPriceLooksAtWhatTheCustomerPays(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	startRewards(t, ctx, 1)
+	soda := sell(t, ctx, "Soda", 1000, 99)
+	free := gives(t, client, obj{"name": "Free soda", "points": 100, "kind": "free_item", "highest_price": 600})
+
+	half := priceList(t, ctx, models.PriceList{Name: "Half", PercentOff: 5000})
+	byTheCase := priceList(t, ctx, models.PriceList{Name: "Cases"})
+	must(t, model.Create(ctx, &models.PriceListPrice{PriceListID: byTheCase.ID, VariantID: soda.ID, Quantity: 12, Price: 550}))
+	company(t, ctx, models.Company{Name: "Corner Shop", PriceListID: &half.ID}, "corner@example.com")
+	company(t, ctx, models.Company{Name: "Big Shop", PriceListID: &byTheCase.ID}, "big@example.com")
+	person(t, ctx, "sam@example.com")
+
+	for email, works := range map[string]bool{"corner@example.com": true, "big@example.com": true, "sam@example.com": false} {
+		must(t, rewards.Adjust(ctx, customerByEmail(t, ctx, email).ID, 100, "Hello", email, nil))
+		answer := customer(t, client, email).PostJSON(api+"/account/redemptions", obj{"reward_id": free.ID, "key": email})
+		if works {
+			answer.AssertOK().AssertJSONCount("coupons", 1)
+		} else {
+			answer.AssertInvalid("reward_id")
+		}
+	}
+}

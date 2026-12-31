@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -61,7 +62,11 @@ func checkCoupon(ctx context.Context, reward models.Reward, customerID int64) er
 		return err
 	}
 	if reward.HighestPrice > 0 {
-		products = products.WhereRaw("exists (select 1 from variants v where v.product_id = products.id and v.deleted_at is null and v.price <= ?)", reward.HighestPrice)
+		terms, err := pricing.For(ctx, &customerID, nil)
+		if err != nil {
+			return err
+		}
+		products = products.WhereRaw("exists (select 1 from variants v where v.product_id = products.id and v.deleted_at is null and " + terms.Within(reward.HighestPrice) + ")")
 	}
 
 	some, err := products.Exists(ctx)
