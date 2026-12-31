@@ -26,7 +26,8 @@ You need to be an owner, or have the permission **Install updates and set up bac
 1. Go to **System**, then **Backups**. If it says that your server doesn't take requests from the admin yet, run `./slate admin-updates on` once in Slate's folder on the server. The installer does this for new stores.
 2. Under **When**, tick **Make backups by itself**. Choose how often, at what time, and how many stay on the server, then select **Save**.
 3. Under **Copies somewhere else**, select **Add a place** and fill in [your storage bucket](#a-copy-somewhere-else). Slate puts a small file in it to see if it works, and saves it if it does.
-4. Select **Back up now**. The server starts within a minute, and you can follow it on the page.
+4. Under **Your recovery key**, select **Show the key** and [save it somewhere safe](#your-recovery-key). Then select **I've saved it**.
+5. Select **Back up now**. The server starts within a minute, and you can follow it on the page.
 
 If a backup isn't made or a copy doesn't arrive, Home says so, and Slate emails everyone who has the [alert](staff.md#alerts) **Backup problems**. Owners get that one unless they've picked their own alerts before, so check yours.
 
@@ -64,11 +65,25 @@ Does yours need to go somewhere that isn't a bucket, such as a NAS? Slate can't 
 
 ## Protect them like the store
 
-A backup isn't encrypted. Anyone who has one can read your customers' names and addresses, and every key in `.env`: the ones for Stripe, PayPal, your email service, and the systems you sync with.
+A backup has your customers' names and addresses in it, and every key in `.env`: the ones for Stripe, PayPal, your email service, and the systems you sync with. So Slate encrypts the copies it sends to other places, unless you turn that off for a place.
 
-- Slate sends them as they are. Pick a storage service that encrypts what you store, which most do by themselves, and let nobody else into the bucket.
-- If you want to encrypt them with a key of your own, copy the `backups` folder yourself with a tool that does, such as [rclone](https://rclone.org) with its `crypt`. Keep that key somewhere other than the server. Without it the copies are worthless on the day you need them.
-- Let as few people reach the backups as can reach the server.
+The backups in the `backups` folder on your server aren't encrypted. Whoever can read that folder can reach the store itself too. If you download one from there, keep it as safe as the server.
+
+Encrypted or not, let as few people reach the backups as can reach the server.
+
+### Your recovery key
+
+Encrypted copies only open with your recovery key. Slate makes it when you add your first place, and it looks like `K7QFM-XD3RW-PLA5N-6TVBE-H2JYC`.
+
+- **Save it somewhere other than your server**, such as your password manager. Or print it, and put it where you keep your other important papers.
+- **You can look it up again** under **System**, then **Backups**, for as long as your store runs. Home reminds you until you say that you've saved it.
+- **If you lose both the server and the key, nobody can open the copies.** We can't either, because we never get to see the key.
+
+You don't need Slate to open a copy. The files are in the format of [age](https://github.com/FiloSottile/age), a free tool, and the key is the passphrase it asks for:
+
+```shell
+age -d -o slate-20270101-020000.tar.gz slate-20270101-020000.tar.gz.age
+```
 
 ## Rehearsing a restore
 
@@ -81,7 +96,7 @@ A restored copy has your real keys, so it starts out [paused](updating.md#switch
 
 1. [Install Slate](install.md) on a spare machine.
 2. Copy last night's backup from the place where you keep the copies, not from the server. That tests the copy too.
-3. Run `./slate restore` with it, and time it.
+3. Run `./slate restore` with it, and time it. It asks for your [recovery key](#your-recovery-key), so take that from where you keep it and not from your store.
 4. Check with `./slate status` that it runs, and that it says the store is paused.
 5. Delete the machine, or its `slate` folder and Docker volumes. They hold your customers' details.
 

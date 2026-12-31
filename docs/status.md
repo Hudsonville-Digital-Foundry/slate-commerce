@@ -118,6 +118,5 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Editing or deleting customers in the admin, and changing many products at once
 - A point of sale of Slate's own. At the counter, Slate works with Square and Lightspeed R-Series.
 - Running on [several servers](availability.md#why-not-several-servers), with a managed database or on Kubernetes
-- Backups that are encrypted by themselves. See [Keeping your store secure](security.md).
 
 To ask for something or report a problem, [open an issue on GitHub](https://github.com/Hudsonville-Digital-Foundry/slate-commerce/issues).

@@ -139,6 +139,7 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 		props["backup_trouble"] = state.Trouble
+		props["unsaved_backup_key"] = state.Unsaved
 	}
 
 	return inertia.Render("Admin/Dashboard", props)

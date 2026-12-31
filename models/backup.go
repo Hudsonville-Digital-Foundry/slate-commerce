@@ -40,7 +40,9 @@ type BackupPlace struct {
 	// Folder is where in the bucket they go, or empty.
 	Folder string
 	// Keep is how many copies stay there, or nil when Slate deletes none.
-	Keep      *int
+	Keep *int
+	// Encrypted is whether a copy can only be opened with the recovery key.
+	Encrypted bool
 	Settings  crypt.Encrypted[map[string]string]
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -81,7 +83,22 @@ type BackupCopy struct {
 	// Sent is how many bytes have arrived so far.
 	Sent int64 `json:"sent"`
 	// Problem says what went wrong, or is empty.
-	Problem   string    `json:"problem"`
+	Problem string `json:"problem"`
+	// Encrypted is whether this one was, because the place may have changed since.
+	Encrypted bool      `json:"-"`
 	CreatedAt time.Time `json:"-"`
 	UpdatedAt time.Time `json:"-"`
+}
+
+// BackupKey opens the encrypted copies. There is one row, once there is
+// something to encrypt.
+type BackupKey struct {
+	model.Model
+
+	ID  int64
+	Key crypt.Encrypted[string]
+	// SavedAt is when an owner said that they keep it somewhere else too.
+	SavedAt   *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }

@@ -110,6 +110,8 @@ You don't have to run this yourself. In the admin, under **System**, then **Back
 ./slate restore backups/slate-20270101-020000.tar.gz
 ```
 
+For a copy that Slate encrypted, whose name ends in `.age`, it asks for your [recovery key](backups.md#your-recovery-key).
+
 This replaces the whole store with the backup, including the version of Slate it was made with. Automatic updates then skip the version you had. Orders placed since then are lost, so make a new backup first if the store still works.
 
 ### Switching a restored store on
@@ -143,6 +145,6 @@ Try a restore on another machine once, before you need it. [Rehearsing a restore
 
 1. [Install Slate](install.md) on the new server, with the same domain.
 2. Stop the old store with `./slate stop`, after a last backup.
-3. Copy the backup to the new server and restore it there.
+3. Copy the backup to the new server and restore it there. If you use an encrypted copy, have your [recovery key](backups.md#your-recovery-key) at hand.
 4. Point the domain at the new server.
 5. Run `./slate resume` on the new server. Until you do, it stays [paused](#switching-a-restored-store-on).
