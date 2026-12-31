@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"go.laravel.com/model"
@@ -11,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -20,10 +22,12 @@ import (
 )
 
 type rewardsAnswer struct {
-	Points   int64          `json:"points"`
-	Currency string         `json:"currency"`
-	Rewards  []reward       `json:"rewards"`
-	Changes  []pointsChange `json:"changes"`
+	Points   int64    `json:"points"`
+	Currency string   `json:"currency"`
+	Rewards  []reward `json:"rewards"`
+	// Coupons are what the customer got for points and hasn't used.
+	Coupons []coupon       `json:"coupons"`
+	Changes []pointsChange `json:"changes"`
 	// Standing is nil when the store has no levels.
 	Standing *standing `json:"standing"`
 	// Birthday is nil when the store gives nothing for it.
@@ -62,6 +66,47 @@ type reward struct {
 	Name   string `json:"name"`
 	Points int64  `json:"points"`
 	Amount int64  `json:"amount"`
+	// Kind is amount, percentage, or free_item.
+	Kind       string `json:"kind"`
+	PercentOff int64  `json:"percent_off"`
+	limits
+	// Gives is credit, coupon, or nothing when only staff can give it.
+	Gives string `json:"gives"`
+}
+
+type limits struct {
+	AppliesTo    []models.Goods `json:"applies_to"`
+	HighestPrice int64          `json:"highest_price"`
+	MostOff      int64          `json:"most_off"`
+}
+
+type coupon struct {
+	ID   int64  `json:"id"`
+	Code string `json:"code"`
+	Name string `json:"name"`
+	limits
+}
+
+func limitsOf(goods []models.Goods, highestPrice, mostOff int64) limits {
+	named := []models.Goods{}
+	for _, g := range goods {
+		if g.Name != "" {
+			named = append(named, g)
+		}
+	}
+
+	return limits{named, highestPrice, mostOff}
+}
+
+func givesOnline(r models.Reward) string {
+	switch {
+	case r.Coupon():
+		return "coupon"
+	case r.Online():
+		return "credit"
+	}
+
+	return ""
 }
 
 type pointsChange struct {
@@ -108,14 +153,33 @@ func withRewards(r *web.Request, change func(customer models.Customer) error) *w
 			return web.Fail(err)
 		}
 
+		goods := make([][]models.Goods, len(available))
+		for i, a := range available {
+			goods[i] = a.AppliesTo.V
+		}
+		if err := catalog.NameGoods(r, goods...); err != nil {
+			return web.Fail(err)
+		}
+
+		coupons, err := rewards.Coupons(r, customer.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+
 		entries, err := rewards.Entries(r, customer.ID)
 		if err != nil {
 			return web.Fail(err)
 		}
 
-		answer := rewardsAnswer{Points: points, Currency: store.From(r).Currency, Rewards: []reward{}, Changes: []pointsChange{}}
+		answer := rewardsAnswer{Points: points, Currency: store.From(r).Currency, Rewards: []reward{}, Coupons: []coupon{}, Changes: []pointsChange{}}
 		for _, a := range available {
-			answer.Rewards = append(answer.Rewards, reward{a.ID, a.Name, a.Points, a.Amount})
+			answer.Rewards = append(answer.Rewards, reward{
+				ID: a.ID, Name: a.Name, Points: a.Points, Amount: a.Amount, Kind: a.Kind, PercentOff: a.PercentOff,
+				limits: limitsOf(a.AppliesTo.V, a.HighestPrice, a.MostOff), Gives: givesOnline(a),
+			})
+		}
+		for _, c := range coupons {
+			answer.Coupons = append(answer.Coupons, coupon{c.ID, c.Codes[0].Code, c.Title, limitsOf(c.AppliesTo.V, c.HighestPrice, c.MostOff)})
 		}
 		for _, e := range entries {
 			// What staff write is for staff...
@@ -216,8 +280,8 @@ func (f *redemptionForm) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.RewardID, rule.Required), rule.Field(&f.Key, rule.Required, rule.Max(100)))
 }
 
-// StoreRedemption turns points into store credit. Staff give the other rewards
-// in person.
+// StoreRedemption turns points into store credit or a coupon. Staff give the
+// other rewards in person.
 func StoreRedemption(r *web.Request) *web.Response {
 	return withRewards(r, func(customer models.Customer) error {
 		f, err := r.Validate[redemptionForm]()
@@ -226,7 +290,16 @@ func StoreRedemption(r *web.Request) *web.Response {
 		}
 
 		return rewards.Redeem(r, rewards.Redemption{
-			CustomerID: customer.ID, RewardID: f.RewardID, AsCredit: true, Key: fmt.Sprintf("customer:%d:%s", customer.ID, f.Key),
+			CustomerID: customer.ID, RewardID: f.RewardID, Online: true, Key: fmt.Sprintf("customer:%d:%s", customer.ID, f.Key),
 		})
+	})
+}
+
+// DestroyCoupon gives the points back for a coupon that wasn't used.
+func DestroyCoupon(r *web.Request) *web.Response {
+	return withRewards(r, func(customer models.Customer) error {
+		id, _ := strconv.ParseInt(r.PathValue("coupon"), 10, 64)
+
+		return rewards.Return(r, customer.ID, id, nil)
 	})
 }

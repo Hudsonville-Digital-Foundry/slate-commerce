@@ -157,6 +157,7 @@ func lookupRoutes(route *routing.Router) {
 	people.Get("/lookups/customers", lookups.IndexCustomers)
 	adding.Post("/lookups/customers", lookups.StoreCustomer)
 	things.Get("/lookups/variants", lookups.IndexVariants)
+	route.Middleware(policies.RequireAny(access.ManageDiscounts, access.ManageRewards)).Get("/lookups/goods", lookups.IndexGoods)
 
 	pictures.Post("/products/images", products.StoreImage)
 }
@@ -398,6 +399,7 @@ func rewardRoutes(route *routing.Router) {
 	see.Get("/rewards", rewards.Index)
 	see.Get("/rewards/customers/{customer}", rewards.Show)
 	use.Post("/rewards/customers/{customer}/redemptions", rewards.StoreRedemption)
+	use.Delete("/rewards/customers/{customer}/coupons/{coupon}", rewards.DestroyCoupon)
 	manage.Post("/rewards/customers/{customer}/adjustments", rewards.StoreAdjustment)
 	manage.Put("/rewards/program", rewards.UpdateProgram)
 	use.Put("/rewards/customers/{customer}/birthday", rewards.UpdateBirthday)

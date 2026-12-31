@@ -250,11 +250,13 @@ export function createClient({ url = '', headers: always = {}, fetch: send = glo
                 }
             },
             /**
-             * Turns points into store credit, for a reward with an amount. Use a new random key each time that the
-             * customer asks for one, and the same key when you try again.
+             * Turns points into store credit or a coupon, for a reward that gives one of them. Use a new random key each
+             * time that the customer asks for one, and the same key when you try again.
              */
             redeem: (rewardID: number, key: string) =>
                 own<Rewards>('POST', '/account/redemptions', { reward_id: rewardID, key }),
+            /** Gives back a coupon that wasn't used, and returns the points. */
+            returnCoupon: (couponID: number) => own<Rewards>('DELETE', `/account/coupons/${couponID}`),
             /** What the customer pays for up to 100 products, when their company has own_prices. */
             prices: async (productIds: number[]) =>
                 (await own<{ data: OwnPrice[] }>('GET', `/account/prices${query({ products: productIds.join(',') })}`))

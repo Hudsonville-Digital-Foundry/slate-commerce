@@ -1,6 +1,7 @@
 package rewards
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/respond"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
@@ -34,6 +36,10 @@ func Index(r *web.Request) *web.Response {
 
 	all, err := rewards.Rewards(ctx).OrderBy("points").OrderBy("id").Get(ctx)
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := nameGoods(ctx, all); err != nil {
 		return web.Fail(err)
 	}
 
@@ -97,22 +103,38 @@ func UpdateProgram(r *web.Request) *web.Response {
 type rewardForm struct {
 	Name   string `json:"name"`
 	Points int64  `json:"points"`
-	Amount int64  `json:"amount"`
-	Active bool   `json:"active"`
+	// Kind is amount, percentage, or free_item. Without one it's amount.
+	Kind       string `json:"kind"`
+	Amount     int64  `json:"amount"`
+	PercentOff int64  `json:"percent_off"`
+	// AppliesTo is what the reward is good for, or empty for everything.
+	AppliesTo []models.Goods `json:"applies_to"`
+	// HighestPrice leaves out items that cost more, or is 0 for no limit.
+	HighestPrice int64 `json:"highest_price"`
+	// MostOff is the most that a percentage takes off, or 0 for no limit.
+	MostOff int64 `json:"most_off"`
+	Active  bool  `json:"active"`
 }
 
 func (f *rewardForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(200)),
 		rule.Field(&f.Points, rule.Between(int64(1), int64(mostPoints)).Message("Enter how many points it takes.")),
-		rule.Field(&f.Amount, rule.Between(int64(0), int64(1_000_000_00))),
+		rule.Field(&f.Kind, rule.In(models.RewardAmount, models.RewardPercentage, models.RewardFreeItem)),
+		rule.Field(&f.Amount, rule.Between(int64(0), int64(mostMoney))),
+		rule.Field(&f.PercentOff, rule.Between(int64(0), int64(10_000)).Message("Enter a percentage up to 100.")),
+		rule.Field(&f.HighestPrice, rule.Between(int64(0), int64(mostMoney))),
+		rule.Field(&f.MostOff, rule.Between(int64(0), int64(mostMoney))),
 	)
 }
 
-// mostPoints catches typing mistakes.
-const mostPoints = 1_000_000_000
+// These catch typing mistakes.
+const (
+	mostPoints = 1_000_000_000
+	mostMoney  = 1_000_000_00
+)
 
-func Store(r *web.Request) *web.Response { return save(r, models.Reward{StoreID: store.Managed(r).ID}) }
+func Store(r *web.Request) *web.Response { return save(r, models.Reward{}) }
 
 func Update(r *web.Request) *web.Response {
 	reward, err := rewards.Rewards(store.Managing(r)).FromRoute(r)
@@ -131,7 +153,10 @@ func save(r *web.Request, reward models.Reward) *web.Response {
 
 	reward.Name, reward.Points, reward.Amount, reward.Active = strings.TrimSpace(f.Name), f.Points, f.Amount, f.Active
 
-	return respond.Saved(r, models.Save(r, reward.ID, &reward), "Reward saved.")
+	reward.Kind, reward.PercentOff, reward.AppliesTo = f.Kind, f.PercentOff, db.NewJSON(f.AppliesTo)
+	reward.HighestPrice, reward.MostOff = f.HighestPrice, f.MostOff
+
+	return respond.Saved(r, rewards.SaveReward(store.Managing(r), reward), "Reward saved.")
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -183,6 +208,15 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if err := nameGoods(ctx, available); err != nil {
+		return web.Fail(err)
+	}
+
+	coupons, err := rewards.Coupons(ctx, customer.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	program, err := rewards.Program(ctx)
 	if err != nil {
 		return web.Fail(err)
@@ -210,6 +244,7 @@ func Show(r *web.Request) *web.Response {
 			"points": points, "store_credit": customer.StoreCredit, "birthday": customer.Birthday,
 		},
 		"entries": append([]models.PointsEntry{}, entries...), "rewards": append([]models.Reward{}, available...),
+		"coupons": append([]models.Discount{}, coupons...),
 	})
 }
 
@@ -217,7 +252,9 @@ type redemptionForm struct {
 	// Key makes a repeated click count once.
 	Key      string `json:"key"`
 	RewardID int64  `json:"reward_id"`
-	AsCredit bool   `json:"as_credit"`
+	// AsCredit is for later. It adds money to the customer's store credit, and
+	// gives them a coupon for the website for any other reward.
+	AsCredit bool `json:"as_credit"`
 }
 
 func (f *redemptionForm) Rules() validation.Rules {
@@ -237,12 +274,33 @@ func StoreRedemption(r *web.Request) *web.Response {
 
 	message := "Points taken. Give them the reward now."
 	if f.AsCredit {
-		message = "Added to their store credit."
+		message = "Done. They have it for the next time they shop online."
 	}
 
 	return respond.Saved(r, rewards.Redeem(store.Managing(r), rewards.Redemption{
-		CustomerID: customer.ID, RewardID: f.RewardID, AsCredit: f.AsCredit, Key: "staff:" + f.Key, UserID: &models.CurrentUser(r).ID,
+		CustomerID: customer.ID, RewardID: f.RewardID, Online: f.AsCredit, Key: "staff:" + f.Key, UserID: &models.CurrentUser(r).ID,
 	}), message)
+}
+
+// DestroyCoupon gives the points back for a coupon that wasn't used.
+func DestroyCoupon(r *web.Request) *web.Response {
+	customer, err := model.FromRoute[models.Customer](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	id, _ := strconv.ParseInt(r.PathValue("coupon"), 10, 64)
+
+	return respond.Saved(r, rewards.Return(store.Managing(r), customer.ID, id, &models.CurrentUser(r).ID), "They have their points back, and the coupon doesn't work anymore.")
+}
+
+func nameGoods(ctx context.Context, all []models.Reward) error {
+	goods := make([][]models.Goods, len(all))
+	for i, reward := range all {
+		goods[i] = reward.AppliesTo.V
+	}
+
+	return catalog.NameGoods(ctx, goods...)
 }
 
 type adjustmentForm struct {

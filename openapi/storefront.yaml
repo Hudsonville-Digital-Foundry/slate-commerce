@@ -489,8 +489,8 @@ paths:
   /account/redemptions:
     post:
       operationId: redeemReward
-      summary: Turn points into store credit
-      description: Only works for rewards with an amount. Staff give the others in person. Sending the same key again changes nothing.
+      summary: Turn points into store credit or a coupon
+      description: Works for rewards that give credit or a coupon. Staff give the others in person. Sending the same key again changes nothing.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -502,6 +502,18 @@ paths:
               properties:
                 reward_id: { type: integer }
                 key: { type: string, maxLength: 100, description: A new random text for each redemption }
+      responses:
+        '200': { $ref: '#/components/responses/Rewards' }
+        '401': { $ref: '#/components/responses/SignedOut' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /account/coupons/{coupon}:
+    delete:
+      operationId: returnCoupon
+      summary: Give back a coupon that wasn't used, for the points
+      security: [{ session: [] }]
+      parameters:
+        - { name: coupon, in: path, required: true, schema: { type: integer } }
       responses:
         '200': { $ref: '#/components/responses/Rewards' }
         '401': { $ref: '#/components/responses/SignedOut' }
@@ -1261,7 +1273,7 @@ components:
         account: { $ref: '#/components/schemas/Account' }
     Rewards:
       type: object
-      required: [points, currency, rewards, changes, standing, birthday, referral]
+      required: [points, currency, rewards, coupons, changes, standing, birthday, referral]
       properties:
         points: { type: integer, description: Below zero when an order was refunded after its points were spent }
         currency: { type: string, description: The currency of the amounts }
@@ -1270,12 +1282,31 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, points, amount]
+            required: [id, name, points, amount, kind, percent_off, gives, applies_to, highest_price, most_off]
             properties:
               id: { type: integer }
               name: { type: string }
               points: { type: integer, description: What it takes }
-              amount: { type: integer, description: The store credit it gives, or 0 for something that is only given in person }
+              amount: { type: integer, description: 'The money it takes off, or 0' }
+              kind: { type: string, enum: [amount, percentage, free_item] }
+              percent_off: { type: integer, description: 'In hundredths of a percent, so 1000 is 10%' }
+              gives: { type: string, enum: [credit, coupon, ''], description: 'What the customer gets for their points here, or empty when staff have to give it' }
+              applies_to: { $ref: '#/components/schemas/AppliesTo' }
+              highest_price: { type: integer, description: 'Items that cost more don’t count, or 0 for no limit' }
+              most_off: { type: integer, description: 'The most that comes off, or 0 for no limit' }
+        coupons:
+          description: What the customer got for points and hasn't used. A code works once, in a cart that belongs to them.
+          type: array
+          items:
+            type: object
+            required: [id, code, name, applies_to, highest_price, most_off]
+            properties:
+              id: { type: integer }
+              code: { type: string, description: The discount code for the cart }
+              name: { type: string }
+              applies_to: { $ref: '#/components/schemas/AppliesTo' }
+              highest_price: { type: integer }
+              most_off: { type: integer }
         changes:
           description: The latest 50 changes, newest first
           type: array
@@ -1317,6 +1348,17 @@ components:
             points: { type: integer, description: What the customer gets for each friend }
             friend_points: { type: integer, description: What a friend gets }
             takes_code: { type: boolean, description: Whether the customer is new and can still enter the code of a friend }
+    AppliesTo:
+      description: What a reward is good for, or empty for everything
+      type: array
+      items:
+        type: object
+        required: [kind, name]
+        properties:
+          kind: { type: string, enum: [product, tag, collection] }
+          id: { type: integer, description: The product or the collection }
+          tag: { type: string }
+          name: { type: string }
     Texts:
       type: object
       required: [status, phone, number, keyword, wording]

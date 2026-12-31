@@ -204,7 +204,7 @@ func (b basket) price(ctx context.Context, to Destination) (Quote, error) {
 		return q, err
 	}
 
-	if err := q.applyDiscount(ctx, b.cart.DiscountCode); err != nil {
+	if err := q.applyDiscount(ctx, b.cart.DiscountCode, b.customerID); err != nil {
 		return q, err
 	}
 
@@ -471,14 +471,8 @@ func (b basket) whose() string {
 	return "your cart"
 }
 
-func (q *Quote) applyDiscount(ctx context.Context, code string) error {
+func (q *Quote) applyDiscount(ctx context.Context, code string, customerID *int64) error {
 	if code == "" {
-		return nil
-	}
-
-	if !q.terms.AllowsDiscounts() {
-		q.problem("discount_code", "Discount codes don't work with your account's prices.")
-
 		return nil
 	}
 
@@ -492,10 +486,18 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 		discount = *found.Discount
 	}
 
-	now := date.Now(ctx)
+	now, owner := date.Now(ctx), discount.CustomerID
 
 	switch {
-	case err != nil, discount.StoreID != q.storeID, !discount.Runs(now):
+	case owner == nil && !q.terms.AllowsDiscounts():
+		q.problem("discount_code", "Discount codes don't work with your account's prices.")
+
+		return nil
+	case owner != nil && customerID == nil:
+		q.problem("discount_code", "Sign in to use this code.")
+
+		return nil
+	case err != nil, discount.StoreID != q.storeID, !discount.Runs(now), owner != nil && *owner != *customerID:
 		q.problem("discount_code", "This discount code isn't valid.")
 
 		return nil
@@ -509,16 +511,32 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 		return nil
 	}
 
-	switch discount.Kind {
-	case models.DiscountPercentage:
-		q.DiscountTotal = money.MulDiv(q.Subtotal, min(discount.Value, 10000), 10000)
-	case models.DiscountFixedAmount:
-		q.DiscountTotal = min(discount.Value, q.Subtotal)
+	weights, suits, err := q.discountable(ctx, discount)
+	if err != nil {
+		return err
+	}
+	if !suits && len(q.Lines) > 0 {
+		q.problem("discount_code", "This code doesn't work for what's in your cart.")
+
+		return nil
 	}
 
-	weights := make([]int64, len(q.Lines))
-	for i, line := range q.Lines {
-		weights[i] = line.Price * line.Quantity
+	var goods int64
+	for _, weight := range weights {
+		goods += weight
+	}
+
+	switch discount.Kind {
+	case models.DiscountPercentage:
+		q.DiscountTotal = money.MulDiv(goods, min(discount.Value, 10000), 10000)
+	case models.DiscountFixedAmount:
+		q.DiscountTotal = min(discount.Value, goods)
+	case models.DiscountFreeItem:
+		q.DiscountTotal = goods
+	}
+
+	if discount.MostOff > 0 {
+		q.DiscountTotal = min(q.DiscountTotal, discount.MostOff)
 	}
 
 	for i, share := range money.Share(q.DiscountTotal, weights) {
@@ -528,6 +546,51 @@ func (q *Quote) applyDiscount(ctx context.Context, code string) error {
 	q.DiscountCode, q.discount = found.Code, &discount
 
 	return nil
+}
+
+// discountable returns what a discount can come off, for each line, and whether
+// there is anything in the cart that it's for.
+func (q *Quote) discountable(ctx context.Context, discount models.Discount) (weights []int64, suits bool, err error) {
+	ids := make([]int64, len(q.Lines))
+	for i, line := range q.Lines {
+		ids[i] = line.ProductID
+	}
+
+	weights = make([]int64, len(q.Lines))
+	if discount.Kind == models.DiscountFreeShipping {
+		return weights, true, nil
+	}
+
+	chosen := ids
+	if len(discount.AppliesTo.V) > 0 {
+		products, err := catalog.Among(ctx, model.Query[models.Product]().WhereIn("id", ids), discount.AppliesTo.V)
+		if err != nil {
+			return nil, false, err
+		}
+		if chosen, err = products.Pluck[int64](ctx, "id"); err != nil {
+			return nil, false, err
+		}
+	}
+
+	free := -1
+	for i, line := range q.Lines {
+		if !discount.Fits(line.Price) || !slices.Contains(chosen, line.ProductID) {
+			continue
+		}
+
+		if discount.Kind != models.DiscountFreeItem {
+			weights[i], suits = line.Price*line.Quantity, true
+		} else if line.Plan == nil && (free < 0 || line.Price > q.Lines[free].Price) {
+			// One is free, and shoppers get the most out of it...
+			free = i
+		}
+	}
+
+	if free >= 0 {
+		weights[free], suits = q.Lines[free].Price, true
+	}
+
+	return weights, suits, nil
 }
 
 func (q *Quote) ship(ctx context.Context, to Destination) error {

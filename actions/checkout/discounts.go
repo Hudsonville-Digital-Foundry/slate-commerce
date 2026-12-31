@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
 )
@@ -41,6 +42,16 @@ func SaveDiscount(ctx context.Context, input models.Discount, codes []string) (m
 		return input, &Problem{"codes", "A code can have up to 100 characters."}
 	}
 
+	if input.Kind == models.DiscountFreeShipping {
+		input.AppliesTo.V, input.HighestPrice, input.MostOff = nil, 0, 0
+	}
+
+	goods, err := catalog.CheckGoods(ctx, input.AppliesTo.V)
+	if err != nil {
+		return input, err
+	}
+	input.AppliesTo = db.NewJSON(goods)
+
 	input.Title = cmp.Or(strings.TrimSpace(input.Title), wanted[0])
 
 	saved, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Discount, error) {
@@ -60,6 +71,7 @@ func SaveDiscount(ctx context.Context, input models.Discount, codes []string) (m
 			err = model.Update(ctx, &discount, db.Values{
 				"title": input.Title, "kind": input.Kind, "value": input.Value, "minimum_subtotal": input.MinimumSubtotal,
 				"usage_limit": input.UsageLimit, "active": input.Active, "starts_at": input.StartsAt, "ends_at": input.EndsAt,
+				"applies_to": input.AppliesTo, "highest_price": input.HighestPrice, "most_off": input.MostOff,
 			})
 			if err != nil {
 				return discount, err

@@ -83,7 +83,7 @@ func SaveStep(ctx context.Context, flow models.MarketingFlow, step models.Market
 	}
 
 	if step.DiscountCode = checkout.NormalizeCode(step.DiscountCode); step.DiscountCode != "" {
-		exists, err := model.Query[models.DiscountCode]().WhereRelationEq("discount", "store_id", flow.StoreID).WhereEq("code", step.DiscountCode).Exists(ctx)
+		exists, err := models.CodesOfStaff(flow.StoreID).WhereEq("code", step.DiscountCode).Exists(ctx)
 		if err != nil {
 			return err
 		}

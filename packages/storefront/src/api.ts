@@ -429,11 +429,28 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Turn points into store credit
-         * @description Only works for rewards with an amount. Staff give the others in person. Sending the same key again changes nothing.
+         * Turn points into store credit or a coupon
+         * @description Works for rewards that give credit or a coupon. Staff give the others in person. Sending the same key again changes nothing.
          */
         post: operations["redeemReward"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/coupons/{coupon}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Give back a coupon that wasn't used, for the points */
+        delete: operations["returnCoupon"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1106,8 +1123,32 @@ export interface components {
                 name: string;
                 /** @description What it takes */
                 points: number;
-                /** @description The store credit it gives */
+                /** @description The money it takes off, or 0 */
                 amount: number;
+                /** @enum {string} */
+                kind: "amount" | "percentage" | "free_item";
+                /** @description In hundredths of a percent, so 1000 is 10% */
+                percent_off: number;
+                /**
+                 * @description What the customer gets for their points here, or empty when staff have to give it
+                 * @enum {string}
+                 */
+                gives: "credit" | "coupon" | "";
+                applies_to: components["schemas"]["AppliesTo"];
+                /** @description Items that cost more don’t count, or 0 for no limit */
+                highest_price: number;
+                /** @description The most that comes off, or 0 for no limit */
+                most_off: number;
+            }[];
+            /** @description What the customer got for points and hasn't used. A code works once, in a cart that belongs to them. */
+            coupons: {
+                id: number;
+                /** @description The discount code for the cart */
+                code: string;
+                name: string;
+                applies_to: components["schemas"]["AppliesTo"];
+                highest_price: number;
+                most_off: number;
             }[];
             /** @description The latest 50 changes, newest first */
             changes: {
@@ -1150,6 +1191,15 @@ export interface components {
                 takes_code: boolean;
             } | null;
         };
+        /** @description What a reward is good for, or empty for everything */
+        AppliesTo: {
+            /** @enum {string} */
+            kind: "product" | "tag" | "collection";
+            /** @description The product or the collection */
+            id?: number;
+            tag?: string;
+            name: string;
+        }[];
         Texts: {
             /**
              * @description Someone who stopped has to text START to the store's number to get texts again
@@ -2508,6 +2558,23 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            200: components["responses"]["Rewards"];
+            401: components["responses"]["SignedOut"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    returnCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coupon: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: components["responses"]["Rewards"];
             401: components["responses"]["SignedOut"];

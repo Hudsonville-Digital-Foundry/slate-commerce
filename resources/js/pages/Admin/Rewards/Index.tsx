@@ -1,16 +1,17 @@
 import { router, useForm } from '@inertiajs/react';
 import { Gift, Medal } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 
 import { Confirm, EditDialog, Empty, Notice, PageHeader } from '@/components/admin';
-import { CheckField, MoneyField, TextField } from '@/components/field';
+import { CheckField, MoneyField, SelectField, TextField } from '@/components/field';
+import { LimitFields } from '@/components/goods';
 import { CustomerField } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCan } from '@/lib/access';
 import { decimalsOf, formatMoney, useMoney } from '@/lib/money';
-import { formatMultiplier, formatPoints, type Level, type Program, type Reward } from '@/lib/rewards';
+import { describeReward, formatMultiplier, formatPoints, type Level, type Program, type Reward } from '@/lib/rewards';
 
 interface Channel {
     id: number;
@@ -69,8 +70,6 @@ export default function Index({ program, rewards, levels, channels }: Props) {
 }
 
 function Rewards({ rewards, manages }: { rewards: Reward[]; manages: boolean }) {
-    const { money } = useMoney();
-
     return (
         <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-3">
@@ -120,8 +119,8 @@ function Rewards({ rewards, manages }: { rewards: Reward[]; manages: boolean }) 
                                     <TableCell className="text-right tabular-nums">
                                         {formatPoints(reward.points)}
                                     </TableCell>
-                                    <TableCell>
-                                        {reward.amount > 0 ? money(reward.amount) : 'You hand it over'}
+                                    <TableCell className="whitespace-normal">
+                                        <Worth reward={reward} />
                                     </TableCell>
                                     {manages && (
                                         <TableCell className="text-right">
@@ -152,18 +151,69 @@ function Rewards({ rewards, manages }: { rewards: Reward[]; manages: boolean }) 
     );
 }
 
+function Worth({ reward }: { reward: Reward }) {
+    const { money } = useMoney();
+    const [gives, terms] = describeReward(reward, money);
+
+    return (
+        <>
+            {gives}
+            {terms && <p className="text-xs text-muted-foreground">{terms}</p>}
+        </>
+    );
+}
+
+/** Something that staff hand over is money off with an amount of zero. */
+type Gives = Reward['kind'] | 'by_hand';
+
+const choices: [Gives, string][] = [
+    ['amount', 'Money off'],
+    ['percentage', 'A percentage off'],
+    ['free_item', 'A free item from your products'],
+    ['by_hand', 'Something else that you hand over'],
+];
+
+const explanations: Record<Gives, string> = {
+    amount: 'Online, customers get this as store credit. If you say what it’s for, they get a coupon instead.',
+    percentage: 'Online, customers get a coupon that works for one order.',
+    free_item: 'Online, customers get a coupon that makes one item in their cart free.',
+    by_hand: 'Customers have to come by for it, such as for a sticker or a seat at your next game night.',
+};
+
 function RewardForm({ reward, close }: { reward?: Reward; close: () => void }) {
     const { currency } = useMoney();
     const form = useForm({
         name: reward?.name ?? '',
         points: reward ? String(reward.points) : '',
+        gives: (reward?.kind === 'amount' && reward.amount === 0 ? 'by_hand' : (reward?.kind ?? 'amount')) as Gives,
         amount: reward?.amount ?? 0,
+        percent: reward?.percent_off ? String(reward.percent_off / 100) : '',
+        applies_to: reward?.applies_to ?? [],
+        highest_price: reward?.highest_price ?? 0,
+        most_off: reward?.most_off ?? 0,
         active: reward?.active ?? true,
     });
+    const { data } = form;
+    const errors = form.errors as Record<string, string | undefined>;
+    const [missing, setMissing] = useState(false);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform((data) => ({ ...data, points: Math.round(Number(data.points)) }));
+
+        if (data.gives === 'amount' && data.amount === 0) {
+            setMissing(true);
+
+            return;
+        }
+
+        setMissing(false);
+        form.transform(({ gives, percent, points, ...now }) => ({
+            ...now,
+            points: Math.round(Number(points)),
+            kind: gives === 'by_hand' ? 'amount' : gives,
+            amount: gives === 'amount' ? now.amount : 0,
+            percent_off: gives === 'percentage' ? Math.round(Number(percent) * 100) : 0,
+        }));
         form.submit(reward ? 'put' : 'post', `/admin/rewards${reward ? `/${reward.id}` : ''}`, {
             preserveScroll: true,
             onSuccess: close,
@@ -191,14 +241,49 @@ function RewardForm({ reward, close }: { reward?: Reward; close: () => void }) {
                 error={form.errors.points}
                 onChange={(points) => form.setData('points', points)}
             />
-            <MoneyField
-                label="Money off"
-                help="Customers can turn this into store credit online too. If it's something you hand over, leave it at zero."
-                currency={currency}
-                value={form.data.amount}
-                error={form.errors.amount}
-                onChange={(amount) => form.setData('amount', amount)}
+            <SelectField
+                label="They get"
+                help={explanations[data.gives]}
+                value={data.gives}
+                error={errors.kind}
+                options={choices}
+                onChange={(gives) => form.setData('gives', gives as Gives)}
             />
+            {data.gives === 'amount' && (
+                <MoneyField
+                    label="Money off"
+                    currency={currency}
+                    value={data.amount}
+                    error={missing ? 'Enter how much money it takes off.' : errors.amount}
+                    onChange={(amount) => form.setData('amount', amount)}
+                />
+            )}
+            {data.gives === 'percentage' && (
+                <TextField
+                    label="Percent"
+                    type="number"
+                    min={0.01}
+                    max={100}
+                    step={0.01}
+                    required
+                    value={data.percent}
+                    error={errors.percent_off}
+                    onChange={(percent) => form.setData('percent', percent)}
+                />
+            )}
+            {data.gives !== 'by_hand' && (
+                <LimitFields
+                    limits={data}
+                    errors={errors}
+                    capped={data.gives === 'percentage'}
+                    help={
+                        data.gives === 'free_item'
+                            ? 'They pick one item from any of these.'
+                            : 'Leave this empty if it’s good for everything you sell.'
+                    }
+                    onChange={(changed) => form.setData((now) => ({ ...now, ...changed }))}
+                />
+            )}
             <CheckField label="On" checked={form.data.active} onChange={(active) => form.setData('active', active)} />
             <Button disabled={form.processing} className="w-fit">
                 Save

@@ -109,7 +109,7 @@ Slate is built on Laravel Go, which is in beta and still changes between version
 - Paying consignment owners by bank transfer
 - Gift cards
 - Bundles that shoppers put together themselves
-- Discounts without a code, or for some products or customers only
+- Discounts without a code, or for customers you choose
 - Marketplaces other than eBay and Etsy, such as Amazon, and point of sale systems other than Square and Lightspeed R-Series
 - Adding Slate's own orders to synced systems. Their orders are copied into Slate, not the other way around.
 - Videos in social media posts, and networks other than Facebook, Instagram, Threads, and Bluesky

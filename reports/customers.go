@@ -10,7 +10,7 @@ var (
 		{"released", "Back from an unpaid order"}, {"used", "Used at the counter"}, {"adjusted", "Correction"},
 	}
 	pointKinds = []Option{
-		{"order", "Order"}, {"redeemed", "Redeemed"}, {"adjusted", "Correction"}, {"joined", "Joined"}, {"birthday", "Birthday"},
+		{"order", "Order"}, {"redeemed", "Redeemed"}, {"returned", "Returned a coupon"}, {"adjusted", "Correction"}, {"joined", "Joined"}, {"birthday", "Birthday"},
 		{"referral", "Brought a friend"}, {"imported", "Brought from another system"},
 	}
 	subscriptionStates   = []Option{{"active", "Active"}, {"paused", "Paused"}, {"canceled", "Canceled"}}
@@ -87,9 +87,9 @@ var customerSources = []Source{
 		},
 		tables: []string{"points_entries"},
 		Figures: []Figure{
-			{ID: "earned", Name: "Points earned", Kind: Number, Adds: true, sql: "coalesce(sum(y.points) filter (where y.kind <> 'redeemed'), 0)"},
-			{ID: "redeemed", Name: "Points redeemed", Kind: Number, Adds: true, sql: "coalesce(-sum(y.points) filter (where y.kind = 'redeemed'), 0)"},
-			{ID: "rewards", Name: "Rewards given", Kind: Number, Adds: true, sql: "count(*) filter (where y.kind = 'redeemed')"},
+			{ID: "earned", Name: "Points earned", Kind: Number, Adds: true, sql: "coalesce(sum(y.points) filter (where y.kind not in ('redeemed', 'returned')), 0)"},
+			{ID: "redeemed", Name: "Points redeemed", Kind: Number, Adds: true, sql: "coalesce(-sum(y.points) filter (where y.kind in ('redeemed', 'returned')), 0)"},
+			{ID: "rewards", Name: "Rewards given", Kind: Number, Adds: true, sql: "count(*) filter (where y.kind = 'redeemed') - count(*) filter (where y.kind = 'returned')"},
 			{ID: "customers", Name: "Customers", Kind: Number, sql: "count(distinct y.customer_id)"},
 		},
 		Fields: customerFields(
