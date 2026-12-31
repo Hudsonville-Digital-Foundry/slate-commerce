@@ -97,7 +97,7 @@ func SignedIn(ctx context.Context, customerID int64) error {
 
 // add records an entry that wasn't recorded yet, and reports whether it was new.
 // Only what an order loses may take a balance below zero.
-func add(ctx context.Context, e models.PointsEntry) (bool, error) {
+func add(ctx context.Context, e *models.PointsEntry) (bool, error) {
 	if e.HappenedAt.IsZero() {
 		e.HappenedAt = date.Now(ctx)
 	}
@@ -123,7 +123,7 @@ func add(ctx context.Context, e models.PointsEntry) (bool, error) {
 			return false, &Problem{"points", fmt.Sprintf("That takes %d points, and there are %d.", -e.Points, account.Points)}
 		}
 
-		if err := model.Create(ctx, &e); err != nil {
+		if err := model.Create(ctx, e); err != nil {
 			return false, err
 		}
 
@@ -135,7 +135,7 @@ func add(ctx context.Context, e models.PointsEntry) (bool, error) {
 
 // Adjust is a correction by staff.
 func Adjust(ctx context.Context, customerID, points int64, note, key string, userID *int64) error {
-	_, err := add(ctx, models.PointsEntry{
+	_, err := add(ctx, &models.PointsEntry{
 		CustomerID: customerID, Points: points, Kind: models.PointsAdjusted, Note: strings.TrimSpace(note), Key: key, UserID: userID,
 	})
 
@@ -147,7 +147,7 @@ func Adjust(ctx context.Context, customerID, points int64, note, key string, use
 func Import(ctx context.Context, customerID, points int64, note string) (*models.PointsEntry, error) {
 	key := fmt.Sprintf("opening:%d", customerID)
 
-	added, err := add(ctx, models.PointsEntry{CustomerID: customerID, Points: points, Kind: models.PointsImported, Note: note, Key: key})
+	added, err := add(ctx, &models.PointsEntry{CustomerID: customerID, Points: points, Kind: models.PointsImported, Note: note, Key: key})
 	if err != nil || added {
 		return nil, err
 	}
@@ -160,10 +160,10 @@ func Import(ctx context.Context, customerID, points int64, note string) (*models
 type Redemption struct {
 	CustomerID int64
 	RewardID   int64
-	// AsCredit adds the reward to the customer's store credit. Otherwise staff
-	// give it in person.
-	AsCredit bool
-	Key      string
+	// Online gives the customer store credit or a coupon, whichever the reward
+	// is. Otherwise staff give it in person.
+	Online bool
+	Key    string
 	// UserID is the member of staff who did it, or nil for the customer.
 	UserID *int64
 }
@@ -172,19 +172,31 @@ type Redemption struct {
 func Redeem(ctx context.Context, r Redemption) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		reward, err := Rewards(ctx).WhereEq("active", true).LockForUpdate().WhereEq("id", r.RewardID).First(ctx)
-		if db.IsNotFound(err) || err == nil && r.AsCredit && reward.Amount == 0 {
+		if db.IsNotFound(err) || err == nil && r.Online && !reward.Online() {
 			return &Problem{"reward_id", "This reward isn't available anymore."}
 		}
 		if err != nil {
 			return err
 		}
 
-		added, err := add(ctx, models.PointsEntry{
+		if r.Online && reward.Coupon() {
+			if err := checkCoupon(ctx, reward, r.CustomerID); err != nil {
+				return err
+			}
+		}
+
+		entry := models.PointsEntry{
 			CustomerID: r.CustomerID, Points: -reward.Points, Kind: models.PointsRedeemed, Note: reward.Name, Key: r.Key,
 			RewardID: &reward.ID, UserID: r.UserID,
-		})
-		if err != nil || !added || !r.AsCredit {
+		}
+
+		added, err := add(ctx, &entry)
+		if err != nil || !added || !r.Online {
 			return err
+		}
+
+		if reward.Coupon() {
+			return giveCoupon(ctx, reward, entry)
 		}
 
 		return credit.Add(ctx, credit.Entry{

@@ -1,18 +1,22 @@
 import { Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
-import { EditDialog, Empty, PageHeader } from '@/components/admin';
+import { Confirm, EditDialog, Empty, PageHeader } from '@/components/admin';
 import { SelectField, TextField } from '@/components/field';
 import { CustomerField, type Person } from '@/components/lookups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCan } from '@/lib/access';
 import { customerLabel, realName } from '@/lib/customers';
+import { describeLimits } from '@/lib/goods';
 import { formatDate, useMoney } from '@/lib/money';
 import {
+    type Coupon,
+    describeReward,
     formatBirthday,
     formatMultiplier,
     formatPoints,
+    isCoupon,
     type Level,
     months,
     type PointsEntry,
@@ -41,6 +45,8 @@ interface Props {
     customer: Holder;
     entries: PointsEntry[];
     rewards: Reward[];
+    /** What they got for points and haven’t used online yet. */
+    coupons: Coupon[];
     /** Null when there are no levels. */
     standing: Standing | null;
     referrer: { id: number; name: string; rewarded: boolean } | null;
@@ -48,7 +54,7 @@ interface Props {
     refers: boolean;
 }
 
-export default function Show({ customer, entries, rewards, standing, referrer, refers }: Props) {
+export default function Show({ customer, entries, rewards, coupons, standing, referrer, refers }: Props) {
     const { money } = useMoney();
     const can = useCan();
 
@@ -89,6 +95,9 @@ export default function Show({ customer, entries, rewards, standing, referrer, r
                                     >
                                         <div className="min-w-0">
                                             <p className="font-medium break-words">{reward.name}</p>
+                                            {(reward.kind !== 'amount' || isCoupon(reward)) && (
+                                                <p>{describeReward(reward, money).filter(Boolean).join('. ')}</p>
+                                            )}
                                             <p className="text-muted-foreground">
                                                 {formatPoints(reward.points)}
                                                 {customer.points < reward.points &&
@@ -104,6 +113,34 @@ export default function Show({ customer, entries, rewards, standing, referrer, r
                                     </li>
                                 ))}
                             </ul>
+                        )}
+                        {coupons.length > 0 && (
+                            <section className="grid gap-2" aria-labelledby="coupons">
+                                <h3 id="coupons" className="font-medium">
+                                    Coupons they can still use online
+                                </h3>
+                                <ul className="grid gap-2">
+                                    {coupons.map((coupon) => (
+                                        <li
+                                            key={coupon.id}
+                                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="break-words">{coupon.title}</p>
+                                                <p className="font-mono text-xs">{coupon.codes[0]?.code}</p>
+                                                <p className="text-muted-foreground">{describeLimits(coupon, money)}</p>
+                                            </div>
+                                            {can('rewards.use') && (
+                                                <Confirm
+                                                    label="Give points back"
+                                                    question={`Give back the points for ${coupon.title}? The code stops working.`}
+                                                    href={`/admin/rewards/customers/${customer.id}/coupons/${coupon.id}`}
+                                                />
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
                         )}
                     </CardContent>
                 </Card>
@@ -159,7 +196,7 @@ export default function Show({ customer, entries, rewards, standing, referrer, r
     );
 }
 
-function About({ customer, standing, referrer, refers }: Omit<Props, 'entries' | 'rewards'>) {
+function About({ customer, standing, referrer, refers }: Omit<Props, 'entries' | 'rewards' | 'coupons'>) {
     const { money } = useMoney();
 
     return (
@@ -314,6 +351,8 @@ function RedeemForm({ customer, reward, close }: { customer: Holder; reward: Rew
     const [key] = useState(newKey);
     const form = useForm({ how: 'now' });
     const errors = form.errors as Record<string, string | undefined>;
+    const coupon = isCoupon(reward);
+    const [gives, terms] = describeReward(reward, money);
     const refused = errors.points ?? errors.reward_id;
 
     const submit = (event: FormEvent) => {
@@ -328,15 +367,29 @@ function RedeemForm({ customer, reward, close }: { customer: Holder; reward: Rew
                 This takes {formatPoints(reward.points)} and leaves {(customer.points - reward.points).toLocaleString()}
                 .
             </p>
-            {reward.amount > 0 && (
+            {coupon && <p>{[gives, terms].filter(Boolean).join('. ')}.</p>}
+            {(coupon || reward.amount > 0) && (
                 <SelectField
                     label="How they get it"
                     value={form.data.how}
-                    options={[
-                        ['now', `${money(reward.amount)} off what they buy now`],
-                        ['credit', `${money(reward.amount)} of store credit for later`],
-                    ]}
-                    help={form.data.how === 'now' ? 'Enter the discount at the register yourself.' : undefined}
+                    options={
+                        coupon
+                            ? [
+                                  ['now', 'Here in the store, now'],
+                                  ['credit', 'A coupon for the website'],
+                              ]
+                            : [
+                                  ['now', `${money(reward.amount)} off what they buy now`],
+                                  ['credit', `${money(reward.amount)} of store credit for later`],
+                              ]
+                    }
+                    help={
+                        form.data.how === 'now'
+                            ? 'Enter the discount at the register yourself.'
+                            : coupon
+                              ? 'They’ll find it in their account and at checkout, once they’re signed in.'
+                              : undefined
+                    }
                     onChange={(how) => form.setData('how', how)}
                 />
             )}

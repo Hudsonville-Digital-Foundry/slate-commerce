@@ -19,6 +19,7 @@ import (
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/events"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/orders"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/reviews"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/rewards"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/subscriptions"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/forms"
 	"github.com/hudsonville-digital-foundry/slate-commerce/handlers/problems"
@@ -86,7 +87,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	coupons, err := couponsOf(r, cart)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return private(inertia.Render("Checkout/Show", inertia.Props{
+		"coupons":   coupons,
 		"consent":   consent,
 		"reminds":   reminds,
 		"texts":     wording,
@@ -106,6 +113,26 @@ type customer struct {
 	Email string `json:"email"`
 	// Addresses are the ones that the store delivers to, the default one first.
 	Addresses []models.Address `json:"addresses"`
+}
+
+type coupon struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+// couponsOf lists what a signed-in shopper got for their points.
+func couponsOf(r *web.Request, cart models.Cart) ([]coupon, error) {
+	coupons := []coupon{}
+	if cart.CustomerID == nil {
+		return coupons, nil
+	}
+
+	found, err := rewards.Coupons(r, *cart.CustomerID)
+	for _, c := range found {
+		coupons = append(coupons, coupon{c.Codes[0].Code, c.Title})
+	}
+
+	return coupons, err
 }
 
 // customerOf returns what a signed-in shopper doesn't have to type again.

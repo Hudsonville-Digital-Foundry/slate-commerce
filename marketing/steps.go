@@ -298,7 +298,7 @@ func workingAt(ctx context.Context, code string, at time.Time) (string, error) {
 	if db.IsNotFound(err) {
 		return "", nil
 	}
-	if err != nil || found.Discount.StoreID != store.From(ctx).ID || !found.Discount.Runs(at) || found.Discount.UsedUp() {
+	if err != nil || found.Discount.StoreID != store.From(ctx).ID || !found.Discount.Runs(at) || found.Discount.UsedUp() || found.Discount.CustomerID != nil {
 		return "", err
 	}
 

@@ -326,6 +326,16 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             ],
         }));
 
+    const limitsOf = (limits: Rewards['rewards'][number] | Rewards['coupons'][number], currency: string) =>
+        [
+            limits.applies_to.length > 0 &&
+                messages.goodFor.replace('%s', () => limits.applies_to.map(({ name }) => name).join(', ')),
+            limits.highest_price > 0 && messages.highestPrice.replace('%s', money(limits.highest_price, currency)),
+            limits.most_off > 0 && messages.mostOff.replace('%s', money(limits.most_off, currency)),
+        ]
+            .filter(Boolean)
+            .join('. ');
+
     const showRewards = (found: Rewards | null) => {
         part('rewards').hidden = found === null;
 
@@ -365,7 +375,8 @@ export function showAccount(root: HTMLElement, shop: Shop) {
             : '';
 
         part('offers').replaceChildren(
-            ...found.rewards.map(({ id, name, points, amount }) => {
+            ...found.rewards.map((reward) => {
+                const { id, name, points, amount, gives } = reward;
                 const key = crypto.getRandomValues(new Uint32Array(4)).join('-');
                 const missing = points - found.points;
                 const why = missing > 0 ? messages.toGo.replace('%s', count(missing)) : messages.inStore;
@@ -375,24 +386,58 @@ export function showAccount(root: HTMLElement, shop: Shop) {
                         element('div', { textContent: name }),
                         element('div', {
                             className: 'slate-quiet',
-                            textContent: messages.takes.replace('%s', count(points)),
+                            textContent: [messages.takes.replace('%s', count(points)), limitsOf(reward, found.currency)]
+                                .filter(Boolean)
+                                .join('. '),
                         }),
                     ]),
-                    missing > 0 || amount === 0
+                    missing > 0 || gives === ''
                         ? element('div', { className: 'slate-quiet', textContent: why })
-                        : textButton(messages.redeem.replace('%s', money(amount, found.currency)), name, (button) =>
-                              attempt(
-                                  button,
-                                  async () => {
-                                      showRewards(await slate.account.redeem(id, key));
-                                      await account.load();
-                                      await showStoreCredit();
-                                  },
-                                  messages.saved,
-                              ),
+                        : textButton(
+                              gives === 'credit'
+                                  ? messages.redeem.replace('%s', money(amount, found.currency))
+                                  : messages.getCoupon,
+                              name,
+                              (button) =>
+                                  attempt(
+                                      button,
+                                      async () => {
+                                          showRewards(await slate.account.redeem(id, key));
+                                          await account.load();
+                                          await showStoreCredit();
+                                      },
+                                      gives === 'credit' ? messages.saved : messages.gotCoupon,
+                                  ),
                           ),
                 ]);
             }),
+        );
+
+        part('coupons').hidden = found.coupons.length === 0;
+        part('coupon-list').replaceChildren(
+            ...found.coupons.map((coupon) =>
+                element('li', {}, [
+                    element('div', {}, [
+                        element('div', { textContent: coupon.name }),
+                        element('div', {
+                            className: 'slate-quiet',
+                            textContent: [
+                                messages.couponCode.replace('%s', coupon.code),
+                                limitsOf(coupon, found.currency),
+                            ]
+                                .filter(Boolean)
+                                .join('. '),
+                        }),
+                    ]),
+                    textButton(messages.giveBack, coupon.name, (button) =>
+                        attempt(
+                            button,
+                            async () => showRewards(await slate.account.returnCoupon(coupon.id)),
+                            messages.saved,
+                        ),
+                    ),
+                ]),
+            ),
         );
     };
 

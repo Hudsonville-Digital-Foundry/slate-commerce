@@ -148,16 +148,27 @@ func (t Terms) Price(variant models.Variant, quantity int64) int64 {
 	return price
 }
 
-// SQL is what one unit of the variant v costs, to sort by. It leaves out how
-// Price rounds.
+// SQL is what one unit of the variant v costs. Adding 4999 rounds it the way
+// that Price does, where half a cent goes to the discount.
 func (t Terms) SQL() string {
 	price := "v.price"
 	for _, l := range t.lists {
 		price = fmt.Sprintf(`coalesce((select p.price from price_list_prices p where p.price_list_id = %d and p.variant_id = v.id and p.quantity = 1),
-			%s * (10000 - %d) / 10000)`, l.ID, price, l.PercentOff)
+			(%s * (10000 - %d) + 4999) / 10000)`, l.ID, price, l.PercentOff)
 	}
 
 	return price
+}
+
+// Within is a condition for a variant v that the buyer can get for at most a
+// price each, also when that takes buying more of them.
+func (t Terms) Within(highest int64) string {
+	fits := fmt.Sprintf("%s <= %d", t.SQL(), highest)
+	if t.Own() {
+		fits += fmt.Sprintf(" or exists (select 1 from price_list_prices p where p.price_list_id = %d and p.variant_id = v.id and p.price <= %d)", t.own().ID, highest)
+	}
+
+	return "(" + fits + ")"
 }
 
 // Otherwise is what one unit would cost if the buyer's list didn't set a price

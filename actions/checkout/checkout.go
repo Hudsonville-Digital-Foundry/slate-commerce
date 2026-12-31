@@ -562,7 +562,7 @@ func useDiscount(ctx context.Context, order models.Order, quote Quote) error {
 		return nil
 	}
 
-	used, err := model.Query[models.Discount]().WhereEq("id", quote.discount.ID).
+	used, err := model.Query[models.Discount]().WhereEq("id", quote.discount.ID).WhereEq("active", true).
 		WhereRaw("(usage_limit is null or used_count < usage_limit)").Increment(ctx, "used_count", 1)
 	if err != nil {
 		return err

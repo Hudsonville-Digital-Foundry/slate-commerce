@@ -6,7 +6,32 @@ Your regulars earn points whenever they buy something, whether that's on your we
 
 1. An owner switches on **Rewards** under **Modules**.
 2. Open **Rewards** and choose how many points each dollar earns, and the first day that counts. Nobody earns anything until you've saved this.
-3. Add what points buy, such as 5 dollars off for 100 points, or a free booster pack for 80. If it's something you hand over, leave **Money off** at zero.
+3. Add what points buy, such as 5 dollars off for 100 points, or a free booster pack for 80.
+
+## What points can buy
+
+| | What the customer gets | Online |
+| :-- | :-- | :-- |
+| Money off | An amount, such as 5 dollars | Store credit, or a coupon if you limit it to some products |
+| A percentage off | Such as 10% off one order | A coupon |
+| A free item | One item from the ones you choose | A coupon |
+| Something you hand over | Whatever you like, such as a sticker | Only in person |
+
+### Rewards for some of your products
+
+A reward can be good for certain products, tags, or collections. For a free booster pack, choose **A free item from your products**, pick your booster packs under **What it's for**, and set **Highest price of an item** to 6 dollars, so nobody picks the 40 dollar one. If someone has several that fit in their cart, the most expensive of those is free.
+
+**Highest price of an item** works for money and percentages off too: items that cost more don't count. A percentage can also have a **Most it takes off**.
+
+### Coupons
+
+A coupon is a [discount code](discounts.md) that works once, and only for the customer who traded points for it.
+
+- They find it in their account, and at your checkout while they're signed in.
+- An order takes one code, so they can't add a second coupon or another discount code to it. Store credit does go together with a coupon.
+- They get it back if they don't pay, or when the order is canceled.
+- Changed their mind? They can give back a coupon they haven't used for the points, and your staff can do it for them.
+- A coupon stays the way it was when they got it, even if you change the reward later.
 
 ## What earns points
 
@@ -73,14 +98,14 @@ Import on the day you stop giving points in the old system, and choose that same
 Anyone on your staff can do this, and it works on a phone too.
 
 1. Open **Rewards** and find the customer by name, email, or phone.
-2. Choose **Redeem** next to the reward, and how they get it.
-3. If they want the money off what they're buying right now, enter the discount at your register yourself. Slate can't do that for you in another system.
+2. Choose **Redeem** next to the reward, and whether they use it now or later. For later, they get store credit or a coupon for your website.
+3. If they use it now, enter the discount at your register yourself, and check that the item is one the reward is good for. Slate can't do that for you in another system.
 
 Owners and managers can also add points or take them away. They leave a note to say why, and only staff see it.
 
 ## Online
 
-Your customers can see their points and rewards in [their account](customers.md#accounts), in the [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md). If a reward has **Money off**, they can turn it into store credit there and use it at checkout. If you've built your own storefront, you can do the same with `account.rewards` and `account.redeem` of the [SDK](../packages/storefront).
+Your customers can see their points and rewards in [their account](customers.md#accounts), in the [Astro starter](../templates/astro) and the [WordPress plugin](wordpress.md). They can trade points there for store credit or a coupon, and use either at checkout. If you've built your own storefront, you can do the same with `account.rewards`, `account.redeem`, and `account.returnCoupon` of the [SDK](../packages/storefront).
 
 ## Several stores
 

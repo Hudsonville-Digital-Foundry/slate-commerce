@@ -9,6 +9,8 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 var Releases = []Release{
 	{"v0.1.0-beta.14", []Note{
 		{Title: "Set up your backups here", Text: "Under System, then Backups, choose when Slate makes a backup and which storage buckets get a copy. Copies are encrypted, so save the recovery key that Slate shows you. You hear about it when one doesn't arrive. If a cron line on your server makes them now, delete it once you've switched this on.", Guide: "backups", For: about(access.ManageSystem)},
+		{Title: "Discounts for some of your products", Text: "A discount code can now be for the products, tags, or collections you choose. You can leave out items above a price, and cap how much comes off.", Guide: "discounts", For: about(access.ManageDiscounts)},
+		{Title: "Points can buy a free item, or a percentage off", Text: "Under Rewards, add a free item from the products, tags, or collections you pick, with a highest price. Customers get a coupon that works once at your checkout, and can give it back for the points.", Guide: "rewards", For: about(access.ManageRewards, access.UseRewards), Desk: "rewards"},
 		{Title: "Filter orders by the systems you use", Text: "Under Orders, you can only pick the places you've set up, plus any that already have orders here. eBay and Etsy are in there too now.", Guide: "sync-rules", For: about(access.ViewOrders)},
 	}},
 	{"v0.1.0-beta.13", []Note{

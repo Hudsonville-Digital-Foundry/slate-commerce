@@ -113,4 +113,5 @@ var All = []db.Migration{
 	{Name: "2026_12_30_001000_create_assistant_tables", Run: createAssistantTables},
 	{Name: "2026_12_30_002000_create_backup_tables", Run: createBackupTables},
 	{Name: "2026_12_30_003000_add_backup_encryption", Run: addBackupEncryption},
+	{Name: "2026_12_31_000000_add_limits_to_discounts_and_rewards", Run: addLimitsToDiscountsAndRewards},
 }
