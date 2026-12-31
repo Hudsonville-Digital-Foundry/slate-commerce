@@ -208,8 +208,12 @@ func TestAHighestPriceLooksAtWhatTheCustomerPays(t *testing.T) {
 	company(t, ctx, models.Company{Name: "Corner Shop", PriceListID: &half.ID}, "corner@example.com")
 	company(t, ctx, models.Company{Name: "Big Shop", PriceListID: &byTheCase.ID}, "big@example.com")
 	person(t, ctx, "sam@example.com")
+	// 30% off makes this 6.01...
+	sell(t, ctx, "Syrup", 858, 9)
+	third := priceList(t, ctx, models.PriceList{Name: "Third", PercentOff: 3000})
+	company(t, ctx, models.Company{Name: "Cent Shop", PriceListID: &third.ID}, "cent@example.com")
 
-	for email, works := range map[string]bool{"corner@example.com": true, "big@example.com": true, "sam@example.com": false} {
+	for email, works := range map[string]bool{"corner@example.com": true, "big@example.com": true, "cent@example.com": false, "sam@example.com": false} {
 		must(t, rewards.Adjust(ctx, customerByEmail(t, ctx, email).ID, 100, "Hello", email, nil))
 		answer := customer(t, client, email).PostJSON(api+"/account/redemptions", obj{"reward_id": free.ID, "key": email})
 		if works {
