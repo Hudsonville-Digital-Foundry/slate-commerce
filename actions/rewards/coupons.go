@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/catalog"
+	"github.com/hudsonville-digital-foundry/slate-commerce/actions/plans"
 	"github.com/hudsonville-digital-foundry/slate-commerce/actions/pricing"
 	"github.com/hudsonville-digital-foundry/slate-commerce/models"
 	"github.com/hudsonville-digital-foundry/slate-commerce/store"
@@ -60,6 +61,11 @@ func checkCoupon(ctx context.Context, reward models.Reward, customerID int64) er
 	products, err := catalog.Among(ctx, models.OnSale(reward.StoreID), reward.AppliesTo.V)
 	if err != nil {
 		return err
+	}
+	if reward.Kind == models.RewardFreeItem {
+		if products, err = plans.SoldOnce(ctx, products); err != nil {
+			return err
+		}
 	}
 	if reward.HighestPrice > 0 {
 		terms, err := pricing.For(ctx, &customerID, nil)

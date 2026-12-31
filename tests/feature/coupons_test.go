@@ -219,3 +219,24 @@ func TestAHighestPriceLooksAtWhatTheCustomerPays(t *testing.T) {
 		}
 	}
 }
+
+func TestAFreeItemHasToBeSoldWithoutAPlan(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	startRewards(t, ctx, 1)
+	enable(t, ctx, "subscriptions", nil)
+	coffee := sell(t, ctx, "Coffee", 1000, 9)
+	addPlan(t, ctx, coffee, true)
+	sam := person(t, ctx, "sam@example.com")
+	must(t, rewards.Adjust(ctx, sam.ID, 100, "Hello", "start", nil))
+	free := gives(t, client, obj{"name": "Free coffee", "points": 100, "kind": "free_item", "applies_to": []obj{{"kind": "product", "id": coffee.ProductID}}})
+
+	shopper := customer(t, client, *sam.Email)
+	redeem := obj{"reward_id": free.ID, "key": "one"}
+	shopper.PostJSON(api+"/account/redemptions", redeem).AssertInvalid("reward_id")
+	wantPoints(t, client, sam.ID, 100)
+
+	_, err := model.Query[models.Product]().WhereEq("id", coffee.ProductID).Update(ctx, db.Values{"subscription_only": false})
+	must(t, err)
+	shopper.PostJSON(api+"/account/redemptions", redeem).AssertOK().AssertJSONCount("coupons", 1)
+}
