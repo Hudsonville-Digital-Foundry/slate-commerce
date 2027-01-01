@@ -164,6 +164,10 @@ func describe(input *catalog.Product, r row) {
 	set(&input.SEOTitle, "seo title")
 	set(&input.SEODescription, "seo description")
 
+	if condition := strings.ToLower(r.get("condition", "google shopping / condition")); condition != "" {
+		input.Condition = &condition
+	}
+
 	if tags, ok := r.find("tags"); ok {
 		input.Tags = list(tags)
 	}

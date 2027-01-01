@@ -92,7 +92,7 @@ With [several stores](stores.md), only the first one can have a server like this
 
 ## Hosting it somewhere else
 
-1. In the admin under **Settings**, then **Stores**, edit your store and fill in the **Address of the site**, so that the checkout, emails, and the Google feed link there. Anyone who opens the front page at Slate's own address is sent there too.
+1. In the admin under **Settings**, then **Stores**, edit your store and fill in the **Address of the site**, so that the checkout, emails, and your product feeds link there. Anyone who opens the front page at Slate's own address is sent there too.
 2. Give the site Slate's address. With the SDK:
 
    ```ts

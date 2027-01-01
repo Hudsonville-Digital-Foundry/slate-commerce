@@ -131,6 +131,11 @@ func (i Info) At(storeURL string) Info {
 		}
 	}
 
+	i.Addresses = slices.Clone(i.Addresses)
+	for at, address := range i.Addresses {
+		i.Addresses[at].URL = strings.TrimRight(storeURL, "/") + address.URL
+	}
+
 	return i
 }
 

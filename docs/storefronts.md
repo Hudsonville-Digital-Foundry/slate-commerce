@@ -20,7 +20,7 @@ Prices and stock are always checked by Slate, so nothing that happens in the bro
 
 ## What a shop needs
 
-- A page for each product, at an address that ends in its handle. `/products/{handle}` matches the [usual redirects](redirects.md#moving-to-slate) and the [Google feed](google-shopping.md).
+- A page for each product, at an address that ends in its handle. `/products/{handle}` matches the [usual redirects](redirects.md#moving-to-slate) and the [product feeds](google-shopping.md).
 - A page for each collection, such as `/collections/{handle}`
 - Your [pages and blog](website.md), at `/pages/{handle}` and `/blog/{handle}`, your [events](events.md), at `/events/{handle}`, and any [guides](repair-guides.md#share-a-guide-with-your-customers) you share, at `/guides/{handle}`
 - A cart

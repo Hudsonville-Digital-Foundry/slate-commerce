@@ -1,6 +1,6 @@
 # Testing a deployed store
 
-The tests in `tests/e2e` drive a real browser against a store that is already running, and pay on the page that Stripe hosts with test cards. Run them after you deploy, and after you change anything about payments. They don't cover Square or Google Shopping.
+The tests in `tests/e2e` drive a real browser against a store that is already running, and pay on the page that Stripe hosts with test cards. Run them after you deploy, and after you change anything about payments. They don't cover Square or the product feeds.
 
 If you're working on Slate itself, you don't need a deployed store. See [Testing a change to Slate](#testing-a-change-to-slate).
 

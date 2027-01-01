@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
+import { CopyAddress } from '@/components/copy-address';
 import { type Setting, SettingFields } from '@/components/settings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,8 @@ export interface Module {
     name: string;
     description: string;
     settings: Setting[] | null;
+    /** What another system reads, for staff to copy. */
+    addresses: { label: string; url: string }[] | null;
     industries: string[];
     enabled: boolean;
     values: Record<string, string>;
@@ -86,6 +89,9 @@ export function ModuleCard({ module }: { module: Module }) {
                                 errors={errors}
                                 onChange={(values) => form.setData('values', values)}
                             />
+                            {module.addresses?.map(({ label, url }) => (
+                                <CopyAddress key={url} label={label} address={url} />
+                            ))}
                             <div className="flex gap-2">
                                 <Button disabled={form.processing}>{module.enabled ? 'Save' : 'Switch on'}</Button>
                                 {module.enabled && flip}

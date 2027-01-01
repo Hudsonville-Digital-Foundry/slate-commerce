@@ -158,6 +158,7 @@ var productFields = map[string]string{
 	"store_ids":                  "The stores that sell it.",
 	"subscription_only":          "True when shoppers can't buy it just once.",
 	"tax_code":                   "One of the tax provider's codes, or empty for its usual one.",
+	"condition":                  "new, used, or refurbished, for the feeds that Google and others read. Empty works it out from the option called Condition.",
 	"variants":                   "Every variant that the product should have. One that is left out of the list is deleted.",
 	"variants[].id":              "The ID of a variant that is there already, and nothing for a new one.",
 	"variants[].option_values":   "One for each option, in the same order.",
@@ -197,7 +198,7 @@ var productTools = []Tool{
 		Name: "products_update", Title: "Change a product", Route: "PUT /products/{product}", From: "/products/{product} product",
 		Text:   "Changes a product, and what shoppers see right away when it's active. A variant with an id keeps what the call says nothing about.",
 		Fields: productFields, Hide: productHidden, Defaults: variantDefaults, Needs: []string{"variants[].price"},
-		Optional: []string{"collection_ids", "plan_ids", "store_ids", "subscription_only", "tax_code"},
+		Optional: []string{"collection_ids", "plan_ids", "store_ids", "subscription_only", "tax_code", "condition"},
 	},
 	{
 		Name: "products_delete", Title: "Delete a product", Route: "DELETE /products/{product}",

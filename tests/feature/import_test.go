@@ -22,8 +22,8 @@ Gift card,gift-card,,,,,FALSE,,GC,,Title,Default Title,10.00,,FALSE,,,DENY,FALSE
 Broken,broken,,,,,TRUE,Active,B,,Title,Default Title,ten,,TRUE,,,DENY,TRUE,,,
 `
 
-const oldProducts = `Handle,Title,Body (HTML),Vendor,Published,Option1 Name,Option1 Value,Variant SKU,Variant Inventory Tracker,Variant Inventory Qty,Variant Inventory Policy,Variant Price,Variant Requires Shipping,Variant Taxable,Image Src,Status
-mug,Mug,<p>Holds tea</p>,Acme,true,Title,Default Title,'MUG,shopify,9,continue,12.50,true,true,,active
+const oldProducts = `Handle,Title,Body (HTML),Vendor,Published,Option1 Name,Option1 Value,Variant SKU,Variant Inventory Tracker,Variant Inventory Qty,Variant Inventory Policy,Variant Price,Variant Requires Shipping,Variant Taxable,Image Src,Status,Google Shopping / Condition
+mug,Mug,<p>Holds tea</p>,Acme,true,Title,Default Title,'MUG,shopify,9,continue,12.50,true,true,,active,Used
 `
 
 func importCSV(t testing.TB, ctx context.Context, kind, csv string) models.Import {
@@ -80,6 +80,7 @@ func TestOlderProductFilesAreUnderstood(t *testing.T) {
 		t.Fatalf("result: %+v", result)
 	}
 	client.AssertDatabaseHas("variants", db.Values{"sku": "MUG", "price": 1250, "track_inventory": false})
+	client.AssertDatabaseHas("products", db.Values{"handle": "mug", "condition": "used"})
 }
 
 func TestInventoryIsImportedPerLocation(t *testing.T) {

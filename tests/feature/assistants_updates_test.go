@@ -56,7 +56,7 @@ func TestAnUpdateKeepsWhatNobodyMentioned(t *testing.T) {
 		id     string
 		tables []string
 	}{
-		{"products_create", obj{"title": "Tee", "vendor": "Acme", "tags": []string{"a", "b"}, "options": []string{"Size"}, "description": "<p>Soft</p>", "metafields": obj{"specs.fabric": "cotton"}, "status": "active",
+		{"products_create", obj{"title": "Tee", "vendor": "Acme", "tags": []string{"a", "b"}, "options": []string{"Size"}, "description": "<p>Soft</p>", "metafields": obj{"specs.fabric": "cotton"}, "condition": "refurbished", "status": "active",
 			"variants": []obj{{"option_values": []string{"S"}, "price": 2000, "sku": "S", "barcode": "123", "cost": 700, "weight_grams": 150, "compare_at_price": 2500, "taxable": false}, {"option_values": []string{"M"}, "price": 2100, "track_inventory": false}}},
 			"products_update", "product_id", []string{"products", "variants", "product_media"}},
 		{"collections_create", obj{"title": "Mugs", "description": "<p>All</p>", "rules": []obj{{"field": "title", "operator": "contains", "values": []string{"mug"}}}, "sort": "title"}, "collections_update", "collection_id", []string{"collections"}},

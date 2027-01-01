@@ -354,6 +354,21 @@ export default function Edit({
                                 value={data.product_type}
                                 onChange={(type) => form.setData('product_type', type)}
                             />
+                            <SelectField
+                                label="Condition"
+                                help="Google, Facebook, and the others ask for this when you list your products there. Slate goes by an option called Condition if the product has one. Otherwise it's new."
+                                value={data.condition ?? ''}
+                                error={errors.condition}
+                                options={[
+                                    ['', 'Let Slate work it out'],
+                                    ['new', 'New'],
+                                    ['used', 'Used'],
+                                    ['refurbished', 'Refurbished'],
+                                ]}
+                                onChange={(condition) =>
+                                    form.setData('condition', condition as ProductInput['condition'])
+                                }
+                            />
                             {hasTaxCodes && (
                                 <TaxCodeField
                                     code={data.tax_code ?? ''}

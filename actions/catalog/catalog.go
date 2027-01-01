@@ -34,7 +34,11 @@ type Product struct {
 	ProductType string `json:"product_type"`
 	// TaxCode is one of the tax provider's codes, or empty for its usual one. Nil
 	// leaves the product's code alone.
-	TaxCode        *string           `json:"tax_code"`
+	TaxCode *string `json:"tax_code"`
+	// Condition is new, used, or refurbished, for other places that list the
+	// product. Empty works it out from the option called Condition. Nil leaves it
+	// alone.
+	Condition      *string           `json:"condition"`
 	Tags           []string          `json:"tags"`
 	Options        []string          `json:"options"`
 	Metafields     map[string]string `json:"metafields"`
@@ -179,6 +183,8 @@ func check(input *Product) error {
 		return &Problem{"handle", "Give the product a handle made of letters and numbers."}
 	case !slices.Contains([]string{models.ProductDraft, models.ProductActive, models.ProductArchived}, input.Status):
 		return &Problem{"status", "The status must be draft, active or archived."}
+	case input.Condition != nil && !slices.Contains([]string{"", models.ConditionNew, models.ConditionUsed, models.ConditionRefurbished}, *input.Condition):
+		return &Problem{"condition", "The condition must be new, used, or refurbished, or empty."}
 	case len(input.Options) > 3:
 		return &Problem{"options", "A product can have up to three options."}
 	case len(input.Variants) == 0:
@@ -290,6 +296,9 @@ func Save(ctx context.Context, input Product) (models.Product, error) {
 		product.ProductType = input.ProductType
 		if input.TaxCode != nil {
 			product.TaxCode = strings.TrimSpace(*input.TaxCode)
+		}
+		if input.Condition != nil {
+			product.Condition = *input.Condition
 		}
 		product.Tags = db.NewJSON(input.Tags)
 		product.Options = db.NewJSON(options(input))
@@ -700,7 +709,7 @@ func Describe(p models.Product) Product {
 
 	d := Product{
 		ID: p.ID, Title: p.Title, Handle: p.Handle, Description: p.Description, Status: p.Status, Vendor: p.Vendor,
-		ProductType: p.ProductType, TaxCode: &p.TaxCode, Tags: p.Tags.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle,
+		ProductType: p.ProductType, TaxCode: &p.TaxCode, Condition: &p.Condition, Tags: p.Tags.V, Metafields: p.Metafields.V, SEOTitle: p.SEOTitle,
 		SEODescription: p.SEODescription, CollectionIDs: []int64{}, SubscriptionOnly: p.SubscriptionOnly,
 	}
 

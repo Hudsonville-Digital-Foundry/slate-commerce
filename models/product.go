@@ -14,6 +14,10 @@ const (
 	ProductActive   = "active"
 	ProductArchived = "archived"
 
+	ConditionNew         = "new"
+	ConditionUsed        = "used"
+	ConditionRefurbished = "refurbished"
+
 	// ConditionOption is the option that says how good a used thing is.
 	ConditionOption = "Condition"
 )
@@ -36,7 +40,10 @@ type Product struct {
 	ProductType string `json:"product_type"`
 	// TaxCode is what the store's tax provider calls this kind of goods, or empty
 	// for its usual one.
-	TaxCode        string                     `json:"tax_code"`
+	TaxCode string `json:"tax_code"`
+	// Condition is one of the constants above, or empty while staff leave it to
+	// what the variants say.
+	Condition      string                     `json:"condition"`
 	Tags           db.JSON[[]string]          `json:"tags"`
 	Options        db.JSON[[]Option]          `json:"options"`
 	Metafields     db.JSON[map[string]string] `json:"metafields"`

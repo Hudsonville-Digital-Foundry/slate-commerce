@@ -71,7 +71,7 @@ func (rates) Rates(ctx context.Context, parcel shipping.Parcel) ([]shipping.Rate
 
 A parcel also has its `Items`, each with a quantity and a weight in grams.
 
-Does the other service need an address of yours, such as a webhook or a callback URL? Give the setting that goes with it an `Address`, such as `&module.Address{Label: "Webhook URL", URL: "/api/webhooks/payments/acme"}`. Slate puts the store's address in front, and shows it under the field with a button to copy it.
+Does the other service need an address of yours, such as a webhook or a callback URL? Give the setting that goes with it an `Address`, such as `&module.Address{Label: "Webhook URL", URL: "/api/webhooks/payments/acme"}`. Slate puts the store's address in front, and shows it under the field with a button to copy it. An address that doesn't go with a setting, such as a feed, goes in the `Addresses` of your module's `Info`.
 
 Add it to the list in `bootstrap/app.go` and build Slate again:
 

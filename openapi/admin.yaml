@@ -350,6 +350,7 @@ components:
         vendor: { type: string }
         product_type: { type: string }
         tax_code: { type: string, description: 'One of the codes of your tax service, such as txcd_30011000 for clothing with Stripe Tax. Empty means its usual one. Leave it out to keep the code.' }
+        condition: { type: string, enum: ['', new, used, refurbished], description: 'What Google and other places that read your product feeds hear. Empty works it out from the option called Condition, and is new without one. Leave it out to keep it.' }
         tags: { type: array, items: { type: string } }
         options: { type: array, maxItems: 3, description: 'Names, such as Size', items: { type: string } }
         metafields: { type: object, additionalProperties: { type: string } }
@@ -423,7 +424,7 @@ components:
                     quantity: { type: integer, minimum: 1, maximum: 1000 }
     Product:
       type: object
-      required: [id, title, handle, description, status, vendor, product_type, tax_code, tags, options, metafields, seo_title, seo_description, media, variants, store_ids, subscription_only, created_at, updated_at]
+      required: [id, title, handle, description, status, vendor, product_type, tax_code, condition, tags, options, metafields, seo_title, seo_description, media, variants, store_ids, subscription_only, created_at, updated_at]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -433,6 +434,7 @@ components:
         vendor: { type: string }
         product_type: { type: string }
         tax_code: { type: string, description: 'What your tax service calls this kind of goods, or empty for its usual one' }
+        condition: { type: string, enum: ['', new, used, refurbished], description: 'What staff chose, or empty when it follows from the option called Condition' }
         tags: { type: array, items: { type: string } }
         options:
           type: array

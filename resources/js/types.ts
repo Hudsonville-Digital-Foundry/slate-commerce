@@ -16,6 +16,8 @@ export interface ProductInput {
     vendor: string;
     product_type: string;
     tax_code: string | null;
+    /** Empty while the variants say it. */
+    condition: '' | 'new' | 'used' | 'refurbished' | null;
     tags: string[];
     options: string[];
     metafields: Record<string, string>;

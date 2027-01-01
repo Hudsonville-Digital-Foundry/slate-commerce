@@ -30,7 +30,7 @@ One of these is plenty. Pick the one closest to how you really sell.
 | Schedule a post to Facebook, Instagram, Threads, or Bluesky | An account you don't mind posting one test to | [Social media](social-media.md) |
 | Look up trading cards and their prices | Nothing but a few card names | [Trading card singles](singles.md) |
 | Sell a few cards on TCGplayer | A Level 4 seller account | [Selling on TCGplayer](tcgplayer.md) |
-| Send your products to Google Shopping | A Merchant Center account | [Google Shopping](google-shopping.md) |
+| List your products on Google, Facebook, Instagram, Pinterest, or ChatGPT | An account for businesses at one of them | [Product feeds](google-shopping.md) |
 | Scan tickets at the door | A phone, and a friend who plays the guest | [Events and tickets](events.md#check-people-in) |
 | Put a ticket in Apple Wallet or Google Wallet | An Apple developer account, or a Google issuer account | [Wallet tickets](wallet-tickets.md) |
 | Sell on a WordPress site | A WordPress site for testing, with the theme and plugins you really use | [WordPress](wordpress.md) |
