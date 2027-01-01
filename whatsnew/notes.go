@@ -7,6 +7,10 @@ func about(permissions ...access.Permission) []access.Permission { return permis
 // Releases has the newest first. AGENTS.md says what goes in here and how to
 // write it.
 var Releases = []Release{
+	{"v0.1.0-beta.15", []Note{
+		{Title: "List your products in more places", Text: "Google Shopping is now called Product feeds, under Modules. It has an address each for Google, Facebook and Instagram, Pinterest, and ChatGPT, ready to copy.", Guide: "google-shopping", For: about(access.ManageModules)},
+		{Title: "Used things are listed as used", Text: "Google used to hear that everything you sell is new. Now your feeds go by the product's condition option, and singles and graded cards count as used. For anything else, choose Condition on the product's page.", Guide: "google-shopping", For: about(access.EditProducts)},
+	}},
 	{"v0.1.0-beta.14", []Note{
 		{Title: "Set up your backups here", Text: "Under System, then Backups, choose when Slate makes a backup and which storage buckets get a copy. Copies are encrypted, so save the recovery key that Slate shows you. You hear about it when one doesn't arrive. If a cron line on your server makes them now, delete it once you've switched this on.", Guide: "backups", For: about(access.ManageSystem)},
 		{Title: "Discounts for some of your products", Text: "A discount code can now be for the products, tags, or collections you choose. You can leave out items above a price, and cap how much comes off.", Guide: "discounts", For: about(access.ManageDiscounts)},

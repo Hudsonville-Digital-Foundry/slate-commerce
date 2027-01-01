@@ -9,7 +9,8 @@ Add products in the admin under **Products**, bring them in from [the system you
 | Status | Shoppers only see **Active** products. **Draft** is for products you are still working on, and **Archived** for ones you have stopped selling. |
 | [Description](#descriptions) | Shown on the product's page. |
 | Images and videos | The product's [gallery](#images-and-videos) |
-| Vendor, type, and tags | For your storefront to sort and filter by. Google Shopping uses the vendor as the brand. |
+| Vendor, type, and tags | For your storefront to sort and filter by. Your [product feeds](google-shopping.md) use the vendor as the brand. |
+| Condition | New, used, or refurbished, for your [product feeds](google-shopping.md#new-or-used). You can leave it to Slate. |
 | Handle | The last part of the product's address. |
 | Search title and description | What a search engine shows, when it should differ from the product's own. |
 
@@ -49,7 +50,7 @@ A gallery mixes these in any order. Shoppers see the first one first. Describe w
 - **Slate prepares the files.** It makes [smaller versions of images](images.md), and [converts videos and GIFs](images.md#videos-and-animations) in the background. You can save the product and leave the page meanwhile. Shoppers see a video once it's ready.
 - **Play by itself, without sound** repeats a short video, like an animation. The file is usually much smaller than a GIF. Shoppers who asked their device for less motion get a play button instead.
 - **Choose cover** picks the image that shows until a video plays. Without it, Slate takes one from the video, or the one that YouTube or Vimeo has.
-- The first image is also the one in lists of products, in the cart, and on Google Shopping. If a product has only videos, their covers are used.
+- The first image is also the one in lists of products, in the cart, and in your [product feeds](google-shopping.md). If a product has only videos, their covers are used.
 
 ## Variants
 
@@ -81,7 +82,7 @@ What you can set for each variant:
 - **Make more when it runs out** is for things you make yourself. Orders use up your stock first, and the rest is made to order. See [Stock and locations](inventory.md#selling-what-you-make-yourself).
 - **Needs delivery** asks the shopper for a delivery option. Turn it off for a service or a download.
 - **Weight** is for [delivery rates](checkout.md#delivery) that depend on it. Enter it in grams, kilograms, ounces, or pounds. Slate rounds it to whole grams.
-- **Image** picks which of the product's images shows this variant. Your storefront switches to it when a shopper chooses the variant, and the cart and Google Shopping use it too.
+- **Image** picks which of the product's images shows this variant. Your storefront switches to it when a shopper chooses the variant, and the cart and your product feeds use it too.
 - **Charge tax** applies your [tax rates](checkout.md#tax).
 - **One of a kind** is for something there's only one of, like a graded card or a used console. See [below](#things-that-are-one-of-a-kind).
 

@@ -48,6 +48,8 @@ type Info struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	Settings    []Setting `json:"settings"`
+	// Addresses are pages that another system reads, for staff to copy.
+	Addresses []Address `json:"addresses"`
 	// Industries are the tabs that show the module on the Modules page. Without
 	// any, it is a core module.
 	Industries []Industry `json:"industries"`

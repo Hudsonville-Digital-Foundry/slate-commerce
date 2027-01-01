@@ -23,6 +23,7 @@ Rows with the same handle are one product, with a variant on each row. The first
 | `Title` | Required, in the first row of a product |
 | `Handle` | The last part of its address. Made from the title if you leave it out. |
 | `Status` | `active`, `draft`, or `archived`. Without it, new products are active. |
+| `Condition` | `new`, `used`, or `refurbished`, for your [product feeds](google-shopping.md#new-or-used). Shopify's `Google Shopping / Condition` works too. |
 | `Option1 name`, `Option1 value` | Up to `Option3`. Name the options in the first row. |
 | `Price`, `Compare-at price` | Such as `18.00`. The second is the price before a sale. |
 | `Cost per item` | What you pay for one. Shoppers never see it. An empty one clears the cost, and without the column, costs stay as they are. |

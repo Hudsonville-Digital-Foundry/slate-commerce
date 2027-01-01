@@ -241,6 +241,7 @@ function product(
         vendor: 'Practice Goods',
         product_type: type,
         tax_code: null,
+        condition: '',
         tags: [],
         options: [],
         metafields: {},

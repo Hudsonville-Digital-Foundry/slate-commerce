@@ -90,4 +90,4 @@ To [preview a product](products.md#previewing-a-product) before shoppers can see
 
 Product pages have a title, description, canonical address, preview for social media, and structured data with price, stock, and rating. Events have structured data too, with their next date and place. Products, collections, posts, events, and guides are in WordPress's own sitemap at `/wp-sitemap.xml`. The plugin passes the title, description, and address to Yoast SEO and Rank Math, but their sitemaps don't list what comes from Slate.
 
-For [Google Shopping](google-shopping.md), set **Product page address** to `/product/{handle}`.
+For your [product feeds](google-shopping.md), set **Product page address** to `/product/{handle}`.

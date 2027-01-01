@@ -21,12 +21,14 @@ type Used struct {
 // for sale, and returns its only variant.
 func AddUsed(ctx context.Context, used Used) (int64, error) {
 	product := Product{
-		Title: used.Title, ProductType: used.ProductType, Status: models.ProductDraft, Handle: fmt.Sprintf("%s %s", used.Title, used.Ref),
+		Title: used.Title, ProductType: used.ProductType, Condition: new(""), Status: models.ProductDraft, Handle: fmt.Sprintf("%s %s", used.Title, used.Ref),
 	}
 	variant := Variant{SKU: used.Ref, Price: used.Price, TrackInventory: true, RequiresShipping: true, Taxable: true}
 
 	if used.Condition != "" {
 		product.Options, variant.OptionValues = []string{models.ConditionOption}, []string{used.Condition}
+	} else {
+		product.Condition = new(models.ConditionUsed)
 	}
 	product.Variants = []Variant{variant}
 

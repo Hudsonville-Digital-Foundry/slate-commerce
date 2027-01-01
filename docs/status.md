@@ -92,7 +92,7 @@ These parts pass our own tests, but those tests talk to simulated versions of th
 - **Selling on TCGplayer.** Slate's file has never been uploaded to TCGplayer itself. [Start with a few cards](tcgplayer.md).
 - **Tickets in wallets.** No ticket has been opened in Apple Wallet or Google Wallet itself. [Try one on your own phone first](wallet-tickets.md). The codes, and scanning them, don't depend on it.
 - **Ticket scanning.** We tried it in a desktop browser with a pretend camera, not with real phones at a real door. [Run through it once](events.md#check-people-in) before your event.
-- **Google Shopping.** The feed hasn't been through Merchant Center yet.
+- **Product feeds.** They follow what Google, Meta, Pinterest, and OpenAI ask for, but none of the four has read one yet. [Check the first import](google-shopping.md) before you count on it.
 - **WooCommerce imports.** The importer has only read a simulated store. It may not be able to copy the files of downloadable products.
 - **WordPress.** The plugin hasn't been tried with popular themes, page builders, caching plugins, or SEO plugins, or on a live site. That includes the new pages for posts, events, and guides.
 - **Shopify imports.** The test files follow Shopify's documented format, but didn't come from a real store.
